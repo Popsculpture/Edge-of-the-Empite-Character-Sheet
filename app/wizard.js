@@ -5573,15 +5573,17 @@ const Wizard = (() => {
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
-    // The settings ring spins once when hovered, clicked or tapped. A spin
-    // already under way is left to finish rather than restarted mid-turn.
+    // The settings data port runs its unlock animation once when hovered,
+    // clicked or tapped (see "data port" in style.css). A run already under
+    // way is left to finish rather than restarted. The rings and the glow are
+    // separate animations of equal length; the glow's end marks the finish.
     {
       const sb = $('#btn-settings');
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
       const spin = () => { if (!reduced.matches) sb.classList.add('spin'); };
       sb.addEventListener('pointerenter', spin);
       sb.addEventListener('click', spin);
-      sb.addEventListener('animationend', () => sb.classList.remove('spin'));
+      sb.addEventListener('animationend', e => { if (e.animationName === 'port-open') sb.classList.remove('spin'); });
     }
     $('#progress-steps').addEventListener('click', e => {
       const el = e.target.closest('.progress-step');

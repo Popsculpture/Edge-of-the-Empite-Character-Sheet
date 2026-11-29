@@ -1640,18 +1640,62 @@ body.swiping-tabs { overflow-x: hidden; }
   flex-shrink: 0;
 }
 .btn-settings:hover { color: var(--accent); background: var(--surface2); }
-/* The ring icon takes the button's colour and turns about its own centre.
-   wizard.js adds .spin on hover, click or tap and removes it when the turn
-   ends: half a turn right, half a turn back left, then one full turn right. */
-.settings-icon { display: block; width: 26px; height: 26px; transform-origin: 50% 50%; }
-.btn-settings.spin .settings-icon { animation: settings-spin 1.8s both; }
-@keyframes settings-spin {
-  0%   { transform: rotate(0deg);   animation-timing-function: ease-in-out; }
-  22%  { transform: rotate(180deg); animation-timing-function: ease-in-out; }
-  44%  { transform: rotate(0deg);   animation-timing-function: ease-in-out; }
-  100% { transform: rotate(360deg); }
+/* The settings icon is a data port. At rest it is one shape in the button's
+   colour. wizard.js adds .spin on hover, click or tap, and for that run the
+   same art is shown as a fixed core plus four rings (clipped bands) that work
+   like a lock being sliced: the outer ring probes first, the inner rings join
+   in turning against each other in short clicks, then every ring swings home
+   together and the port flashes as it opens. Nothing moves off-centre: each
+   ring only turns about the middle of the icon (276.5, 276.5 in its viewBox).
+   A thin outer ring (.port-housing) never turns: it is the socket the
+   mechanism sits in. */
+.settings-icon { display: block; width: 34px; height: 34px; overflow: visible; }
+.port-rings { display: none; }
+.btn-settings.spin .port-base { display: none; }
+.btn-settings.spin .port-rings { display: inline; }
+.port-ring { transform-origin: 276.5px 276.5px; }
+.btn-settings.spin .settings-icon { animation: port-open 2.4s both; }
+.btn-settings.spin .port-ring { animation: 2.4s both; animation-timing-function: cubic-bezier(.6, 0, .3, 1); }
+.btn-settings.spin .port-d { animation-name: port-ring-d; }
+.btn-settings.spin .port-c { animation-name: port-ring-c; }
+.btn-settings.spin .port-b { animation-name: port-ring-b; }
+.btn-settings.spin .port-a { animation-name: port-ring-a; }
+/* Each ring's stops are "turn, then hold": equal angles on neighbouring stops
+   are the pauses between clicks. All four are home (a whole number of turns)
+   by 78%, just before the flash. */
+@keyframes port-ring-d {
+  0% { transform: rotate(0deg); }      10% { transform: rotate(45deg); }
+  16% { transform: rotate(45deg); }    26% { transform: rotate(-30deg); }
+  34% { transform: rotate(-30deg); }   48% { transform: rotate(90deg); }
+  58% { transform: rotate(90deg); }    78%, 100% { transform: rotate(0deg); }
 }
-@media (prefers-reduced-motion: reduce) { .btn-settings.spin .settings-icon { animation: none; } }
+@keyframes port-ring-c {
+  0%, 10% { transform: rotate(0deg); } 24% { transform: rotate(-90deg); }
+  32% { transform: rotate(-90deg); }   46% { transform: rotate(60deg); }
+  52% { transform: rotate(60deg); }    64% { transform: rotate(-180deg); }
+  68% { transform: rotate(-180deg); }  78%, 100% { transform: rotate(-360deg); }
+}
+@keyframes port-ring-b {
+  0%, 18% { transform: rotate(0deg); } 32% { transform: rotate(120deg); }
+  40% { transform: rotate(120deg); }   52% { transform: rotate(-60deg); }
+  58% { transform: rotate(-60deg); }   78%, 100% { transform: rotate(360deg); }
+}
+@keyframes port-ring-a {
+  0%, 26% { transform: rotate(0deg); } 40% { transform: rotate(-180deg); }
+  46% { transform: rotate(-180deg); }  58% { transform: rotate(90deg); }
+  62% { transform: rotate(90deg); }    78%, 100% { transform: rotate(360deg); }
+}
+/* A dim, working glow while the lock is being sliced, then a bright flash as
+   the rings line up, fading back to the resting colour. */
+@keyframes port-open {
+  0%   { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+  12%, 76% { filter: brightness(1.15) drop-shadow(0 0 2px var(--accent)); }
+  84%  { filter: brightness(1.9) drop-shadow(0 0 6px var(--accent)); }
+  100% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-settings.spin .settings-icon, .btn-settings.spin .port-ring { animation: none; }
+}
 
 /* ── Theme modal ─────────────────────────────────────────────────── */
 .theme-modal {
