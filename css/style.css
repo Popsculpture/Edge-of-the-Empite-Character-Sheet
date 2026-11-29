@@ -2876,12 +2876,14 @@ body.on-craft #app { padding-bottom: 200px; }
 .comp-card .card-detail { cursor: default; display: flex; flex-direction: column; gap: 8px; }
 .comp-detail .sheet-eq-desc { white-space: pre-line; }
 .sheet-eq-card:not(.open) .sheet-eq-card-notes { display: none; }
-.wpn-card-toggle, .pg-card { cursor: pointer; }
+.wpn-card-toggle, .pg-card, .craft-card { cursor: pointer; }
 .wpn-card-toggle .card-detail { cursor: default; margin-top: 2px; }
 .wpn-summary { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
 .wpn-summary .wpn-quals { margin-top: 5px; }
 /* In a list row the details take a full-width line under the row. */
-.eq-card, .pg-card, .veh-card { flex-wrap: wrap; }
+.eq-card, .pg-card, .veh-card, .craft-card { flex-wrap: wrap; }
+.craft-card .craft-name .card-chev { align-self: center; }
+.craft-card .card-summary { margin-bottom: 0; }
 .row-detail {
   flex-basis: 100%; min-width: 0; cursor: default;
   margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border);

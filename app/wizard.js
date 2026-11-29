@@ -5112,24 +5112,48 @@ const Wizard = (() => {
               `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}`
         : cat.produces === 'armor'
         ? `${statChip('Soak', '+' + p.soak)}${statChip('Def', '+' + p.defense)}${statChip('Enc', p.encumbrance)}${statChip('HP', p.hp)}`
-        : `${statChip('Enc', p.encumbrance)}${p.effect ? `<div class="eq-short">${esc(p.effect)}</div>` : ''}`;
+        : `${statChip('Enc', p.encumbrance)}`;
       const afford = (t.price || 0) <= d.credits_remaining;
+      // Each template is a card like the Market's rows: closed, the name, the
+      // check and the stat chips; open (chevron, or a tap on its empty space),
+      // the full profile, what it does, examples and notes.
+      const tg = Sheet.cardToggle('craft:' + t.key, { inner: true });
+      const stat = (k, v) => `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v ?? '—'))}</strong></div>`;
+      const profile = cat.produces === 'weapon'
+        ? stat('Skill', p.skill || '—') + stat('Damage', dmgTxt) + stat('Critical', p.crit || '—') + stat('Range', p.range || '—')
+          + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
+        : cat.produces === 'armor'
+        ? stat('Soak', '+' + p.soak) + stat('Defense', '+' + p.defense) + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
+        : stat('Encumbrance', p.encumbrance);
+      const section = (title, body, cls) => body
+        ? `<div class="sheet-eq-desc-title">${title}</div><div class="sheet-eq-desc${cls ? ' ' + cls : ''}">${esc(body)}</div>` : '';
       return `
-        <div class="craft-row${afford ? '' : ' spick-dear'}">
+        <div class="craft-row craft-card${afford ? '' : ' spick-dear'}${tg.cls}"${tg.attrs}>
           <div class="craft-main">
             <div class="craft-name">${esc(t.name)}
               ${t.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
               <span class="craft-check">${esc(Engine.difficultyName(t.difficulty))} ${esc((t.skills || []).join(' or '))} &middot; ${t.hours}h</span>
+              ${tg.chev}
             </div>
-            <div class="eq-stats">${stats}</div>
-            ${t.examples ? `<div class="craft-eg">${esc(t.examples)}</div>` : ''}
-            ${t.note ? `<div class="craft-note">${esc(t.note)}</div>` : ''}
+            <div class="eq-stats card-summary">${stats}</div>
           </div>
           <div class="craft-buy">
             <div class="spick-cost">${fmtCr(t.price)}<i>cr</i></div>
             <div class="craft-rarity">rarity ${t.rarity}</div>
             <button class="btn btn-primary btn-sm" data-craft-start="${esc(t.key)}"
               title="Your pool: ${dice.ability} ability + ${dice.prof} proficiency">Build</button>
+          </div>
+          <div class="card-detail row-detail">
+            <div class="eq-detail-stats">${profile}
+              ${stat('Check', `${Engine.difficultyName(t.difficulty)} ${(t.skills || []).join(' or ')}`)}
+              ${stat('Time', `${t.hours} hours`)}
+              ${stat('Your pool', `${dice.ability} ability + ${dice.prof} proficiency`)}
+              ${stat('Price', `${t.restricted ? '(R) ' : ''}${fmtCr(t.price)} cr`)}</div>
+            ${cat.produces === 'weapon' && (p.qualities || []).length ? `<div class="eq-detail-quals">${(p.qualities || []).map(q =>
+              `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}
+            ${section('Effect', p.effect)}
+            ${section('Examples', t.examples)}
+            ${section('Note', t.note, 'craft-note-text')}
           </div>
         </div>`;
     }).join('');
