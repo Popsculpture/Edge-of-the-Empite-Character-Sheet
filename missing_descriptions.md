@@ -8,13 +8,13 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 74 |
-| Armor | 11 |
-| Gear | 63 |
-| Vehicle | 59 |
-| **Total items** | **207** |
+| Weapon | 64 |
+| Armor | 10 |
+| Gear | 43 |
+| Vehicle | 51 |
+| **Total items** | **168** |
 
-219 citations across 32 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+179 citations across 30 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
@@ -44,30 +44,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 96 | Gear | Imperial Officer's Cap | `TROPHYCAP` |
 | 96 | Gear | Stormtrooper Helmet/ComLink | `TROPHYSTHELM` |
 
-### Strongholds of Resistance (19)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 51 | Vehicle | Enormous Space Slug | `SPACESLUG` |
-| 60 | Vehicle | Home One-Class Heavy Star Cruiser | `HOMEHVYSTCR` |
-| 107 | Weapon | Mini-Torpedo Launcher | `MINTORPLAUNCH` |
-| 108 | Weapon | Coral Pike | `CORALPIKE` |
-| 108 | Weapon | Energy Lance | `ENERGYLANCE` |
-| 108 | Weapon | SVT-300 Stun Cloak | `SVT300` |
-| 109 | Armor | Polis Masson Bodysuit | `BODYSUIT` |
-| 111 | Gear | Polis Masson Voicebox | `PMVOICE` |
-| 112 | Gear | Cyborg/Droid Interface | `CYDROIDINTF` |
-| 113 | Gear | G2 Repair Droid | `DROIDG2REP` |
-| 113 | Gear | J9 Worker Drone | `DROIDJ9WORK` |
-| 113 | Gear | Siak-Series Protocol Droid | `DROIDSIAK` |
-| 113 | Gear | Wanderer Scout Survey Droid | `DROIDWANDSC` |
-| 115 | Vehicle | Aratech R82 Jump Boots | `R82JUMPBOOTS` |
-| 116 | Vehicle | Explorer Submersible | `EXSUBM` |
-| 116 | Vehicle | R-444 Imperial Sky Swooper | `R444SKYSWOOP` |
-| 117 | Weapon | Torpedo Launcher | `TORPLAUNCH` |
-| 119 | Weapon | Cluster Bomb Launcher | `CLUSTERBOMB` |
-| 119 | Weapon | Heavy Proton Torpedo Launcher | `PROTTORPHVY` |
-
 ### Disciples of Harmony (16)
 
 | Page | Category | Item | Key |
@@ -88,25 +64,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 54 | Gear | BD10-Series Assay Suport Droid | `DROIDBD10` |
 | 54 | Gear | BLO-Series Non-Lethal Combat Droid | `DROIDBLO` |
 | 63 | Vehicle | Consular-Class Cruiser's Salon Pod | `CONSSALONPOD` |
-
-### Savage Spirits (14)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 40 | Weapon | CR-8 Takedown Rifle | `CR8` |
-| 40 | Weapon | Nightsister Energy Bow | `NIGHTBOW` |
-| 41 | Gear | Broadhead Arrow (FS19 Compound Bow) | `FS19RELOADCOMPBROAD` |
-| 41 | Gear | Explosive Tipped Arrow (FS19 Compound Bow) | `FS19RELOADCOMPEXPL` |
-| 41 | Gear | Incendiary Arrow (FS19 Compound Bow) | `FS19RELOADCOMPINCEN` |
-| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle | `MODEL57` |
-| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle (Detonator) | `MODEL57DET` |
-| 41 | Gear | Net Arrow (FS19 Compound Bow) | `FS19RELOADCOMPNET` |
-| 41 | Gear | Stun Arrow (FS19 Compound Bow) | `FS19RELOADCOMPSTUN` |
-| 44 | Weapon | Energy Lance | `ENERGYLANCE` |
-| 47 | Gear | "Survivalist" Mess Kit | `SURVMESSKIT` |
-| 47 | Gear | FlashFire Camp Stove | `FLASHCAMPST` |
-| 49 | Gear | Starmapper Handheld NaviComputer | `MICROAXSTARMAP` |
-| 49 | Gear | Surveyer's Tools | `SURVEYTOOLS` |
 
 ### Dangerous Covenants (13)
 
@@ -171,19 +128,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 64 | Weapon | Ion Mine | `MINEION` |
 | 64 | Weapon | Seeker Mine | `MINESEEK` |
 
-### Nexus of Power (8)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 105 | Gear | Thermal Cutter | `THERMCUT` |
-| 105 | Weapon | Thermal Cutter | `THERMCUTW` |
-| 107 | Gear | Grimoire of Syclos the Lame | `TALISGRIMSYC` |
-| 108 | Gear | Eyes of Laqasa | `TALISEYESLAQ` |
-| 109 | Gear | Bardottan Sphere | `TALISBARDOTSPH` |
-| 110 | Gear | Crown of Verity | `TALISCROWNVER` |
-| 110 | Gear | Herder's Gauntlet | `TALISHERDGAUNT` |
-| 111 | Gear | Dram of Orphne | `TALISDRAMORPH` |
-
 ### Special Modifications (8)
 
 | Page | Category | Item | Key |
@@ -221,18 +165,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 70 | Vehicle | Skywatcher-Class Deep Space Scout Ship | `SKYSCOUT` |
 | 93 | Vehicle | IPV-1 System Patrol Craft | `IPV1` |
 | 96 | Vehicle | BFF-1 Series Bulk Freighter | `BFF1` |
-
-### Endless Vigil (7)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 48 | Gear | Questioner-9 (1 dose) | `QUESTIONER9` |
-| 48 | Gear | Questioner-9 (100 doses) | `QUESTIONER9100` |
-| 49 | Gear | Privacy-7 Audio Curtain | `PRIVACY7CUR` |
-| 55 | Vehicle | Plug-F Mammoth | `PLUGFMAM` |
-| 61 | Vehicle | Podracer Cockpit | `PODCOCK` |
-| 62 | Vehicle | Legate-Class Courier | `LEGATECOUR` |
-| 62 | Vehicle | Rho-1 Limulus-Class Courier | `RHO1LUMULUS` |
 
 ### Age of Rebellion Core Rulebook (6)
 
@@ -309,6 +241,16 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 47 | Armor | Mk I Katarn-Class Commando Armor | `MK1KATARN` |
 | 59 | Vehicle | TIE/rp "Reaper" Attack Lander | `TIERP` |
 
+### Savage Spirits (5)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 41 | Gear | Explosive Tipped Arrow (FS19 Compound Bow) | `FS19RELOADCOMPEXPL` |
+| 41 | Gear | Incendiary Arrow (FS19 Compound Bow) | `FS19RELOADCOMPINCEN` |
+| 41 | Gear | Net Arrow (FS19 Compound Bow) | `FS19RELOADCOMPNET` |
+| 41 | Gear | Stun Arrow (FS19 Compound Bow) | `FS19RELOADCOMPSTUN` |
+| 49 | Gear | Surveyer's Tools | `SURVEYTOOLS` |
+
 ### Cyphers and Masks (4)
 
 | Page | Category | Item | Key |
@@ -366,6 +308,14 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 12 | Vehicle | G1-M4-C Dunelizard | `DUNELIZARD` |
 | 33 | Weapon | Geonosian Blaster Carbine | `BLASTCARBGEO` |
 | 33 | Weapon | Geonosian Blaster Rifle | `BLASTRIFGEO` |
+
+### Strongholds of Resistance (3)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 60 | Vehicle | Home One-Class Heavy Star Cruiser | `HOMEHVYSTCR` |
+| 117 | Weapon | Torpedo Launcher | `TORPLAUNCH` |
+| 119 | Weapon | Heavy Proton Torpedo Launcher | `PROTTORPHVY` |
 
 ### Chronicles of the Gatekeeper (2)
 

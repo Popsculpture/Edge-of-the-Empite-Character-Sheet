@@ -2,14 +2,14 @@
   "generated": "2026-11-28",
   "note": "Items across weapons.js/armor.js/gear.js/vehicles.js whose description field is empty. A weapon, armor or gear entry then shows a \"please see page N of BOOK\" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.",
   "summary": {
-    "items": 207,
-    "citations": 219,
-    "sourcebooks": 32,
+    "items": 168,
+    "citations": 179,
+    "sourcebooks": 30,
     "by_category": {
-      "Armor": 11,
-      "Gear": 63,
-      "Vehicle": 59,
-      "Weapon": 74
+      "Armor": 10,
+      "Gear": 43,
+      "Vehicle": 51,
+      "Weapon": 64
     }
   },
   "items": [
@@ -114,34 +114,12 @@
     },
     {
       "category": "Armor",
-      "key": "BODYSUIT",
-      "name": "Polis Masson Bodysuit",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
       "key": "SKAKPRESS",
       "name": "Skakoan Pressure Suit",
       "sources": [
         {
           "book": "Fully Operational",
           "page": "23"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SURVMESSKIT",
-      "name": "\"Survivalist\" Mess Kit",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "47"
         }
       ]
     },
@@ -197,17 +175,6 @@
         {
           "book": "Stay on Target",
           "page": "83"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "TALISBARDOTSPH",
-      "name": "Bardottan Sphere",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "109"
         }
       ]
     },
@@ -279,17 +246,6 @@
     },
     {
       "category": "Gear",
-      "key": "FS19RELOADCOMPBROAD",
-      "name": "Broadhead Arrow (FS19 Compound Bow)",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "CRATARMENH",
       "name": "Cratala's Arm Enhancement Implant",
       "sources": [
@@ -323,28 +279,6 @@
     },
     {
       "category": "Gear",
-      "key": "TALISCROWNVER",
-      "name": "Crown of Verity",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "110"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CYDROIDINTF",
-      "name": "Cyborg/Droid Interface",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "112"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "BEASTDALGO",
       "name": "Dalgo Riding Beast",
       "sources": [
@@ -367,34 +301,12 @@
     },
     {
       "category": "Gear",
-      "key": "TALISDRAMORPH",
-      "name": "Dram of Orphne",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "111"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "FS19RELOADCOMPEXPL",
       "name": "Explosive Tipped Arrow (FS19 Compound Bow)",
       "sources": [
         {
           "book": "Savage Spirits",
           "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "TALISEYESLAQ",
-      "name": "Eyes of Laqasa",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "108"
         }
       ]
     },
@@ -422,56 +334,12 @@
     },
     {
       "category": "Gear",
-      "key": "FLASHCAMPST",
-      "name": "FlashFire Camp Stove",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "47"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDG2REP",
-      "name": "G2 Repair Droid",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "113"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "GRAVBELT",
       "name": "Gravity Belt",
       "sources": [
         {
           "book": "Suns of Fortune",
           "page": "103"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "TALISGRIMSYC",
-      "name": "Grimoire of Syclos the Lame",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "107"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "TALISHERDGAUNT",
-      "name": "Herder's Gauntlet",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "110"
         }
       ]
     },
@@ -505,17 +373,6 @@
         {
           "book": "Savage Spirits",
           "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDJ9WORK",
-      "name": "J9 Worker Drone",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "113"
         }
       ]
     },
@@ -602,56 +459,12 @@
     },
     {
       "category": "Gear",
-      "key": "PMVOICE",
-      "name": "Polis Masson Voicebox",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "111"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "PHK",
       "name": "Portable Healing Kit",
       "sources": [
         {
           "book": "Force and Destiny Beta Rulebook",
           "page": "129"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "PRIVACY7CUR",
-      "name": "Privacy-7 Audio Curtain",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "QUESTIONER9",
-      "name": "Questioner-9 (1 dose)",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "QUESTIONER9100",
-      "name": "Questioner-9 (100 doses)",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "48"
         }
       ]
     },
@@ -679,34 +492,12 @@
     },
     {
       "category": "Gear",
-      "key": "DROIDSIAK",
-      "name": "Siak-Series Protocol Droid",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "113"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "SIGSCENT",
       "name": "Signature Scent Synthesizer",
       "sources": [
         {
           "book": "Disciples of Harmony",
           "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MICROAXSTARMAP",
-      "name": "Starmapper Handheld NaviComputer",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "49"
         }
       ]
     },
@@ -756,17 +547,6 @@
     },
     {
       "category": "Gear",
-      "key": "THERMCUT",
-      "name": "Thermal Cutter",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "105"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "A212TRACECONS",
       "name": "Tracing Console",
       "sources": [
@@ -795,17 +575,6 @@
         {
           "book": "Unlimited Power",
           "page": "54"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDWANDSC",
-      "name": "Wanderer Scout Survey Droid",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "113"
         }
       ]
     },
@@ -861,17 +630,6 @@
         {
           "book": "Age of Rebellion Core Rulebook",
           "page": "249"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "R82JUMPBOOTS",
-      "name": "Aratech R82 Jump Boots",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "115"
         }
       ]
     },
@@ -986,28 +744,6 @@
         {
           "book": "Unlimited Power",
           "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "SPACESLUG",
-      "name": "Enormous Space Slug",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "51"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "EXSUBM",
-      "name": "Explorer Submersible",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "116"
         }
       ]
     },
@@ -1241,17 +977,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "LEGATECOUR",
-      "name": "Legate-Class Courier",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "62"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "LORONARE9",
       "name": "Loronar E-9 Explorer-class Long Range Scout",
       "sources": [
@@ -1335,50 +1060,6 @@
         {
           "book": "Lead by Example",
           "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "PLUGFMAM",
-      "name": "Plug-F Mammoth",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "55"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "PODCOCK",
-      "name": "Podracer Cockpit",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "61"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "R444SKYSWOOP",
-      "name": "R-444 Imperial Sky Swooper",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "116"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "RHO1LUMULUS",
-      "name": "Rho-1 Limulus-Class Courier",
-      "sources": [
-        {
-          "book": "Endless Vigil",
-          "page": "62"
         }
       ]
     },
@@ -1638,17 +1319,6 @@
     },
     {
       "category": "Weapon",
-      "key": "CLUSTERBOMB",
-      "name": "Cluster Bomb Launcher",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "119"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MINECONC",
       "name": "Concussion Mine",
       "sources": [
@@ -1671,34 +1341,12 @@
     },
     {
       "category": "Weapon",
-      "key": "CORALPIKE",
-      "name": "Coral Pike",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "108"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "BLASTPISHVYCR2",
       "name": "CR-2 Heavy Blaster Pistol",
       "sources": [
         {
           "book": "Suns of Fortune",
           "page": "96"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "CR8",
-      "name": "CR-8 Takedown Rifle",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "40"
         }
       ]
     },
@@ -1732,21 +1380,6 @@
         {
           "book": "Fully Operational",
           "page": "62"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "ENERGYLANCE",
-      "name": "Energy Lance",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "44"
-        },
-        {
-          "book": "Strongholds of Resistance",
-          "page": "108"
         }
       ]
     },
@@ -2061,17 +1694,6 @@
     },
     {
       "category": "Weapon",
-      "key": "MINTORPLAUNCH",
-      "name": "Mini-Torpedo Launcher",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "107"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "CONCMISSILEMK10",
       "name": "Mk.10 Concussion Missile",
       "sources": [
@@ -2093,39 +1715,6 @@
         {
           "book": "Dangerous Covenants",
           "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MODEL57",
-      "name": "Model 57 \"Homesteader\" Hunting Rifle",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MODEL57DET",
-      "name": "Model 57 \"Homesteader\" Hunting Rifle (Detonator)",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "NIGHTBOW",
-      "name": "Nightsister Energy Bow",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "40"
         }
       ]
     },
@@ -2252,17 +1841,6 @@
     },
     {
       "category": "Weapon",
-      "key": "SVT300",
-      "name": "SVT-300 Stun Cloak",
-      "sources": [
-        {
-          "book": "Strongholds of Resistance",
-          "page": "108"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "TERMITETORP",
       "name": "Termite Torpedo",
       "sources": [
@@ -2280,17 +1858,6 @@
         {
           "book": "Fully Operational",
           "page": "63"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "THERMCUTW",
-      "name": "Thermal Cutter",
-      "sources": [
-        {
-          "book": "Nexus of Power",
-          "page": "105"
         }
       ]
     },
