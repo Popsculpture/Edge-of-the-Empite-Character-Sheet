@@ -4128,7 +4128,7 @@ const Wizard = (() => {
     const vwMap = Engine.getVehicleWeaponMap();
     const wepRows = (v.weapons || []).map(w => {
       const wd = vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?' };
-      const quals = (w.qualities || []).map(q => {
+      const quals = Engine.mountQualities(wd, w).map(q => {
         const qd = (SW.weaponQualities || {})[q.key];
         return (qd ? qd.name : q.key) + (q.count ? ' ' + q.count : '');
       }).join(', ');

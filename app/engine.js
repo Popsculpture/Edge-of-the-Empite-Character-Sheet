@@ -862,6 +862,17 @@ const Engine = (() => {
   function getVehicle(key)        { return vehMaps().vehicle[key]    || null; }
   function getVehicleWeapon(key)  { return vehMaps().vehWeapon[key]  || null; }
   function getVehicleWeaponMap()  { return vehMaps().vehWeapon; }
+  // A mounted weapon's qualities: the weapon's own, with the mount's values
+  // replacing any it restates. A mount count of 0 removes the quality.
+  function mountQualities(weapon, mount) {
+    const out = new Map();
+    for (const q of (weapon && weapon.qualities) || []) out.set(q.key, q);
+    for (const q of (mount && mount.qualities) || []) {
+      if (q.count === 0) out.delete(q.key);
+      else out.set(q.key, q);
+    }
+    return [...out.values()];
+  }
 
   // ── Play-layer merge ─────────────────────────────────────────────────
   // Creation purchases live in state.equipment and are priced against the
@@ -1830,7 +1841,7 @@ const Engine = (() => {
     nameToKey, skillNameMap,
     getSpecies, getCareer, getSpec, getSkill, getTalent,
     getWeapon, getArmor, getGear, getItem,
-    getVehicle, getVehicleWeapon, getVehicleWeaponMap,
+    getVehicle, getVehicleWeapon, getVehicleWeaponMap, mountQualities,
     COMPANION_TYPES, isCompanionItem, isCybernetic,
     mergedLine, mergedEquipment, mergedFleet,
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,

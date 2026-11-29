@@ -188,3 +188,11 @@ test('the fleet is creation ships not yet sold, then ships bought in play', () =
     { source: 'play', purchased: true, id: 'c', key: 'K3' },
   ]);
 });
+
+test('a mount\'s quality values replace the weapon\'s, and 0 removes one', () => {
+  const weapon = { qualities: [{ key: 'LINKED', count: 3 }, { key: 'LIMITEDAMMO', count: 3 }, { key: 'ION' }] };
+  const mount = { qualities: [{ key: 'LIMITEDAMMO', count: 8 }, { key: 'LINKED', count: 0 }, { key: 'BREACH', count: 4 }] };
+  assert.deepEqual(plain(E.mountQualities(weapon, mount)),
+    [{ key: 'LIMITEDAMMO', count: 8 }, { key: 'ION' }, { key: 'BREACH', count: 4 }]);
+  assert.deepEqual(plain(E.mountQualities(weapon, {})), plain(weapon.qualities));
+});
