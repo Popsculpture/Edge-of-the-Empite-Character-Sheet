@@ -25,6 +25,7 @@ function none(problems) {
 const KNOWN = {
   bonusSkills: 'Republic Representative has an unparsed "Knowledge (choose any one)" entry',
   treeTalents: 'Operator has an empty box in row 4, column 4',
+  zeroDamage: 'about 75 weapons still read +0; each needs its damage read from the cited book',
 };
 const known = reason => (reason ? { todo: reason } : {});
 
@@ -99,6 +100,17 @@ test('tree routing, where present, is a valid 20-box array', () => {
 test('every weapon uses a skill that exists', () => {
   const bad = SW.weapons.filter(w => w.skillKey && !E.getSkill(w.skillKey)).map(w => `${w.name}: ${w.skillKey}`);
   none(bad);
+});
+
+// "+N" damage means "Brawn + N", which only makes sense for a weapon swung or
+// thrown by hand. A ranged or vehicle weapon reading "+0" is one whose printed
+// damage was lost when the catalog was extracted. A weapon that really does no
+// damage (a net, a tractor beam) should be recorded as a flat 0 instead.
+test('no ranged or vehicle weapon has "+0" damage', known(KNOWN.zeroDamage), () => {
+  const handSkills = new Set(['MELEE', 'BRAWL', 'LTSABER']);
+  none(SW.weapons
+    .filter(w => w.damageType === 'add' && w.damage === 0 && !handSkills.has(w.skillKey))
+    .map(w => w.name));
 });
 
 test('every species has six characteristics, thresholds and starting XP', () => {
