@@ -2922,6 +2922,22 @@ body.on-craft #app { padding-bottom: 200px; }
 .contacts-empty { font-size: 0.82rem; color: var(--muted); }
 .contacts-list { display: flex; flex-direction: column; gap: 8px; }
 .contact-row { display: flex; align-items: center; gap: 8px; }
+/* Contact cards: name, note preview, chevron and remove on one line; the
+   full note box opens beneath. */
+.contact-card {
+  flex-direction: column; align-items: stretch; gap: 6px; cursor: pointer;
+  padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2);
+}
+.contact-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.contact-preview {
+  flex: 1; min-width: 0; font-size: 0.8rem; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.contact-preview i { opacity: 0.7; }
+.contact-card .card-chev { margin-left: 0; }
+.contact-card.open .contact-head .contact-name { flex: 1 1 auto; max-width: 320px; }
+.contact-card .card-detail { cursor: default; }
+.contact-card textarea.contact-note { display: block; width: 100%; resize: vertical; font-family: inherit; line-height: 1.4; }
 .contact-input {
   background: var(--bg); border: 1px solid var(--border); color: var(--text);
   border-radius: 5px; padding: 7px 9px; font-size: 0.85rem; outline: none;
@@ -3552,6 +3568,13 @@ html.vp-mobile {
   .contact-row { flex-wrap: wrap; }
   .contact-name { flex: 1 1 100%; }
   .contact-note { flex: 1 1 auto; }
+  /* Contact cards: the name and preview share the line, the name taking
+     a little under half; the open card's note box spans the width. */
+  .contact-card .contact-head .contact-name,
+  .contact-card.open .contact-head .contact-name { flex: 0 1 45%; min-width: 0; max-width: none; }
+  .contact-card .contact-remove { width: 40px; height: 40px; }
+  /* A wrapping column would let the head grow to the note's full length. */
+  .contact-card { flex-wrap: nowrap; }
 
   /* Tap targets: lift undersized controls toward 40px+ */
   .char-adj-btn { width: 44px; height: 44px; font-size: 1.25rem; }
@@ -3597,6 +3620,15 @@ html.vp-mobile {
   .derived-strip.stuck .derived-cell-val .track-max { font-size: 0.65rem; }
   .derived-strip.stuck .track-btn { grid-row: 3; width: 28px; height: 24px; font-size: 0.9rem; }
   .derived-strip.stuck .track-bar { grid-row: 4; }
+  /* Force Pool: the phone's 40px tap size would crush "1 / 1" in a 70px
+     cell, so the pinned die is a 24px button beside the value, which keeps
+     its own width rather than squeezing. */
+  .derived-strip.stuck .derived-cell-val.force-pool { gap: 4px; }
+  .derived-strip.stuck .derived-cell-val.force-pool > * { flex: none; }
+  .derived-strip.stuck .force-roll {
+    min-width: 0; min-height: 0; width: 24px; height: 24px;
+    font-size: 0.85rem; padding: 0;
+  }
 
   /* Characteristic strip: its rotated label is hidden too, so drop the phantom
      label column and let the six attributes fill the width evenly. */

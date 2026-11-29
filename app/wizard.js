@@ -1263,7 +1263,9 @@ const Wizard = (() => {
   // listener below (no re-render, so focus is kept while typing).
   function addContact() {
     if (!state.contacts) state.contacts = [];
-    state.contacts.push({ id: genId(), name: '', note: '' });
+    const id = genId();
+    state.contacts.push({ id, name: '', note: '' });
+    Sheet.toggleCard('contact:' + id);   // a new contact opens, ready for its notes
     saveState(); render();
   }
   function removeContact(id) {
@@ -5666,6 +5668,9 @@ const Wizard = (() => {
         const row = cf.closest('[data-contact-id]');
         const c = row && (state.contacts || []).find(x => x.id === row.dataset.contactId);
         if (c) { c[cf.dataset.contactField] = cf.value; saveState(); }
+        // Keep the closed card's one-line preview in step with the note.
+        const prev = cf.dataset.contactField === 'note' && row && row.querySelector('.contact-preview');
+        if (prev) prev.innerHTML = cf.value.trim() ? esc(cf.value) : '<i>No notes yet</i>';
         return;
       }
     });

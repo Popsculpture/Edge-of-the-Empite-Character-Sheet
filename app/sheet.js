@@ -687,12 +687,26 @@ const Sheet = (() => {
   function contactsBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
     const contacts = state.contacts || [];
-    const rows = contacts.map(c => `
-      <div class="contact-row" data-contact-id="${esc(c.id)}">
-        <input class="contact-input contact-name" data-contact-field="name" value="${esc(c.name)}" placeholder="Name">
-        <input class="contact-input contact-note" data-contact-field="note" value="${esc(c.note)}" placeholder="Role, where you met, owes you a favor...">
-        <button class="contact-remove" data-act="remove-contact" title="Remove contact">&times;</button>
-      </div>`).join('');
+    // Each contact is a card: closed, the name box, a one-line preview of the
+    // note and the remove button; open (chevron, or a tap on its empty space),
+    // a full note box with room to write. The preview follows the note as
+    // it is typed.
+    const rows = contacts.map(c => {
+      const tg = cardToggle('contact:' + c.id, { inner: true });
+      return `
+      <div class="contact-row contact-card${tg.cls}" data-contact-id="${esc(c.id)}"${tg.attrs}>
+        <div class="contact-head">
+          <input class="contact-input contact-name" data-contact-field="name" value="${esc(c.name)}" placeholder="Name">
+          <span class="contact-preview card-summary">${esc(c.note || '') || '<i>No notes yet</i>'}</span>
+          ${tg.chev}
+          <button class="contact-remove" data-act="remove-contact" title="Remove contact">&times;</button>
+        </div>
+        <div class="card-detail">
+          <textarea class="contact-input contact-note" data-contact-field="note" rows="3"
+            placeholder="Role, where you met, owes you a favor...">${esc(c.note || '')}</textarea>
+        </div>
+      </div>`;
+    }).join('');
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title contacts-title-row"><span>Contacts</span><button class="contacts-add-btn" data-act="add-contact">+ Add</button></div>
