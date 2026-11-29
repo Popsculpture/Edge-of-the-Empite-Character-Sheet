@@ -3696,9 +3696,11 @@ html.vp-mobile {
      and center the dice and difficulty rows. Bigger chips, taller reserve. */
   .dc-inner { padding: 8px 12px 10px; }
   .dc-top { flex-direction: column; align-items: stretch; gap: 12px; }
-  .dc-pool { justify-content: center; }
+  /* All seven dice share one row: the gap tightens and each die shrinks with
+     the screen (up to 44px) so Force never wraps onto a second line. */
+  .dc-pool { justify-content: center; gap: 6px; padding-right: 0; }
   .dc-empty { flex: 1 0 100%; text-align: center; margin-bottom: 2px; }
-  .dc-chip { width: 44px; height: 44px; }
+  .dc-chip { --dc-size: clamp(30px, calc((100vw - 84px) / 7), 44px); width: var(--dc-size); height: var(--dc-size); }
   .dc-cnt { font-size: 1.05rem; }
   .dc-diff { justify-content: center; }
   .dc-diff-lab { text-align: center; }
