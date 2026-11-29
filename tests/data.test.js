@@ -126,6 +126,16 @@ test('only weapons printed with 0 damage are recorded as a flat 0', () => {
     .concat(SW.vehicleWeapons.filter(w => w.damage === 0).map(w => `${w.name} (vehicle)`)));
 });
 
+// No printed weapon has a crit of 0: the tables print a dash or NA (null) when
+// there is none. Bare lightsaber hilts are the exception, since a fitted
+// crystal adds its crit to the hilt's 0.
+test('no weapon has a crit of 0 except bare lightsaber hilts', () => {
+  none(SW.weapons
+    .filter(w => w.crit === 0 && !(w.skillKey === 'LTSABER' && w.damage === 0))
+    .map(w => w.name)
+    .concat(SW.vehicleWeapons.filter(w => w.crit === 0).map(w => `${w.name} (vehicle)`)));
+});
+
 test('every weapon mounted on a vehicle is in the vehicle weapon list', () => {
   const known = new Set(SW.vehicleWeapons.map(w => w.key));
   const bad = [];
