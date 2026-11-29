@@ -5131,7 +5131,7 @@ const Wizard = (() => {
           </div>
           ${p.id === _craftFinishing ? `<div data-no-toggle>${craftFinishPanel(p)}</div>` : `
           <div class="craft-proj-acts">
-            <button class="btn btn-primary btn-sm" data-craft-act="roll">${Sheet.DICE_ICON} Roll the check</button>
+            <button class="btn btn-primary btn-sm" data-craft-act="roll">Roll the check</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="done">It worked</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="failed">It failed</button>
             <button class="cart-x" data-craft-act="scrap" title="Scrap this project">&times;</button>
