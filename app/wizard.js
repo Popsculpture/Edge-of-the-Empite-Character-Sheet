@@ -1098,12 +1098,22 @@ const Wizard = (() => {
     if (_diceTrayStep !== state.step) { document.body.classList.remove('dc-anywhere'); _diceTrayStep = state.step; }
     const inPlay = getPlayMode() === 'play';
     document.body.classList.toggle('play-mode', inPlay);
-    // Creation is a tool ("Character Creator"); Play is about the character.
-    const subtitle = $('.site-subtitle');
-    if (subtitle) {
-      subtitle.textContent = inPlay
-        ? ((state.name || '').trim() || 'At the Table')
-        : 'Character Creator';
+    // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
+    // the character, so the top bar carries their name and species with their
+    // specializations beneath, and the Sheet's own header card is hidden.
+    const title = $('.site-title'), subtitle = $('.site-subtitle'), specsLine = $('.site-specs');
+    if (title && subtitle && specsLine) {
+      if (inPlay) {
+        const species = Engine.getSpecies(state.speciesKey);
+        const specNames = Engine.ownedSpecKeys(state).map(k => (Engine.getSpec(k) || {}).name).filter(Boolean);
+        title.textContent = (state.name || '').trim() || 'Unnamed Character';
+        subtitle.textContent = species ? species.name : '';
+        specsLine.textContent = specNames.join(' / ');
+      } else {
+        title.textContent = 'STAR WARS RPG';
+        subtitle.textContent = 'Character Creator';
+        specsLine.textContent = '';
+      }
     }
     renderProgress();
     renderStep();
@@ -5563,6 +5573,16 @@ const Wizard = (() => {
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
+    // The settings ring spins once when hovered, clicked or tapped. A spin
+    // already under way is left to finish rather than restarted mid-turn.
+    {
+      const sb = $('#btn-settings');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const spin = () => { if (!reduced.matches) sb.classList.add('spin'); };
+      sb.addEventListener('pointerenter', spin);
+      sb.addEventListener('click', spin);
+      sb.addEventListener('animationend', () => sb.classList.remove('spin'));
+    }
     $('#progress-steps').addEventListener('click', e => {
       const el = e.target.closest('.progress-step');
       if (el) jumpToStep(+el.dataset.step);

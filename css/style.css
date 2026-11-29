@@ -168,10 +168,15 @@ body.on-sheet #wizard-nav {
 body.play-mode #wizard-nav {
   display: none;
 }
-/* In Play mode the subtitle names the character being played (wizard.js
-   swaps the text in render()); the accent color marks the mode switch. */
-body.play-mode .site-subtitle {
-  color: var(--accent);
+/* In Play mode the top bar names the character (wizard.js swaps the text in
+   render()): name and species on one line, specializations beneath. The
+   Sheet's own header card repeats that, so it is only kept for printing. */
+body.play-mode .site-title { letter-spacing: 0.04em; overflow-wrap: anywhere; }
+body.play-mode .header-inner { flex-wrap: wrap; column-gap: 10px; row-gap: 1px; min-width: 0; }
+.site-specs { flex: 1 0 100%; color: var(--text); font-size: 0.78rem; letter-spacing: 0.03em; line-height: 1.35; }
+.site-specs:empty { display: none; }
+@media screen {
+  body.play-mode .sheet-header { display: none; }
 }
 
 /* Belt-and-suspenders while a tab-swipe drag is live: #step-content is
@@ -1635,6 +1640,18 @@ body.swiping-tabs { overflow-x: hidden; }
   flex-shrink: 0;
 }
 .btn-settings:hover { color: var(--accent); background: var(--surface2); }
+/* The ring icon takes the button's colour and turns about its own centre.
+   wizard.js adds .spin on hover, click or tap and removes it when the turn
+   ends: half a turn right, half a turn back left, then one full turn right. */
+.settings-icon { display: block; width: 26px; height: 26px; transform-origin: 50% 50%; }
+.btn-settings.spin .settings-icon { animation: settings-spin 1.8s both; }
+@keyframes settings-spin {
+  0%   { transform: rotate(0deg);   animation-timing-function: ease-in-out; }
+  22%  { transform: rotate(180deg); animation-timing-function: ease-in-out; }
+  44%  { transform: rotate(0deg);   animation-timing-function: ease-in-out; }
+  100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) { .btn-settings.spin .settings-icon { animation: none; } }
 
 /* ── Theme modal ─────────────────────────────────────────────────── */
 .theme-modal {
