@@ -8,13 +8,13 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 135 |
-| Armor | 22 |
-| Gear | 150 |
-| Vehicle | 102 |
-| **Total items** | **409** |
+| Weapon | 99 |
+| Armor | 16 |
+| Gear | 93 |
+| Vehicle | 84 |
+| **Total items** | **292** |
 
-483 citations across 36 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+359 citations across 34 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
@@ -70,57 +70,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 276 | Vehicle | Consular-Class Light Assault Cruiser | `CONSCRUIS` |
 | 278 | Vehicle | EF76 Nebulon-B Escort Frigate | `EF76` |
 | 284 | Vehicle | MC80 Liberty Type Star Cruiser | `MC80STARCRUIS` |
-
-### Dangerous Covenants (46)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 41 | Weapon | DL-7h Heavy Blaster Pistol | `DL7HBLASTPISTHVY` |
-| 41 | Weapon | Model 44 Blaster Pistol | `MODEL44BLASTPIST` |
-| 42 | Weapon | ACP Array Gun | `ACPARRAYGUN` |
-| 42 | Weapon | C-88 Fragmentation Missile | `FRAGMISSILEC88` |
-| 42 | Weapon | C-908 Incendiary Missile | `INCENMISSILEC908` |
-| 42 | Weapon | Mk.10 Concussion Missile | `CONCMISSILEMK10` |
-| 42 | Weapon | SK-44 Plasma Missile | `PLASMISSILESK44` |
-| 43 | Weapon | SE-14r Light Repeating Blaster | `SE14RBLASTLTREP` |
-| 45 | Weapon | CZ-28 Flamestrike | `CZ28FLAME` |
-| 45 | Weapon | Model C "Fiver" Pistol | `FIVERSLUGPIST` |
-| 46 | Weapon | G2 Concussion Grenade | `CONCGREND` |
-| 46 | Weapon | Mk.10 Concussion Missile | `CONCMISSILEMK10` |
-| 46 | Weapon | Mk.4 Heavy Frag Grenade | `HVYFRGGREND` |
-| 46 | Weapon | NOVA40 Plasma Grenade | `PLASGREND` |
-| 48 | Weapon | VX "Czerhander" Vibro-Greatsword | `VIBROGRTSWRDVX` |
-| 49 | Armor | Protector 1 Combat Armor | `PROTECTOR` |
-| 51 | Armor | PX-11 "Battlement" Powered Armor | `POWARMOR` |
-| 56 | Gear | Mark 6  Combat Scanner | `SCANCOMBAT` |
-| 57 | Gear | CN-15 Camouflage Netting (Roll) | `CAMONETROLL` |
-| 57 | Gear | IRAPS Cerebral Stabilizer | `CERESTAB` |
-| 57 | Gear | Mark 10 Demolitions Scanner | `SCANDEMO` |
-| 57 | Gear | Military Medpac | `MEDPACMIL` |
-| 57 | Gear | Recon Remote | `RECONREM` |
-| 58 | Gear | Canteen | `CANTEEN` |
-| 58 | Gear | CN-21 Camouflage Paint | `CAMOPAINT` |
-| 58 | Gear | Field Rations | `FIELDRAT` |
-| 58 | Gear | Scout 5 Field Goggles | `FIELDGOGG` |
-| 58 | Gear | Tauntaun Pup Tent | `TENTTAUN` |
-| 59 | Gear | Military Belt Pouch | `BELTPOUCHMIL` |
-| 59 | Gear | Model 58 Concealment Holster | `HOLSTERCONC` |
-| 60 | Weapon | Decoy Missile | `MISSDECOY` |
-| 60 | Weapon | Jammer Missile | `MISSJAM` |
-| 60 | Weapon | Jammer Missile (Mini) | `MISSJAMMINI` |
-| 60 | Weapon | Mini-Missile Pack | `MISSILEPACKMINI` |
-| 60 | Weapon | Missile Pack | `MISSILEPACK` |
-| 60 | Weapon | MM-XT Mini-Missile Tube | `MINIMISSILETUBE` |
-| 60 | Weapon | Unguided Rocket | `MISSUNGROCK` |
-| 60 | Weapon | Unguided Rocket (Mini) | `MISSUNGROCKMINI` |
-| 62 | Weapon | Grappler 213 Tactical Tractor Beam | `TRACTOR213` |
-| 63 | Vehicle | Guardian E2 Escape Speeder Bike | `E2ESCAPEBIKE` |
-| 63 | Weapon | Mini-Rocket Launcher | `MINIROCKET` |
-| 64 | Vehicle | MC-2 Moble Command Speeder | `MC-2CMMNDSPDR` |
-| 65 | Vehicle | Superflare/Modified Flare-S Swoop | `SUPERFLARE` |
-| 67 | Vehicle | Conqueror-class Assault Ship | `CONQUEROR` |
-| 69 | Vehicle | Neutron Star-Class Bulk Cruiser | `NEUTRON` |
-| 70 | Weapon | Mass Driver Missile Launchers | `MASSDRIVMSL` |
 
 ### Edge of the Empire Core Rulebook (45)
 
@@ -210,72 +159,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 261 | Vehicle | T-65B X-Wing Starfighter | `T65BXWING` |
 | 439 | Gear | Sanctuary Holocron | `HOLOCRONSANC` |
 
-### Enter the Unknown (31)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 39 | Weapon | Model 77 Air Rifle | `MODEL77` |
-| 41 | Weapon | KS-23 Hammer | `HAMMER` |
-| 42 | Weapon | AO14 "Aranea" Net Gun | `NETGUN` |
-| 42 | Weapon | Glop Grenade | `GLOPGRND` |
-| 43 | Weapon | G9-GP Pulse Drill | `PULSEDRILL` |
-| 45 | Armor | A/KT Mountaineer Armor | `MOUNTARMOR` |
-| 45 | Armor | A/KT Tracker Utility Vest | `UTILITYVEST` |
-| 47 | Gear | Ground-Penetrating Sensor Pack | `GRNDPENPCK` |
-| 47 | Gear | Long Range Terrain Scanner | `LNGRNGSCNR` |
-| 48 | Gear | ECM-598 Medical Backpack | `MEDBCKPCK` |
-| 49 | Gear | Electric Perimeter Fence | `ELECFENCE` |
-| 49 | Gear | Portable Survival Shelter | `PORTSHELTER` |
-| 49 | Gear | Syntherope | `SYNTHEROPE` |
-| 50 | Gear | Field Kitchen | `FLDKITCHEN` |
-| 50 | Gear | PED-21 Personal Distress Beacon | `DISTRESSBCN` |
-| 51 | Gear | Viscera Field Dressing Kit | `FLDDRSKIT` |
-| 52 | Gear | Chem Lure | `CHEMLURE` |
-| 52 | Gear | Excavator's Precision Tool Kit | `EXCAVKIT` |
-| 52 | Gear | Speciman Container, Large | `SPECLRG` |
-| 52 | Gear | Specimen Container, Medium | `SPECMED` |
-| 52 | Gear | Specimen Container, Tiny | `SPECTINY` |
-| 54 | Gear | Holo V Audio/Visual Translator | `AVTRNSLTR` |
-| 54 | Gear | K-9 Series Hunting Droid | `DROIDK9` |
-| 55 | Gear | All-Terrain Exploration Droid | `DROIDATED` |
-| 56 | Gear | JC Series Pilot Droid | `DROIDJCPILOT` |
-| 56 | Gear | KLC Series Exchequer Droid | `DROIDKLC` |
-| 57 | Gear | 87-RM Scout Collector Droid | `DROID87RMCOLL` |
-| 57 | Gear | Wanderer Scout Surveyor Droid | `DROID87RMSURV` |
-| 60 | Vehicle | A-24 Sleuth-class Scout Ship | `A24SLEUTH` |
-| 60 | Vehicle | A-36 Pathfinder-class Force Recon Vessel | `A36PTHFNDR` |
-| 62 | Vehicle | Loronar E-9 Explorer-class Long Range Scout | `LORONARE9` |
-
-### Suns of Fortune (25)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 94 | Weapon | HL-27 Light Blaster Pistol | `BLASTLTHL27` |
-| 95 | Weapon | XL-2 "Flashfire" Blaster Pistol | `BLASTPISXL2` |
-| 96 | Weapon | CR-2 Heavy Blaster Pistol | `BLASTPISHVYCR2` |
-| 96 | Weapon | Pocket Blaster Pistol | `POCKPIS` |
-| 97 | Gear | Explosive Tipped Arrow (Corellian Compound Bow) | `RELOADCOMPEXP` |
-| 97 | Weapon | Selonian Shard Shooter | `SLUGRIFSELSHARD` |
-| 97 | Gear | Stun Arrow (Corellian Compound Bow) | `RELOADCOMPSTUN` |
-| 98 | Weapon | Drall Flashstick | `FLASHSTICK` |
-| 100 | Gear | Pioneer Long-Range Hypertransceiver | `HYPERTRANSPIO` |
-| 100 | Gear | Remote DVI Activator (Short Range) | `ACTIVATORDVISHORT` |
-| 100 | Gear | Whistler Encryption Module | `ENCRYPWHIS` |
-| 101 | Gear | CAAF-2 Avionics Interface | `CYAVIONCAAF2` |
-| 102 | Gear | Cam Droid | `DROIDCAM` |
-| 102 | Gear | FD-Series Extinguisher Droid | `DROIDFIRE` |
-| 102 | Gear | Whyren's Reserve Corellian Whiskey (20 Bottle Case) | `CORWHISKEYWHYCASE` |
-| 102 | Gear | Whyren's Reserve Corellian Whiskey (Bottle) | `CORWHISKEYWHY` |
-| 103 | Gear | Gravity Belt | `GRAVBELT` |
-| 103 | Gear | Savior Anti-Grav Chute | `ANTIGRAVCHUTESAV` |
-| 104 | Vehicle | D-22 "Screamer" Speeder Bike | `SPEEDERCECD22` |
-| 105 | Vehicle | S-5 "Flashfury" Swoop | `SWOOPS5` |
-| 105 | Vehicle | Seraph "Flash Speeder" | `SPEEDERSERAPH` |
-| 106 | Weapon | Heavy Beamdrill | `BEAMDRILHVY` |
-| 107 | Weapon | Beamdrill | `BEAMDRIL` |
-| 107 | Weapon | Hunter Killer Concussion Missile Launcher | `CMLHK` |
-| 107 | Weapon | Long-Nosed Laser Cannon | `LASERLONG` |
-
 ### Stay on Target (21)
 
 | Page | Category | Item | Key |
@@ -301,31 +184,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 86 | Gear | Fambaa Riding Beast | `BEASTFAMBAA` |
 | 86 | Gear | Kaadu Riding Beast | `BEASTKAADU` |
 | 86 | Gear | Kybuck Riding Beast | `BEASTKYBUCK` |
-
-### Far Horizons (20)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 40 | Weapon | R-88 Supressor Riot Rifle | `RIOTRIFLE` |
-| 41 | Weapon | Stokhli Spray Stick | `STOKHLI` |
-| 42 | Weapon | Riot Shield | `RIOTSHIELD` |
-| 43 | Weapon | Molecular Stiletto | `MOLSTILETTO` |
-| 43 | Weapon | Stun Baton | `STUNBATON` |
-| 44 | Armor | Tailored Armored Jacket | `TAILOREDJACKET` |
-| 45 | Gear | Collar-Amp | `COLLARAMP` |
-| 45 | Gear | Collar-Amp (Upgraded) | `COLLARAMPUP` |
-| 45 | Gear | HoloNet Relay | `HOLORELAY` |
-| 46 | Gear | Biome Generator | `BIOMEGEN` |
-| 46 | Gear | Elysium Atmospheric Processor | `ATMOSPROC` |
-| 46 | Gear | MC-100 Magnacuffs | `MAGNACUFF` |
-| 48 | Gear | Mercantiler Datapad | `DATAPADMERCH` |
-| 48 | Gear | Musical Instrument (Common) | `MUSICCOMMON` |
-| 48 | Gear | Musical Instrument (High Quality) | `MUSICHIGHQ` |
-| 48 | Gear | Musical Instrument (Legendary) | `MUSICLEGEND` |
-| 48 | Gear | Thunderhead PES | `THUNDERPES` |
-| 49 | Gear | Mini-Med Droid | `DROIDMINIMED` |
-| 50 | Gear | Gyrowheel 1.42.08 Recycling Droid | `DROIDGYRO` |
-| 54 | Weapon | Light Suppression Cannon | `SUPPRESSCANNON` |
 
 ### Forged in Battle (19)
 
@@ -396,27 +254,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 54 | Gear | BLO-Series Non-Lethal Combat Droid | `DROIDBLO` |
 | 63 | Vehicle | Consular-Class Cruiser's Salon Pod | `CONSSALONPOD` |
 
-### Savage Spirits (16)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 40 | Weapon | CR-8 Takedown Rifle | `CR8` |
-| 40 | Weapon | Nightsister Energy Bow | `NIGHTBOW` |
-| 41 | Weapon | AO14 "Aranea" Net Gun | `NETGUN` |
-| 41 | Gear | Broadhead Arrow (FS19 Compound Bow) | `FS19RELOADCOMPBROAD` |
-| 41 | Gear | Explosive Tipped Arrow (FS19 Compound Bow) | `FS19RELOADCOMPEXPL` |
-| 41 | Gear | Incendiary Arrow (FS19 Compound Bow) | `FS19RELOADCOMPINCEN` |
-| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle | `MODEL57` |
-| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle (Detonator) | `MODEL57DET` |
-| 41 | Weapon | Model 77 Air Rifle | `MODEL77` |
-| 41 | Gear | Net Arrow (FS19 Compound Bow) | `FS19RELOADCOMPNET` |
-| 41 | Gear | Stun Arrow (FS19 Compound Bow) | `FS19RELOADCOMPSTUN` |
-| 44 | Weapon | Energy Lance | `ENERGYLANCE` |
-| 47 | Gear | "Survivalist" Mess Kit | `SURVMESSKIT` |
-| 47 | Gear | FlashFire Camp Stove | `FLASHCAMPST` |
-| 49 | Gear | Starmapper Handheld NaviComputer | `MICROAXSTARMAP` |
-| 49 | Gear | Surveyer's Tools | `SURVEYTOOLS` |
-
 ### Lead by Example (14)
 
 | Page | Category | Item | Key |
@@ -436,38 +273,42 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 53 | Weapon | Long-Barrelled Ion Cannon | `IONLONG` |
 | 53 | Weapon | Medium Flak Cannon | `FLAKMED` |
 
-### Fly Casual (12)
+### Savage Spirits (14)
 
 | Page | Category | Item | Key |
 |---|---|---|---|
-| 43 | Weapon | 411 Holdout Blaster | `411HOLDOUT` |
-| 43 | Weapon | L7 Light Blaster Pistol | `L7LIGHTPISTOL` |
-| 44 | Weapon | 8-Gauge Scatter Gun | `8GAUGESCATTER` |
-| 44 | Weapon | Droid Disabler | `FDROIDDISABLER` |
-| 47 | Armor | Mimetic Suit | `MIMETICSUIT` |
-| 52 | Vehicle | Cargohopper 102 Cargo Lifter | `TAG102LIFTER` |
-| 55 | Vehicle | WUD-500 Star Yacht | `CECWUD500` |
-| 58 | Vehicle | Gymsnor-3 Light Freighter | `GYMSNOR3` |
-| 59 | Vehicle | Gymsnor-4 Light Freighter | `GYMSNOR4` |
-| 59 | Vehicle | HWK-1000 Light Freighter | `HWK1000LTFREIGHT` |
-| 61 | Vehicle | Golan 1 Space Defense Platform | `GOLAN1SPACEDEF` |
-| -- | Weapon | Light Tractor Beam Coupler | `LTTRACTCOUPLE` |
+| 40 | Weapon | CR-8 Takedown Rifle | `CR8` |
+| 40 | Weapon | Nightsister Energy Bow | `NIGHTBOW` |
+| 41 | Gear | Broadhead Arrow (FS19 Compound Bow) | `FS19RELOADCOMPBROAD` |
+| 41 | Gear | Explosive Tipped Arrow (FS19 Compound Bow) | `FS19RELOADCOMPEXPL` |
+| 41 | Gear | Incendiary Arrow (FS19 Compound Bow) | `FS19RELOADCOMPINCEN` |
+| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle | `MODEL57` |
+| 41 | Weapon | Model 57 "Homesteader" Hunting Rifle (Detonator) | `MODEL57DET` |
+| 41 | Gear | Net Arrow (FS19 Compound Bow) | `FS19RELOADCOMPNET` |
+| 41 | Gear | Stun Arrow (FS19 Compound Bow) | `FS19RELOADCOMPSTUN` |
+| 44 | Weapon | Energy Lance | `ENERGYLANCE` |
+| 47 | Gear | "Survivalist" Mess Kit | `SURVMESSKIT` |
+| 47 | Gear | FlashFire Camp Stove | `FLASHCAMPST` |
+| 49 | Gear | Starmapper Handheld NaviComputer | `MICROAXSTARMAP` |
+| 49 | Gear | Surveyer's Tools | `SURVEYTOOLS` |
 
-### Lords of Nal Hutta (11)
+### Dangerous Covenants (13)
 
 | Page | Category | Item | Key |
 |---|---|---|---|
-| 100 | Weapon | Greff-Timms ATA Pulse-Wave Blaster | `BLASTATAPULSE` |
-| 102 | Weapon | KD-30 "Dissuader" Pistol | `SLUGKD30` |
-| 103 | Weapon | Vibro-Glaive | `VIBROGLAIVE` |
-| 108 | Gear | Thalassian Security Collar | `SECCOLLAR` |
-| 111 | Gear | P-2 Pocket Attaché | `P2POCKETATT` |
-| 112 | Vehicle | Luxury-Class Sail Barge | `LUXURYSAILBARGE` |
-| 113 | Vehicle | Pongeeta-Class Swamp Speeder | `PONGEETASWAMP` |
-| 114 | Vehicle | M22-T Krayt Gunship | `M22KRAYT` |
-| 115 | Vehicle | Seltiss-2 Caravel | `SELTISS2` |
-| 115 | Vehicle | TL-1200 Transport | `TL1200` |
-| 117 | Vehicle | Kossak-Class Frigate | `KOSSAKFRIG` |
+| 42 | Weapon | C-88 Fragmentation Missile | `FRAGMISSILEC88` |
+| 42 | Weapon | C-908 Incendiary Missile | `INCENMISSILEC908` |
+| 42 | Weapon | Mk.10 Concussion Missile | `CONCMISSILEMK10` |
+| 42 | Weapon | SK-44 Plasma Missile | `PLASMISSILESK44` |
+| 46 | Weapon | Mk.10 Concussion Missile | `CONCMISSILEMK10` |
+| 46 | Weapon | Mk.4 Heavy Frag Grenade | `HVYFRGGREND` |
+| 59 | Gear | Model 58 Concealment Holster | `HOLSTERCONC` |
+| 60 | Weapon | Decoy Missile | `MISSDECOY` |
+| 60 | Weapon | Jammer Missile | `MISSJAM` |
+| 60 | Weapon | Jammer Missile (Mini) | `MISSJAMMINI` |
+| 63 | Vehicle | Guardian E2 Escape Speeder Bike | `E2ESCAPEBIKE` |
+| 63 | Weapon | Mini-Rocket Launcher | `MINIROCKET` |
+| 70 | Weapon | Mass Driver Missile Launchers | `MASSDRIVMSL` |
 
 ### Rise of the Separatists (11)
 
@@ -499,21 +340,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 63 | Weapon | Repeating Ion Cannon | `REPIONCANNON` |
 | 63 | Weapon | Termite Torpedo | `TERMITETORP` |
 | 63 | Weapon | Termite Torpedo Launcher | `TERMITELAUNCH` |
-
-### Knights of Fate (10)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 41 | Gear | RLR-331 Rocket | `RLR331AMMO` |
-| 43 | Weapon | Riot Shield | `RIOTSHIELD` |
-| 44 | Weapon | G2 Concussion Grenade | `CONCGREND` |
-| 45 | Weapon | NOVA40 Plasma Grenade | `PLASGREND` |
-| 46 | Weapon | C-88 Fragmentation Missile | `FRAGMISSILEC88` |
-| 46 | Weapon | C-908 Incendiary Missile | `INCENMISSILEC908` |
-| 47 | Armor | Mk I Katarn-Class Commando Armor | `MK1KATARN` |
-| 49 | Gear | Mark 6  Combat Scanner | `SCANCOMBAT` |
-| 50 | Gear | Portable Survival Shelter | `PORTSHELTER` |
-| 59 | Vehicle | TIE/rp "Reaper" Attack Lander | `TIERP` |
 
 ### No Disintegrations (9)
 
@@ -554,6 +380,19 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 61 | Vehicle | TRL-03 SkyClaw | `TRL03` |
 | 62 | Vehicle | AD-1S Modular Multi-Role Starfighter | `AD1SMOD` |
 | 64 | Vehicle | L-2783 Deep Space Recovery Vessel | `L2783` |
+
+### Suns of Fortune (8)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 94 | Weapon | HL-27 Light Blaster Pistol | `BLASTLTHL27` |
+| 96 | Weapon | CR-2 Heavy Blaster Pistol | `BLASTPISHVYCR2` |
+| 103 | Gear | Gravity Belt | `GRAVBELT` |
+| 105 | Vehicle | Seraph "Flash Speeder" | `SPEEDERSERAPH` |
+| 106 | Weapon | Heavy Beamdrill | `BEAMDRILHVY` |
+| 107 | Weapon | Beamdrill | `BEAMDRIL` |
+| 107 | Weapon | Hunter Killer Concussion Missile Launcher | `CMLHK` |
+| 107 | Weapon | Long-Nosed Laser Cannon | `LASERLONG` |
 
 ### Beyond the Rim (7)
 
@@ -611,6 +450,16 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 49 | Weapon | SHUKUR-05 Light Repeater | `SHUKUR05BLASTLTREP` |
 | 88 | Vehicle | YV-865 Freighter | `YV865` |
 
+### Knights of Fate (5)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 41 | Gear | RLR-331 Rocket | `RLR331AMMO` |
+| 46 | Weapon | C-88 Fragmentation Missile | `FRAGMISSILEC88` |
+| 46 | Weapon | C-908 Incendiary Missile | `INCENMISSILEC908` |
+| 47 | Armor | Mk I Katarn-Class Commando Armor | `MK1KATARN` |
+| 59 | Vehicle | TIE/rp "Reaper" Attack Lander | `TIERP` |
+
 ### Cyphers and Masks (4)
 
 | Page | Category | Item | Key |
@@ -620,6 +469,15 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 61 | Vehicle | C-B7 "Interceptor" | `CB7INTCEPTOR` |
 | 88 | Vehicle | S-461-Series Scout Ship | `S461SCOUT` |
 
+### Enter the Unknown (4)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 41 | Weapon | KS-23 Hammer | `HAMMER` |
+| 57 | Gear | 87-RM Scout Collector Droid | `DROID87RMCOLL` |
+| 57 | Gear | Wanderer Scout Surveyor Droid | `DROID87RMSURV` |
+| 62 | Vehicle | Loronar E-9 Explorer-class Long Range Scout | `LORONARE9` |
+
 ### Age of Rebellion Beta Rulebook (3)
 
 | Page | Category | Item | Key |
@@ -627,6 +485,14 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 186 | Vehicle | Immobilizer 418 Cruiser | `IMMOB418` |
 | 186 | Weapon | Point Defense Laser Cannon | `LASERPTDEF` |
 | 188 | Weapon | Assault Concussion Missile Launcher | `ACML` |
+
+### Fly Casual (3)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 59 | Vehicle | Gymsnor-4 Light Freighter | `GYMSNOR4` |
+| 59 | Vehicle | HWK-1000 Light Freighter | `HWK1000LTFREIGHT` |
+| -- | Weapon | Light Tractor Beam Coupler | `LTTRACTCOUPLE` |
 
 ### Jewel of Yavin (3)
 
@@ -665,6 +531,12 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 54 | Weapon | Laser Cannon | `LASCAN` |
 | 54 | Weapon | Rotary Repeating Blaster Cannon | `ROTREPBLASTCAN` |
 
+### Far Horizons (1)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 54 | Weapon | Light Suppression Cannon | `SUPPRESSCANNON` |
+
 ### Force and Destiny Beta Rulebook (1)
 
 | Page | Category | Item | Key |
@@ -676,10 +548,4 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | Page | Category | Item | Key |
 |---|---|---|---|
 | 81 | Vehicle | Interceptor IV-Class Frigate | `INTERCEPIV` |
-
-### Under a Black Sun (1)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 36 | Weapon | Mini Thermal Detonator | `THERMDETMINI` |
 

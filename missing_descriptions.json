@@ -2,39 +2,17 @@
   "generated": "2026-11-28",
   "note": "Items across weapons.js/armor.js/gear.js/vehicles.js whose description field is empty. A weapon, armor or gear entry then shows a \"please see page N of BOOK\" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.",
   "summary": {
-    "items": 409,
-    "citations": 483,
-    "sourcebooks": 36,
+    "items": 292,
+    "citations": 359,
+    "sourcebooks": 34,
     "by_category": {
-      "Armor": 22,
-      "Gear": 150,
-      "Vehicle": 102,
-      "Weapon": 135
+      "Armor": 16,
+      "Gear": 93,
+      "Vehicle": 84,
+      "Weapon": 99
     }
   },
   "items": [
-    {
-      "category": "Armor",
-      "key": "MOUNTARMOR",
-      "name": "A/KT Mountaineer Armor",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
-      "key": "UTILITYVEST",
-      "name": "A/KT Tracker Utility Vest",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "45"
-        }
-      ]
-    },
     {
       "category": "Armor",
       "key": "WINGCOMMANDER",
@@ -170,17 +148,6 @@
     },
     {
       "category": "Armor",
-      "key": "MIMETICSUIT",
-      "name": "Mimetic Suit",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "47"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
       "key": "MK1KATARN",
       "name": "Mk I Katarn-Class Commando Armor",
       "sources": [
@@ -225,45 +192,12 @@
     },
     {
       "category": "Armor",
-      "key": "PROTECTOR",
-      "name": "Protector 1 Combat Armor",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
-      "key": "POWARMOR",
-      "name": "PX-11 \"Battlement\" Powered Armor",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "51"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
       "key": "SKAKPRESS",
       "name": "Skakoan Pressure Suit",
       "sources": [
         {
           "book": "Fully Operational",
           "page": "23"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
-      "key": "TAILOREDJACKET",
-      "name": "Tailored Armored Jacket",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "44"
         }
       ]
     },
@@ -308,17 +242,6 @@
         {
           "book": "Stay on Target",
           "page": "83"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDATED",
-      "name": "All-Terrain Exploration Droid",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "55"
         }
       ]
     },
@@ -401,17 +324,6 @@
     },
     {
       "category": "Gear",
-      "key": "BIOMEGEN",
-      "name": "Biome Generator",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "BIOSCAN",
       "name": "Bioscan",
       "sources": [
@@ -451,94 +363,6 @@
         {
           "book": "Savage Spirits",
           "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CYAVIONCAAF2",
-      "name": "CAAF-2 Avionics Interface",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "101"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDCAM",
-      "name": "Cam Droid",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "102"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CANTEEN",
-      "name": "Canteen",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CHEMLURE",
-      "name": "Chem Lure",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CAMONETROLL",
-      "name": "CN-15 Camouflage Netting (Roll)",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "57"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CAMOPAINT",
-      "name": "CN-21 Camouflage Paint",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "COLLARAMP",
-      "name": "Collar-Amp",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "COLLARAMPUP",
-      "name": "Collar-Amp (Upgraded)",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "45"
         }
       ]
     },
@@ -711,61 +535,6 @@
     },
     {
       "category": "Gear",
-      "key": "MEDBCKPCK",
-      "name": "ECM-598 Medical Backpack",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "ELECFENCE",
-      "name": "Electric Perimeter Fence",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "ATMOSPROC",
-      "name": "Elysium Atmospheric Processor",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "EXCAVKIT",
-      "name": "Excavator's Precision Tool Kit",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "RELOADCOMPEXP",
-      "name": "Explosive Tipped Arrow (Corellian Compound Bow)",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "97"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "FS19RELOADCOMPEXPL",
       "name": "Explosive Tipped Arrow (FS19 Compound Bow)",
       "sources": [
@@ -816,39 +585,6 @@
         {
           "book": "Stay on Target",
           "page": "86"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDFIRE",
-      "name": "FD-Series Extinguisher Droid",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "102"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "FLDKITCHEN",
-      "name": "Field Kitchen",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "50"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "FIELDRAT",
-      "name": "Field Rations",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "58"
         }
       ]
     },
@@ -913,45 +649,12 @@
     },
     {
       "category": "Gear",
-      "key": "GRNDPENPCK",
-      "name": "Ground-Penetrating Sensor Pack",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "47"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDGYRO",
-      "name": "Gyrowheel 1.42.08 Recycling Droid",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "50"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "TALISHERDGAUNT",
       "name": "Herder's Gauntlet",
       "sources": [
         {
           "book": "Nexus of Power",
           "page": "110"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "AVTRNSLTR",
-      "name": "Holo V Audio/Visual Translator",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "54"
         }
       ]
     },
@@ -1067,17 +770,6 @@
     },
     {
       "category": "Gear",
-      "key": "HOLORELAY",
-      "name": "HoloNet Relay",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "TROPHYINTBADGE",
       "name": "Imperial Intelligence Badge",
       "sources": [
@@ -1111,34 +803,12 @@
     },
     {
       "category": "Gear",
-      "key": "CERESTAB",
-      "name": "IRAPS Cerebral Stabilizer",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "57"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "DROIDJ9WORK",
       "name": "J9 Worker Drone",
       "sources": [
         {
           "book": "Strongholds of Resistance",
           "page": "113"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDJCPILOT",
-      "name": "JC Series Pilot Droid",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "56"
         }
       ]
     },
@@ -1159,34 +829,12 @@
     },
     {
       "category": "Gear",
-      "key": "DROIDK9",
-      "name": "K-9 Series Hunting Droid",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "54"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "BEASTKAADU",
       "name": "Kaadu Riding Beast",
       "sources": [
         {
           "book": "Stay on Target",
           "page": "86"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DROIDKLC",
-      "name": "KLC Series Exchequer Droid",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "56"
         }
       ]
     },
@@ -1214,93 +862,12 @@
     },
     {
       "category": "Gear",
-      "key": "LNGRNGSCNR",
-      "name": "Long Range Terrain Scanner",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "47"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SCANDEMO",
-      "name": "Mark 10 Demolitions Scanner",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "57"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SCANCOMBAT",
-      "name": "Mark 6  Combat Scanner",
-      "sources": [
-        {
-          "book": "Knights of Fate",
-          "page": "49"
-        },
-        {
-          "book": "Dangerous Covenants",
-          "page": "56"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "MARKSMANHREMOTE",
       "name": "Marksman-H Combat Training Remote",
       "sources": [
         {
           "book": "Keeping the Peace",
           "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MAGNACUFF",
-      "name": "MC-100 Magnacuffs",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DATAPADMERCH",
-      "name": "Mercantiler Datapad",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "BELTPOUCHMIL",
-      "name": "Military Belt Pouch",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "59"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MEDPACMIL",
-      "name": "Military Medpac",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "57"
         }
       ]
     },
@@ -1317,56 +884,12 @@
     },
     {
       "category": "Gear",
-      "key": "DROIDMINIMED",
-      "name": "Mini-Med Droid",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "HOLSTERCONC",
       "name": "Model 58 Concealment Holster",
       "sources": [
         {
           "book": "Dangerous Covenants",
           "page": "59"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MUSICCOMMON",
-      "name": "Musical Instrument (Common)",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MUSICHIGHQ",
-      "name": "Musical Instrument (High Quality)",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "MUSICLEGEND",
-      "name": "Musical Instrument (Legendary)",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "48"
         }
       ]
     },
@@ -1394,39 +917,6 @@
     },
     {
       "category": "Gear",
-      "key": "P2POCKETATT",
-      "name": "P-2 Pocket Attaché",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "111"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "DISTRESSBCN",
-      "name": "PED-21 Personal Distress Beacon",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "50"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HYPERTRANSPIO",
-      "name": "Pioneer Long-Range Hypertransceiver",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "100"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "PMVOICE",
       "name": "Polis Masson Voicebox",
       "sources": [
@@ -1444,21 +934,6 @@
         {
           "book": "Force and Destiny Beta Rulebook",
           "page": "129"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "PORTSHELTER",
-      "name": "Portable Survival Shelter",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "49"
-        },
-        {
-          "book": "Knights of Fate",
-          "page": "50"
         }
       ]
     },
@@ -1511,28 +986,6 @@
         {
           "book": "Age of Rebellion Core Rulebook",
           "page": "196"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "RECONREM",
-      "name": "Recon Remote",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "57"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "ACTIVATORDVISHORT",
-      "name": "Remote DVI Activator (Short Range)",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "100"
         }
       ]
     },
@@ -1609,28 +1062,6 @@
     },
     {
       "category": "Gear",
-      "key": "ANTIGRAVCHUTESAV",
-      "name": "Savior Anti-Grav Chute",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "103"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "FIELDGOGG",
-      "name": "Scout 5 Field Goggles",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "SDS632",
       "name": "SDS-632 Surveillance Detector",
       "sources": [
@@ -1664,39 +1095,6 @@
     },
     {
       "category": "Gear",
-      "key": "SPECLRG",
-      "name": "Speciman Container, Large",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SPECMED",
-      "name": "Specimen Container, Medium",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SPECTINY",
-      "name": "Specimen Container, Tiny",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "MICROAXSTARMAP",
       "name": "Starmapper Handheld NaviComputer",
       "sources": [
@@ -1714,17 +1112,6 @@
         {
           "book": "Forged in Battle",
           "page": "96"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "RELOADCOMPSTUN",
-      "name": "Stun Arrow (Corellian Compound Bow)",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "97"
         }
       ]
     },
@@ -1757,17 +1144,6 @@
       "sources": [
         {
           "book": "Savage Spirits",
-          "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SYNTHEROPE",
-      "name": "Syntherope",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
           "page": "49"
         }
       ]
@@ -1831,45 +1207,12 @@
     },
     {
       "category": "Gear",
-      "key": "TENTTAUN",
-      "name": "Tauntaun Pup Tent",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SECCOLLAR",
-      "name": "Thalassian Security Collar",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "108"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "THERMCUT",
       "name": "Thermal Cutter",
       "sources": [
         {
           "book": "Nexus of Power",
           "page": "105"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "THUNDERPES",
-      "name": "Thunderhead PES",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "48"
         }
       ]
     },
@@ -1892,17 +1235,6 @@
         {
           "book": "Disciples of Harmony",
           "page": "49"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "FLDDRSKIT",
-      "name": "Viscera Field Dressing Kit",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "51"
         }
       ]
     },
@@ -1941,39 +1273,6 @@
     },
     {
       "category": "Gear",
-      "key": "ENCRYPWHIS",
-      "name": "Whistler Encryption Module",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "100"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CORWHISKEYWHYCASE",
-      "name": "Whyren's Reserve Corellian Whiskey (20 Bottle Case)",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "102"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "CORWHISKEYWHY",
-      "name": "Whyren's Reserve Corellian Whiskey (Bottle)",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "102"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "WORKMAN",
       "name": "Workshop Manual",
       "sources": [
@@ -2002,28 +1301,6 @@
         {
           "book": "Stay on Target",
           "page": "44"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "A24SLEUTH",
-      "name": "A-24 Sleuth-class Scout Ship",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "A36PTHFNDR",
-      "name": "A-36 Pathfinder-class Force Recon Vessel",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "60"
         }
       ]
     },
@@ -2196,17 +1473,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "TAG102LIFTER",
-      "name": "Cargohopper 102 Cargo Lifter",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "52"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "CATSEYESENS",
       "name": "Cat's Eye Multipurpose Sensor Suite",
       "sources": [
@@ -2240,17 +1506,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "CONQUEROR",
-      "name": "Conqueror-class Assault Ship",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "67"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "CONSSALONPOD",
       "name": "Consular-Class Cruiser's Salon Pod",
       "sources": [
@@ -2279,17 +1534,6 @@
         {
           "book": "Jewel of Yavin",
           "page": "91"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "SPEEDERCECD22",
-      "name": "D-22 \"Screamer\" Speeder Bike",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "104"
         }
       ]
     },
@@ -2428,34 +1672,12 @@
     },
     {
       "category": "Vehicle",
-      "key": "GOLAN1SPACEDEF",
-      "name": "Golan 1 Space Defense Platform",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "61"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "E2ESCAPEBIKE",
       "name": "Guardian E2 Escape Speeder Bike",
       "sources": [
         {
           "book": "Dangerous Covenants",
           "page": "63"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "GYMSNOR3",
-      "name": "Gymsnor-3 Light Freighter",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "58"
         }
       ]
     },
@@ -2637,17 +1859,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "KOSSAKFRIG",
-      "name": "Kossak-Class Frigate",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "117"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "KRI80",
       "name": "KRI-80 Portable Store",
       "sources": [
@@ -2713,39 +1924,6 @@
         {
           "book": "Enter the Unknown",
           "page": "62"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "LUXURYSAILBARGE",
-      "name": "Luxury-Class Sail Barge",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "112"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "M22KRAYT",
-      "name": "M22-T Krayt Gunship",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "114"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "MC-2CMMNDSPDR",
-      "name": "MC-2 Moble Command Speeder",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "64"
         }
       ]
     },
@@ -2828,17 +2006,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "NEUTRON",
-      "name": "Neutron Star-Class Bulk Cruiser",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "69"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "NYALPLANSH",
       "name": "Nyalsan II Planetary Shield Generator",
       "sources": [
@@ -2883,17 +2050,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "PONGEETASWAMP",
-      "name": "Pongeeta-Class Swamp Speeder",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "113"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "R444SKYSWOOP",
       "name": "R-444 Imperial Sky Swooper",
       "sources": [
@@ -2922,28 +2078,6 @@
         {
           "book": "Cyphers and Masks",
           "page": "88"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "SWOOPS5",
-      "name": "S-5 \"Flashfury\" Swoop",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "105"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "SELTISS2",
-      "name": "Seltiss-2 Caravel",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "115"
         }
       ]
     },
@@ -3003,17 +2137,6 @@
         {
           "book": "Beyond the Rim",
           "page": "70"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "SUPERFLARE",
-      "name": "Superflare/Modified Flare-S Swoop",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "65"
         }
       ]
     },
@@ -3100,17 +2223,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "TL1200",
-      "name": "TL-1200 Transport",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "115"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "TRL03",
       "name": "TRL-03 SkyClaw",
       "sources": [
@@ -3139,17 +2251,6 @@
         {
           "book": "Forged in Battle",
           "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "CECWUD500",
-      "name": "WUD-500 Star Yacht",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "55"
         }
       ]
     },
@@ -3199,45 +2300,12 @@
     },
     {
       "category": "Weapon",
-      "key": "411HOLDOUT",
-      "name": "411 Holdout Blaster",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "8GAUGESCATTER",
-      "name": "8-Gauge Scatter Gun",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "44"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "A280",
       "name": "A280 Heavy Blaster Rifle",
       "sources": [
         {
           "book": "Forged in Battle",
           "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "ACPARRAYGUN",
-      "name": "ACP Array Gun",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "42"
         }
       ]
     },
@@ -3271,21 +2339,6 @@
         {
           "book": "Forged in Battle",
           "page": "62"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "NETGUN",
-      "name": "AO14 \"Aranea\" Net Gun",
-      "sources": [
-        {
-          "book": "Savage Spirits",
-          "page": "41"
-        },
-        {
-          "book": "Enter the Unknown",
-          "page": "42"
         }
       ]
     },
@@ -3457,17 +2510,6 @@
     },
     {
       "category": "Weapon",
-      "key": "CZ28FLAME",
-      "name": "CZ-28 Flamestrike",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MISSDECOY",
       "name": "Decoy Missile",
       "sources": [
@@ -3485,39 +2527,6 @@
         {
           "book": "Fully Operational",
           "page": "39"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "DL7HBLASTPISTHVY",
-      "name": "DL-7h Heavy Blaster Pistol",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "FLASHSTICK",
-      "name": "Drall Flashstick",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "98"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "FDROIDDISABLER",
-      "name": "Droid Disabler",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "44"
         }
       ]
     },
@@ -3594,32 +2603,6 @@
     },
     {
       "category": "Weapon",
-      "key": "CONCGREND",
-      "name": "G2 Concussion Grenade",
-      "sources": [
-        {
-          "book": "Knights of Fate",
-          "page": "44"
-        },
-        {
-          "book": "Dangerous Covenants",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "PULSEDRILL",
-      "name": "G9-GP Pulse Drill",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "BLASTCARBGEO",
       "name": "Geonosian Blaster Carbine",
       "sources": [
@@ -3653,45 +2636,12 @@
     },
     {
       "category": "Weapon",
-      "key": "GLOPGRND",
-      "name": "Glop Grenade",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "42"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "TRACTOR213",
-      "name": "Grappler 213 Tactical Tractor Beam",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "62"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MINEGRAV",
       "name": "Gravity Mine",
       "sources": [
         {
           "book": "No Disintegrations",
           "page": "64"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "BLASTATAPULSE",
-      "name": "Greff-Timms ATA Pulse-Wave Blaster",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "100"
         }
       ]
     },
@@ -3916,17 +2866,6 @@
     },
     {
       "category": "Weapon",
-      "key": "SLUGKD30",
-      "name": "KD-30 \"Dissuader\" Pistol",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "102"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "KNOCKMINE",
       "name": "Knockout Mine",
       "sources": [
@@ -3944,17 +2883,6 @@
         {
           "book": "Enter the Unknown",
           "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "L7LIGHTPISTOL",
-      "name": "L7 Light Blaster Pistol",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "43"
         }
       ]
     },
@@ -4210,28 +3138,6 @@
     },
     {
       "category": "Weapon",
-      "key": "THERMDETMINI",
-      "name": "Mini Thermal Detonator",
-      "sources": [
-        {
-          "book": "Under a Black Sun",
-          "page": "36"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MISSILEPACKMINI",
-      "name": "Mini-Missile Pack",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MINIROCKET",
       "name": "Mini-Rocket Launcher",
       "sources": [
@@ -4249,17 +3155,6 @@
         {
           "book": "Strongholds of Resistance",
           "page": "107"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MISSILEPACK",
-      "name": "Missile Pack",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "60"
         }
       ]
     },
@@ -4291,28 +3186,6 @@
     },
     {
       "category": "Weapon",
-      "key": "MINIMISSILETUBE",
-      "name": "MM-XT Mini-Missile Tube",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MODEL44BLASTPIST",
-      "name": "Model 44 Blaster Pistol",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MODEL57",
       "name": "Model 57 \"Homesteader\" Hunting Rifle",
       "sources": [
@@ -4335,75 +3208,12 @@
     },
     {
       "category": "Weapon",
-      "key": "MODEL77",
-      "name": "Model 77 Air Rifle",
-      "sources": [
-        {
-          "book": "Enter the Unknown",
-          "page": "39"
-        },
-        {
-          "book": "Savage Spirits",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "FIVERSLUGPIST",
-      "name": "Model C \"Fiver\" Pistol",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MOLSTILETTO",
-      "name": "Molecular Stiletto",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "NIGHTBOW",
       "name": "Nightsister Energy Bow",
       "sources": [
         {
           "book": "Savage Spirits",
           "page": "40"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "PLASGREND",
-      "name": "NOVA40 Plasma Grenade",
-      "sources": [
-        {
-          "book": "Knights of Fate",
-          "page": "45"
-        },
-        {
-          "book": "Dangerous Covenants",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "POCKPIS",
-      "name": "Pocket Blaster Pistol",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "96"
         }
       ]
     },
@@ -4472,17 +3282,6 @@
     },
     {
       "category": "Weapon",
-      "key": "RIOTRIFLE",
-      "name": "R-88 Supressor Riot Rifle",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "40"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "REFCORTSTAFF",
       "name": "Refined Cortosis Staff",
       "sources": [
@@ -4516,21 +3315,6 @@
     },
     {
       "category": "Weapon",
-      "key": "RIOTSHIELD",
-      "name": "Riot Shield",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "42"
-        },
-        {
-          "book": "Knights of Fate",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "ROTREPBLASTCAN",
       "name": "Rotary Repeating Blaster Cannon",
       "sources": [
@@ -4542,34 +3326,12 @@
     },
     {
       "category": "Weapon",
-      "key": "SE14RBLASTLTREP",
-      "name": "SE-14r Light Repeating Blaster",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "MINESEEK",
       "name": "Seeker Mine",
       "sources": [
         {
           "book": "No Disintegrations",
           "page": "64"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "SLUGRIFSELSHARD",
-      "name": "Selonian Shard Shooter",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "97"
         }
       ]
     },
@@ -4628,28 +3390,6 @@
       "sources": [
         {
           "book": "Disciples of Harmony",
-          "page": "43"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "STOKHLI",
-      "name": "Stokhli Spray Stick",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "STUNBATON",
-      "name": "Stun Baton",
-      "sources": [
-        {
-          "book": "Far Horizons",
           "page": "43"
         }
       ]
@@ -4733,67 +3473,12 @@
     },
     {
       "category": "Weapon",
-      "key": "MISSUNGROCK",
-      "name": "Unguided Rocket",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MISSUNGROCKMINI",
-      "name": "Unguided Rocket (Mini)",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "60"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "VIBROGLAIVE",
-      "name": "Vibro-Glaive",
-      "sources": [
-        {
-          "book": "Lords of Nal Hutta",
-          "page": "103"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "VL6",
       "name": "VL-6 Warhead Launcher System",
       "sources": [
         {
           "book": "Stay on Target",
           "page": "61"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "VIBROGRTSWRDVX",
-      "name": "VX \"Czerhander\" Vibro-Greatsword",
-      "sources": [
-        {
-          "book": "Dangerous Covenants",
-          "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "BLASTPISXL2",
-      "name": "XL-2 \"Flashfire\" Blaster Pistol",
-      "sources": [
-        {
-          "book": "Suns of Fortune",
-          "page": "95"
         }
       ]
     },
