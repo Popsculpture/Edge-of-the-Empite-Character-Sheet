@@ -1,0 +1,126 @@
+'use strict';
+// Checks that the catalog data hangs together: every cross-reference the
+// engine follows actually lands on something.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp } = require('./helpers');
+
+const { Engine: E, SW } = loadApp();
+
+function duplicates(list) {
+  const seen = new Set(), dup = new Set();
+  for (const k of list) (seen.has(k) ? dup : seen).add(k);
+  return [...dup];
+}
+
+// Asserts a list of problems is empty, printing the problems when it is not.
+// Copies into a local array first: lists built by the vm-loaded data carry a
+// foreign Array prototype, which deepStrictEqual treats as a mismatch.
+function none(problems) {
+  assert.deepEqual([...problems], []);
+}
+
+// Checks that fail on the data as it stands today. `todo` keeps them visible
+// in the report without failing the run; delete an entry once it is fixed.
+const KNOWN = {
+  bonusSkills: 'Republic Representative has an unparsed "Knowledge (choose any one)" entry',
+  treeTalents: 'Operator has an empty box in row 4, column 4',
+};
+const known = reason => (reason ? { todo: reason } : {});
+
+for (const name of ['species', 'skills', 'careers', 'specializations', 'weapons', 'armor', 'gear', 'vehicles']) {
+  test(`${name} keys are unique`, known(KNOWN[name]), () => {
+    none(duplicates(SW[name].map(x => x.key)));
+  });
+}
+
+test('talent names are unique', known(KNOWN.talents), () => {
+  none(duplicates(SW.talents.map(t => t.name.toLowerCase())));
+});
+
+test('careers have eight career skills (six for Force careers), all real', () => {
+  const bad = [];
+  for (const c of SW.careers) {
+    const n = c.career_skill_keys.length;
+    const force = c.game === 'fad' || c.name === 'Jedi';
+    if (n !== (force ? 6 : 8)) bad.push(`${c.name}: ${n} skills`);
+    for (const k of c.career_skill_keys) if (!E.getSkill(k)) bad.push(`${c.name}: unknown skill ${k}`);
+  }
+  none(bad);
+});
+
+test('every specialization names careers that exist', () => {
+  const names = new Set(SW.careers.map(c => c.name));
+  const bad = [];
+  for (const s of SW.specializations) for (const c of s.careers) if (!names.has(c)) bad.push(`${s.name}: ${c}`);
+  none(bad);
+});
+
+test('every career has at least one specialization that names it', () => {
+  none(SW.careers
+    .filter(c => !SW.specializations.some(s => s.careers.includes(c.name)))
+    .map(c => c.name));
+});
+
+test('every specialization bonus skill resolves to a real skill', known(KNOWN.bonusSkills), () => {
+  const bad = [];
+  for (const s of SW.specializations) {
+    for (const n of s.bonus_career_skills || []) if (!E.nameToKey(n)) bad.push(`${s.name}: ${n}`);
+  }
+  none(bad);
+});
+
+test('every talent tree is five rows of four, costing 5 to 25', () => {
+  const bad = [];
+  for (const s of SW.specializations) {
+    const rows = s.talent_tree || [];
+    if (rows.length !== 5) { bad.push(`${s.name}: ${rows.length} rows`); continue; }
+    rows.forEach((row, r) => {
+      if (row.cost !== (r + 1) * 5) bad.push(`${s.name} row ${r + 1}: cost ${row.cost}`);
+      if ((row.talents || []).length !== 4) bad.push(`${s.name} row ${r + 1}: ${(row.talents || []).length} talents`);
+    });
+  }
+  none(bad);
+});
+
+test('every talent printed on a tree has a talent entry', known(KNOWN.treeTalents), () => {
+  const bad = new Set();
+  for (const s of SW.specializations) {
+    for (const n of E.treeTalentNames(s)) if (!n || !E.getTalent(n)) bad.add(`${s.name}: ${JSON.stringify(n)}`);
+  }
+  none(bad);
+});
+
+test('tree routing, where present, is a valid 20-box array', () => {
+  const bad = SW.specializations.filter(s => s.connections && !E.isConnArray(s.connections)).map(s => s.name);
+  none(bad);
+});
+
+test('every weapon uses a skill that exists', () => {
+  const bad = SW.weapons.filter(w => w.skillKey && !E.getSkill(w.skillKey)).map(w => `${w.name}: ${w.skillKey}`);
+  none(bad);
+});
+
+test('every species has six characteristics, thresholds and starting XP', () => {
+  const bad = [];
+  for (const sp of SW.species) {
+    for (const stat of E.CHAR_STATS) {
+      if (!Number.isInteger(sp[stat]) || sp[stat] < 1 || sp[stat] > 5) bad.push(`${sp.name}: ${stat}=${sp[stat]}`);
+    }
+    for (const f of ['wound_threshold', 'strain_threshold', 'starting_xp']) {
+      if (!Number.isInteger(sp[f]) || sp[f] <= 0) bad.push(`${sp.name}: ${f}=${sp[f]}`);
+    }
+  }
+  none(bad);
+});
+
+test('Force power links point at cells that exist', () => {
+  const bad = [];
+  for (const p of E.forcePowerList()) {
+    const max = (p.cells || []).length;
+    for (const [a, b] of p.links || []) {
+      if (![a, b].every(n => Number.isInteger(n) && n >= 0 && n <= max)) bad.push(`${p.name}: ${a}-${b}`);
+    }
+  }
+  none(bad);
+});

@@ -1,0 +1,190 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp, plain, makeCharacter } = require('./helpers');
+
+const app = loadApp();
+const { Engine: E, SW } = app;
+
+const flags = (...on) => { const a = Array(20).fill(false); for (const i of on) a[i] = true; return a; };
+
+test('nothing is derived until a species is chosen', () => {
+  assert.equal(E.derive(app.defaultState()), null);
+});
+
+test('a fresh Human starts at the printed thresholds, XP and credits', () => {
+  const d = E.derive(makeCharacter(app));
+  assert.equal(d.wound_threshold, 12);    // 10 + Brawn 2
+  assert.equal(d.strain_threshold, 12);   // 10 + Willpower 2
+  assert.equal(d.soak, 2);                // Brawn 2, no armor
+  assert.equal(d.starting_xp, 110);
+  assert.equal(d.xp_spent, 0);
+  assert.equal(d.xp_remaining, 110);
+  assert.equal(d.starting_credits, 500);
+  assert.equal(d.credits_remaining, 500);
+  assert.equal(d.encumbrance_threshold, 7);   // Brawn 2 + 5
+  assert.equal(d.force_rating, 0);
+});
+
+test('every species derives thresholds from its own base and governing stat', () => {
+  for (const sp of SW.species) {
+    const d = E.derive(makeCharacter(app, { speciesKey: sp.key }));
+    assert.ok(d, sp.key + ' derives');
+    const wt = sp[(sp.wound_threshold_stat || 'Brawn').toLowerCase()];
+    const st = sp[(sp.strain_threshold_stat || 'Willpower').toLowerCase()];
+    assert.equal(d.wound_threshold - d.talent_stat_bonuses.wound, sp.wound_threshold + wt, sp.key + ' wounds');
+    assert.equal(d.strain_threshold - d.talent_stat_bonuses.strain, sp.strain_threshold + st, sp.key + ' strain');
+    assert.equal(d.starting_xp, sp.starting_xp, sp.key + ' starting XP');
+    assert.equal(d.xp_spent, 0, sp.key + ' has spent nothing yet');
+  }
+});
+
+test('raising Brawn costs XP and lifts wounds, soak and encumbrance', () => {
+  const s = makeCharacter(app);
+  s.characteristics.brawn = 3;
+  const d = E.derive(s);
+  assert.equal(d.xp_spent, 30);
+  assert.equal(d.xp_remaining, 80);
+  assert.equal(d.wound_threshold, 13);
+  assert.equal(d.soak, 3);
+  assert.equal(d.encumbrance_threshold, 8);
+  assert.equal(d.strain_threshold, 12, 'strain follows Willpower, not Brawn');
+});
+
+test('XP spent adds up characteristics, skills, talents and specializations', () => {
+  const s = makeCharacter(app);
+  s.characteristics.agility = 3;                    // 30
+  s.skillPurchases = { PILOTSP: [5, 10] };          // 15
+  s.talentPurchases = { pilot: flags(0, 4) };       // 5 + 10
+  s.extraSpecKeys = ['gunner'];                     // 20
+  const d = E.derive(s);
+  assert.equal(d.talent_xp, 15);
+  assert.equal(d.skill_xp, 15);
+  assert.equal(d.spec_xp, 20);
+  assert.equal(d.xp_spent, 80);
+  assert.equal(d.xp_remaining, 30);
+});
+
+test('XP awarded in play is spendable on top of the starting allotment', () => {
+  const s = makeCharacter(app);
+  s.xpAdjustment = 25;
+  const d = E.derive(s);
+  assert.equal(d.starting_xp, 110);
+  assert.equal(d.xp_remaining, 135);
+});
+
+test('extra Obligation buys XP or credits, whichever was chosen', () => {
+  const s = makeCharacter(app);
+  s.obligation = { type: 'Debt', magnitude: 20, bonusType: 'xp', detail: '' };
+  let d = E.derive(s);
+  assert.equal(d.starting_xp, 120);
+  assert.equal(d.starting_credits, 500);
+
+  s.obligation.bonusType = 'credits';
+  d = E.derive(s);
+  assert.equal(d.starting_xp, 110);
+  assert.equal(d.starting_credits, 3000);
+
+  s.obligation.magnitude = 15;
+  assert.equal(E.derive(s).starting_credits, 1500);
+
+  s.obligation.bonusType = '';
+  d = E.derive(s);
+  assert.equal(d.starting_xp, 110);
+  assert.equal(d.starting_credits, 500);
+});
+
+test('extra Duty buys XP on an Age of Rebellion character', () => {
+  const s = makeCharacter(app, { game: 'aor' });
+  s.duty = { type: 'Combat Victory', deficit: 10, bonusType: 'xp' };
+  assert.equal(E.derive(s).starting_xp, 120);
+});
+
+test('Toughened adds 2 wounds and Grit 1 strain per rank', () => {
+  const s = makeCharacter(app, { game: 'fad', career: 'Mystic', specKey: 'advisor' });
+  const names = E.treeTalentNames(E.getSpec('advisor'));
+  const idx = n => names.map((x, i) => (x === n ? i : -1)).filter(i => i >= 0);
+  const toughened = idx('Toughened'), grit = idx('Grit');
+  assert.ok(toughened.length && grit.length);
+
+  const base = E.derive(s);
+  s.talentPurchases = { advisor: flags(...toughened, ...grit) };
+  const d = E.derive(s);
+  assert.equal(d.wound_threshold, base.wound_threshold + 2 * toughened.length);
+  assert.equal(d.strain_threshold, base.strain_threshold + grit.length);
+  assert.equal(d.talent_stat_bonuses.wound, 2 * toughened.length);
+  assert.equal(d.talent_stat_bonuses.strain, grit.length);
+});
+
+// -- Equipment ---------------------------------------------------------------
+const plainArmor = () => SW.armor.find(a =>
+  a.soak >= 1 && typeof a.price === 'number' && a.price > 0 && a.price <= 500 && !a.defense);
+
+test('armor adds soak only while equipped', () => {
+  const armor = plainArmor();
+  assert.ok(armor, 'expected a cheap soak-only armor in the catalog');
+  const s = makeCharacter(app);
+
+  s.equipment.armor[armor.key] = { qty: 1, equip: false };
+  let d = E.derive(s);
+  assert.equal(d.armor_soak, 0);
+  assert.equal(d.worn_armor, null);
+
+  s.equipment.armor[armor.key].equip = true;
+  d = E.derive(s);
+  assert.equal(d.worn_armor, armor.key);
+  assert.equal(d.armor_soak, armor.soak);
+  assert.equal(d.soak, 2 + armor.soak);
+});
+
+test('creation purchases come off starting credits, free items do not', () => {
+  const armor = plainArmor();
+  const s = makeCharacter(app);
+  s.equipment.armor[armor.key] = { qty: 2 };
+  let d = E.derive(s);
+  assert.equal(d.credits_spent, armor.price * 2);
+  assert.equal(d.credits_remaining, 500 - armor.price * 2);
+
+  s.equipment.armor[armor.key].free = true;
+  d = E.derive(s);
+  assert.equal(d.credits_spent, 0);
+});
+
+test('items bought in play are owned but not re-charged against starting credits', () => {
+  const armor = plainArmor();
+  const s = makeCharacter(app);
+  s.playEquipment.armor[armor.key] = { qty: 1, equip: true };
+  const d = E.derive(s);
+  assert.equal(d.credits_spent, 0);
+  assert.equal(d.armor_soak, armor.soak);
+});
+
+test('play-mode quantities layer over creation stock and never go below zero', () => {
+  const s = makeCharacter(app);
+  s.equipment.gear.X = { qty: 2, carry: false, nickname: 'Old' };
+  s.playEquipment.gear.X = { qty: -1 };
+  assert.deepEqual(plain(E.mergedLine(s, 'gear', 'X')),
+    { qty: 1, free: false, carry: false, show: true, equip: false, nickname: 'Old' });
+
+  // A play-line flag wins only where the play line actually sets one.
+  s.playEquipment.gear.X = { qty: 1, nickname: 'New' };
+  const line = E.mergedLine(s, 'gear', 'X');
+  assert.equal(line.qty, 3);
+  assert.equal(line.nickname, 'New');
+  assert.equal(line.carry, false);
+
+  s.playEquipment.gear.X = { qty: -5 };
+  assert.equal(E.mergedLine(s, 'gear', 'X').qty, 0);
+  assert.deepEqual(plain(E.mergedEquipment(s).gear), {}, 'sold-out lines drop out of the inventory');
+  assert.equal(E.mergedLine(s, 'gear', 'NOPE'), null);
+});
+
+test('the fleet is creation ships not yet sold, then ships bought in play', () => {
+  const s = makeCharacter(app);
+  s.vehicles = [{ id: 'a', key: 'K1' }, { id: 'b', key: 'K2', soldInPlay: true }];
+  s.playVehicles = [{ id: 'c', key: 'K3' }];
+  assert.deepEqual(plain(E.mergedFleet(s)), [
+    { source: 'creation', id: 'a', key: 'K1' },
+    { source: 'play', purchased: true, id: 'c', key: 'K3' },
+  ]);
+});

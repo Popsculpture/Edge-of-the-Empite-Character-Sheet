@@ -1,0 +1,107 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp, plain, makeCharacter } = require('./helpers');
+
+const app = loadApp();
+const { Engine: E } = app;
+
+test('raising a characteristic costs ten times the new rank', () => {
+  assert.equal(E.xpToRaise(2), 30);
+  assert.equal(E.xpToRaise(4), 50);
+});
+
+test('totalCharXp sums every rank bought above the species base', () => {
+  const base = { brawn: 2, agility: 2, intellect: 2, cunning: 2, willpower: 2, presence: 2 };
+  assert.equal(E.totalCharXp(base, base), 0);
+  assert.equal(E.totalCharXp(base, { ...base, brawn: 3 }), 30);
+  assert.equal(E.totalCharXp(base, { ...base, brawn: 4 }), 30 + 40);
+  assert.equal(E.totalCharXp(base, { ...base, brawn: 3, agility: 4 }), 30 + 30 + 40);
+  // A species that starts at 1 pays for rank 2 as well.
+  assert.equal(E.totalCharXp({ ...base, presence: 1 }, { ...base, presence: 3 }), 20 + 30);
+});
+
+test('skill ranks cost five times the new rank, plus 5 off-career', () => {
+  assert.equal(E.skillCostToRaise(1, true), 5);
+  assert.equal(E.skillCostToRaise(3, true), 15);
+  assert.equal(E.skillCostToRaise(1, false), 10);
+  assert.equal(E.skillCostToRaise(5, false), 30);
+});
+
+test('free picks give ranks, and a skill picked from both lists gets two', () => {
+  const s = makeCharacter(app);
+  s.freeCareerSkillPicks = ['PILOTSP', 'COOL'];
+  s.specBonusSkillPicks = ['PILOTSP'];
+  assert.equal(E.skillFreeRanks(s, 'PILOTSP'), 2);
+  assert.equal(E.skillFreeRanks(s, 'COOL'), 1);
+  assert.equal(E.skillFreeRanks(s, 'MECH'), 0);
+  assert.equal(E.skillOwnedRank(s, 'PILOTSP'), 2);
+});
+
+test('next skill rank is priced by career status and stops at the cap', () => {
+  const s = makeCharacter(app);
+  const career = E.careerSkillSet(s);
+  assert.ok(career.has('PILOTSP'), 'Piloting (Space) is an Ace career skill');
+  const offCareer = app.SW.skills.find(k => !career.has(k.key)).key;
+
+  assert.equal(E.skillNextCost(s, 'PILOTSP', true), 5);
+  assert.equal(E.skillNextCost(s, offCareer, true), 10);
+
+  s.skillPurchases = { PILOTSP: [5, 10] };
+  assert.equal(E.skillOwnedRank(s, 'PILOTSP'), 2);
+  assert.equal(E.skillNextCost(s, 'PILOTSP', true), null, 'rank 2 is the creation cap');
+  assert.equal(E.skillNextCost(s, 'PILOTSP', false), 15, 'play mode may go on to rank 3');
+
+  s.skillPurchases = { PILOTSP: [5, 10, 15, 20, 25] };
+  assert.equal(E.skillOwnedRank(s, 'PILOTSP'), 5);
+  assert.equal(E.skillNextCost(s, 'PILOTSP', false), null, 'rank 5 is the ceiling');
+});
+
+test('skill XP spent is the sum of what each rank cost when bought', () => {
+  const s = makeCharacter(app);
+  s.skillPurchases = { PILOTSP: [5, 10], MECH: [5] };
+  assert.equal(E.skillXpSpent(s), 20);
+  assert.equal(E.skillBoughtRanks(s, 'PILOTSP'), 2);
+});
+
+test('old saves with a bare rank count migrate to per-rank prices', () => {
+  const s = makeCharacter(app);
+  const career = E.careerSkillSet(s);
+  const offCareer = app.SW.skills.find(k => !career.has(k.key)).key;
+  s.freeCareerSkillPicks = ['COOL'];
+  s.skillPurchases = { PILOTSP: 2, COOL: 1, [offCareer]: 1, MECH: 0 };
+  E.migrateSkillPurchases(s);
+  assert.deepEqual(plain(s.skillPurchases), {
+    PILOTSP: [5, 10],
+    COOL: [10],            // already rank 1 from the free pick, so this bought rank 2
+    [offCareer]: [10],
+  });
+  // Running it again changes nothing.
+  const before = plain(s.skillPurchases);
+  E.migrateSkillPurchases(s);
+  assert.deepEqual(plain(s.skillPurchases), before);
+});
+
+test('extra Obligation or Duty buys credits at the 5 and 10 point steps', () => {
+  assert.equal(E.creditBonusFor(0), 0);
+  assert.equal(E.creditBonusFor(4), 0);
+  assert.equal(E.creditBonusFor(5), 1000);
+  assert.equal(E.creditBonusFor(10), 2500);
+});
+
+test('each game line uses its own mechanic unless the character overrides it', () => {
+  assert.equal(E.activeMechanic({ game: 'eote' }), 'obligation');
+  assert.equal(E.activeMechanic({ game: 'aor' }), 'duty');
+  assert.equal(E.activeMechanic({ game: 'fad' }), 'morality');
+  assert.equal(E.activeMechanic({ game: 'fad', mechanic: 'obligation' }), 'obligation');
+});
+
+test('skill display names resolve to keys despite punctuation and wiki markup', () => {
+  assert.equal(E.nameToKey('Astrogation'), 'ASTRO');
+  assert.equal(E.nameToKey('Piloting (Space)'), 'PILOTSP');
+  assert.equal(E.nameToKey('Piloting - Space'), 'PILOTSP');
+  assert.equal(E.nameToKey('and Cool'), 'COOL');
+  assert.equal(E.nameToKey('[[Cool (skill)|Cool]]'), 'COOL');
+  assert.equal(E.nameToKey(''), null);
+  assert.equal(E.nameToKey('Basket Weaving'), null);
+});
