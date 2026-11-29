@@ -1,0 +1,69 @@
+/* Loaded after style.css. Settings > Effects > Holograms turns this whole
+   sheet off (wizard.js sets the <link>'s media to "not all"), which is why
+   it is a file of its own: nothing here has to be undone rule by rule. */
+
+/* ── Hologram treatment ─────────────────────────────────────────────────────
+   The name bar (Play mode), your ships and your companions look projected:
+   a translucent blue wash, fine scanlines that drift slowly upward, a soft
+   glow on names and figures, and an occasional faint flicker. Holograms are
+   blue in every colour theme, so this uses its own --holo colour, not the
+   theme's accent.
+   .holo is the opt-in class (the HUD's companion lines); ship and companion
+   cards get it by their own classes. Market listings are left alone: they
+   are things for sale, not yours, and there are hundreds of them. */
+:root { --holo: #7fdcff; --holo-rgb: 127, 220, 255; }
+@media screen {
+  :is(.sveh-card, .pf-card, .comp-card, .holo) {
+    background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.14), rgba(var(--holo-rgb), 0.04) 60%, rgba(var(--holo-rgb), 0.09)) var(--bg);
+    border-color: rgba(var(--holo-rgb), 0.5);
+    box-shadow: inset 0 0 22px rgba(var(--holo-rgb), 0.07);
+  }
+  .sheet-eq-card.holo { position: relative; padding: 8px 10px; margin: 6px 0; border: 1px solid rgba(var(--holo-rgb), 0.5); }
+  .sheet-eq-card.holo:hover { background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.2), rgba(var(--holo-rgb), 0.08)) var(--bg); }
+  :is(.sveh-card, .pf-card, .comp-card):hover { border-color: rgba(var(--holo-rgb), 0.85); }
+  /* Scanlines: a 3px repeat, drifting one full repeat upward every so often. */
+  :is(.sveh-card, .pf-card, .comp-card, .holo)::before,
+  body.play-mode #site-header::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(0deg, rgba(var(--holo-rgb), 0.085) 0, rgba(var(--holo-rgb), 0.085) 1px, transparent 1px, transparent 3px);
+    animation: holo-scan 0.9s linear infinite;
+  }
+  @keyframes holo-scan { from { background-position: 0 0; } to { background-position: 0 -3px; } }
+  /* The flicker has zero specificity (:where) so the tab-switch readout
+     animation (.ro-in) takes over while it plays. */
+  :where(.sveh-card, .pf-card, .comp-card, .holo) { animation: holo-flicker 7s linear infinite; }
+  @keyframes holo-flicker {
+    0%, 2.9%, 4.6%, 41.9%, 43.1%, 70.9%, 71.9%, 100% { opacity: 1; }
+    3.6%  { opacity: 0.82; }
+    42.5% { opacity: 0.9; }
+    71.4% { opacity: 0.93; }
+  }
+  /* A ship card inside a fleet card is part of that card's projection. */
+  .pf-card .sveh-card { animation: none; box-shadow: none; }
+  .pf-card .sveh-card::before { display: none; }
+
+  /* Names and figures glow in hologram blue. */
+  :is(.sveh-card, .pf-card, .comp-card, .holo) :is(.sveh-card-name, .sveh-stat strong, .sveh-arc-val, .sheet-eq-name) {
+    color: var(--holo); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.55);
+  }
+  :is(.sveh-card, .pf-card, .comp-card, .holo) :is(.sveh-card-type, .sveh-stat span, .comp-model, .sheet-eq-meta) { color: rgba(var(--holo-rgb), 0.72); }
+  :is(.pf-card, .comp-card) .pg-nickname { color: var(--holo); border-color: rgba(var(--holo-rgb), 0.45); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.45); }
+  :is(.sveh-card, .pf-card) .sveh-stat { border-color: rgba(var(--holo-rgb), 0.28); }
+
+  /* The name bar in Play mode. */
+  body.play-mode #site-header {
+    position: relative;
+    background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.12), rgba(var(--holo-rgb), 0.03)), linear-gradient(180deg, #000 0%, var(--surface) 100%);
+    border-bottom-color: rgba(var(--holo-rgb), 0.45);
+  }
+  body.play-mode .site-title { color: var(--holo); text-shadow: 0 0 12px rgba(var(--holo-rgb), 0.7), 0 0 2px rgba(var(--holo-rgb), 0.9); }
+  body.play-mode .site-subtitle { color: rgba(var(--holo-rgb), 0.78); }
+  body.play-mode .site-specs { color: rgba(var(--holo-rgb), 0.88); }
+  body.play-mode .header-inner { animation: holo-flicker 8s linear infinite; }
+  body.play-mode #btn-settings { position: relative; z-index: 2; }   /* above the scanlines */
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.sveh-card, .pf-card, .comp-card, .holo), body.play-mode .header-inner,
+    :is(.sveh-card, .pf-card, .comp-card, .holo)::before, body.play-mode #site-header::after { animation: none; }
+  }
+}

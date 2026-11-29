@@ -1665,6 +1665,12 @@ body.swiping-tabs { overflow-x: hidden; }
   flex-shrink: 0;
 }
 .btn-settings:hover { color: var(--accent); background: var(--surface2); }
+/* Settings > Effects: a name and note on the left, an On/Off pair on the right. */
+.fx-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fx-row-text { display: flex; flex-direction: column; min-width: 0; }
+.fx-row-name { font-weight: 600; font-size: 0.86rem; color: var(--text); }
+.fx-row-note { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+.fx-row .view-toggle { flex: none; }
 /* The settings icon is a data port. At rest it is one shape in the button's
    colour. wizard.js adds .spin on hover, click or tap, and for that run the
    same art is shown as a fixed core plus four rings (clipped bands) that work
@@ -4130,71 +4136,8 @@ html.vp-xnarrow {
   .wpn-attack { text-transform: uppercase; letter-spacing: 0.1em; }
 }
 
-/* ── Hologram treatment ─────────────────────────────────────────────────────
-   The name bar (Play mode), your ships and your companions look projected:
-   a translucent blue wash, fine scanlines that drift slowly upward, a soft
-   glow on names and figures, and an occasional faint flicker. Holograms are
-   blue in every colour theme, so this uses its own --holo colour, not the
-   theme's accent.
-   .holo is the opt-in class (the HUD's companion lines); ship and companion
-   cards get it by their own classes. Market listings are left alone: they
-   are things for sale, not yours, and there are hundreds of them. */
-:root { --holo: #7fdcff; --holo-rgb: 127, 220, 255; }
-@media screen {
-  :is(.sveh-card, .pf-card, .comp-card, .holo) {
-    background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.14), rgba(var(--holo-rgb), 0.04) 60%, rgba(var(--holo-rgb), 0.09)) var(--bg);
-    border-color: rgba(var(--holo-rgb), 0.5);
-    box-shadow: inset 0 0 22px rgba(var(--holo-rgb), 0.07);
-  }
-  .sheet-eq-card.holo { position: relative; padding: 8px 10px; margin: 6px 0; border: 1px solid rgba(var(--holo-rgb), 0.5); }
-  .sheet-eq-card.holo:hover { background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.2), rgba(var(--holo-rgb), 0.08)) var(--bg); }
-  :is(.sveh-card, .pf-card, .comp-card):hover { border-color: rgba(var(--holo-rgb), 0.85); }
-  /* Scanlines: a 3px repeat, drifting one full repeat upward every so often. */
-  :is(.sveh-card, .pf-card, .comp-card, .holo)::before,
-  body.play-mode #site-header::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-    background: repeating-linear-gradient(0deg, rgba(var(--holo-rgb), 0.085) 0, rgba(var(--holo-rgb), 0.085) 1px, transparent 1px, transparent 3px);
-    animation: holo-scan 0.9s linear infinite;
-  }
-  @keyframes holo-scan { from { background-position: 0 0; } to { background-position: 0 -3px; } }
-  /* The flicker has zero specificity (:where) so the tab-switch readout
-     animation (.ro-in) takes over while it plays. */
-  :where(.sveh-card, .pf-card, .comp-card, .holo) { animation: holo-flicker 7s linear infinite; }
-  @keyframes holo-flicker {
-    0%, 2.9%, 4.6%, 41.9%, 43.1%, 70.9%, 71.9%, 100% { opacity: 1; }
-    3.6%  { opacity: 0.82; }
-    42.5% { opacity: 0.9; }
-    71.4% { opacity: 0.93; }
-  }
-  /* A ship card inside a fleet card is part of that card's projection. */
-  .pf-card .sveh-card { animation: none; box-shadow: none; }
-  .pf-card .sveh-card::before { display: none; }
-
-  /* Names and figures glow in hologram blue. */
-  :is(.sveh-card, .pf-card, .comp-card, .holo) :is(.sveh-card-name, .sveh-stat strong, .sveh-arc-val, .sheet-eq-name) {
-    color: var(--holo); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.55);
-  }
-  :is(.sveh-card, .pf-card, .comp-card, .holo) :is(.sveh-card-type, .sveh-stat span, .comp-model, .sheet-eq-meta) { color: rgba(var(--holo-rgb), 0.72); }
-  :is(.pf-card, .comp-card) .pg-nickname { color: var(--holo); border-color: rgba(var(--holo-rgb), 0.45); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.45); }
-  :is(.sveh-card, .pf-card) .sveh-stat { border-color: rgba(var(--holo-rgb), 0.28); }
-
-  /* The name bar in Play mode. */
-  body.play-mode #site-header {
-    position: relative;
-    background: linear-gradient(180deg, rgba(var(--holo-rgb), 0.12), rgba(var(--holo-rgb), 0.03)), linear-gradient(180deg, #000 0%, var(--surface) 100%);
-    border-bottom-color: rgba(var(--holo-rgb), 0.45);
-  }
-  body.play-mode .site-title { color: var(--holo); text-shadow: 0 0 12px rgba(var(--holo-rgb), 0.7), 0 0 2px rgba(var(--holo-rgb), 0.9); }
-  body.play-mode .site-subtitle { color: rgba(var(--holo-rgb), 0.78); }
-  body.play-mode .site-specs { color: rgba(var(--holo-rgb), 0.88); }
-  body.play-mode .header-inner { animation: holo-flicker 8s linear infinite; }
-  body.play-mode #btn-settings { position: relative; z-index: 2; }   /* above the scanlines */
-
-  @media (prefers-reduced-motion: reduce) {
-    :is(.sveh-card, .pf-card, .comp-card, .holo), body.play-mode .header-inner,
-    :is(.sveh-card, .pf-card, .comp-card, .holo)::before, body.play-mode #site-header::after { animation: none; }
-  }
-}
+/* The hologram treatment lives in css/hologram.css, a stylesheet of its own,
+   so Settings > Effects can switch it off by disabling that one sheet. */
 
 /* ── Faction skins ──────────────────────────────────────────────────────────
    A skin is a colour theme (see THEMES in wizard.js) that also sets
@@ -4355,4 +4298,86 @@ html.vp-xnarrow {
     .dc-console.dc-triumph, .dc-console.dc-despair, .dc-console::before, .dc-console::after { animation: none !important; }
     .dc-results .dc-pd:is(.tri, .des) { box-shadow: 0 0 0 2px rgba(var(--hot), 0.8); }
   }
+}
+
+/* ── Backdrop: starfield and hyperspace ─────────────────────────────────────
+   Behind everything sits a fixed field of stars (three layers of single-pixel
+   dots on tiles of unrelated sizes, so the repeat is not obvious) with a
+   faint haze of the theme's accent colour in one corner. It shows in the
+   page margins and between panels; skins keep their own body backdrop on top
+   of it and dim the stars to suit.
+   On arriving at a tab, wizard.js adds .hyper-streak for one pass: streaks
+   radiating from the centre of the screen that rush outward and fade, the
+   jump to lightspeed. Reduced-motion users get no streak. */
+@media screen {
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.9;
+    background-image:
+      radial-gradient(1.7px 1.7px at 475px 245px, rgba(255, 255, 255, 0.86), transparent 100%),
+      radial-gradient(1.7px 1.7px at 597px 489px, rgba(255, 255, 255, 0.86), transparent 100%),
+      radial-gradient(1.7px 1.7px at 267px 382px, rgba(255, 255, 255, 0.91), transparent 100%),
+      radial-gradient(1.7px 1.7px at 59px 366px, rgba(255, 255, 255, 0.8), transparent 100%),
+      radial-gradient(1.7px 1.7px at 205px 304px, rgba(255, 255, 255, 0.82), transparent 100%),
+      radial-gradient(1.1px 1.1px at 20px 235px, rgba(255, 255, 255, 0.66), transparent 100%),
+      radial-gradient(1.1px 1.1px at 7px 93px, rgba(255, 255, 255, 0.54), transparent 100%),
+      radial-gradient(1.1px 1.1px at 164px 204px, rgba(255, 255, 255, 0.68), transparent 100%),
+      radial-gradient(1.1px 1.1px at 246px 262px, rgba(255, 255, 255, 0.69), transparent 100%),
+      radial-gradient(1.1px 1.1px at 6px 217px, rgba(255, 255, 255, 0.51), transparent 100%),
+      radial-gradient(1.1px 1.1px at 39px 230px, rgba(255, 255, 255, 0.63), transparent 100%),
+      radial-gradient(1.1px 1.1px at 310px 101px, rgba(255, 255, 255, 0.69), transparent 100%),
+      radial-gradient(1.1px 1.1px at 272px 180px, rgba(255, 255, 255, 0.6), transparent 100%),
+      radial-gradient(1.1px 1.1px at 19px 291px, rgba(255, 255, 255, 0.69), transparent 100%),
+      radial-gradient(1.0px 1.0px at 311px 386px, rgba(170, 205, 255, 0.37), transparent 100%),
+      radial-gradient(1.0px 1.0px at 223px 150px, rgba(170, 205, 255, 0.34), transparent 100%),
+      radial-gradient(1.0px 1.0px at 115px 406px, rgba(170, 205, 255, 0.35), transparent 100%),
+      radial-gradient(1.0px 1.0px at 400px 422px, rgba(170, 205, 255, 0.55), transparent 100%),
+      radial-gradient(1.0px 1.0px at 280px 345px, rgba(170, 205, 255, 0.54), transparent 100%),
+      radial-gradient(1.0px 1.0px at 211px 188px, rgba(170, 205, 255, 0.41), transparent 100%),
+      radial-gradient(1.0px 1.0px at 344px 334px, rgba(170, 205, 255, 0.42), transparent 100%),
+      radial-gradient(1.0px 1.0px at 94px 82px, rgba(170, 205, 255, 0.41), transparent 100%),
+      radial-gradient(ellipse 70% 55% at 85% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+    background-size:
+      613px 613px,
+      613px 613px,
+      613px 613px,
+      613px 613px,
+      613px 613px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      331px 331px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      467px 467px,
+      100% 100%;
+  }
+  html[data-skin="fringe"] body::before { opacity: 0.4; }
+  html[data-skin="imperial"] body::before { opacity: 0.45; }
+  html[data-skin="rebel"] body::before { opacity: 0.7; }
+
+  .hyper-streak {
+    position: fixed; inset: -25%; z-index: 58; pointer-events: none; mix-blend-mode: screen;
+    background:
+      repeating-conic-gradient(from 3deg, transparent 0deg, transparent 3.2deg, rgba(190, 225, 255, 0.6) 3.4deg, rgba(190, 225, 255, 0.6) 3.7deg, transparent 3.9deg, transparent 7deg),
+      repeating-conic-gradient(from 40deg, transparent 0deg, transparent 5deg, rgba(255, 255, 255, 0.45) 5.15deg, rgba(255, 255, 255, 0.45) 5.35deg, transparent 5.5deg, transparent 11deg);
+    -webkit-mask: radial-gradient(circle at 50% 50%, transparent 0, transparent 8%, #000 42%);
+            mask: radial-gradient(circle at 50% 50%, transparent 0, transparent 8%, #000 42%);
+    animation: hyper-jump 0.55s cubic-bezier(.5, 0, .9, .45) both;
+  }
+  @keyframes hyper-jump {
+    0%   { opacity: 0; transform: scale(0.5); }
+    22%  { opacity: 0.5; }
+    100% { opacity: 0; transform: scale(2.5); }
+  }
+  @media (prefers-reduced-motion: reduce) { .hyper-streak { display: none; } }
 }

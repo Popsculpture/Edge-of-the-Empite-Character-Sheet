@@ -66,6 +66,25 @@ const Wizard = (() => {
     applyTheme(getThemePref());
   }
 
+  // -- Effects ---------------------------------------------------------------
+  // Two looks can be switched off on their own in Settings (both default on,
+  // remembered per device like the theme):
+  //   hyper  the hyperspace streak that plays when a tab opens
+  //   holo   the hologram treatment, which is the whole of css/hologram.css
+  const FX = {
+    hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
+    holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
+  };
+  function fxOn(name) { return localStorage.getItem(FX[name].key) !== 'off'; }
+  function setFx(name, on) {
+    localStorage.setItem(FX[name].key, on ? 'on' : 'off');
+    applyFx();
+  }
+  function applyFx() {
+    const sheet = document.getElementById('fx-holo-css');
+    if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
+  }
+
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
   // The mobile layout is driven by the vp-mobile / vp-xnarrow classes on <html>
   // rather than raw media queries, so the user can force a mode. 'auto' (default)
@@ -249,6 +268,15 @@ const Wizard = (() => {
           <button class="view-mode-btn${viewMode === 'desktop' ? ' active' : ''}" data-view="desktop">Desktop</button>
         </div>
         <div class="view-toggle-note">Auto follows your screen size. Mobile or Desktop forces that layout everywhere.</div>
+        <div class="settings-section-label">Effects</div>
+        ${Object.entries(FX).map(([name, f]) => `
+        <div class="fx-row">
+          <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
+          <div class="view-toggle" data-fx-group="${name}">
+            <button class="view-mode-btn${fxOn(name) ? ' active' : ''}" data-fx="${name}" data-on="1">On</button>
+            <button class="view-mode-btn${fxOn(name) ? '' : ' active'}" data-fx="${name}" data-on="0">Off</button>
+          </div>
+        </div>`).join('')}
         <div class="settings-section-label">Faction Skin</div>
         <div class="theme-swatches">
           ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
@@ -267,6 +295,13 @@ const Wizard = (() => {
         applyTheme(sw.dataset.theme);
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
+      }
+      const fx = e.target.closest('[data-fx]');
+      if (fx) {
+        setFx(fx.dataset.fx, fx.dataset.on === '1');
+        modal.querySelectorAll(`[data-fx="${fx.dataset.fx}"]`).forEach(el =>
+          el.classList.toggle('active', el.dataset.on === fx.dataset.on));
+        return;
       }
       const vb = e.target.closest('[data-view]');
       if (vb) {
@@ -1169,6 +1204,16 @@ const Wizard = (() => {
     scan.className = 'readout-scan';
     scan.addEventListener('animationend', () => scan.remove());
     document.body.appendChild(scan);
+    //    ...and a hyperspace jump: star streaks rush outward from the middle
+    //    of the screen for half a second (see .hyper-streak in style.css).
+    //    It has its own switch in Settings > Effects.
+    for (const old of document.querySelectorAll('.hyper-streak')) old.remove();
+    if (fxOn('hyper')) {
+      const jump = document.createElement('div');
+      jump.className = 'hyper-streak';
+      jump.addEventListener('animationend', () => jump.remove());
+      document.body.appendChild(jump);
+    }
     // 3. Plain whole numbers in the big readouts count up from zero.
     const nodes = [];
     for (const el of root.querySelectorAll('.strip-cell-char, .derived-cell-val, .char-box-value, .derived-box-value, .sveh-arc-val')) {
@@ -5669,6 +5714,7 @@ const Wizard = (() => {
 
   function init() {
     initTheme();
+    applyFx();
     initViewMode();
     initTooltipDismiss();
     initVehicleChoices();
