@@ -711,10 +711,15 @@ const Sheet = (() => {
       const it = Engine.getGear(rec.itemKey);
       if (!it) return '';
       const name = rec.nickname || it.name;
+      // A card like the equipment lines: tap for the companion's stats,
+      // description and the player's notes on it.
+      const tg = cardToggle('comp:' + (rec.id || rec.itemKey));
       return `
-        <div class="sheet-eq-row">
-          <span class="sheet-eq-name"${itemTip('gear', rec.itemKey)}>${esc(name)}${rec.nickname ? ` <em class="sheet-eq-model">(${esc(it.name)})</em>` : ''}</span>
+        <div class="sheet-eq-row sheet-eq-card${tg.cls}"${tg.attrs}>
+          <span class="sheet-eq-name"><span>${esc(name)}${rec.nickname ? ` <em class="sheet-eq-model">(${esc(it.name)})</em>` : ''}</span>${CHEVRON}</span>
           <span class="sheet-eq-meta">${esc(TYPE_SINGULAR[it.type] || it.type || '')}${rec.notes ? ' &middot; ' + esc(rec.notes) : ''}</span>
+          ${itemDetail('gear', it, 'sheet-eq-detail')}
+          ${rec.notes ? `<div class="sheet-eq-card-notes"><div class="sheet-eq-desc-title">Notes</div><div class="sheet-eq-desc">${esc(rec.notes)}</div></div>` : ''}
         </div>`;
     }).join('');
     if (!rows) return '';
@@ -981,8 +986,15 @@ const Sheet = (() => {
   // One full vehicle stat card, shared by the Sheet's Fleet panel and the
   // Play-mode Fleet tab. entry is a fleet record {key, nickname, notes,
   // purchased}; chars/ranks feed the Gunnery attack buttons.
-  function vehicleCardHtml(entry, v, chars, ranks, derived) {
+  // opts.notesHtml replaces the read-only notes line (the Fleet tab passes
+  // its notes box, so it opens and closes with the rest of the card).
+  function vehicleCardHtml(entry, v, chars, ranks, derived, opts) {
     const autoAdv = (derived && derived.skill_auto_advantage) || {};
+    // Ships open and close like the other sheet cards: closed, the head and
+    // the six-stat profile; open, everything else. A ship is named by its
+    // play id or its catalogue key, so the sheet and the Fleet tab share it.
+    const shipId = 'veh:' + (entry.id || entry.key);
+    const tg = cardToggle(shipId, { inner: true });
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
     const vwMap = (SW.vehicleWeapons || []).reduce((m, w) => { m[w.key] = w; return m; }, {});
     const ARC_LABELS = { fore: 'Fore', aft: 'Aft', port: 'Port', starboard: 'Starboard', dorsal: 'Dorsal', ventral: 'Ventral' };
@@ -995,7 +1007,7 @@ const Sheet = (() => {
       // selector to refit it. The entry is named by id (bought in play) or key.
       const ref = entry.source === 'play' && entry.id
         ? `data-fleet-id="${esc(entry.id)}"` : `data-fleet-key="${esc(entry.key)}"`;
-      const wRows = Engine.activeVehicleMounts(v, entry).map(({ mount: w, group, choices }) => {
+      const wRows = Engine.activeVehicleMounts(v, entry).map(({ mount: w, group, choices, index }) => {
         const wd = Engine.mountProfile(vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' }, w);
         const allQ = wd.qualities;
         const quals = qualChips(allQ);
@@ -1010,26 +1022,35 @@ const Sheet = (() => {
         const prof = Math.min(cv, rk), abil = Math.max(cv, rk) - prof;
         const adv = sk ? (autoAdv[sk.key] || 0) : 0;
         const note = sk ? gearRollNote(derived, sk.key, sk.characteristic.toLowerCase()) : '';
+        const vDmg = esc(wd.damageText || '') || (wd.damage ?? '—');
+        // Each mounted weapon is its own small card, like the character's:
+        // name and attack always; the summary line closed, the grid open.
+        // The refit selector stays out in the open on both.
+        const wt = cardToggle(shipId + ':w' + (index ?? 0), { inner: true });
         return `
-          <div class="wpn-card wpn-card-veh">
+          <div class="wpn-card wpn-card-veh wpn-card-toggle${wt.cls}"${wt.attrs}>
             <div class="wpn-head">
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
               <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">&#127922; attack</button>
+              ${wt.chev}
             </div>
             ${choices ? `<label class="veh-option">Fitted weapon
               <select data-veh-choice="${esc(group)}" ${ref}>${choices.map(ch =>
                 `<option value="${ch.index}"${ch.index === (v.weapons || []).indexOf(w) ? ' selected' : ''}>${esc(ch.label)}</option>`).join('')}</select>
               <span class="veh-option-note">one of ${choices.length}</span></label>` : ''}
-            <div class="wpn-grid">
-              <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(sk ? sk.name : 'Gunnery')}</div></div>
-              <div class="wpn-field"><label>Damage</label><div class="wpn-val">${esc(wd.damageText || '') || (wd.damage ?? '—')}</div></div>
-              <div class="wpn-field"><label>Crit</label><div class="wpn-val">${wd.crit ?? '—'}</div></div>
-              <div class="wpn-field"><label>Range</label><div class="wpn-val">${esc(wd.range || '—')}</div></div>
-            </div>
-            <div class="wpn-grid wpn-grid-veh2">
-              <div class="wpn-field"><label>Firing Arc</label><div class="wpn-val">${esc(arcs)}</div></div>
-              <div class="wpn-field"><label>Mount</label><div class="wpn-val">${esc(loc || '—')}</div></div>
-              <div class="wpn-field"><label>Qualities</label><div class="wpn-val wpn-quals">${quals}</div></div>
+            <div class="card-summary wpn-summary">${esc(sk ? sk.name : 'Gunnery')} &middot; Dmg ${vDmg} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')} &middot; ${esc(arcs)}</div>
+            <div class="card-detail">
+              <div class="wpn-grid">
+                <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(sk ? sk.name : 'Gunnery')}</div></div>
+                <div class="wpn-field"><label>Damage</label><div class="wpn-val">${vDmg}</div></div>
+                <div class="wpn-field"><label>Crit</label><div class="wpn-val">${wd.crit ?? '—'}</div></div>
+                <div class="wpn-field"><label>Range</label><div class="wpn-val">${esc(wd.range || '—')}</div></div>
+              </div>
+              <div class="wpn-grid wpn-grid-veh2">
+                <div class="wpn-field"><label>Firing Arc</label><div class="wpn-val">${esc(arcs)}</div></div>
+                <div class="wpn-field"><label>Mount</label><div class="wpn-val">${esc(loc || '—')}</div></div>
+                <div class="wpn-field"><label>Qualities</label><div class="wpn-val wpn-quals">${quals}</div></div>
+              </div>
             </div>
           </div>`;
       }).join('');
@@ -1039,7 +1060,7 @@ const Sheet = (() => {
         : 'None';
 
       return `
-        <div class="sveh-card">
+        <div class="sveh-card${tg.cls}"${tg.attrs}>
           <div class="sveh-card-head">
             <div>
               <span class="sveh-card-name">${esc(displayName)}</span>
@@ -1048,6 +1069,7 @@ const Sheet = (() => {
             <span class="sveh-card-type">${esc(v.hullClass || v.type || '')}</span>
             ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}
             ${entry.purchased ? '' : '<span class="sheet-eq-free">(not purchased)</span>'}
+            ${tg.chev}
           </div>
           <div class="sveh-primary-stats">
             <div class="sveh-stat"><span>Sil</span><strong>${v.silhouette ?? '—'}</strong></div>
@@ -1057,6 +1079,7 @@ const Sheet = (() => {
             <div class="sveh-stat"><span>HT</span><strong>${v.hullTrauma ?? '—'}</strong></div>
             <div class="sveh-stat"><span>SS</span><strong>${v.systemStrain ?? '—'}</strong></div>
           </div>
+          <div class="card-detail">
           <div class="sveh-lower">
             <div class="sveh-arc">
               ${arcVal(v.defFore, 'Fore', 'arc-fore')}
@@ -1082,7 +1105,8 @@ const Sheet = (() => {
                ${v.baseMods.map(m => `<p>${esc(m)}</p>`).join('')}</div>`
             : ''}
           ${wRows ? `<div class="sveh-weapons"><div class="sveh-weapons-title">Weapons</div><div class="wpn-cards">${wRows}</div></div>` : ''}
-          ${entry.notes ? `<div class="sveh-notes">${esc(entry.notes)}</div>` : ''}
+          ${opts && opts.notesHtml != null ? opts.notesHtml : (entry.notes ? `<div class="sveh-notes">${esc(entry.notes)}</div>` : '')}
+          </div>
         </div>`;
   }
 

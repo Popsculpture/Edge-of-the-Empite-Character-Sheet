@@ -387,9 +387,11 @@ const Play = (() => {
             ${sourceTag}
             ${action}
           </div>
-          ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d)}
-          <textarea class="veh-notes" placeholder="Ship name, backstory, modifications..." rows="2"
-            data-pf-notes ${ref}>${esc(entry.notes || '')}</textarea>
+          ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d, {
+            // The notes box opens and closes with the rest of the ship card.
+            notesHtml: `<textarea class="veh-notes pf-notes" placeholder="Ship name, backstory, modifications..." rows="2"
+              data-pf-notes ${ref}>${esc(entry.notes || '')}</textarea>`,
+          })}
         </div>`;
     }).join('');
 
@@ -432,9 +434,12 @@ const Play = (() => {
       if (!it) return '';
       const half = halfPrice(it);
       const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${fmtCr(half)}`;
-      const desc = (it.description || '').trim();
+      // Closed: the name bar and model line. Open (chevron, or a tap on the
+      // card's empty space): the stats, description and the notes box. Shares
+      // its open state with the sheet's Companions card.
+      const tg = Sheet.cardToggle('comp:' + (rec.id || rec.itemKey), { inner: true });
       return `
-        <div class="comp-card" data-comp-id="${esc(rec.id)}">
+        <div class="comp-card${tg.cls}" data-comp-id="${esc(rec.id)}"${tg.attrs}>
           <div class="pf-card-bar">
             <span class="pf-tag">${esc(TYPE_SINGULAR[it.type] || it.type || '')}</span>
             <input class="pg-nickname" data-comp-field="nickname" value="${esc(rec.nickname || '')}"
@@ -442,13 +447,14 @@ const Play = (() => {
             ${it.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
             <button class="btn btn-secondary btn-sm" data-comp-act="sell"
               title="Sell at half the listed price">${sellLabel}<i>cr</i></button>
+            ${tg.chev}
           </div>
           <div class="comp-model">${esc(it.name)} &middot; ${fmtCr(priceNum(it) || 0)} cr</div>
-          ${desc
-            ? `<details class="comp-desc"><summary>Details &amp; stats</summary><div class="comp-desc-body">${esc(desc)}</div></details>`
-            : '<div class="comp-desc-none">No description on file.</div>'}
-          <textarea class="veh-notes" data-comp-field="notes" rows="2"
-            placeholder="Name, quirks, training, standing orders...">${esc(rec.notes || '')}</textarea>
+          <div class="card-detail">
+            ${Sheet.itemDetail('gear', it, 'comp-detail')}
+            <textarea class="veh-notes" data-comp-field="notes" rows="2"
+              placeholder="Name, quirks, training, standing orders...">${esc(rec.notes || '')}</textarea>
+          </div>
         </div>`;
     }).join('');
 

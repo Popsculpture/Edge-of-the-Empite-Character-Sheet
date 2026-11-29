@@ -2864,7 +2864,18 @@ body.on-craft #app { padding-bottom: 200px; }
 [data-talent-toggle]:not(.open) .card-chev { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .card-chev { transition: none; } }
 [data-talent-toggle]:not(.open) .card-detail { display: none; }
-[data-talent-toggle].open .card-summary { display: none; }
+/* Cards nest (a ship card holds weapon cards), so a summary hides only when
+   no card around it is closed: an open ship keeps its closed weapons' lines. */
+[data-talent-toggle].open .card-summary:not([data-talent-toggle]:not(.open) .card-summary) { display: none; }
+.sveh-card { cursor: pointer; }
+.sveh-card .card-detail { cursor: default; }
+.sveh-card:not(.open) .sveh-primary-stats { border-bottom: none; }
+.sveh-card-head .card-chev { align-self: center; }
+.sveh-card .pf-notes { display: block; width: 100%; margin: 10px 0 0; }
+.comp-card { cursor: pointer; }
+.comp-card .card-detail { cursor: default; display: flex; flex-direction: column; gap: 8px; }
+.comp-detail .sheet-eq-desc { white-space: pre-line; }
+.sheet-eq-card:not(.open) .sheet-eq-card-notes { display: none; }
 .wpn-card-toggle, .pg-card { cursor: pointer; }
 .wpn-card-toggle .card-detail { cursor: default; margin-top: 2px; }
 .wpn-summary { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
