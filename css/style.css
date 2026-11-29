@@ -2802,9 +2802,10 @@ body.on-craft #app { padding-bottom: 200px; }
 }
 
 /* ── Equipment on the final sheet ──────────────────────────────────── */
+/* Armor above gear, one full-width list. */
 .sheet-eq-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .sheet-eq-group-title {
@@ -2829,6 +2830,23 @@ body.on-craft #app { padding-bottom: 200px; }
 .sheet-eq-name[data-tip-type] em { display: inline-block; text-decoration: none; }
 .sheet-eq-meta { display: block; font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
 .sheet-eq-free { color: var(--success); font-style: normal; font-size: 0.7rem; }
+
+/* Equipment cards: tap a line to swap its summary for the full stats and
+   description. Closed, a line looks as it always has, plus a chevron. */
+.sheet-eq-card { cursor: pointer; padding: 6px 4px; border-radius: 4px; }
+.sheet-eq-card:hover { background: var(--surface2); }
+.sheet-eq-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sheet-eq-card .sheet-eq-name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sheet-eq-card:not(.open) .talent-chevron { transform: rotate(-90deg); }
+.sheet-eq-card:not(.open) .sheet-eq-detail,
+.sheet-eq-card.open .sheet-eq-meta { display: none; }
+.sheet-eq-detail { margin-top: 6px; cursor: default; }
+.sheet-eq-detail .eq-detail-stat { font-size: 0.74rem; }
+.sheet-eq-desc-title {
+  font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--accent); font-weight: 700; margin: 10px 0 4px;
+}
+.sheet-eq-desc { font-size: 0.8rem; color: var(--text); line-height: 1.5; padding-bottom: 4px; }
 
 /* ── Obligation / Duty / Morality summary ──────────────────────────────── */
 .sheet-oms-type { font-size: 0.95rem; font-weight: 700; color: var(--text); }

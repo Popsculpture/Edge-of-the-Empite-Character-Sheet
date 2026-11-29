@@ -742,17 +742,26 @@ const Sheet = (() => {
         <span class="sheet-eq-meta">${esc(w.skill || '')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '—'} &middot; ${esc(w.range || '')}${(w.qualities||[]).length ? ' &middot; ' + w.qualities.map(q => esc(q.name) + (q.count ? ' ' + q.count : '')).join(', ') : ''}</span>
       </div>`);
 
-    const aRows = lines('armor', (a, l, k) => `
-      <div class="sheet-eq-row">
-        <span class="sheet-eq-name"${itemTip('armor', k)}>${esc(a.name)}${derived && derived.worn_armor === a.key ? ' <em class="sheet-eq-worn">(worn)</em>' : ''}${l.free ? ' <em class="sheet-eq-free">(free)</em>' : ''}</span>
-        <span class="sheet-eq-meta">Soak +${a.soak ?? 0} &middot; Defense +${a.defense ?? 0} &middot; Enc ${a.encumbrance ?? '—'}${(a.qualities || []).length ? ' &middot; ' + a.qualities.map(q => esc(q.name) + (q.count ? ' ' + q.count : '')).join(', ') : ''}</span>
-      </div>`);
+    // Each armor and gear line is a card: tap it to swap the one-line summary
+    // for the item's full stats and description. Open/closed is the same view
+    // state the talent cards use, so a card stays open through a redraw.
+    const eqCard = (cat, k, it, nameHtml, metaHtml) => {
+      const tg = cardToggle('eq:' + cat + ':' + k);
+      return `
+      <div class="sheet-eq-row sheet-eq-card${tg.cls}"${tg.attrs}>
+        <span class="sheet-eq-name"><span>${nameHtml}</span>${CHEVRON}</span>
+        <span class="sheet-eq-meta">${metaHtml}</span>
+        ${eqDetail(cat, it)}
+      </div>`;
+    };
 
-    const gRows = lines('gear', (g, l, k) => `
-      <div class="sheet-eq-row">
-        <span class="sheet-eq-name"${itemTip('gear', k)}>${esc(g.name)}${l.qty > 1 ? ` &times;${l.qty}` : ''}${l.equip ? ` <em class="sheet-eq-worn">(${Engine.isCybernetic(g) ? 'installed' : 'worn'})</em>` : ''}${l.free ? ' <em class="sheet-eq-free">(free)</em>' : ''}</span>
-        <span class="sheet-eq-meta">${esc(g.type || '')}${g.encumbrance ? ' &middot; Enc ' + g.encumbrance : ''}</span>
-      </div>`);
+    const aRows = lines('armor', (a, l, k) => eqCard('armor', k, a,
+      `${esc(a.name)}${derived && derived.worn_armor === a.key ? ' <em class="sheet-eq-worn">(worn)</em>' : ''}${l.free ? ' <em class="sheet-eq-free">(free)</em>' : ''}`,
+      `Soak +${a.soak ?? 0} &middot; Defense +${a.defense ?? 0} &middot; Enc ${a.encumbrance ?? '—'}${(a.qualities || []).length ? ' &middot; ' + a.qualities.map(q => esc(q.name) + (q.count ? ' ' + q.count : '')).join(', ') : ''}`));
+
+    const gRows = lines('gear', (g, l, k) => eqCard('gear', k, g,
+      `${esc(g.name)}${l.qty > 1 ? ` &times;${l.qty}` : ''}${l.equip ? ` <em class="sheet-eq-worn">(${Engine.isCybernetic(g) ? 'installed' : 'worn'})</em>` : ''}${l.free ? ' <em class="sheet-eq-free">(free)</em>' : ''}`,
+      `${esc(g.type || '')}${g.encumbrance ? ' &middot; Enc ' + g.encumbrance : ''}`));
 
     // Weapons (and two-weapon sets) render as their own cards panel (weaponBlock);
     // the inventory list here covers armor and gear.
@@ -771,6 +780,40 @@ const Sheet = (() => {
           ${sub('Gear', gRows)}
         </div>
       </div>`;
+  }
+
+  // The open half of an equipment card: the item's stats in two columns,
+  // any qualities, then its description (or where to read it in the book).
+  function eqDetail(cat, it) {
+    const num = v => (typeof v === 'number' ? v.toLocaleString('en-US') : (v || '—'));
+    const stats = [
+      ['Encumbrance', it.encumbrance ?? '—'],
+      ['Hard Points', it.hp ?? '—'],
+      ['Rarity', typeof it.rarity === 'number' ? it.rarity : '—'],
+      ['Price', (it.restricted ? '(R) ' : '') + num(it.price) + (typeof it.price === 'number' ? ' cr' : '')],
+    ];
+    if (cat === 'armor') {
+      stats.push(['Soak', '+' + (it.soak ?? 0)]);
+      stats.push(['Defense', '+' + (it.defense ?? 0)]);
+    }
+    if (it.type && cat !== 'armor') stats.push(['Type', it.type]);
+    if (it.categories && it.categories.length) stats.push(['Categories', it.categories.join(', ')]);
+    const quals = (it.qualities || []).length
+      ? `<div class="eq-detail-quals">${it.qualities.map(q =>
+          `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name || q.key)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>`
+      : '';
+    const src = (it.sources || []).filter(s => s && s.book);
+    const desc = it.description
+      ? esc(it.description)
+      : src.length ? esc('See ' + src.map(s => (s.page ? `page ${s.page} of the ` : 'the ') + s.book).join(', ') + '.') : '';
+    return `
+        <div class="sheet-eq-detail">
+          <div class="eq-detail-stats">${stats.map(([k, v]) =>
+            `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v))}</strong></div>`).join('')}</div>
+          ${quals}
+          <div class="sheet-eq-desc-title">Description</div>
+          <div class="sheet-eq-desc">${desc || '<span class="eq-detail-muted">No description on file.</span>'}</div>
+        </div>`;
   }
 
   // Weapon cards (the old "weapon window"): read-only stats pulled from the gear

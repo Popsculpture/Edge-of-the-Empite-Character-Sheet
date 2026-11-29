@@ -5679,9 +5679,14 @@ const Wizard = (() => {
         }
         return;
       }
-      // Tap a Talents & Abilities card to show or hide its description.
+      // Tap a Talents & Abilities or equipment card to show or hide its
+      // details. A tap on something inside that has its own job (a quality's
+      // pop-out) is left to that instead.
       const talentCard = e.target.closest('[data-talent-toggle]');
-      if (talentCard) { flipTalentCard(talentCard); return; }
+      if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea')) {
+        flipTalentCard(talentCard); return;
+      }
+      if (talentCard) return;
       // Play mode's Contacts list: add a row, or remove one by id.
       if (e.target.closest('[data-act="add-contact"]')) { addContact(); return; }
       const rm = e.target.closest('[data-act="remove-contact"]');
