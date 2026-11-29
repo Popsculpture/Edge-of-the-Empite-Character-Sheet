@@ -8094,7 +8094,7 @@ window.SW.specializations = [
     "bonus_career_skills": [
       "Charm",
       "Cool",
-      "[[:Category:Knowledge Skills|Knowledge ([choose any one])]]",
+      "Knowledge (choose any one)",
       "Negotiation"
     ],
     "talent_tree": [

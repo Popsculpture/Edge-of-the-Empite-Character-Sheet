@@ -746,6 +746,19 @@ body.swiping-tabs { overflow-x: hidden; }
 
 .skill-pick-row.disabled { opacity: 0.5; cursor: default; }
 .skill-pick-row.disabled:hover { background: transparent; }
+/* Dropdown for a bonus skill the player chooses ("Knowledge (choose any one)"). */
+.skill-choice-select, .tt-skill-choice select {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 0.78rem;
+  max-width: 100%;
+}
+.skill-choice-select { margin-left: auto; }
+.tt-skill-choice { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+.tt-skill-choice.unset select { border-color: var(--accent); }
 
 /* Hint that hovering or tapping the skill name reveals a description */
 .skill-pick-row:hover .skill-pick-name[data-tip-type] {

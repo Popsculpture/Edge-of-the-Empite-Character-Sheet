@@ -27,6 +27,28 @@ test('a specialization is career, universal or other relative to the character',
   assert.equal(E.specStatus(s, otherCareerSpec('Ace').key), 'other');
 });
 
+test('a "choose any one" bonus skill becomes a career skill once picked', () => {
+  const rep = E.getSpec('republic_representative');
+  const choice = E.specSkillChoice(rep);
+  assert.equal(choice.type, 'Knowledge');
+  assert.deepEqual(plain(choice.options).sort(), plain(SW.skills.filter(k => k.type === 'Knowledge').map(k => k.key)).sort());
+  assert.equal(E.specSkillChoice(E.getSpec('pilot')), null);
+
+  const s = makeCharacter(app);
+  s.extraSpecKeys = ['republic_representative'];
+  const pick = choice.options.find(k => !E.careerSkillSet(s).has(k));
+  assert.equal(E.specBonusSkillKeys(rep, s).length, 3);
+  assert.equal(E.careerSkillSet(s).has(pick), false);
+
+  s.specSkillChoices = { republic_representative: pick };
+  assert.equal(E.specBonusSkillKeys(rep, s).length, 4);
+  assert.equal(E.careerSkillSet(s).has(pick), true);
+
+  // A pick outside the group is ignored.
+  s.specSkillChoices = { republic_representative: 'GUNN' };
+  assert.equal(E.specBonusSkillKeys(rep, s).length, 3);
+});
+
 test('extra specializations cost 10 x total owned, plus 10 outside the career', () => {
   const s = makeCharacter(app);
   const other = otherCareerSpec('Ace').key;

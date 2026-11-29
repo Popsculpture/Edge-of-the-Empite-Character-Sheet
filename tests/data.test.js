@@ -23,7 +23,6 @@ function none(problems) {
 // Checks that fail on the data as it stands today. `todo` keeps them visible
 // in the report without failing the run; delete an entry once it is fixed.
 const KNOWN = {
-  bonusSkills: 'Republic Representative has an unparsed "Knowledge (choose any one)" entry',
   zeroDamage: '8 weapons still read +0: 7 have no damage row in their table, and the Variable Holdout Blaster is printed as "1 to 7"',
 };
 const known = reason => (reason ? { todo: reason } : {});
@@ -65,7 +64,12 @@ test('every career has at least one specialization that names it', () => {
 test('every specialization bonus skill resolves to a real skill', known(KNOWN.bonusSkills), () => {
   const bad = [];
   for (const s of SW.specializations) {
-    for (const n of s.bonus_career_skills || []) if (!E.nameToKey(n)) bad.push(`${s.name}: ${n}`);
+    // A "choose any one" slot resolves through the character's pick instead.
+    const choice = E.specSkillChoice(s);
+    (s.bonus_career_skills || []).forEach((n, i) => {
+      if (choice && i === choice.index) return;
+      if (!E.nameToKey(n)) bad.push(`${s.name}: ${n}`);
+    });
   }
   none(bad);
 });

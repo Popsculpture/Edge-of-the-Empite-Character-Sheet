@@ -1250,7 +1250,7 @@ const Engine = (() => {
     const career = getCareer(state.careerKey);
     for (const k of (career ? (career.career_skill_keys || []) : [])) out.add(k);
     for (const key of ownedSpecKeys(state)) {
-      for (const sk of specBonusSkillKeys(getSpec(key))) out.add(sk);
+      for (const sk of specBonusSkillKeys(getSpec(key), state)) out.add(sk);
     }
     for (const k of talentCareerSkillKeys(state)) out.add(k);
     return out;
@@ -1313,10 +1313,29 @@ const Engine = (() => {
     return bag;
   }
 
-  function specBonusSkillKeys(spec) {
+  // A bonus skill printed as a group to pick from, e.g. the Republic
+  // Representative's "Knowledge (choose any one)". Returns the slot's position
+  // in bonus_career_skills and the skills it may become, or null.
+  function specSkillChoice(spec) {
+    if (!spec) return null;
+    const names = spec.bonus_career_skills || [];
+    const index = names.findIndex(n => /choose any one/i.test(String(n)));
+    if (index < 0) return null;
+    const type = (/^\s*(\w+)\s*\(/.exec(String(names[index])) || [])[1] || '';
+    const options = SW.skills.filter(s => s.type === type).map(s => s.key);
+    return options.length ? { index, type, label: `${type} (choose any one)`, options } : null;
+  }
+
+  // The skills a specialization makes career skills. A "choose any one" slot
+  // counts only once the character has picked for it (state.specSkillChoices).
+  function specBonusSkillKeys(spec, state) {
     if (!spec) return [];
+    const choice = specSkillChoice(spec);
+    const picked = choice && state && (state.specSkillChoices || {})[spec.key];
     return (spec.bonus_career_skills || [])
-      .map(name => nameToKey(name))
+      .map((name, i) => (choice && i === choice.index)
+        ? (choice.options.includes(picked) ? picked : null)
+        : nameToKey(name))
       .filter(Boolean);
   }
 
@@ -1522,9 +1541,9 @@ const Engine = (() => {
     // starting one ever grants the two free ranks (EotE Core p.93, p.35).
     const bonusSkillKeys  = [];
     for (const k of ownedSpecKeys(state)) {
-      for (const sk of specBonusSkillKeys(getSpec(k))) if (!bonusSkillKeys.includes(sk)) bonusSkillKeys.push(sk);
+      for (const sk of specBonusSkillKeys(getSpec(k), state)) if (!bonusSkillKeys.includes(sk)) bonusSkillKeys.push(sk);
     }
-    const primaryBonusSkillKeys = specBonusSkillKeys(spec);
+    const primaryBonusSkillKeys = specBonusSkillKeys(spec, state);
     const freePickKeys    = state.freeCareerSkillPicks || [];
     const bonusPickKeys   = state.specBonusSkillPicks  || [];  // the 2 chosen for a free rank
 
@@ -1817,7 +1836,7 @@ const Engine = (() => {
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
     careerSkillPickCount, careerSkillPickPool,
     creditBonusFor, activeMechanic,
-    specBonusSkillKeys,
+    specBonusSkillKeys, specSkillChoice,
     ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent,
     treeTalentNames, isRankedTalent, talentAutoOwned, talentXpSpent, dedicationNodes,
     treeConnected, refundIsSafe, treeRoutingKnown, specConnections, setRouting, isConnArray,

@@ -287,6 +287,7 @@ const Wizard = (() => {
       extraSpecKeys:      [], // specializations bought beyond the free starting one, in purchase order
       dedicationChoices:  {}, // 'specKey:treeIndex' -> characteristic chosen for that Dedication box
       talentSkillChoices: {}, // 'talentName:n' -> skill key a pick-your-own career skill talent took
+      specSkillChoices:   {}, // specKey -> skill key picked for a "choose any one" bonus career skill
       talentChoices:      {}, // 'talentName:n' -> what a talent that names a thing was pointed at
       signatureAbilities: {}, // sig key -> { specKey, base, upgrades[8] }
       forcePowers:        {}, // power key -> { base, upgrades[] }
@@ -355,6 +356,7 @@ const Wizard = (() => {
     Engine.setCustomItems(s.customItems);
     Engine.setJuryRig(s);
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
+    if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
     // An extra specialization must be real, and must not restate the starting
     // one or itself (either would charge for a tree the character already has).
     s.extraSpecKeys = s.extraSpecKeys.filter((k, i) =>
@@ -1015,7 +1017,7 @@ const Wizard = (() => {
     { id: 'skills',  label: 'Skills',          tab: 'Skills',
                      valid: () => {
                        const spec = Engine.getSpec(state.specKey);
-                       const need = spec ? Math.min(2, Engine.specBonusSkillKeys(spec).length) : 2;
+                       const need = spec ? Math.min(2, Engine.specBonusSkillKeys(spec, state).length) : 2;
                        return (state.freeCareerSkillPicks || []).length === 4
                            && (state.specBonusSkillPicks || []).length === need;
                      } },
@@ -1056,6 +1058,21 @@ const Wizard = (() => {
   const $ = sel => document.querySelector(sel);
 
   function skillName(key) { const s = Engine.getSkill(key); return s ? s.name : key; }
+  // Record which skill a specialization's "choose any one" slot became. The old
+  // pick stops being a career skill, so a free rank taken in it is released.
+  function setSpecSkillChoice(specKey, skillKey) {
+    if (!state.specSkillChoices) state.specSkillChoices = {};
+    const old = state.specSkillChoices[specKey];
+    if (old === (skillKey || undefined)) return;
+    if (old && specKey === state.specKey) {
+      state.specBonusSkillPicks = (state.specBonusSkillPicks || []).filter(k => k !== old);
+    }
+    if (skillKey) state.specSkillChoices[specKey] = skillKey;
+    else delete state.specSkillChoices[specKey];
+    trimSkillPurchases();
+    saveState();
+    render();
+  }
   function skillChar(key) { const s = Engine.getSkill(key); return s ? s.characteristic.slice(0,3).toUpperCase() : ''; }
 
   // Strip scraped wiki markup / leading "and " from a skill display name
@@ -1858,7 +1875,10 @@ const Wizard = (() => {
 
     const careerKeys   = career.career_skill_keys || [];
     const bonusNames   = spec.bonus_career_skills || [];
-    const bonusResolved= bonusNames.map(n => Engine.nameToKey(n));  // aligned to bonusNames; null if unresolvable
+    const skillChoice  = Engine.specSkillChoice(spec);   // a "choose any one" slot, if this tree has one
+    // aligned to bonusNames; null if unresolvable, or a choice not yet made
+    const bonusResolved= bonusNames.map((n, i) => (skillChoice && i === skillChoice.index)
+      ? ((state.specSkillChoices || {})[spec.key] || null) : Engine.nameToKey(n));
     const bonusKeySet  = new Set(bonusResolved.filter(Boolean));
     const bonusNeeded  = Math.min(2, bonusKeySet.size);
 
@@ -1926,7 +1946,8 @@ const Wizard = (() => {
       bonusList.innerHTML = '';
       for (let i = 0; i < bonusNames.length; i++) {
         const key     = bonusResolved[i];
-        const display = cleanSkillName(bonusNames[i]);
+        const isChoice = !!skillChoice && i === skillChoice.index;
+        const display = isChoice && key ? skillName(key) : cleanSkillName(bonusNames[i]);
         const inCar   = key && careerKeys.includes(key);
         const picked  = key && bPicks.includes(key);
         const isR2    = picked && rankOf(key) === 2;
@@ -1946,6 +1967,17 @@ const Wizard = (() => {
           trimSkillPurchases();
           saveState(); refresh(); renderNav(); renderHeaderXp(); hideTooltip();
         });
+        if (isChoice) {
+          // The slot is a career skill of the player's choosing: pick which one here.
+          const sel = document.createElement('select');
+          sel.className = 'skill-choice-select';
+          sel.title = `Which ${skillChoice.type} skill this specialization makes a career skill`;
+          sel.innerHTML = `<option value="">Choose a ${esc(skillChoice.type)} skill&hellip;</option>` + skillChoice.options.map(k => `<option value="${esc(k)}"${k === key ? ' selected' : ''}>${esc(skillName(k))}</option>`).join('');
+          sel.addEventListener('click', e => e.stopPropagation());
+          sel.addEventListener('change', () => setSpecSkillChoice(spec.key, sel.value));
+          row.classList.remove('disabled');
+          row.appendChild(sel);
+        }
         bonusList.appendChild(row);
       }
 
@@ -2674,6 +2706,7 @@ const Wizard = (() => {
     askConfirm(msg, () => {
       state.extraSpecKeys.splice(i, 1);
       if (state.talentPurchases) delete state.talentPurchases[key];
+      if (state.specSkillChoices) delete state.specSkillChoices[key];
       for (const id of Object.keys(state.dedicationChoices || {})) {
         if (id.slice(0, key.length + 1) === key + ':') delete state.dedicationChoices[id];
       }
@@ -3098,6 +3131,14 @@ const Wizard = (() => {
         <span class="pf-tag">${statusLabel}</span>
         ${isExtra ? `<button class="btn btn-secondary btn-sm" data-drop-spec="${esc(specKey)}"
             title="Refund this specialization and everything bought in its tree">Drop specialization</button>` : ''}
+        ${(() => {
+          const ch = Engine.specSkillChoice(spec);
+          if (!ch) return '';
+          const cur = (state.specSkillChoices || {})[specKey] || '';
+          return `<label class="tt-skill-choice${cur ? '' : ' unset'}" title="This specialization makes one ${esc(ch.type)} skill of your choice a career skill">
+            ${esc(ch.type)} career skill
+            <select data-spec-skill-choice="${esc(specKey)}">${`<option value="">Choose a ${esc(ch.type)} skill&hellip;</option>` + ch.options.map(k => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(skillName(k))}</option>`).join('')}</select></label>`;
+        })()}
         <button class="btn btn-secondary btn-sm tt-edit-btn${editing ? ' active' : ''}" data-tt-edit="toggle"
           title="Draw which boxes this tree links together">${editing ? 'Stop editing' : 'Edit routing'}</button>
         ${!editing && edited ? '<span class="pf-tag tt-edited-tag">Routing edited</span>' : ''}
@@ -3217,6 +3258,8 @@ const Wizard = (() => {
     });
     const dropBtn = c.querySelector('[data-drop-spec]');
     if (dropBtn) dropBtn.addEventListener('click', () => dropSpec(dropBtn.dataset.dropSpec));
+    const choiceSel = c.querySelector('[data-spec-skill-choice]');
+    if (choiceSel) choiceSel.addEventListener('change', () => setSpecSkillChoice(choiceSel.dataset.specSkillChoice, choiceSel.value));
 
     // Routing editor controls. Bound on the freshly-rendered buttons, not on a
     // container that outlives the render, so handlers cannot stack up.
