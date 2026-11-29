@@ -1086,6 +1086,7 @@ const Wizard = (() => {
   }
 
   // ── Main render ────────────────────────────────────────────────────────────
+  let _diceTrayStep = null;   // the step body.dc-anywhere was last checked against
   function render() {
     // Set body classes before rendering the step: Sheet.render() reads
     // body.play-mode (via document.body.classList) to decide whether to show
@@ -1093,6 +1094,8 @@ const Wizard = (() => {
     document.body.classList.toggle('on-sheet', STEPS[state.step].id === 'sheet');
     // Crafting rolls its construction check in the same tray the sheet uses.
     document.body.classList.toggle('on-craft', STEPS[state.step].id === 'crafting');
+    // A dice tray opened from the phone menu on another tab goes away on leaving it.
+    if (_diceTrayStep !== state.step) { document.body.classList.remove('dc-anywhere'); _diceTrayStep = state.step; }
     const inPlay = getPlayMode() === 'play';
     document.body.classList.toggle('play-mode', inPlay);
     // Creation is a tool ("Character Creator"); Play is about the character.
@@ -1152,6 +1155,88 @@ const Wizard = (() => {
     if (act && act.scrollIntoView) {
       requestAnimationFrame(() => act.scrollIntoView({ inline: 'center', block: 'nearest' }));
     }
+    renderMobileNav();
+  }
+
+  // ── Phone navigation (Play mode) ───────────────────────────────────────────
+  // On phones the 11-tab rail runs off-screen, so Play mode swaps it for a bar
+  // pinned to the bottom that names the current section. Tapping it opens a
+  // menu: a Dice bar across the top, then two columns of six tiles (the play
+  // tabs plus Settings). CSS shows it only under html.vp-mobile body.play-mode;
+  // Creation mode keeps the rail, which doubles as its progress indicator.
+  const MOBILE_NAV_META = {
+    'sheet':      ['Sheet',      'Stats and rolls'],
+    'talents':    ['Talents',    'Trees and abilities'],
+    'skills':     ['Skills',     'Ranks and XP'],
+    'force':      ['Force',      'Powers and upgrades'],
+    'play-gear':  ['Gear',       'What you carry'],
+    'play-fleet': ['Fleet',      'Ships and vehicles'],
+    'companions': ['Companions', 'Allies at your side'],
+    'social':     ['Social',     'Contacts and notes'],
+    'market':     ['Market',     'Buy and sell'],
+    'crafting':   ['Crafting',   'Build and modify'],
+    'reference':  ['Reference',  'Rules on hand'],
+  };
+  let _mnavOpen = false;
+  function mobileNavMeta(step) {
+    const label = typeof step.label === 'function' ? step.label() : step.label;
+    return MOBILE_NAV_META[step.id] || [label, ''];
+  }
+  function renderMobileNav() {
+    const nav = $('#mobile-nav');
+    if (!nav) return;
+    if (getPlayMode() !== 'play') { nav.innerHTML = ''; setMobileNavOpen(false); return; }
+    const cur = STEPS[state.step];
+    const [curName, curSub] = mobileNavMeta(cur);
+    const tiles = PLAY_TAB_IDS.map(id => {
+      const i = STEPS.findIndex(s => s.id === id);
+      if (i < 0) return '';
+      const [name, sub] = mobileNavMeta(STEPS[i]);
+      const active = i === state.step;
+      return `<button type="button" class="mnav-tile${active ? ' active' : ''}" data-mnav-step="${i}"${active ? ' aria-current="page"' : ''}>
+          <span class="mnav-name">${esc(name)}</span><span class="mnav-sub">${esc(sub)}</span>
+        </button>`;
+    }).join('');
+    nav.innerHTML = `
+      <div class="mnav-backdrop" data-mnav="close"></div>
+      <div class="mnav-menu" id="mnav-menu">
+        <button type="button" class="mnav-dice" data-mnav="dice">
+          ${Sheet.DICE_ICON}
+          <span class="mnav-text"><span class="mnav-name">Dice</span><span class="mnav-sub">Open the dice tray</span></span>
+        </button>
+        <div class="mnav-grid">
+          ${tiles}
+          <button type="button" class="mnav-tile" data-mnav="settings">
+            <span class="mnav-name">Settings</span><span class="mnav-sub">Characters and theme</span>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="mnav-bar" data-mnav="toggle" aria-controls="mnav-menu" aria-expanded="${_mnavOpen}">
+        <span class="mnav-text"><span class="mnav-name">${esc(curName)}</span><span class="mnav-sub">${esc(curSub)}</span></span>
+        <span class="mnav-chev" aria-hidden="true">${_mnavOpen ? '&#9662;' : '&#9652;'}</span>
+      </button>`;
+  }
+  function onMobileNavKey(e) { if (e.key === 'Escape') setMobileNavOpen(false); }
+  function setMobileNavOpen(open) {
+    _mnavOpen = !!open;
+    const nav = $('#mobile-nav');
+    if (!nav) return;
+    nav.classList.toggle('open', _mnavOpen);
+    const bar = nav.querySelector('.mnav-bar');
+    if (bar) {
+      bar.setAttribute('aria-expanded', String(_mnavOpen));
+      const chev = bar.querySelector('.mnav-chev');
+      if (chev) chev.innerHTML = _mnavOpen ? '&#9662;' : '&#9652;';
+    }
+    document.removeEventListener('keydown', onMobileNavKey);
+    if (_mnavOpen) document.addEventListener('keydown', onMobileNavKey);
+  }
+  // Jump to a step from the rail or the phone menu (same gate as the rail).
+  function jumpToStep(target) {
+    if (target === state.step || !canJumpTo(target)) return;
+    state.step = target;
+    saveState(); render();
+    window.scrollTo(0, 0);
   }
 
   function renderNav() {
@@ -5475,12 +5560,23 @@ const Wizard = (() => {
     $('#btn-settings').addEventListener('click', openThemePanel);
     $('#progress-steps').addEventListener('click', e => {
       const el = e.target.closest('.progress-step');
-      if (!el) return;
-      const target = +el.dataset.step;
-      if (target === state.step || !canJumpTo(target)) return;
-      state.step = target;
-      saveState(); render();
-      window.scrollTo(0, 0);
+      if (el) jumpToStep(+el.dataset.step);
+    });
+    $('#mobile-nav').addEventListener('click', e => {
+      const t = e.target.closest('[data-mnav],[data-mnav-step]');
+      if (!t) return;
+      if (t.dataset.mnavStep !== undefined) { setMobileNavOpen(false); jumpToStep(+t.dataset.mnavStep); return; }
+      const act = t.dataset.mnav;
+      if (act === 'toggle') setMobileNavOpen(!_mnavOpen);
+      else if (act === 'close') setMobileNavOpen(false);
+      else if (act === 'settings') { setMobileNavOpen(false); openThemePanel(); }
+      else if (act === 'dice') {
+        // The tray normally lives on the Sheet and Crafting tabs; asking for it
+        // from the menu shows it on whichever tab is open (until you leave it).
+        setMobileNavOpen(false);
+        document.body.classList.add('dc-anywhere');
+        if (typeof Dice !== 'undefined' && Dice.open) Dice.open();
+      }
     });
     // Play mode's mobile swipe: dragging the content area left/right previews
     // the neighboring play tab and commits once the drag crosses a threshold,

@@ -466,7 +466,7 @@ const Dice = (() => {
 
   function init() { buildConsole(); wire(); }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool };
+  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);
