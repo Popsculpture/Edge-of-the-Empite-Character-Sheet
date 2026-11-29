@@ -3940,3 +3940,68 @@ html.vp-xnarrow {
 .ref-table .es { font-size: 1.05rem; margin: 0 1px; }
 .ref-tables-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; align-items: start; }
 @media (max-width: 700px) { .ref-tables-2 { grid-template-columns: 1fr; } }
+
+/* ── HUD datapad look (first pass: the HUD tab only) ────────────────────────
+   Two changes give the HUD an in-universe readout feel without touching the
+   colour themes:
+   1. Panels and cards lose their rounded corners for cut ones. clip-path does
+      the cutting, and a 1px line (a rotated pseudo-element that inherits the
+      box's border colour, so hover and open states still tint it) redraws the
+      border along each cut.
+   2. Headings, labels and the big numbers use a squared display typeface;
+      descriptions and skill names keep the body face for easy reading.
+   Scoped to body.on-sheet so the other tabs are unchanged, and to screens so
+   printing keeps the plain boxes. */
+:root { --font-display: 'Oxanium', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+@media screen {
+  body.on-sheet .sheet-root .sheet-panel {
+    --cut: 16px;
+    border-radius: 0;
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)),
+                       calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  }
+  body.on-sheet .sheet-root :is(.talent-card, .wpn-card, .sveh-card) {
+    --cut: 10px;
+    border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)),
+                       calc(100% - var(--cut)) 100%, 0 100%);
+  }
+  /* The sticky strip is already positioned; everything else needs to be a
+     containing block for its corner lines. */
+  body.on-sheet .sheet-root :is(.sheet-panel:not(.derived-strip), .talent-card, .wpn-card, .sveh-card) { position: relative; }
+  body.on-sheet .sheet-root .sheet-panel::before,
+  body.on-sheet .sheet-root :is(.sheet-panel, .talent-card, .wpn-card, .sveh-card)::after {
+    content: ''; position: absolute; height: 0; width: calc(var(--cut) * 1.4142);
+    border-top: 1px solid; border-color: inherit; pointer-events: none; z-index: 2;
+  }
+  /* Top-left cut: from (0, cut) up to (cut, 0). */
+  body.on-sheet .sheet-root .sheet-panel::before {
+    left: -1px; top: calc(var(--cut) - 1px); transform-origin: 0 0; transform: rotate(-45deg);
+  }
+  /* Bottom-right cut: from (100%, 100% - cut) down to (100% - cut, 100%). */
+  body.on-sheet .sheet-root :is(.sheet-panel, .talent-card, .wpn-card, .sveh-card)::after {
+    right: -1px; bottom: calc(var(--cut) - 1px); transform-origin: 100% 100%; transform: rotate(-45deg);
+  }
+  /* A clipped box cannot show an outline outside itself. */
+  body.on-sheet .sheet-root .talent-card[data-talent-toggle]:focus-visible { outline-offset: -3px; }
+
+  /* Display typeface. */
+  body.on-sheet .sheet-root :is(
+    .sheet-panel-title, .derived-strip-label, .strip-cell-abbr, .strip-cell-char, .strip-cell-name,
+    .derived-cell-label, .derived-cell-val, .talent-name, .talent-rank, .talent-type, .talent-source,
+    .wpn-name, .wpn-name-static, .wpn-attack, .equip-tab, .track-btn,
+    .sheet-eq-group-title, .sheet-eq-desc-title,
+    .sveh-card-name, .sveh-card-type, .sveh-weapons-title, .sveh-arc-lbl, .sveh-arc-val,
+    .sheet-skills-list > div:not([class])
+  ) { font-family: var(--font-display); }
+  body.on-sheet .sheet-root .sheet-panel-title {
+    font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em; color: var(--text);
+  }
+  /* A slanted accent tab leads each panel title. */
+  body.on-sheet .sheet-root .sheet-panel-title::before {
+    content: ''; display: inline-block; width: 14px; height: 9px; margin-right: 8px;
+    background: var(--accent); clip-path: polygon(0 0, 100% 0, 60% 100%, 0 100%);
+  }
+  body.on-sheet .sheet-root :is(.talent-name, .wpn-name, .wpn-name-static, .sveh-card-name) { letter-spacing: 0.03em; }
+  body.on-sheet .sheet-root .wpn-attack { text-transform: uppercase; letter-spacing: 0.1em; }
+}
