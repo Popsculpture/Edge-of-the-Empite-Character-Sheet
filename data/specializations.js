@@ -9429,8 +9429,8 @@ window.SW.specializations = [
         "talents": [
           "Shroud",
           "Dodge",
-          "[[Sleight Of Mind talent|Sleight of Mind",
-          "]] [[Grit talent|Grit]]"
+          "Sleight of Mind",
+          "Grit"
         ]
       },
       {

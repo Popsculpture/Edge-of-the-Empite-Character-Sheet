@@ -1,6 +1,6 @@
 # Missing Equipment & Vehicle Descriptions
 
-Generated 2026-09-07 from the live app data files (`weapons.js`, `armor.js`, `gear.js`, `vehicles.js`).
+Generated 2026-11-28 from the live app data files (`weapons.js`, `armor.js`, `gear.js`, `vehicles.js`).
 
 Every weapon, armor, gear, and vehicle entry whose `description` field is empty. A weapon, armor or gear entry then shows a "please see page N of BOOK" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.
 
@@ -8,13 +8,13 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 138 |
+| Weapon | 135 |
 | Armor | 22 |
-| Gear | 151 |
+| Gear | 150 |
 | Vehicle | 102 |
-| **Total items** | **413** |
+| **Total items** | **409** |
 
-486 citations across 36 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+483 citations across 36 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
@@ -276,33 +276,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 107 | Weapon | Hunter Killer Concussion Missile Launcher | `CMLHK` |
 | 107 | Weapon | Long-Nosed Laser Cannon | `LASERLONG` |
 
-### Far Horizons (22)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 40 | Weapon | R-88 Supressor Riot Rifle | `RIOTRIFLE` |
-| 41 | Weapon | Stokhli Spray Stick | `STOKHLI` |
-| 42 | Weapon | Riot Shield | `RIOTSHIELD` |
-| 43 | Weapon | Molecular Stiletto | `MOLSTILETTO` |
-| 43 | Weapon | Molecular Stiletto | `MOLSTILETTO` |
-| 43 | Weapon | Stun Baton | `STUNBATON` |
-| 43 | Weapon | Stun Baton | `STUNBATON` |
-| 44 | Armor | Tailored Armored Jacket | `TAILOREDJACKET` |
-| 45 | Gear | Collar-Amp | `COLLARAMP` |
-| 45 | Gear | Collar-Amp (Upgraded) | `COLLARAMPUP` |
-| 45 | Gear | HoloNet Relay | `HOLORELAY` |
-| 46 | Gear | Biome Generator | `BIOMEGEN` |
-| 46 | Gear | Elysium Atmospheric Processor | `ATMOSPROC` |
-| 46 | Gear | MC-100 Magnacuffs | `MAGNACUFF` |
-| 48 | Gear | Mercantiler Datapad | `DATAPADMERCH` |
-| 48 | Gear | Musical Instrument (Common) | `MUSICCOMMON` |
-| 48 | Gear | Musical Instrument (High Quality) | `MUSICHIGHQ` |
-| 48 | Gear | Musical Instrument (Legendary) | `MUSICLEGEND` |
-| 48 | Gear | Thunderhead PES | `THUNDERPES` |
-| 49 | Gear | Mini-Med Droid | `DROIDMINIMED` |
-| 50 | Gear | Gyrowheel 1.42.08 Recycling Droid | `DROIDGYRO` |
-| 54 | Weapon | Light Suppression Cannon | `SUPPRESSCANNON` |
-
 ### Stay on Target (21)
 
 | Page | Category | Item | Key |
@@ -328,6 +301,31 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 86 | Gear | Fambaa Riding Beast | `BEASTFAMBAA` |
 | 86 | Gear | Kaadu Riding Beast | `BEASTKAADU` |
 | 86 | Gear | Kybuck Riding Beast | `BEASTKYBUCK` |
+
+### Far Horizons (20)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 40 | Weapon | R-88 Supressor Riot Rifle | `RIOTRIFLE` |
+| 41 | Weapon | Stokhli Spray Stick | `STOKHLI` |
+| 42 | Weapon | Riot Shield | `RIOTSHIELD` |
+| 43 | Weapon | Molecular Stiletto | `MOLSTILETTO` |
+| 43 | Weapon | Stun Baton | `STUNBATON` |
+| 44 | Armor | Tailored Armored Jacket | `TAILOREDJACKET` |
+| 45 | Gear | Collar-Amp | `COLLARAMP` |
+| 45 | Gear | Collar-Amp (Upgraded) | `COLLARAMPUP` |
+| 45 | Gear | HoloNet Relay | `HOLORELAY` |
+| 46 | Gear | Biome Generator | `BIOMEGEN` |
+| 46 | Gear | Elysium Atmospheric Processor | `ATMOSPROC` |
+| 46 | Gear | MC-100 Magnacuffs | `MAGNACUFF` |
+| 48 | Gear | Mercantiler Datapad | `DATAPADMERCH` |
+| 48 | Gear | Musical Instrument (Common) | `MUSICCOMMON` |
+| 48 | Gear | Musical Instrument (High Quality) | `MUSICHIGHQ` |
+| 48 | Gear | Musical Instrument (Legendary) | `MUSICLEGEND` |
+| 48 | Gear | Thunderhead PES | `THUNDERPES` |
+| 49 | Gear | Mini-Med Droid | `DROIDMINIMED` |
+| 50 | Gear | Gyrowheel 1.42.08 Recycling Droid | `DROIDGYRO` |
+| 54 | Weapon | Light Suppression Cannon | `SUPPRESSCANNON` |
 
 ### Forged in Battle (19)
 
@@ -438,7 +436,7 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 53 | Weapon | Long-Barrelled Ion Cannon | `IONLONG` |
 | 53 | Weapon | Medium Flak Cannon | `FLAKMED` |
 
-### Fly Casual (13)
+### Fly Casual (12)
 
 | Page | Category | Item | Key |
 |---|---|---|---|
@@ -447,7 +445,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 44 | Weapon | 8-Gauge Scatter Gun | `8GAUGESCATTER` |
 | 44 | Weapon | Droid Disabler | `FDROIDDISABLER` |
 | 47 | Armor | Mimetic Suit | `MIMETICSUIT` |
-| 50 | Gear | False Credentials | `FALSECRED` |
 | 52 | Vehicle | Cargohopper 102 Cargo Lifter | `TAG102LIFTER` |
 | 55 | Vehicle | WUD-500 Star Yacht | `CECWUD500` |
 | 58 | Vehicle | Gymsnor-3 Light Freighter | `GYMSNOR3` |

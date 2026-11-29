@@ -1,15 +1,15 @@
 {
-  "generated": "2026-09-07",
+  "generated": "2026-11-28",
   "note": "Items across weapons.js/armor.js/gear.js/vehicles.js whose description field is empty. A weapon, armor or gear entry then shows a \"please see page N of BOOK\" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.",
   "summary": {
-    "items": 413,
-    "citations": 486,
+    "items": 409,
+    "citations": 483,
     "sourcebooks": 36,
     "by_category": {
       "Armor": 22,
-      "Gear": 151,
+      "Gear": 150,
       "Vehicle": 102,
-      "Weapon": 138
+      "Weapon": 135
     }
   },
   "items": [
@@ -805,17 +805,6 @@
         {
           "book": "Disciples of Harmony",
           "page": "48"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "FALSECRED",
-      "name": "False Credentials",
-      "sources": [
-        {
-          "book": "Fly Casual",
-          "page": "50"
         }
       ]
     },
@@ -4352,14 +4341,7 @@
         {
           "book": "Enter the Unknown",
           "page": "39"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MODEL77",
-      "name": "Model 77 Air Rifle",
-      "sources": [
+        },
         {
           "book": "Savage Spirits",
           "page": "41"
@@ -4374,17 +4356,6 @@
         {
           "book": "Dangerous Covenants",
           "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "MOLSTILETTO",
-      "name": "Molecular Stiletto",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "43"
         }
       ]
     },
@@ -4669,17 +4640,6 @@
         {
           "book": "Far Horizons",
           "page": "41"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "STUNBATON",
-      "name": "Stun Baton",
-      "sources": [
-        {
-          "book": "Far Horizons",
-          "page": "43"
         }
       ]
     },

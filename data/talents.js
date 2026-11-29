@@ -4944,13 +4944,6 @@ window.SW.talents = [
   },
   {
     "key": "WORKLIKECHARM",
-    "name": "Works Like A Charm",
-    "ranked": false,
-    "activation": "Incidental",
-    "description": "Once per game session, the character can choose to make one skill check using Presence, rather than the characteristic linked to that skill. When [they] do this, [they] must explain how, in this particular instance, [their] social ability is helping [them] overcome this challenge."
-  },
-  {
-    "key": "WORKLIKECHARM",
     "name": "Works Like a Charm",
     "ranked": false,
     "activation": "Incidental",
