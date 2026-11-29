@@ -6591,8 +6591,8 @@ window.SW.specializations = [
         "talents": [
           "Let's Ride",
           "Shortcut",
-          "Overwhelm Defenses",
-          ""
+          "Grit",
+          "Overwhelm Defenses"
         ]
       },
       {

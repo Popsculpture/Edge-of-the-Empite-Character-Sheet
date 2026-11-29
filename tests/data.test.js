@@ -24,7 +24,6 @@ function none(problems) {
 // in the report without failing the run; delete an entry once it is fixed.
 const KNOWN = {
   bonusSkills: 'Republic Representative has an unparsed "Knowledge (choose any one)" entry',
-  treeTalents: 'Operator has an empty box in row 4, column 4',
   zeroDamage: '8 weapons still read +0: 7 have no damage row in their table, and the Variable Holdout Blaster is printed as "1 to 7"',
 };
 const known = reason => (reason ? { todo: reason } : {});
