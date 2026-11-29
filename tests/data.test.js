@@ -115,6 +115,17 @@ test('no ranged or vehicle weapon has "+0" damage', known(KNOWN.zeroDamage), () 
     .map(w => w.name));
 });
 
+// A flat 0 is only right where the table really prints "0" (the ink and net
+// mini-torpedoes, the Stokhli Spray Stick). A dash or "NA" is null. Lightsaber
+// hilts read 0 because the fitted crystal supplies the damage.
+test('only weapons printed with 0 damage are recorded as a flat 0', () => {
+  const printedZero = new Set(['MINTORPINK', 'MINTORPNET', 'STOKHLI']);
+  none(SW.weapons
+    .filter(w => w.damageType !== 'add' && w.damage === 0 && w.skillKey !== 'LTSABER' && !printedZero.has(w.key))
+    .map(w => w.name)
+    .concat(SW.vehicleWeapons.filter(w => w.damage === 0).map(w => `${w.name} (vehicle)`)));
+});
+
 test('every weapon mounted on a vehicle is in the vehicle weapon list', () => {
   const known = new Set(SW.vehicleWeapons.map(w => w.key));
   const bad = [];
