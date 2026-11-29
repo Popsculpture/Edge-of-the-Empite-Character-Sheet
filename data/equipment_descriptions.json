@@ -1709,5 +1709,14 @@
  "Wanderer Scout Surveyor Droid": "A human-sized droid with a spherical body and up to eight spidery legs, fast and agile enough to run down wildlife and stun it for collection by its companion 87-RM unit.",
  "GHOVOR-22 Blaster Pistol": "A blaster pistol with a stun setting, carried as a sidearm by the Mandalorian adversaries in Friends Like These.",
  "Grappling Turret": "The aft grappling turrets of the YV-865 Aurore-class freighter. They ensnare a target and reel it into the cargo bay after four rounds, and unusually for a vehicle weapon their profile uses personal scale.",
- "Mini-Concussion Missile Launcher": "The turret-mounted launcher of the MC-2 mobile command speeder, firing scaled-down guided concussion missiles from an eight-round magazine."
+ "Mini-Concussion Missile Launcher": "The turret-mounted launcher of the MC-2 mobile command speeder, firing scaled-down guided concussion missiles from an eight-round magazine.",
+ "Articulated Excavator Arm": "The heavy digging arm at the rear of the AT-CE combat excavator. Swung at an enemy it hits slowly and wildly, but hard enough to knock a target flat.",
+ "Demolition Gun": "The turret gun of the T2-E Petard engineering tank, firing large fin-stabilized shaped charges built to bring down fortifications and buildings.",
+ "Heavy Flame Projector (Vehicle)": "A vehicle-mounted flame projector that the T2-E Petard can carry in place of its auto-blaster, for clearing out entrenched positions.",
+ "Nd-53 Double Laser Cannon": "The light forward laser cannon of the Tsmeu-6 wheel bike, more a deterrent than a serious vehicle weapon.",
+ "Crushing Wheel": "The Tsmeu-6's great single wheel, driven straight into enemy soldiers at speed. The rider attacks with Piloting (Planetary) rather than Gunnery.",
+ "Heavy Mass Driver": "The long forward-mounted artillery gun of the AT-AP walker, which hurls solid projectiles across extreme range.",
+ "Magnetic Grapnel Launcher": "A forward launcher on the Swift 3 repulsorsled that fires a magnetic grapnel to snag and drag a target.",
+ "Energized Projectile Launcher": "The AAT-1 hover tank's hull launchers, which fire energized shells: anti-personnel rounds by default, or armor-piercing and bunker-buster rounds.",
+ "Hailfire Missile Launcher": "A long-range guided missile rack carried in pairs by the IG-227 Hailfire droid tank, which saturates a target area with salvos of missiles."
 }
