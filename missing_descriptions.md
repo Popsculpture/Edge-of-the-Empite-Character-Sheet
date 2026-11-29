@@ -8,41 +8,17 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 55 |
-| Armor | 5 |
-| Gear | 25 |
-| Vehicle | 26 |
-| **Total items** | **111** |
+| Weapon | 36 |
+| Armor | 1 |
+| Gear | 17 |
+| Vehicle | 14 |
+| **Total items** | **68** |
 
-117 citations across 21 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+72 citations across 17 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
 Grouped by book (most-cited first), sorted by page within each book, so you can work through one sourcebook at a time.
-
-### Forged in Battle (19)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 43 | Weapon | A280 Heavy Blaster Rifle | `A280` |
-| 45 | Weapon | 1.8 FD Anti-Infantry Autoturret | `ATGAR18FD` |
-| 50 | Armor | Karflo Thinsuit | `THINSUIT` |
-| 52 | Gear | Atgar Artillery Remote | `ATGARARTREM` |
-| 53 | Gear | Nullcaine | `NULLCAINE` |
-| 55 | Gear | Military Modular Backpack Frame | `MILMODBACK` |
-| 57 | Vehicle | AT-TE All Terrain Tactical Enforcer | `ATTE` |
-| 57 | Weapon | Mass-Driver Cannon | `MASSDRIVERCANNON` |
-| 58 | Vehicle | Versatile-Athletic Walker | `VERATHWALK` |
-| 59 | Vehicle | HAVr A9 Floating Fortress | `HAVRA9` |
-| 59 | Vehicle | Imperial Troop Transport | `IMPTROOPTRANS` |
-| 61 | Vehicle | LAAT/c Carrier Transport | `LAATC` |
-| 61 | Vehicle | LAAT/i Infantry Transport | `LAATI` |
-| 62 | Weapon | Anti-Air Rockets | `ANTIAIR` |
-| 62 | Weapon | Anti-Personnel Laser | `ANTIPERSLASER` |
-| 63 | Vehicle | HAET-221 Transport | `HAET221` |
-| 96 | Gear | Imperial Intelligence Badge | `TROPHYINTBADGE` |
-| 96 | Gear | Imperial Officer's Cap | `TROPHYCAP` |
-| 96 | Gear | Stormtrooper Helmet/ComLink | `TROPHYSTHELM` |
 
 ### Dangerous Covenants (11)
 
@@ -59,34 +35,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 63 | Vehicle | Guardian E2 Escape Speeder Bike | `E2ESCAPEBIKE` |
 | 63 | Weapon | Mini-Rocket Launcher | `MINIROCKET` |
 | 70 | Weapon | Mass Driver Missile Launchers | `MASSDRIVMSL` |
-
-### Fully Operational (10)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 23 | Armor | Skakoan Pressure Suit | `SKAKPRESS` |
-| 39 | Weapon | DH-17c Short Carbine | `DH17C` |
-| 42 | Armor | EOD-Mk II Armor | `EODMKII` |
-| 47 | Gear | DF-15 Medium-Yield Fusion Generator | `DF15FUSIONGEN` |
-| 62 | Weapon | Electromagnetic Tow Cable Launcher | `TOWCABLE` |
-| 62 | Weapon | Ion Torpedo | `IONTORP` |
-| 62 | Weapon | Ion Torpedo Launcher | `IONTORPLAUNCHER` |
-| 63 | Weapon | Repeating Ion Cannon | `REPIONCANNON` |
-| 63 | Weapon | Termite Torpedo | `TERMITETORP` |
-| 63 | Weapon | Termite Torpedo Launcher | `TERMITELAUNCH` |
-
-### No Disintegrations (8)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 48 | Weapon | "Peacekeeper" Stun Baton | `PEACESTUNBAT` |
-| 53 | Gear | Bioscan | `BIOSCAN` |
-| 64 | Weapon | Concussion Mine | `MINECONC` |
-| 64 | Weapon | Connor Net Mine | `MINENET` |
-| 64 | Weapon | Firecracker Mine | `MINEFIREC` |
-| 64 | Weapon | Gravity Mine | `MINEGRAV` |
-| 64 | Weapon | Ion Mine | `MINEION` |
-| 64 | Weapon | Seeker Mine | `MINESEEK` |
 
 ### Suns of Fortune (8)
 
@@ -135,16 +83,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 83 | Gear | Bantha Riding Beast | `BEASTBANTHA` |
 | 84 | Gear | Dalgo Riding Beast | `BEASTDALGO` |
 
-### Friends Like These (5)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 16 | Vehicle | BT-900 Bulk Transport | `BT900` |
-| 38 | Vehicle | Aka'jor-class Shuttle | `AKAJOR` |
-| 47 | Weapon | GHOVOR-22 Blaster Pistol | `GHOVOR22` |
-| 49 | Weapon | SHUKUR-05 Light Repeater | `SHUKUR05BLASTLTREP` |
-| 88 | Vehicle | YV-865 Freighter | `YV865` |
-
 ### Savage Spirits (5)
 
 | Page | Category | Item | Key |
@@ -155,15 +93,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 41 | Gear | Stun Arrow (FS19 Compound Bow) | `FS19RELOADCOMPSTUN` |
 | 49 | Gear | Surveyer's Tools | `SURVEYTOOLS` |
 
-### Cyphers and Masks (4)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 41 | Armor | Mk I Nightstalker Suit | `MKINIGHTSTALK` |
-| 48 | Gear | Lockpic Set | `LOCKPICKSET` |
-| 61 | Vehicle | C-B7 "Interceptor" | `CB7INTCEPTOR` |
-| 88 | Vehicle | S-461-Series Scout Ship | `S461SCOUT` |
-
 ### Enter the Unknown (4)
 
 | Page | Category | Item | Key |
@@ -172,15 +101,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 57 | Gear | 87-RM Scout Collector Droid | `DROID87RMCOLL` |
 | 57 | Gear | Wanderer Scout Surveyor Droid | `DROID87RMSURV` |
 | 62 | Vehicle | Loronar E-9 Explorer-class Long Range Scout | `LORONARE9` |
-
-### Rise of the Separatists (4)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 56 | Armor | CF-9 Naval Flight Suit | `FLIGHTCF9` |
-| 67 | Vehicle | LAAT/i Infantry Transport | `LAATI` |
-| 69 | Vehicle | AT-TE All Terrain Tactical Enforcer | `ATTE` |
-| 74 | Vehicle | Sheathipede-Class Spy Shuttle | `SHEATHIPEDESPY` |
 
 ### Age of Rebellion Beta Rulebook (3)
 
@@ -206,6 +126,14 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 59 | Vehicle | HWK-1000 Light Freighter | `HWK1000LTFREIGHT` |
 | -- | Weapon | Light Tractor Beam Coupler | `LTTRACTCOUPLE` |
 
+### Friends Like These (3)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 47 | Weapon | GHOVOR-22 Blaster Pistol | `GHOVOR22` |
+| 49 | Weapon | SHUKUR-05 Light Repeater | `SHUKUR05BLASTLTREP` |
+| 88 | Vehicle | YV-865 Freighter | `YV865` |
+
 ### Jewel of Yavin (3)
 
 | Page | Category | Item | Key |
@@ -229,6 +157,13 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 60 | Vehicle | Home One-Class Heavy Star Cruiser | `HOMEHVYSTCR` |
 | 117 | Weapon | Torpedo Launcher | `TORPLAUNCH` |
 | 119 | Weapon | Heavy Proton Torpedo Launcher | `PROTTORPHVY` |
+
+### Forged in Battle (2)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 50 | Armor | Karflo Thinsuit | `THINSUIT` |
+| 53 | Gear | Nullcaine | `NULLCAINE` |
 
 ### Far Horizons (1)
 
