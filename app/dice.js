@@ -466,7 +466,19 @@ const Dice = (() => {
 
   function init() { buildConsole(); wire(); }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash };
+  // Tray controls for the phone menu's Dice bar.
+  function isOpen() {
+    const c = document.getElementById('dc-console');
+    return !!c && !c.classList.contains('min') && getComputedStyle(c).display !== 'none';
+  }
+  function close() {
+    const c = document.getElementById('dc-console');
+    if (!c) return;
+    c.classList.add('min');
+    setToggle(c.querySelector('[data-dc="toggle"]'), true);
+  }
+
+  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

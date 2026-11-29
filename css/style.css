@@ -3735,11 +3735,15 @@ html.vp-mobile {
   body.play-mode #progress-track { display: none; }
   body.play-mode #mobile-nav { display: block; }
   body.play-mode #app { padding-bottom: calc(var(--mnav-h) + 16px); }
-  body.play-mode.on-sheet #app,
-  body.play-mode.on-craft #app,
-  body.play-mode.dc-anywhere #app { padding-bottom: calc(300px + var(--mnav-h)); }
+  /* Room to scroll the page clear of the tray, only while the tray is open. */
+  body.play-mode.on-sheet:has(.dc-console:not(.min)) #app,
+  body.play-mode.on-craft:has(.dc-console:not(.min)) #app,
+  body.play-mode.dc-anywhere:has(.dc-console:not(.min)) #app { padding-bottom: calc(300px + var(--mnav-h)); }
   body.play-mode .dc-console { bottom: var(--mnav-h); }
   body.play-mode.dc-anywhere .dc-console { display: block; }
+  /* The menu's Dice bar opens the tray, so a closed tray leaves nothing behind
+     (no floating tab or strip). Open, it keeps its tab as the way to hide it. */
+  body.play-mode .dc-console.min { display: none; }
 
   .mnav-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 110;

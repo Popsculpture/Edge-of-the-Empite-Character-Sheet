@@ -1228,6 +1228,11 @@ const Wizard = (() => {
       const chev = bar.querySelector('.mnav-chev');
       if (chev) chev.innerHTML = _mnavOpen ? '&#9662;' : '&#9652;';
     }
+    // The Dice bar says what a tap will do right now.
+    const diceSub = nav.querySelector('.mnav-dice .mnav-sub');
+    if (diceSub && _mnavOpen && typeof Dice !== 'undefined') {
+      diceSub.textContent = Dice.isOpen() ? 'Hide the dice tray' : 'Open the dice tray';
+    }
     document.removeEventListener('keydown', onMobileNavKey);
     if (_mnavOpen) document.addEventListener('keydown', onMobileNavKey);
   }
@@ -5573,9 +5578,11 @@ const Wizard = (() => {
       else if (act === 'dice') {
         // The tray normally lives on the Sheet and Crafting tabs; asking for it
         // from the menu shows it on whichever tab is open (until you leave it).
+        // Tapping it while the tray is showing hides the tray instead.
         setMobileNavOpen(false);
-        document.body.classList.add('dc-anywhere');
-        if (typeof Dice !== 'undefined' && Dice.open) Dice.open();
+        if (typeof Dice === 'undefined') return;
+        if (Dice.isOpen()) { Dice.close(); document.body.classList.remove('dc-anywhere'); }
+        else { document.body.classList.add('dc-anywhere'); Dice.open(); }
       }
     });
     // Play mode's mobile swipe: dragging the content area left/right previews
