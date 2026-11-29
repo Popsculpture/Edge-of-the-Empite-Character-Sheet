@@ -788,7 +788,7 @@ const Sheet = (() => {
         return `
           <div class="wpn-card wpn-card-veh">
             <div class="wpn-head">
-              <span class="wpn-name-static">${esc(wd.name)}${count}</span>
+              <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
               <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">&#127922; attack</button>
             </div>
             <div class="wpn-grid">

@@ -2791,6 +2791,22 @@ body.on-craft #app { padding-bottom: 200px; }
 .wpn-attack:active { transform: translateY(1px); }
 .wpn-realname { display: block; font-size: 0.68rem; color: var(--muted); margin: 4px 0 0 2px; font-style: italic; }
 .wpn-name-static { flex: 1; min-width: 0; font-weight: 700; font-size: 0.9rem; color: var(--text); }
+/* Marks a vehicle weapon whose profile is personal scale (a tenth of planetary). */
+.wpn-scale-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: help;
+}
 .wpn-grid { display: grid; gap: 8px; margin-top: 9px; grid-template-columns: 1.3fr .8fr .6fr 1fr; }
 .wpn-grid2 { grid-template-columns: .5fr 2.2fr; }
 .wpn-grid-veh2 { grid-template-columns: 1.2fr 1fr 1.4fr; }

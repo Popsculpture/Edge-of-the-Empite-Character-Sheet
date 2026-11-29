@@ -4093,7 +4093,7 @@ const Wizard = (() => {
         .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1)).join('/');
       return `<div class="veh-weapon-row">
         <span class="veh-weapon-name">${esc(wd.name)}${w.count > 1 ? ` &times;${w.count}` : ''}</span>
-        <span class="veh-weapon-stats">Dmg ${wd.damage ?? '?'} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}</span>
+        <span class="veh-weapon-stats">Dmg ${wd.damage ?? '?'} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
         <span class="veh-weapon-meta">${[w.location, w.turret ? 'turret' : '', w.retractable ? 'retractable' : '', arcs, quals].filter(Boolean).join(' &middot; ')}</span>
       </div>`;
     }).join('');

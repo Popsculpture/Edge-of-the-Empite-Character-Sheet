@@ -113,6 +113,15 @@ test('no ranged or vehicle weapon has "+0" damage', known(KNOWN.zeroDamage), () 
     .map(w => w.name));
 });
 
+test('every weapon mounted on a vehicle is in the vehicle weapon list', () => {
+  const known = new Set(SW.vehicleWeapons.map(w => w.key));
+  const bad = [];
+  for (const v of SW.vehicles) {
+    for (const w of v.weapons || []) if (!known.has(w.key)) bad.push(`${v.name}: ${w.key}`);
+  }
+  none(bad);
+});
+
 test('every species has six characteristics, thresholds and starting XP', () => {
   const bad = [];
   for (const sp of SW.species) {
