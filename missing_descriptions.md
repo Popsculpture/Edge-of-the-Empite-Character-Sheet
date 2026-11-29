@@ -8,120 +8,19 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 99 |
-| Armor | 16 |
-| Gear | 93 |
-| Vehicle | 84 |
-| **Total items** | **292** |
+| Weapon | 84 |
+| Armor | 14 |
+| Gear | 85 |
+| Vehicle | 73 |
+| **Total items** | **256** |
 
-359 citations across 34 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+286 citations across 34 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
 Grouped by book (most-cited first), sorted by page within each book, so you can work through one sourcebook at a time.
 
-### Age of Rebellion Core Rulebook (46)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 176 | Weapon | Ion Blaster | `BLASTION` |
-| 178 | Weapon | Frag Grenade | `FRAGGR` |
-| 184 | Armor | Adverse Environmental Gear | `AEG` |
-| 185 | Armor | Laminate | `LAM` |
-| 188 | Gear | Synthetic Standard Anesthetic | `SSA` |
-| 188 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
-| 188 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 189 | Gear | Cybernetic Arms (Mod VI) | `CYARMVI` |
-| 189 | Gear | Cybernetic Leg (Mod II) | `CYLEGII` |
-| 189 | Gear | Cybernetic Leg (Mod III) | `CYLEGIII` |
-| 190 | Gear | Repli-Limb Prosthetic (limb) | `CYREPLIMB` |
-| 190 | Gear | Repli-Limb Prosthetic (organ) | `CYREPORG` |
-| 193 | Gear | Flesh Camouflage Set | `FLESHCAM` |
-| 196 | Gear | Ration Pack | `RATION` |
-| 240 | Weapon | Auto-Blaster | `AUTOBLAST` |
-| 240 | Weapon | Battleship Ion Cannon | `IONBATT` |
-| 240 | Weapon | Heavy Blaster Cannon | `BLASTCANHVY` |
-| 240 | Weapon | Heavy Ion Cannon | `IONHVY` |
-| 240 | Weapon | Heavy Laser Cannon | `LASERHVY` |
-| 240 | Weapon | Heavy Tractor Beam | `TRACTHVY` |
-| 240 | Weapon | Heavy Turbolaser | `TURBOHVY` |
-| 240 | Weapon | Light Blaster Cannon | `BLASTCANLT` |
-| 240 | Weapon | Light Ion Cannon | `IONLT` |
-| 240 | Weapon | Light Laser Cannon | `LASERLT` |
-| 240 | Weapon | Light Tractor Beam | `TRACTLT` |
-| 240 | Weapon | Light Turbolaser | `TURBOLT` |
-| 240 | Weapon | Medium Ion Cannon | `IONMED` |
-| 240 | Weapon | Medium Laser Cannon | `LASERMED` |
-| 240 | Weapon | Medium Tractor Beam | `TRACTMED` |
-| 240 | Weapon | Medium Turbolaser | `TURBOMED` |
-| 240 | Weapon | Proton Torpedo Launcher | `PTL` |
-| 240 | Weapon | Quad Laser Cannon | `LASERQUAD` |
-| 249 | Vehicle | Alliance T-47 Airspeeder | `T47ALLIANCE` |
-| 263 | Vehicle | Aratech 74-Z Speeder Bike | `74ZSPEEDERBIKE` |
-| 263 | Weapon | Electromagnetic Harpoon | `ELECHARPOON` |
-| 267 | Vehicle | T-65B X-Wing Starfighter | `T65BXWING` |
-| 268 | Vehicle | BTL-A4 Y-Wing Attack Starfighter | `BTLA4` |
-| 268 | Vehicle | BTL-S3 Y-Wing Attack Starfighter | `BTLS3` |
-| 272 | Weapon | Proton Bomb Release Chute | `PROTONBOMB` |
-| 272 | Vehicle | TIE/BR Boarding Shuttle | `TIEBR` |
-| 272 | Vehicle | TIE/SH VIP Shuttle | `TIESH` |
-| 273 | Vehicle | Sentinel-Class Landing Shuttle | `SENTSHUTTLE` |
-| 275 | Vehicle | YV-929 Armored Transport | `YV929` |
-| 276 | Vehicle | Consular-Class Light Assault Cruiser | `CONSCRUIS` |
-| 278 | Vehicle | EF76 Nebulon-B Escort Frigate | `EF76` |
-| 284 | Vehicle | MC80 Liberty Type Star Cruiser | `MC80STARCRUIS` |
-
-### Edge of the Empire Core Rulebook (45)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 162 | Weapon | Ion Blaster | `BLASTION` |
-| 164 | Weapon | Bola/Net | `BOLA` |
-| 165 | Weapon | Frag Grenade | `FRAGGR` |
-| 169 | Armor | Adverse Environmental Gear | `AEG` |
-| 169 | Armor | Laminate | `LAM` |
-| 172 | Gear | Synthetic Standard Anesthetic | `SSA` |
-| 172 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
-| 172 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 173 | Gear | Cybernetic Arms (Mod VI) | `CYARMVI` |
-| 173 | Gear | Cybernetic Leg (Mod II) | `CYLEGII` |
-| 173 | Gear | Cybernetic Leg (Mod III) | `CYLEGIII` |
-| 174 | Gear | Repli-Limb Prosthetic (limb) | `CYREPLIMB` |
-| 174 | Gear | Repli-Limb Prosthetic (organ) | `CYREPORG` |
-| 179 | Gear | Ration Pack | `RATION` |
-| 186 | Gear | Data Breaker | `DATABR` |
-| 186 | Gear | Flesh Camouflage Set | `FLESHCAM` |
-| 230 | Weapon | Auto-Blaster | `AUTOBLAST` |
-| 230 | Weapon | Heavy Blaster Cannon | `BLASTCANHVY` |
-| 230 | Weapon | Heavy Ion Cannon | `IONHVY` |
-| 230 | Weapon | Heavy Laser Cannon | `LASERHVY` |
-| 230 | Weapon | Heavy Tractor Beam | `TRACTHVY` |
-| 230 | Weapon | Heavy Turbolaser | `TURBOHVY` |
-| 230 | Weapon | Light Blaster Cannon | `BLASTCANLT` |
-| 230 | Weapon | Light Ion Cannon | `IONLT` |
-| 230 | Weapon | Light Laser Cannon | `LASERLT` |
-| 230 | Weapon | Light Tractor Beam | `TRACTLT` |
-| 230 | Weapon | Light Turbolaser | `TURBOLT` |
-| 230 | Weapon | Medium Ion Cannon | `IONMED` |
-| 230 | Weapon | Medium Laser Cannon | `LASERMED` |
-| 230 | Weapon | Medium Tractor Beam | `TRACTMED` |
-| 230 | Weapon | Medium Turbolaser | `TURBOMED` |
-| 230 | Weapon | Proton Torpedo Launcher | `PTL` |
-| 230 | Weapon | Quad Laser Cannon | `LASERQUAD` |
-| 248 | Vehicle | Airspeeder | `AIRSPEEDER` |
-| 248 | Vehicle | Incom T-16 Skyhopper | `T16SKYHOPPER` |
-| 249 | Weapon | Electromagnetic Harpoon | `ELECHARPOON` |
-| 249 | Vehicle | Incom T-47 Airspeeder | `T47AIRSPEEDER` |
-| 250 | Vehicle | Aratech 74-Z Speeder Bike | `74ZSPEEDERBIKE` |
-| 250 | Vehicle | Mobquet Flare-S Swoop | `FLARESSWOOP` |
-| 251 | Vehicle | CMC Digger Crawler | `CMCDIGGER` |
-| 255 | Vehicle | Firespray Patrol Craft | `FIRESPRAY` |
-| 256 | Vehicle | JM-5000 Jumpmaster Long Range Scout | `JM5000` |
-| 257 | Vehicle | BTL-A4 Y-Wing Attack Starfighter | `BTLA4` |
-| 257 | Vehicle | BTL-S3 Y-Wing Attack Starfighter | `BTLS3` |
-| 268 | Vehicle | EF76 Nebulon-B Escort Frigate | `EF76` |
-
-### Force and Destiny Core Rulebook (33)
+### Force and Destiny Core Rulebook (23)
 
 | Page | Category | Item | Key |
 |---|---|---|---|
@@ -135,24 +34,14 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 109 | Gear | Holocron of Outer Rim and  Piloting Space | `HOLOCRONORPS` |
 | 109 | Gear | Holocron of Skulduggery and Vigilance | `HOLOCRONSKVI` |
 | 109 | Gear | Holocron of Xenology and Survival | `HOLOCRONXESU` |
-| 170 | Weapon | Frag Grenade | `FRAGGR` |
 | 173 | Weapon | Refined Cortosis Staff | `REFCORTSTAFF` |
 | 177 | Weapon | Shoto | `LTSABERSHOTO` |
-| 178 | Armor | Adverse Environmental Gear | `AEG` |
 | 181 | Gear | Synthetic Standard Anesthetic | `SSA` |
 | 181 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
 | 181 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 182 | Gear | Cybernetic Arms (Mod VI) | `CYARMVI` |
-| 183 | Gear | Cybernetic Leg (Mod II) | `CYLEGII` |
-| 183 | Gear | Cybernetic Leg (Mod III) | `CYLEGIII` |
-| 184 | Gear | Repli-Limb Prosthetic (limb) | `CYREPLIMB` |
-| 184 | Gear | Repli-Limb Prosthetic (organ) | `CYREPORG` |
-| 188 | Gear | Ration Pack | `RATION` |
 | 190 | Gear | Sample Holocron | `HOLOCRONSAMP1` |
-| 254 | Vehicle | Airspeeder | `AIRSPEEDER` |
 | 254 | Vehicle | Talon I Combat Cloud Car | `TALON1CLOUD` |
 | 256 | Vehicle | Gallis-Tech 48 Roller | `GALLIS48ROLLER` |
-| 257 | Vehicle | BTL-A4 Y-Wing Attack Starfighter | `BTLA4` |
 | 258 | Vehicle | Delta-7/7B Aethersprite Light Interceptor | `DELTA7STAR` |
 | 259 | Vehicle | Syliure-31 Hyperdrive Docking Ring | `SYLIUREHYPERRING` |
 | 260 | Vehicle | Civilian Pathfinder Scout Ship | `PATHSCOUTCIV` |
@@ -184,6 +73,30 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 86 | Gear | Fambaa Riding Beast | `BEASTFAMBAA` |
 | 86 | Gear | Kaadu Riding Beast | `BEASTKAADU` |
 | 86 | Gear | Kybuck Riding Beast | `BEASTKYBUCK` |
+
+### Age of Rebellion Core Rulebook (19)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 188 | Gear | Synthetic Standard Anesthetic | `SSA` |
+| 188 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
+| 188 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
+| 240 | Weapon | Battleship Ion Cannon | `IONBATT` |
+| 240 | Weapon | Heavy Ion Cannon | `IONHVY` |
+| 240 | Weapon | Heavy Laser Cannon | `LASERHVY` |
+| 240 | Weapon | Light Ion Cannon | `IONLT` |
+| 240 | Weapon | Light Laser Cannon | `LASERLT` |
+| 240 | Weapon | Medium Ion Cannon | `IONMED` |
+| 240 | Weapon | Medium Laser Cannon | `LASERMED` |
+| 249 | Vehicle | Alliance T-47 Airspeeder | `T47ALLIANCE` |
+| 267 | Vehicle | T-65B X-Wing Starfighter | `T65BXWING` |
+| 272 | Weapon | Proton Bomb Release Chute | `PROTONBOMB` |
+| 272 | Vehicle | TIE/BR Boarding Shuttle | `TIEBR` |
+| 272 | Vehicle | TIE/SH VIP Shuttle | `TIESH` |
+| 273 | Vehicle | Sentinel-Class Landing Shuttle | `SENTSHUTTLE` |
+| 275 | Vehicle | YV-929 Armored Transport | `YV929` |
+| 276 | Vehicle | Consular-Class Light Assault Cruiser | `CONSCRUIS` |
+| 284 | Vehicle | MC80 Liberty Type Star Cruiser | `MC80STARCRUIS` |
 
 ### Forged in Battle (19)
 
@@ -340,6 +253,20 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 63 | Weapon | Repeating Ion Cannon | `REPIONCANNON` |
 | 63 | Weapon | Termite Torpedo | `TERMITETORP` |
 | 63 | Weapon | Termite Torpedo Launcher | `TERMITELAUNCH` |
+
+### Edge of the Empire Core Rulebook (9)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 172 | Gear | Synthetic Standard Anesthetic | `SSA` |
+| 172 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
+| 172 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
+| 230 | Weapon | Heavy Ion Cannon | `IONHVY` |
+| 230 | Weapon | Heavy Laser Cannon | `LASERHVY` |
+| 230 | Weapon | Light Ion Cannon | `IONLT` |
+| 230 | Weapon | Light Laser Cannon | `LASERLT` |
+| 230 | Weapon | Medium Ion Cannon | `IONMED` |
+| 230 | Weapon | Medium Laser Cannon | `LASERMED` |
 
 ### No Disintegrations (9)
 
