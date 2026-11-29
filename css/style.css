@@ -1154,6 +1154,30 @@ body.swiping-tabs { overflow-x: hidden; }
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 .track-fill { height: 100%; transition: width 0.2s, background 0.2s; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* Segmented meters (wounds, strain, Force pool): one slanted cell per point,
+   like a shield or power readout. The bar is a single dim strip with a lit
+   fill inside; a repeating mask cuts both into --n cells with a --gap between
+   them, so the fill's width always lands on a cell edge. --seg is the lit
+   colour. A meter with nothing left (.out) pulses in the danger colour. */
+.track-bar.track-segs {
+  --gap: 2px;
+  height: 9px; border: 0; border-radius: 0; overflow: hidden;
+  background: color-mix(in srgb, var(--seg) 20%, var(--bg));
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0, #000 calc(100% / var(--n) - var(--gap)), transparent calc(100% / var(--n) - var(--gap)), transparent calc(100% / var(--n)));
+          mask: repeating-linear-gradient(90deg, #000 0, #000 calc(100% / var(--n) - var(--gap)), transparent calc(100% / var(--n) - var(--gap)), transparent calc(100% / var(--n)));
+  transform: skewX(-24deg);
+}
+.track-bar.track-segs.dense { --gap: 1px; }
+.track-segs .track-fill { background: var(--seg); }
+.derived-cell .track-bar.track-segs { width: 88%; max-width: min(180px, calc(var(--n) * 26px)); }
+.track-bar.track-segs.out {
+  background: color-mix(in srgb, var(--danger) 55%, var(--bg));
+  animation: seg-alarm 1s ease-in-out infinite alternate;
+}
+@keyframes seg-alarm { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .track-bar.track-segs.out { animation: none; } }
+/* The Force pool's meter sits between the value and the commit buttons. */
+.force-segs { margin: 4px 0 2px; }
 .track-row { display: flex; align-items: center; gap: 6px; margin-top: 7px; justify-content: center; }
 .track-btn {
   width: 30px; height: 26px; border: 1px solid var(--border); background: var(--bg);
@@ -1238,6 +1262,7 @@ body.swiping-tabs { overflow-x: hidden; }
   width: 100%; max-width: 120px; height: 4px; margin: 2px 0 0;
 }
 .derived-strip.stuck .force-roll { font-size: 0.9rem; }
+.derived-strip.stuck .track-bar.track-segs { --gap: 1px; height: 5px; max-width: min(120px, calc(var(--n) * 20px)); margin: 2px 0 0; }
 
 /* Characteristics cells (refactored to classes; vertically centered) */
 .strip-cell {

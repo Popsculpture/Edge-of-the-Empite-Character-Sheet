@@ -174,14 +174,24 @@ const Sheet = (() => {
     const bigVal = v => `<div class="derived-cell-val">${v}</div>`;
     const sub    = t => `<div class="derived-cell-sub">${t}</div>`;
 
+    // A segmented meter: one cell per point, `lit` of them lit from the left
+    // (CSS cuts the bar into cells from --n; see .track-segs). With `alarm`, a
+    // meter with nothing left pulses as a warning (wounds and strain; an empty
+    // Force pool only means the dice are committed, so it just goes dim).
+    const segMeter = (lit, total, color, label, cls, alarm) => {
+      const n = Math.max(1, total);
+      const on = Math.max(0, Math.min(n, lit));
+      return `<div class="track-bar track-segs${n > 24 ? ' dense' : ''}${alarm && on === 0 && total > 0 ? ' out' : ''}${cls ? ' ' + cls : ''}" style="--n:${n};--seg:${color}" role="img" aria-label="${label}"><div class="track-fill" style="width:${on / n * 100}%"></div></div>`;
+    };
+
     // Wounds / Strain trackers; the max (threshold) is the talent-enhanced part.
+    // The meter shows what is left: it starts full and loses a cell per point.
     const tracker = (cur, max, color, key, bonus) => {
       const c = Math.max(0, Math.min(max, cur));
-      const remain = max > 0 ? Math.max(0, Math.min(100, (max - c) / max * 100)) : 100;
-      const barColor = (c >= max && max > 0) ? '#d6493a' : color;
+      const name = key === 'woundCur' ? 'wounds' : 'strain';
       return `
         <div class="derived-cell-val">${c} <span class="track-max">/ ${enh(max, bonus)}</span></div>
-        <div class="track-bar"><div class="track-fill" style="width:${remain}%;background:${barColor}"></div></div>
+        ${segMeter(max - c, max, color, `${c} of ${max} ${name} taken`, '', true)}
         <div class="track-row">
           <button class="track-btn" data-track="${key}" data-d="-1" aria-label="${key} down">&minus;</button>
           <button class="track-btn" data-track="${key}" data-d="1" aria-label="${key} up">+</button>
@@ -221,6 +231,7 @@ const Sheet = (() => {
            <button class="skill-roll force-roll" data-dice-force="${avail}" data-dice-label="Force power check"
              data-dice-context="force" title="Send ${avail} Force ${avail === 1 ? 'die' : 'dice'} to the dice pool"${avail ? '' : ' disabled'}>${FORCE_ICON}</button>
          </div>
+         ${segMeter(avail, d.force_rating, '#eef2f5', `${avail} of ${d.force_rating} Force dice available`, 'force-segs')}
          <div class="force-committed">
            <button class="track-btn" data-track="forceCommitted" data-d="-1" aria-label="uncommit a Force die">&minus;</button>
            <span>${committed} committed</span>
