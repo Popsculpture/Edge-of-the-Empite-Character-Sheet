@@ -26,6 +26,7 @@ const Play = (() => {
     return `<span class="eq-stat"><i>${label}</i>${val}</span>`;
   }
   function dmgDisplay(w) {
+    if (w.damageText) return w.damageText;
     if (w.damage === '' || w.damage === null || w.damage === undefined) return '—';
     return w.damageType === 'add' ? '+' + w.damage : '' + w.damage;
   }

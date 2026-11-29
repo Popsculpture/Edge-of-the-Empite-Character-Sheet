@@ -23,7 +23,6 @@ function none(problems) {
 // Checks that fail on the data as it stands today. `todo` keeps them visible
 // in the report without failing the run; delete an entry once it is fixed.
 const KNOWN = {
-  zeroDamage: '8 weapons still read +0: 7 have no damage row in their table, and the Variable Holdout Blaster is printed as "1 to 7"',
 };
 const known = reason => (reason ? { todo: reason } : {});
 
@@ -108,7 +107,7 @@ test('every weapon uses a skill that exists', () => {
 // "+N" damage means "Brawn + N", which only makes sense for a weapon swung or
 // thrown by hand. A ranged or vehicle weapon reading "+0" is one whose printed
 // damage was lost when the catalog was extracted. A weapon that really does no
-// damage (a net, a tractor beam) should be recorded as a flat 0 instead.
+// damage (a net, a tractor beam) is recorded with no damage (null) instead.
 test('no ranged or vehicle weapon has "+0" damage', known(KNOWN.zeroDamage), () => {
   const handSkills = new Set(['MELEE', 'BRAWL', 'LTSABER']);
   none(SW.weapons

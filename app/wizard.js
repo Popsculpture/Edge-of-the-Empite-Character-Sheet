@@ -3446,6 +3446,7 @@ const Wizard = (() => {
     return p === null ? (item.price || '—') : fmtCr(p);
   }
   function dmgDisplay(w) {
+    if (w.damageText) return w.damageText;
     if (w.damage === '' || w.damage === null || w.damage === undefined) return '—';
     return w.damageType === 'add' ? '+' + w.damage : '' + w.damage;
   }
@@ -4136,7 +4137,7 @@ const Wizard = (() => {
         .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1)).join('/');
       return `<div class="veh-weapon-row">
         <span class="veh-weapon-name">${esc(wd.name)}${w.count > 1 ? ` &times;${w.count}` : ''}</span>
-        <span class="veh-weapon-stats">Dmg ${wd.damage ?? '?'} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
+        <span class="veh-weapon-stats">Dmg ${esc(wd.damageText || '') || (wd.damage ?? '—')} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
         <span class="veh-weapon-meta">${[w.option ? `option: ${esc(w.optionLabel || '')} (fit one)` : '', w.location, w.turret ? 'turret' : '', w.retractable ? 'retractable' : '', arcs, quals].filter(Boolean).join(' &middot; ')}</span>
       </div>`;
     }).join('');

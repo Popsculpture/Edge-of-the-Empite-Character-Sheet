@@ -573,7 +573,7 @@ const Sheet = (() => {
     // The sheet reflects what the character owns NOW: creation purchases
     // overlaid with play-mode buys, sells, and flag elections.
     const eq = Engine.mergedEquipment(state);
-    const dmg = w => (w.damage === '' || w.damage == null) ? '—' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
+    const dmg = w => w.damageText ? w.damageText : (w.damage === '' || w.damage == null) ? '—' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
     const cr  = n => (typeof n === 'number' ? n.toLocaleString('en-US') : (n || '—'));
 
     // Only items flagged "show" appear on the sheet. Companion-type gear
@@ -636,7 +636,7 @@ const Sheet = (() => {
     const weaponSets = (state.equipment && state.equipment.weaponSets) || [];
     const chars = (derived && derived.characteristics) || state.characteristics || {};
     const ranks = (derived && derived.skill_ranks) || {};
-    const dmg = w => (w.damage === '' || w.damage == null) ? '—' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
+    const dmg = w => w.damageText ? w.damageText : (w.damage === '' || w.damage == null) ? '—' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
 
     const keys = Object.keys(bag).filter(k => bag[k] && bag[k].qty && bag[k].show !== false);
     const cards = keys.map(k => {
@@ -801,7 +801,7 @@ const Sheet = (() => {
               <span class="veh-option-note">one of ${choices.length}</span></label>` : ''}
             <div class="wpn-grid">
               <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(sk ? sk.name : 'Gunnery')}</div></div>
-              <div class="wpn-field"><label>Damage</label><div class="wpn-val">${wd.damage ?? '—'}</div></div>
+              <div class="wpn-field"><label>Damage</label><div class="wpn-val">${esc(wd.damageText || '') || (wd.damage ?? '—')}</div></div>
               <div class="wpn-field"><label>Crit</label><div class="wpn-val">${wd.crit ?? '—'}</div></div>
               <div class="wpn-field"><label>Range</label><div class="wpn-val">${esc(wd.range || '—')}</div></div>
             </div>

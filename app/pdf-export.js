@@ -77,7 +77,7 @@ const PdfExport = (() => {
       const w = Engine.getWeapon(k); if (!w) return;
       const line = bag[k];
       const nick = (line.nickname != null && line.nickname !== '') ? line.nickname : w.name;
-      const dmg = (w.damageType === 'add' ? '+' : '') + (w.damage ?? '');
+      const dmg = w.damageText || ((w.damage == null ? '' : (w.damageType === 'add' ? '+' : '')) + (w.damage ?? ''));
       const special = (w.qualities || []).map(q => q.name + (q.count ? ' ' + q.count : '')).join(', ');
       vals['name - weapon' + (i + 1)] = nick;
       vals['Weapon_Skill.' + i] = w.skill || '';
