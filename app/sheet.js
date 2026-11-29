@@ -786,7 +786,7 @@ const Sheet = (() => {
       // description and the player's notes on it.
       const tg = cardToggle('comp:' + (rec.id || rec.itemKey));
       return `
-        <div class="sheet-eq-row sheet-eq-card${tg.cls}"${tg.attrs}>
+        <div class="sheet-eq-row sheet-eq-card holo${tg.cls}"${tg.attrs}>
           <span class="sheet-eq-name"><span>${esc(name)}${rec.nickname ? ` <em class="sheet-eq-model">(${esc(it.name)})</em>` : ''}</span>${CHEVRON}</span>
           <span class="sheet-eq-meta">${esc(TYPE_SINGULAR[it.type] || it.type || '')}${rec.notes ? ' &middot; ' + esc(rec.notes) : ''}</span>
           ${itemDetail('gear', it, 'sheet-eq-detail')}
