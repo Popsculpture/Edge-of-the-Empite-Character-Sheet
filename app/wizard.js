@@ -5573,6 +5573,31 @@ const Wizard = (() => {
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
+    // Aurebesh ornament: panel titles get their own words repeated beneath
+    // them in Aurebesh (drawn by CSS from data-aure; see style.css). Titles
+    // are re-rendered from many places, so an observer tags each new one
+    // instead of every render path having to remember to.
+    {
+      const tagTitles = () => {
+        for (const el of document.querySelectorAll('.sheet-panel-title:not([data-aure]), .cart-section-title:not([data-aure])')) {
+          // The title proper is the element's own text; counts and hints sit in child spans.
+          let t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ');
+          if (!t.trim()) {
+            // No text of its own: use the first child that is not a control
+            // (so Contacts does not pick up its "+ Add" button).
+            const first = [...el.children].find(c => !c.matches('button, input, select, .card-chev'));
+            t = first ? first.textContent : el.textContent;
+          }
+          el.dataset.aure = t.replace(/[^A-Za-z0-9 &'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+        }
+      };
+      let queued = false;
+      new MutationObserver(() => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; tagTitles(); });
+      }).observe($('#step-content'), { childList: true, subtree: true });
+    }
     // The settings data port runs its unlock animation once when hovered,
     // clicked or tapped (see "data port" in style.css). A run already under
     // way is left to finish rather than restarted. The rings and the glow are
