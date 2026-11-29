@@ -14,10 +14,42 @@ const Wizard = (() => {
     lastjedi: { title:'The Last Jedi', sub:'Episode VIII',            bg:'#050405', surface:'#130808', surface2:'#1f0f0f', border:'#761F14', text:'#FFFFFF', muted:'#79808C', accent:'#C03927', accentBg:'rgba(192,57,39,0.08)',   accentBorder:'rgba(192,57,39,0.4)'    },
     rogueone: { title:'Rogue One',     sub:'A Star Wars Story',       bg:'#0c1215', surface:'#141e25', surface2:'#1c2c35', border:'#2C4E61', text:'#DFDDD4', muted:'#73A9C7', accent:'#5FC2EC', accentBg:'rgba(95,194,236,0.12)',  accentBorder:'rgba(95,194,236,0.5)'   },
     solo:     { title:'Solo',          sub:'A Star Wars Story',       bg:'#0d0810', surface:'#180e20', surface2:'#221530', border:'#3d1a50', text:'#EFD34B', muted:'#DF7DAF', accent:'#783891', accentBg:'rgba(120,56,145,0.08)',  accentBorder:'rgba(120,56,145,0.4)'   },
+    // Faction skins. Beyond colours, `skin` switches on a look of its own
+    // (panel shapes, title markers, typeface, backdrop): it becomes
+    // data-skin on <html>, and style.css does the rest ("Faction skins").
+    skinFringe: { skin:'fringe',   title:'The Fringe',      sub:'Worn amber terminal',    bg:'#0a0805', surface:'#14100a', surface2:'#1d170d', border:'#5a4520', text:'#ecd29a', muted:'#a08552', accent:'#ffb300', accentBg:'rgba(255,179,0,0.09)',  accentBorder:'rgba(255,179,0,0.45)'  },
+    skinRebel:  { skin:'rebel',    title:'Rebel Alliance',  sub:'Clean orange and white', bg:'#0d1014', surface:'#161b22', surface2:'#1f262f', border:'#55606c', text:'#f4f1ea', muted:'#9aa7b5', accent:'#ff7f1e', accentBg:'rgba(255,127,30,0.10)', accentBorder:'rgba(255,127,30,0.5)'  },
+    skinJedi:   { skin:'jedi',     title:'Jedi Order',      sub:'Calm holocron blue',     bg:'#070a14', surface:'#0e1424', surface2:'#151d33', border:'#2f4270', text:'#e8e6dc', muted:'#8795b8', accent:'#d9b25a', accentBg:'rgba(217,178,90,0.10)', accentBorder:'rgba(217,178,90,0.45)' },
+    skinEmpire: { skin:'imperial', title:'Galactic Empire', sub:'Hard grey and red',      bg:'#08090a', surface:'#131518', surface2:'#1b1e22', border:'#5a606a', text:'#dfe2e6', muted:'#848b95', accent:'#d81f26', accentBg:'rgba(216,31,38,0.10)',  accentBorder:'rgba(216,31,38,0.5)'   },
   };
+  // "Match the game" (the saved preference 'auto') picks the skin that suits
+  // the open character's game line.
+  const GAME_SKIN = { eote: 'skinFringe', aor: 'skinRebel', fad: 'skinJedi' };
 
-  function applyTheme(key) {
+  // The saved preference is a theme key or 'auto'; resolveTheme says which
+  // theme that means right now.
+  function getThemePref() { return localStorage.getItem('sw_theme') || 'crawl'; }
+  function resolveTheme(pref) {
+    if (pref !== 'auto') return THEMES[pref] ? pref : 'crawl';
+    const game = (typeof state !== 'undefined' && state && state.game) || '';
+    return GAME_SKIN[game] || 'skinFringe';
+  }
+  let _appliedTheme = null;
+  function applyTheme(pref) {
+    localStorage.setItem('sw_theme', pref);
+    paintTheme(resolveTheme(pref));
+  }
+  // Called on every render: under 'auto' the skin follows the character, so a
+  // different character (or picking a game line) can change it.
+  function syncAutoTheme() {
+    if (getThemePref() !== 'auto') return;
+    const key = resolveTheme('auto');
+    if (key !== _appliedTheme) paintTheme(key);
+  }
+  function paintTheme(key) {
     const t = THEMES[key] || THEMES.crawl;
+    _appliedTheme = key;
+    document.documentElement.dataset.skin = t.skin || '';
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -28,11 +60,10 @@ const Wizard = (() => {
     r.setProperty('--accent',        t.accent);
     r.setProperty('--accent-bg',     t.accentBg);
     r.setProperty('--accent-border', t.accentBorder);
-    localStorage.setItem('sw_theme', key);
   }
 
   function initTheme() {
-    applyTheme(localStorage.getItem('sw_theme') || 'crawl');
+    applyTheme(getThemePref());
   }
 
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
@@ -171,7 +202,22 @@ const Wizard = (() => {
     const modal = $('#theme-modal');
     // Drop any handler from a previous open so re-opening never stacks listeners.
     if (modal._settingsHandler) { modal.removeEventListener('click', modal._settingsHandler); modal._settingsHandler = null; }
-    const current = localStorage.getItem('sw_theme') || 'crawl';
+    const current = getThemePref();
+    const swatch = (key, t) => `
+            <div class="theme-swatch${key === current ? ' ts-active' : ''}" data-theme="${key}">
+              <div class="theme-swatch-colors">
+                <div style="background:${t.bg};flex:3"></div>
+                <div style="background:${t.surface};flex:2"></div>
+                <div style="background:${t.accent};flex:2"></div>
+                <div style="background:${t.text};flex:1"></div>
+              </div>
+              <div class="theme-swatch-label">
+                <div class="theme-swatch-title">${t.title}</div>
+                <div class="theme-swatch-sub">${t.sub}</div>
+              </div>
+            </div>`;
+    const themeEntries = Object.entries(THEMES);
+    const autoKey = resolveTheme('auto');
     const viewMode = getViewMode();
     const playMode = getPlayMode();
     modal.innerHTML = `
@@ -203,21 +249,15 @@ const Wizard = (() => {
           <button class="view-mode-btn${viewMode === 'desktop' ? ' active' : ''}" data-view="desktop">Desktop</button>
         </div>
         <div class="view-toggle-note">Auto follows your screen size. Mobile or Desktop forces that layout everywhere.</div>
+        <div class="settings-section-label">Faction Skin</div>
+        <div class="theme-swatches">
+          ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
+          ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
+        </div>
+        <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks The Fringe for Edge of the Empire, Rebel Alliance for Age of Rebellion and Jedi Order for Force and Destiny.</div>
         <div class="settings-section-label">Color Theme</div>
         <div class="theme-swatches">
-          ${Object.entries(THEMES).map(([key, t]) => `
-            <div class="theme-swatch${key === current ? ' ts-active' : ''}" data-theme="${key}">
-              <div class="theme-swatch-colors">
-                <div style="background:${t.bg};flex:3"></div>
-                <div style="background:${t.surface};flex:2"></div>
-                <div style="background:${t.accent};flex:2"></div>
-                <div style="background:${t.text};flex:1"></div>
-              </div>
-              <div class="theme-swatch-label">
-                <div class="theme-swatch-title">${t.title}</div>
-                <div class="theme-swatch-sub">${t.sub}</div>
-              </div>
-            </div>`).join('')}
+          ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
         </div>
       </div>`;
     function close() { modal.classList.add('hidden'); modal.removeEventListener('click', handler); modal._settingsHandler = null; }
@@ -1163,6 +1203,7 @@ const Wizard = (() => {
     if (_diceTrayStep !== state.step) { document.body.classList.remove('dc-anywhere'); _diceTrayStep = state.step; }
     const inPlay = getPlayMode() === 'play';
     document.body.classList.toggle('play-mode', inPlay);
+    syncAutoTheme();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
     // the character, so the top bar carries their name and species with their
     // specializations beneath, and the Sheet's own header card is hidden.

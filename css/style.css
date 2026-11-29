@@ -4000,8 +4000,8 @@ html.vp-xnarrow {
   /* Tier 1: panels. */
   :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
       .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
-    --cut: 16px;
-    border-radius: 0;
+    --cut: var(--panel-cut, 16px);
+    border-radius: var(--panel-radius, 0);
     clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)),
                        calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   }
@@ -4010,8 +4010,8 @@ html.vp-xnarrow {
       .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
       .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
       .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
-    --cut: 10px;
-    border-radius: 0;
+    --cut: var(--card-cut, 10px);
+    border-radius: var(--card-radius, 0);
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)),
                        calc(100% - var(--cut)) 100%, 0 100%);
   }
@@ -4056,7 +4056,7 @@ html.vp-xnarrow {
   :is(.btn, .dc-btn, .dc-diff button, .equip-tab, .track-btn, .wpn-attack, .wpn-name, .wpn-val, .view-toggle,
       .view-mode-btn, .eq-mode, .eq-mode-btn, .contact-input, .contacts-add-btn, .pg-nickname, .skill-dice-btn,
       .skill-pick-row, .char-row-adj, .ded-choice, .ask-box, .ledger, .xp-bar, .veh-list,
-      input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { border-radius: 2px; }
+      input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { border-radius: var(--ctl-radius, 2px); }
 
   /* Display typeface: headings, labels, names, numbers and every button.
      Descriptions, notes and skill names keep the body face for easy reading. */
@@ -4194,4 +4194,95 @@ html.vp-xnarrow {
     :is(.sveh-card, .pf-card, .comp-card, .holo), body.play-mode .header-inner,
     :is(.sveh-card, .pf-card, .comp-card, .holo)::before, body.play-mode #site-header::after { animation: none; }
   }
+}
+
+/* ── Faction skins ──────────────────────────────────────────────────────────
+   A skin is a colour theme (see THEMES in wizard.js) that also sets
+   data-skin on <html>, which switches on a look of its own here. Each one
+   re-tunes the same handful of things: the corner cuts and rounding of the
+   three shape tiers (--panel-cut, --card-cut, --panel-radius, --card-radius,
+   --ctl-radius), the display typeface, the marker in front of panel titles,
+   the panel frame, and the page backdrop. Holograms stay blue in every skin.
+     fringe    worn amber terminal: deep cuts, monospace, CRT scanlines
+     rebel     clean orange and white: soft corners, orange top rule, hazard tab
+     imperial  hard grey and red: everything square, double frame, grid
+     jedi      calm holocron: rounded, serif, gold hairline, blue glow */
+@media screen {
+
+  /* The Fringe ------------------------------------------------------------ */
+  html[data-skin="fringe"] {
+    --panel-cut: 22px; --card-cut: 12px;
+    --font-display: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  }
+  html[data-skin="fringe"] body { background-image: radial-gradient(ellipse at 50% 0%, rgba(255, 179, 0, 0.08), transparent 60%); background-attachment: fixed; }
+  /* The whole screen is an old tube: fine dark scanlines and dim corners. */
+  html[data-skin="fringe"] body::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2000;
+    background:
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.17) 0, rgba(0, 0, 0, 0.17) 1px, transparent 1px, transparent 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.42));
+  }
+  html[data-skin="fringe"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { box-shadow: inset 0 2px 0 rgba(255, 179, 0, 0.16); }
+  html[data-skin="fringe"] :is(h2, h3, .sheet-panel-title, .strip-cell-char, .derived-cell-val, .talent-name, .mnav-name) { text-shadow: 0 0 8px rgba(255, 179, 0, 0.32); }
+  html[data-skin="fringe"] .sheet-panel-title { letter-spacing: 0.1em; }
+  html[data-skin="fringe"] .sheet-panel-title::before {
+    content: '>'; width: auto; height: auto; background: none; clip-path: none;
+    color: var(--accent); font-weight: 700; margin-right: 8px;
+  }
+  html[data-skin="fringe"] .sheet-panel-title[data-aure]::after { padding-left: 17px; }
+  /* A terminal cursor blinks after each page heading. */
+  html[data-skin="fringe"] .step-header h2::after { content: '_'; margin-left: 3px; color: var(--accent); animation: skin-cursor 1.1s steps(1) infinite; }
+  @keyframes skin-cursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { html[data-skin="fringe"] .step-header h2::after { animation: none; } }
+
+  /* Rebel Alliance -------------------------------------------------------- */
+  html[data-skin="rebel"] {
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 5px; --card-radius: 4px; --ctl-radius: 4px; --radius: 4px;
+  }
+  html[data-skin="rebel"] body { background-image: linear-gradient(180deg, rgba(255, 127, 30, 0.06), transparent 240px); }
+  html[data-skin="rebel"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { border-color: rgba(244, 241, 234, 0.34); border-top: 3px solid var(--accent); }
+  html[data-skin="rebel"] :is(.talent-card, .wpn-card, .fp-card, .fp-up, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: rgba(244, 241, 234, 0.22); }
+  html[data-skin="rebel"] .sheet-panel-title { border-bottom-color: rgba(244, 241, 234, 0.3); }
+  /* Hazard stripes lead each panel title. */
+  html[data-skin="rebel"] .sheet-panel-title::before {
+    width: 24px; height: 10px; clip-path: none; margin-right: 10px;
+    background: repeating-linear-gradient(-45deg, var(--accent) 0, var(--accent) 4px, #f4f1ea 4px, #f4f1ea 8px);
+  }
+  html[data-skin="rebel"] .sheet-panel-title[data-aure]::after { padding-left: 34px; }
+
+  /* Galactic Empire ------------------------------------------------------- */
+  html[data-skin="imperial"] {
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
+  }
+  /* Nothing is rounded: chips, badges, tabs and fields included. */
+  html[data-skin="imperial"] * { border-radius: 0 !important; }
+  html[data-skin="imperial"] body {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  /* A heavy top rule and a second frame line just inside the border. */
+  html[data-skin="imperial"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    border-top: 2px solid var(--text);
+    box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px rgba(223, 226, 230, 0.15);
+  }
+  html[data-skin="imperial"] .sheet-panel-title { letter-spacing: 0.26em; }
+  html[data-skin="imperial"] .sheet-panel-title::before { width: 9px; height: 9px; clip-path: none; margin-right: 10px; }
+  html[data-skin="imperial"] .sheet-panel-title[data-aure]::after { padding-left: 19px; }
+
+  /* Jedi Order ------------------------------------------------------------ */
+  html[data-skin="jedi"] {
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 14px; --card-radius: 9px; --ctl-radius: 7px; --radius: 7px;
+    --font-display: Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+  }
+  html[data-skin="jedi"] body { background-image: radial-gradient(ellipse at 50% -10%, rgba(80, 130, 255, 0.17), transparent 55%); background-attachment: fixed; }
+  /* A gold hairline along the top of each panel. */
+  html[data-skin="jedi"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { box-shadow: inset 0 1px 0 rgba(217, 178, 90, 0.5); }
+  html[data-skin="jedi"] .sheet-panel-title { font-weight: 400; letter-spacing: 0.22em; }
+  /* A kyber-crystal diamond leads each panel title. */
+  html[data-skin="jedi"] .sheet-panel-title::before { width: 10px; height: 10px; margin-right: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  html[data-skin="jedi"] .sheet-panel-title[data-aure]::after { padding-left: 20px; }
+  html[data-skin="jedi"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0.04em; }
 }
