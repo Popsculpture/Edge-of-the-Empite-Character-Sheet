@@ -1299,8 +1299,8 @@ body.swiping-tabs { overflow-x: hidden; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* Collapsed cards are all the same two lines: the chip row never wraps. An
-   effect chip too long for the space ends in an ellipsis; the type chip at
-   the end always shows whole. The card opens to the full chips. */
+   effect chip too long for the space ends in an ellipsis; the type chip that
+   leads the row always shows whole. The card opens to the full chips. */
 .talent-card[data-talent-toggle]:not(.open) .talent-chips { flex-wrap: nowrap; overflow: hidden; min-height: 19px; }
 .talent-card[data-talent-toggle]:not(.open) .talent-chips > * {
   min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

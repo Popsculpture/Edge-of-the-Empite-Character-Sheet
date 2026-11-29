@@ -562,7 +562,7 @@ const Sheet = (() => {
       return `
         <div class="talent-card talent-card-gear${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(list[0].source)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${list.map(gearBonusChip).join('')}<span class="talent-type passive">${state}</span></div>
+          <div class="talent-chips"><span class="talent-type passive">${state}</span>${list.map(gearBonusChip).join('')}</div>
           ${desc}
           <div class="talent-foot"><span class="talent-source gear">From gear</span>${bookChip(cardId, it && it.sources, game)}</div>
         </div>`;
@@ -634,13 +634,13 @@ const Sheet = (() => {
       const id = 'talent:' + t.name;
       const tg = cardToggle(id);
       // Collapsed, every card is the same two lines: the name with its rank,
-      // then what it does and how it is used (one line, trimmed if long).
+      // then how it is used and what it does (one line, trimmed if long).
       // Opening the card shows the chips in full, the rules text and, under
       // it, where it came from: the species or gear, then the book.
       return `
         <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}">
           <div class="talent-name"><span title="${esc(t.name)}">${esc(t.name)}</span>${rankTag}${CHEVRON}</div>
-          <div class="talent-chips">${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${typeTag}</div>
+          <div class="talent-chips">${typeTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}</div>
           ${desc}
           <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
         </div>`;
