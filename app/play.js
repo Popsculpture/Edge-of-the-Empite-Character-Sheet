@@ -189,7 +189,7 @@ const Play = (() => {
           <span class="att-mod-n">${taken}/${m.count || 1}</span>
           <span>${esc(m.text)}</span>
           ${state === 'open' ? `<span class="att-mod-acts">
-            <button class="btn btn-secondary btn-sm" data-att-act="roll" data-ai="${ai}" title="Roll the mod check" aria-label="Roll the mod check">${Sheet.DICE_ICON}</button>
+            <button class="btn btn-secondary btn-sm" data-att-act="roll" data-ai="${ai}" title="Roll the mod check">Roll</button>
             <button class="btn btn-secondary btn-sm" data-att-act="success" data-ai="${ai}" data-mi="${mi}">Installed</button>
             <button class="btn btn-secondary btn-sm" data-att-act="fail" data-ai="${ai}" data-mi="${mi}">Failed</button>
             <button class="btn btn-secondary btn-sm" data-att-act="despair" data-ai="${ai}" data-mi="${mi}" title="Failure showing despair wrecks the attachment">Despair</button>
