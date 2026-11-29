@@ -1288,8 +1288,24 @@ body.swiping-tabs { overflow-x: hidden; }
 .talent-card[data-talent-toggle]:hover { border-color: var(--accent-border); }
 .talent-card[data-talent-toggle]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .talent-card[data-talent-toggle] .talent-name {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  display: flex; align-items: center; gap: 8px;
 }
+/* The name takes the line's spare room, pushing the rank chip and chevron
+   right. Collapsed, a name too long for the line ends in an ellipsis (the
+   full name is in its tooltip and shows when the card opens). */
+.talent-card[data-talent-toggle] .talent-name > span:first-child { flex: 1; min-width: 0; }
+.talent-card[data-talent-toggle] .talent-name .talent-rank { flex: none; }
+.talent-card[data-talent-toggle]:not(.open) .talent-name > span:first-child {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Collapsed cards are all the same two lines: the chip row never wraps. An
+   effect chip too long for the space ends in an ellipsis; the type chip at
+   the end always shows whole. The card opens to the full chips. */
+.talent-card[data-talent-toggle]:not(.open) .talent-chips { flex-wrap: nowrap; overflow: hidden; min-height: 19px; }
+.talent-card[data-talent-toggle]:not(.open) .talent-chips > * {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.talent-card[data-talent-toggle]:not(.open) .talent-chips > .talent-type { flex: none; }
 .talent-chevron {
   flex: none; font-size: 0.7em; color: var(--muted); transition: transform 0.15s;
 }

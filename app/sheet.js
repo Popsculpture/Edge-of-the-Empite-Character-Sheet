@@ -633,13 +633,14 @@ const Sheet = (() => {
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
       const id = 'talent:' + t.name;
       const tg = cardToggle(id);
-      // Collapsed: name, rank, what it does, and how it is used. Opening the
-      // card adds the rules text and, under it, where it came from: the
-      // species or gear that granted it, then the book that prints it.
+      // Collapsed, every card is the same two lines: the name with its rank,
+      // then what it does and how it is used (one line, trimmed if long).
+      // Opening the card shows the chips in full, the rules text and, under
+      // it, where it came from: the species or gear, then the book.
       return `
         <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}">
-          <div class="talent-name"><span>${esc(t.name)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${rankTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${typeTag}</div>
+          <div class="talent-name"><span title="${esc(t.name)}">${esc(t.name)}</span>${rankTag}${CHEVRON}</div>
+          <div class="talent-chips">${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${typeTag}</div>
           ${desc}
           <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
         </div>`;
