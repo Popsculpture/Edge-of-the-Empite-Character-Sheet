@@ -1039,11 +1039,17 @@ const Wizard = (() => {
     { id: 'crafting',   label: 'Crafting',     tab: 'Craft',    valid: () => true, mode: 'play' },
     { id: 'force',      label: 'Force Powers', tab: 'Force',    valid: () => true },
   ];
-  // The last creation-mode step (nav and step counters never see play tabs;
-  // creation steps are the contiguous run at the front of the array).
+  // The creation wizard's steps, as STEPS indices in on-screen order. Not a
+  // contiguous run: Force Powers is appended after the play-only tabs (see
+  // the APPEND note above), so Next/Back and the step counter must walk this
+  // list rather than doing arithmetic on the raw index.
+  function creationOrder() {
+    return STEPS.map((_, i) => i).filter(i => STEPS[i].mode !== 'play');
+  }
+  // The last creation-mode step (nav and step counters never see play tabs).
   function lastCreationIx() {
-    for (let i = STEPS.length - 1; i >= 0; i--) if (STEPS[i].mode !== 'play') return i;
-    return STEPS.length - 1;
+    const order = creationOrder();
+    return order.length ? order[order.length - 1] : STEPS.length - 1;
   }
 
   // ── DOM helpers ────────────────────────────────────────────────────────────
@@ -1134,16 +1140,18 @@ const Wizard = (() => {
     const btnBack = $('#btn-back');
     const btnNext = $('#btn-next');
     const status  = $('#nav-status');
-    // Nav only exists in Creation mode (Play hides #wizard-nav entirely), and
-    // creation steps are the contiguous run before the appended play tabs, so
-    // the raw index doubles as the step position.
+    // Nav only exists in Creation mode (Play hides #wizard-nav entirely).
+    // Position comes from creationOrder(), not the raw index, because the
+    // play-only steps sit between Reference and Force Powers in STEPS.
+    const order   = creationOrder();
+    const pos     = order.indexOf(state.step);
     const isLast  = state.step >= lastCreationIx();
 
     btnBack.classList.toggle('hidden', state.step === 0);
     // The last step (Sheet) has no Next; "New Character" lives in the settings panel.
     btnNext.classList.toggle('hidden', isLast);
     if (!isLast) { btnNext.innerHTML = 'Next &#8594;'; btnNext.disabled = !STEPS[state.step].valid(); }
-    status.textContent = `Step ${Math.min(state.step, lastCreationIx()) + 1} of ${lastCreationIx() + 1}`;
+    status.textContent = `Step ${(pos < 0 ? order.length - 1 : pos) + 1} of ${order.length}`;
     renderProgress();   // keep tab reachability (clickable/locked) in sync with validity
   }
 
@@ -5307,14 +5315,24 @@ const Wizard = (() => {
     // are reachable through the Play tab strip, not the wizard's Next.
     if (state.step >= lastCreationIx()) { newCharacter(); return; }
     if (!STEPS[state.step].valid()) return;
-    state.step++;
+    // Walk the creation order, which skips the play-only steps.
+    const order = creationOrder();
+    const pos = order.indexOf(state.step);
+    if (pos < 0) return;
+    state.step = order[pos + 1];
     saveState(); render();
     window.scrollTo(0, 0);
   }
 
   function back() {
     if (state.step === 0) return;
-    state.step--;
+    const order = creationOrder();
+    const pos = order.indexOf(state.step);
+    // Off the creation order entirely (should not happen): fall back to the
+    // last creation step before this index.
+    const prev = pos > 0 ? order[pos - 1] : order.filter(i => i < state.step).pop();
+    if (prev == null) return;
+    state.step = prev;
     saveState(); render();
     window.scrollTo(0, 0);
   }
