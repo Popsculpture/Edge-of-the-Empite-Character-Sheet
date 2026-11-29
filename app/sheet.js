@@ -770,7 +770,11 @@ const Sheet = (() => {
         `<div class="sveh-arc-cell ${cls}"><div class="sveh-arc-val">${val ?? 0}</div><div class="sveh-arc-lbl">${lbl}</div></div>`;
 
       // Vehicle weapons render as full cards (read-only) with a Gunnery attack button.
-      const wRows = (v.weapons || []).map(w => {
+      // Alternative weapons show only the one this ship is fitted with, plus a
+      // selector to refit it. The entry is named by id (bought in play) or key.
+      const ref = entry.source === 'play' && entry.id
+        ? `data-fleet-id="${esc(entry.id)}"` : `data-fleet-key="${esc(entry.key)}"`;
+      const wRows = Engine.activeVehicleMounts(v, entry).map(({ mount: w, group, choices }) => {
         const wd = Engine.mountProfile(vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' }, w);
         const allQ = wd.qualities;
         const quals = qualChips(allQ);
@@ -791,6 +795,10 @@ const Sheet = (() => {
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
               <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">&#127922; attack</button>
             </div>
+            ${choices ? `<label class="veh-option">Fitted weapon
+              <select data-veh-choice="${esc(group)}" ${ref}>${choices.map(ch =>
+                `<option value="${ch.index}"${ch.index === (v.weapons || []).indexOf(w) ? ' selected' : ''}>${esc(ch.label)}</option>`).join('')}</select>
+              <span class="veh-option-note">one of ${choices.length}</span></label>` : ''}
             <div class="wpn-grid">
               <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(sk ? sk.name : 'Gunnery')}</div></div>
               <div class="wpn-field"><label>Damage</label><div class="wpn-val">${wd.damage ?? '—'}</div></div>

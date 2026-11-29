@@ -2790,6 +2790,11 @@ body.on-craft #app { padding-bottom: 200px; }
   padding: 10px 12px; background: var(--surface2);
 }
 .wpn-head { display: flex; align-items: center; gap: 8px; }
+/* Selector for a vehicle mount with alternatives (fit one of these). */
+.veh-option { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; font-size: 0.74rem; color: var(--muted); }
+.veh-option select { flex: 1; min-width: 0; background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 6px; font-size: 0.78rem; }
+.veh-option-note { white-space: nowrap; }
 .wpn-name {
   flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--border); color: var(--text);
   border-radius: 5px; padding: 7px 9px; font-weight: 600; font-size: 0.9rem; outline: none;

@@ -862,6 +862,33 @@ const Engine = (() => {
   function getVehicle(key)        { return vehMaps().vehicle[key]    || null; }
   function getVehicleWeapon(key)  { return vehMaps().vehWeapon[key]  || null; }
   function getVehicleWeaponMap()  { return vehMaps().vehWeapon; }
+  // Weapon mounts a vehicle offers as alternatives ("fit one of these"):
+  // option group -> the indexes in v.weapons that belong to it, in order.
+  function vehicleWeaponOptions(v) {
+    const groups = {};
+    (v && v.weapons || []).forEach((m, i) => {
+      if (m.option) (groups[m.option] = groups[m.option] || []).push(i);
+    });
+    return groups;
+  }
+  // The mounts an owned ship actually carries: every fixed mount, and for each
+  // option group only the one the fleet entry chose (the first by default).
+  // Returns [{mount, index, group, choices}] where choices lists the group's
+  // alternatives as {index, label} for a selector.
+  function activeVehicleMounts(v, entry) {
+    const groups = vehicleWeaponOptions(v);
+    const picks = (entry && entry.weaponChoices) || {};
+    const out = [];
+    (v && v.weapons || []).forEach((m, i) => {
+      if (!m.option) { out.push({ mount: m, index: i, group: null, choices: null }); return; }
+      const idx = groups[m.option];
+      const chosen = idx.includes(picks[m.option]) ? picks[m.option] : idx[0];
+      if (i !== chosen) return;
+      out.push({ mount: m, index: i, group: m.option,
+        choices: idx.map(n => ({ index: n, label: v.weapons[n].optionLabel || v.weapons[n].key })) });
+    });
+    return out;
+  }
   // A mounted weapon's qualities: the weapon's own, with the mount's values
   // replacing any it restates. A mount count of 0 removes the quality.
   function mountQualities(weapon, mount) {
@@ -1852,6 +1879,7 @@ const Engine = (() => {
     getSpecies, getCareer, getSpec, getSkill, getTalent,
     getWeapon, getArmor, getGear, getItem,
     getVehicle, getVehicleWeapon, getVehicleWeaponMap, mountQualities, mountProfile,
+    vehicleWeaponOptions, activeVehicleMounts,
     COMPANION_TYPES, isCompanionItem, isCybernetic,
     mergedLine, mergedEquipment, mergedFleet,
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,

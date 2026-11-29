@@ -160,3 +160,14 @@ test('weapon mount overrides are numbers and known ranges', () => {
   }
   none(bad);
 });
+
+test('vehicle weapon option groups have at least two labelled choices', () => {
+  const bad = [];
+  for (const v of SW.vehicles) {
+    for (const [g, idx] of Object.entries(E.vehicleWeaponOptions(v))) {
+      if (idx.length < 2) bad.push(`${v.name}: ${g} has one option`);
+      for (const i of idx) if (!v.weapons[i].optionLabel) bad.push(`${v.name}: ${g}[${i}] has no label`);
+    }
+  }
+  none(bad);
+});

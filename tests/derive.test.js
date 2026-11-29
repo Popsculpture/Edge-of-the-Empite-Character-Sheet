@@ -204,3 +204,20 @@ test('a mount can override its weapon\'s damage, crit and range', () => {
   assert.equal(weapon.damage, 7);   // the shared weapon is left alone
   assert.equal(E.mountProfile(weapon, {}).damage, 7);
 });
+
+test('a vehicle with alternative weapons carries only the one chosen', () => {
+  const v = E.getVehicle('M3ASCYK');
+  const groups = E.vehicleWeaponOptions(v);
+  assert.equal(groups.forward.length, 4);
+  const first = E.activeVehicleMounts(v, {});
+  assert.equal(first.length, 1);
+  assert.equal(first[0].mount.key, 'LASERLT');
+  assert.equal(first[0].choices.length, 4);
+  const torp = E.activeVehicleMounts(v, { weaponChoices: { forward: groups.forward[2] } });
+  assert.equal(torp[0].mount.key, 'PTL');
+  // A stale or foreign pick falls back to the first option.
+  assert.equal(E.activeVehicleMounts(v, { weaponChoices: { forward: 99 } })[0].mount.key, 'LASERLT');
+  // Fixed mounts are always present.
+  const petard = E.activeVehicleMounts(E.getVehicle('T2EPETARD'), {});
+  assert.deepEqual(plain(petard.map(x => x.mount.key)), ['DEMOGUN', 'AUTOBLAST', 'TRACTLT']);
+});

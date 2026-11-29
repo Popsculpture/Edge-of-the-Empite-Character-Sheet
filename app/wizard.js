@@ -4137,7 +4137,7 @@ const Wizard = (() => {
       return `<div class="veh-weapon-row">
         <span class="veh-weapon-name">${esc(wd.name)}${w.count > 1 ? ` &times;${w.count}` : ''}</span>
         <span class="veh-weapon-stats">Dmg ${wd.damage ?? '?'} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
-        <span class="veh-weapon-meta">${[w.location, w.turret ? 'turret' : '', w.retractable ? 'retractable' : '', arcs, quals].filter(Boolean).join(' &middot; ')}</span>
+        <span class="veh-weapon-meta">${[w.option ? `option: ${esc(w.optionLabel || '')} (fit one)` : '', w.location, w.turret ? 'turret' : '', w.retractable ? 'retractable' : '', arcs, quals].filter(Boolean).join(' &middot; ')}</span>
       </div>`;
     }).join('');
 
@@ -5381,10 +5381,25 @@ const Wizard = (() => {
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────
+  // Refit a ship's alternative weapon from its fleet card (Sheet or My Fleet).
+  function initVehicleChoices() {
+    document.addEventListener('change', e => {
+      const sel = e.target.closest('[data-veh-choice]');
+      if (!sel) return;
+      const id = sel.dataset.fleetId || null;
+      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(sel.dataset.fleetKey);
+      if (!entry) return;
+      entry.weaponChoices = Object.assign({}, entry.weaponChoices, { [sel.dataset.vehChoice]: +sel.value });
+      saveState();
+      render();
+    });
+  }
+
   function init() {
     initTheme();
     initViewMode();
     initTooltipDismiss();
+    initVehicleChoices();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
     // The mode preference (device-level) and the autosaved step (character-
