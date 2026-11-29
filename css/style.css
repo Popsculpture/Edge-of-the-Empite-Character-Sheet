@@ -4077,6 +4077,36 @@ html.vp-xnarrow {
   html.vp-mobile :is(.derived-panel, .equip-cart) { position: relative; }
   :is(.talent-name, .wpn-name, .wpn-name-static, .sveh-card-name) { letter-spacing: 0.03em; }
 
+  /* Readout motion (wizard.js playReadout, on arriving at a tab). Each block
+     in view gets .ro-in with its place in line as --ro-i: it fades up from
+     slightly below, over-bright, with one flicker, like a display switching
+     on. A single scanline (.readout-scan, added to the page for one pass)
+     sweeps from under the header to the bottom of the screen. */
+  .ro-in { animation: readout-on 0.44s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--ro-i, 0) * 34ms); }
+  @keyframes readout-on {
+    0%   { opacity: 0; filter: brightness(2.4); transform: translateY(8px); }
+    38%  { opacity: 1; filter: brightness(1.7); }
+    52%  { opacity: 0.5; }
+    68%  { opacity: 1; filter: brightness(1.25); }
+    100% { opacity: 1; filter: brightness(1); transform: translateY(0); }
+  }
+  .readout-scan {
+    position: fixed; left: 0; right: 0; top: var(--sticky-h, 0px); height: 2px; z-index: 60; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--accent) 20%, var(--accent) 80%, transparent);
+    box-shadow: 0 0 14px 3px var(--accent-border);
+    animation: readout-scan 0.75s cubic-bezier(.4, 0, .6, 1) both;
+  }
+  @keyframes readout-scan {
+    0%   { transform: translateY(0); opacity: 0; }
+    12%  { opacity: 0.6; }
+    85%  { opacity: 0.3; }
+    100% { transform: translateY(calc(100vh - var(--sticky-h, 0px))); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ro-in { animation: none; }
+    .readout-scan { display: none; }
+  }
+
   /* Aurebesh ornament: each panel title is repeated beneath itself in
      Aurebesh, small and faint. wizard.js copies the title's own words into
      data-aure; the empty alt text keeps screen readers from reading it twice. */

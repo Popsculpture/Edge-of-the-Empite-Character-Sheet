@@ -1086,6 +1086,71 @@ const Wizard = (() => {
   }
 
   // ── Main render ────────────────────────────────────────────────────────────
+  // -- Readout motion ------------------------------------------------------
+  // When a tab opens, its panels switch on like a display: each block on
+  // screen fades up with a brief flicker, one after another; a scanline
+  // sweeps down once; and the big plain numbers count up to their values.
+  // It runs once per arrival (render() calls it only when the step changes),
+  // touches only what is on screen, and is skipped for reduced-motion users.
+  let _readoutStep = null;
+  const READOUT_SEL = '.step-header, .sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, ' +
+    '.equip-detail, .derived-panel, .att-panel, .veh-fleet, .veh-stats, .ded-choices, .spick-sec, .ledger, ' +
+    '.talent-card, .wpn-card, .sveh-card, .fp-card, .pf-card, .comp-card, .eq-row, .veh-row, .contact-card, ' +
+    '.craft-project, .ref-item, .sig-base, .tt-node, .veh-fleet-card, .game-card, .species-card, .career-card, ' +
+    '.spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box';
+  function playReadout() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = $('#step-content');
+    if (!root) return;
+    // 1. Blocks power on in order. Only the outermost block animates (a panel,
+    //    not also the cards inside it), and only blocks in view, capped so a
+    //    long list does not queue up a second of delays.
+    const vh = window.innerHeight;
+    let i = 0, below = 0;
+    for (const el of root.querySelectorAll(READOUT_SEL)) {
+      if (i >= 28 || below >= 12) break;
+      if (el.parentElement.closest(READOUT_SEL)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || r.bottom < 0) continue;
+      if (r.top > vh) { below++; continue; }
+      el.style.setProperty('--ro-i', i++);
+      el.classList.add('ro-in');
+      const done = e => {
+        if (e.target !== el) return;   // a child's own animation ending
+        el.removeEventListener('animationend', done);
+        el.classList.remove('ro-in');
+        el.style.removeProperty('--ro-i');
+      };
+      el.addEventListener('animationend', done);
+    }
+    // 2. One scanline sweep down the page.
+    for (const old of document.querySelectorAll('.readout-scan')) old.remove();
+    const scan = document.createElement('div');
+    scan.className = 'readout-scan';
+    scan.addEventListener('animationend', () => scan.remove());
+    document.body.appendChild(scan);
+    // 3. Plain whole numbers in the big readouts count up from zero.
+    const nodes = [];
+    for (const el of root.querySelectorAll('.strip-cell-char, .derived-cell-val, .char-box-value, .derived-box-value, .sveh-arc-val')) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const m = n.nodeValue.match(/^(\s*)(\d{1,3})(\s*)$/);
+        if (m && +m[2] > 0) nodes.push([n, m[1], +m[2], m[3]]);
+      }
+    }
+    if (nodes.length) {
+      const t0 = performance.now(), dur = 480;
+      const tick = now => {
+        const k = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - k, 3);
+        for (const [n, pre, val, post] of nodes) n.nodeValue = pre + Math.round(val * eased) + post;
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+  }
+
   let _diceTrayStep = null;   // the step body.dc-anywhere was last checked against
   function render() {
     // Set body classes before rendering the step: Sheet.render() reads
@@ -1120,6 +1185,8 @@ const Wizard = (() => {
     renderNav();
     renderHeaderXp();
     renderHeaderCredits();
+    // Arriving on a tab (not every re-render of it) plays the readout motion.
+    if (_readoutStep !== state.step) { _readoutStep = state.step; playReadout(); }
   }
 
   // A step is reachable by clicking if it is the current/earlier step (going back
