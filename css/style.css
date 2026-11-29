@@ -1408,8 +1408,6 @@ body.swiping-tabs { overflow-x: hidden; }
    Sized to the button's text; the arrows use currentColor. */
 .roll-icon { display: inline-block; flex: none; width: 1.3em; height: 1.27em; vertical-align: -0.28em; }
 .skill-roll .roll-icon { display: block; }
-/* The Force die is square where the pool icon is a touch wide. */
-.roll-icon.force-die-icon { width: 1.3em; height: 1.3em; }
 .sheet-skill-row:hover .skill-roll { opacity: 0.9; }
 .skill-roll:hover { opacity: 1; transform: scale(1.12); }
 .skill-roll:active { transform: scale(0.92); }

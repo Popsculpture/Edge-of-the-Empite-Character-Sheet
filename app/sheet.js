@@ -5,18 +5,16 @@ const Sheet = (() => {
   // a blue Boost and a yellow Proficiency die circled by arrows. The arrows
   // take the button's text colour so they show on light and dark themes; the
   // dice keep their own colours. Shared with wizard.js and play.js.
-  const DICE_ICON = '<svg class="roll-icon" viewBox="0 0 512 500" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round">'
-    + '<path d="M68.1 201.6A200 200 0 0 1 127.4 116.8M384.6 116.8A200 200 0 0 1 443.9 201.6M311.1 462.3A200 200 0 0 1 200.9 462.3" fill="none" stroke="currentColor" stroke-width="36" stroke-linecap="round"/>'
-    + '<path d="M256 8 348 112 256 216 164 112Z" fill="#0bda51" stroke-width="8"/>'
-    + '<rect x="8" y="249" width="184" height="184" fill="#90d5ff" stroke-width="8"/>'
-    + '<polygon points="412 241 470.8 260.1 507.1 310.1 507.1 371.9 470.8 421.9 412 441 353.2 421.9 316.9 371.9 316.9 310.1 353.2 260.1" fill="#ebeb00" stroke-width="8"/>'
+  const DICE_ICON = '<svg class="roll-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round">'
+    + '<path d="M16.39 48.58A48 48 0 0 1 29.38 29.33M93.62 29.33A48 48 0 0 1 106.61 48.58M73.92 111.36A48 48 0 0 1 49.08 111.36" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round"/>'
+    + '<path d="M61.5 2 84.5 27.5 61.5 53 38.5 27.5Z" fill="#0bda51" stroke-width="2"/>'
+    + '<rect x="2" y="59" width="44" height="44" fill="#90d5ff" stroke-width="2"/>'
+    + '<polygon points="121 81 108.5 102.65 83.5 102.65 71 81 83.5 59.35 108.5 59.35" fill="#ebeb00" stroke-width="2"/>'
     + '</svg>';
-  // The Force Pool's roll button: a white Force die (d12) instead of the pool icon.
-  const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 8684 8684" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round" fill="none">'
-    + '<path d="M4340.279,208.333l2430.554,763.888l1510.417,2100.696l0,2552.083l-1510.417,2083.333l-2430.554,763.888l-2430.554,-763.888l-1510.417,-2083.333l-0,-2552.083l1510.417,-2100.696l2430.554,-763.888Z" fill="#fafafa" stroke-width="312.5"/>'
-    + '<circle cx="4340.277" cy="3255.903" r="833.333" fill="#fafafa" stroke-width="258.33" stroke-linecap="round"/>'
-    + '<circle cx="4340.277" cy="5426.041" r="833.333" fill="#fafafa" stroke-width="258.33" stroke-linecap="round"/>'
-    + '<path d="M4340.279,1133.247l3068.368,2224.935l-1177.172,3617.94l-3782.388,0l-1177.172,-3617.94l3068.368,-2224.935l-0.004,0Zm-0.002,-834.305l0.002,834.305m3940.971,1935.416l-872.607,289.519m-667.407,4290.1l-509.765,-672.161m-4306.01,731.487l523.621,-731.487m-2049.775,-3882.985l872.603,265.045" stroke-width="231.88" stroke-linecap="round"/>'
+  // The Force Pool's roll button: a white Force die instead of the pool icon.
+  // Same 123 x 120 frame as the pool icon, so the two sit at the same size.
+  const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false">'
+    + '<polygon points="121 60 91.25 111.53 31.75 111.53 2 60 31.75 8.47 91.25 8.47" fill="#fafafa" stroke="#000" stroke-width="2" stroke-linejoin="round"/>'
     + '</svg>';
 
   const GAME_NAMES = {
