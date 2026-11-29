@@ -16,6 +16,11 @@ const Sheet = (() => {
   const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false">'
     + '<polygon points="121 60 91.25 111.53 31.75 111.53 2 60 31.75 8.47 91.25 8.47" fill="#fafafa" stroke="#000" stroke-width="2" stroke-linejoin="round"/>'
     + '</svg>';
+  // The galactic credit sign, drawn in the surrounding text colour. Goes in
+  // front of an amount in place of the letters "cr".
+  const CREDIT_ICON = '<svg class="credit-icon" viewBox="0 0 1280 2176" role="img" aria-label="credits" focusable="false">'
+    + '<path fill="currentColor" d="M97 460H1200L555 2098H244.5L746.5 911H97ZM210 65H295V1305H210ZM464 65H549V1305H464Z"/>'
+    + '</svg>';
 
   const GAME_NAMES = {
     eote: 'Edge of the Empire',
@@ -1230,5 +1235,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, CREDIT_ICON, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();

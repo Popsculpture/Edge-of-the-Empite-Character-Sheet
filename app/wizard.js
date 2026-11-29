@@ -1316,7 +1316,7 @@ const Wizard = (() => {
       // Play mode drops the starting/breakdown framing: just the spendable
       // balance and a spot to deposit loot or withdraw for an off-sheet spend.
       bar.innerHTML = `
-        <span class="cr-remain">Balance <strong>${fmtCr(d.credits_remaining)}</strong></span>
+        <span class="cr-remain">Balance <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>
         <span class="hdr-adjust">
           <input type="number" id="credits-adjust-amt" class="hdr-adjust-amt" placeholder="Amount" inputmode="numeric">
           <button class="hdr-adjust-btn" data-credits-act="deposit">+ Deposit</button>
@@ -1325,9 +1325,9 @@ const Wizard = (() => {
       return;
     }
     bar.innerHTML = `
-      <span>Starting Credits <strong>${fmtCr(d.starting_credits)}</strong></span>
-      <span>Spent <strong>${fmtCr(d.credits_spent)}</strong></span>
-      <span class="cr-remain">Remaining <strong>${fmtCr(d.credits_remaining)}</strong></span>`;
+      <span>Starting Credits <strong>${Sheet.CREDIT_ICON}${fmtCr(d.starting_credits)}</strong></span>
+      <span>Spent <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_spent)}</strong></span>
+      <span class="cr-remain">Remaining <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>`;
   }
 
   // Play mode: bank a session's credits or XP against the running balance.

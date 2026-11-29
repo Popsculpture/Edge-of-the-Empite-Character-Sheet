@@ -2016,6 +2016,9 @@ body.on-craft #app { padding-bottom: 200px; }
   text-transform: none;
   color: var(--accent);
 }
+/* The credit sign sits in front of an amount, sized to its digits and in
+   the same colour. */
+.credit-icon { display: inline-block; height: 0.88em; width: 0.52em; margin-right: 0.22em; vertical-align: -0.08em; }
 .header-credits .cr-remain strong { color: var(--success); }
 .header-credits.cr-warn .cr-remain strong { color: var(--danger); }
 
@@ -3941,67 +3944,101 @@ html.vp-xnarrow {
 .ref-tables-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; align-items: start; }
 @media (max-width: 700px) { .ref-tables-2 { grid-template-columns: 1fr; } }
 
-/* ── HUD datapad look (first pass: the HUD tab only) ────────────────────────
-   Two changes give the HUD an in-universe readout feel without touching the
-   colour themes:
-   1. Panels and cards lose their rounded corners for cut ones. clip-path does
-      the cutting, and a 1px line (a rotated pseudo-element that inherits the
-      box's border colour, so hover and open states still tint it) redraws the
-      border along each cut.
-   2. Headings, labels and the big numbers use a squared display typeface;
-      descriptions and skill names keep the body face for easy reading.
-   Scoped to body.on-sheet so the other tabs are unchanged, and to screens so
-   printing keeps the plain boxes. */
-:root { --font-display: 'Oxanium', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+/* ── Datapad look (app-wide) ────────────────────────────────────────────────
+   Gives every tab an in-universe readout feel without touching the colour
+   themes. Three tiers of shape, plus a display typeface:
+   1. Panels (the big containers) have their top-left and bottom-right
+      corners cut.
+   2. Cards (anything you pick, open or buy) have a smaller bottom-right cut.
+   3. Controls (buttons, fields, tabs) just lose most of their rounding.
+   clip-path does the cutting. A 1px line redraws the border along each cut:
+   a rotated pseudo-element that inherits the box's own border colour, so
+   hover, selected and owned states still tint it. Boxes that scroll get the
+   cut without the line, because the line would scroll with their content.
+   Screens only: printing keeps the plain boxes. */
+:root {
+  --radius: 2px;
+  --font-display: 'Oxanium', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
 @media screen {
-  body.on-sheet .sheet-root .sheet-panel {
+  /* Tier 1: panels. */
+  :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
     --cut: 16px;
     border-radius: 0;
     clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)),
                        calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
   }
-  body.on-sheet .sheet-root :is(.talent-card, .wpn-card, .sveh-card) {
+  /* Tier 2: cards. */
+  :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
     --cut: 10px;
     border-radius: 0;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)),
                        calc(100% - var(--cut)) 100%, 0 100%);
   }
-  /* The sticky strip is already positioned; everything else needs to be a
-     containing block for its corner lines. */
-  body.on-sheet .sheet-root :is(.sheet-panel:not(.derived-strip), .talent-card, .wpn-card, .sveh-card) { position: relative; }
-  body.on-sheet .sheet-root .sheet-panel::before,
-  body.on-sheet .sheet-root :is(.sheet-panel, .talent-card, .wpn-card, .sveh-card)::after {
+  /* A ship card shown inside a fleet card has no frame of its own. */
+  .pf-card .sveh-card { clip-path: none; }
+  .pf-card .sveh-card::after { display: none; }
+
+  /* Corner lines need a positioned box. :where() keeps this at zero
+     specificity, so boxes that are already sticky or absolute stay that way. */
+  :where(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+         .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec,
+         .talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+         .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+         .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+         .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { position: relative; }
+
+  /* Top-left line (panels): from (0, cut) up to (cut, 0). */
+  :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
     content: ''; position: absolute; height: 0; width: calc(var(--cut) * 1.4142);
     border-top: 1px solid; border-color: inherit; pointer-events: none; z-index: 2;
-  }
-  /* Top-left cut: from (0, cut) up to (cut, 0). */
-  body.on-sheet .sheet-root .sheet-panel::before {
     left: -1px; top: calc(var(--cut) - 1px); transform-origin: 0 0; transform: rotate(-45deg);
   }
-  /* Bottom-right cut: from (100%, 100% - cut) down to (100% - cut, 100%). */
-  body.on-sheet .sheet-root :is(.sheet-panel, .talent-card, .wpn-card, .sveh-card)::after {
+  /* Bottom-right line (panels and cards): from (100%, 100% - cut) down to
+     (100% - cut, 100%). */
+  :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec,
+      .talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice)::after {
+    content: ''; position: absolute; height: 0; width: calc(var(--cut) * 1.4142);
+    border-bottom: 1px solid; border-color: inherit; pointer-events: none; z-index: 2;
     right: -1px; bottom: calc(var(--cut) - 1px); transform-origin: 100% 100%; transform: rotate(-45deg);
   }
-  /* A clipped box cannot show an outline outside itself. */
-  body.on-sheet .sheet-root .talent-card[data-talent-toggle]:focus-visible { outline-offset: -3px; }
+  /* A clipped box cannot show a focus outline outside itself. */
+  :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .comp-card, .eq-row, .contact-card, .craft-project,
+      .tt-node, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .theme-swatch, .mnav-tile, .mnav-dice):focus-visible { outline-offset: -3px; }
 
-  /* Display typeface. */
-  body.on-sheet .sheet-root :is(
-    .sheet-panel-title, .derived-strip-label, .strip-cell-abbr, .strip-cell-char, .strip-cell-name,
-    .derived-cell-label, .derived-cell-val, .talent-name, .talent-rank, .talent-type, .talent-source,
-    .wpn-name, .wpn-name-static, .wpn-attack, .equip-tab, .track-btn,
-    .sheet-eq-group-title, .sheet-eq-desc-title,
-    .sveh-card-name, .sveh-card-type, .sveh-weapons-title, .sveh-arc-lbl, .sveh-arc-val,
-    .sheet-skills-list > div:not([class])
-  ) { font-family: var(--font-display); }
-  body.on-sheet .sheet-root .sheet-panel-title {
-    font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em; color: var(--text);
-  }
-  /* A slanted accent tab leads each panel title. */
-  body.on-sheet .sheet-root .sheet-panel-title::before {
+  /* Tier 3: controls. */
+  :is(.btn, .dc-btn, .dc-diff button, .equip-tab, .track-btn, .wpn-attack, .wpn-name, .wpn-val, .view-toggle,
+      .view-mode-btn, .eq-mode, .eq-mode-btn, .contact-input, .contacts-add-btn, .pg-nickname, .skill-dice-btn,
+      .skill-pick-row, .char-row-adj, .ded-choice, .ask-box, .ledger, .xp-bar, .veh-list,
+      input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { border-radius: 2px; }
+
+  /* Display typeface: headings, labels, names, numbers and every button.
+     Descriptions, notes and skill names keep the body face for easy reading. */
+  :is(h1, h2, h3, h4, th, button, .btn, .progress-step, .site-title, .site-subtitle, .site-specs,
+      [class*="-title"], [class*="-label"], [class*="-lbl"], [class*="-abbr"], [class*="-val"], [class*="-char"],
+      [class*="-tab"], [class*="-rank"], [class*="-type"], [class*="-source"], [class*="-badge"], [class*="-tag"],
+      [class*="-name"]:not(.sheet-skill-name, .skill-pick-name),
+      .dc-cnt, .dc-die-lbl, .dc-diff-lab, .mnav-sub) { font-family: var(--font-display); }
+
+  /* Panel titles: brighter, wider-spaced, led by a slanted accent tab. */
+  .sheet-panel-title { font-size: 0.76rem; font-weight: 600; letter-spacing: 0.16em; color: var(--text); }
+  .sheet-panel-title::before {
     content: ''; display: inline-block; width: 14px; height: 9px; margin-right: 8px;
     background: var(--accent); clip-path: polygon(0 0, 100% 0, 60% 100%, 0 100%);
   }
-  body.on-sheet .sheet-root :is(.talent-name, .wpn-name, .wpn-name-static, .sveh-card-name) { letter-spacing: 0.03em; }
-  body.on-sheet .sheet-root .wpn-attack { text-transform: uppercase; letter-spacing: 0.1em; }
+  /* The phone layout un-sticks these two with position: static; they still
+     need to hold their own corner lines. */
+  html.vp-mobile :is(.derived-panel, .equip-cart) { position: relative; }
+  :is(.talent-name, .wpn-name, .wpn-name-static, .sveh-card-name) { letter-spacing: 0.03em; }
+  .wpn-attack { text-transform: uppercase; letter-spacing: 0.1em; }
 }
