@@ -196,3 +196,11 @@ test('a mount\'s quality values replace the weapon\'s, and 0 removes one', () =>
     [{ key: 'LIMITEDAMMO', count: 8 }, { key: 'ION' }, { key: 'BREACH', count: 4 }]);
   assert.deepEqual(plain(E.mountQualities(weapon, {})), plain(weapon.qualities));
 });
+
+test('a mount can override its weapon\'s damage, crit and range', () => {
+  const weapon = { name: 'Gun', damage: 7, crit: 4, range: 'Medium', qualities: [{ key: 'ION' }] };
+  const p = E.mountProfile(weapon, { damage: 8, range: 'Long', qualities: [] });
+  assert.deepEqual(plain([p.name, p.damage, p.crit, p.range]), ['Gun', 8, 4, 'Long']);
+  assert.equal(weapon.damage, 7);   // the shared weapon is left alone
+  assert.equal(E.mountProfile(weapon, {}).damage, 7);
+});

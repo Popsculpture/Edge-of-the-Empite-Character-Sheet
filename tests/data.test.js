@@ -148,3 +148,15 @@ test('Force power links point at cells that exist', () => {
   }
   none(bad);
 });
+
+test('weapon mount overrides are numbers and known ranges', () => {
+  const ranges = ['Engaged', 'Short', 'Medium', 'Long', 'Extreme', 'Close'];
+  const bad = [];
+  for (const v of SW.vehicles) {
+    for (const m of v.weapons || []) {
+      for (const f of ['damage', 'crit']) if (m[f] !== undefined && !Number.isInteger(m[f])) bad.push(`${v.name}: ${f}`);
+      if (m.range !== undefined && !ranges.includes(m.range)) bad.push(`${v.name}: range ${m.range}`);
+    }
+  }
+  none(bad);
+});

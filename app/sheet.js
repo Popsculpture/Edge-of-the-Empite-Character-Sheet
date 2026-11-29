@@ -771,8 +771,8 @@ const Sheet = (() => {
 
       // Vehicle weapons render as full cards (read-only) with a Gunnery attack button.
       const wRows = (v.weapons || []).map(w => {
-        const wd = vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' };
-        const allQ = Engine.mountQualities(wd, w);
+        const wd = Engine.mountProfile(vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' }, w);
+        const allQ = wd.qualities;
         const quals = qualChips(allQ);
         const count = w.count > 1 ? ` &times;${w.count}` : '';
         const arcs = w.turret

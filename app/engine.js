@@ -873,6 +873,16 @@ const Engine = (() => {
     }
     return [...out.values()];
   }
+  // The profile a weapon has on one particular mount. Some ships print their
+  // own damage, critical or range, which the mount records.
+  function mountProfile(weapon, mount) {
+    const out = Object.assign({}, weapon);
+    for (const f of ['damage', 'crit', 'range']) {
+      if (mount && mount[f] !== undefined) out[f] = mount[f];
+    }
+    out.qualities = mountQualities(weapon, mount);
+    return out;
+  }
 
   // ── Play-layer merge ─────────────────────────────────────────────────
   // Creation purchases live in state.equipment and are priced against the
@@ -1841,7 +1851,7 @@ const Engine = (() => {
     nameToKey, skillNameMap,
     getSpecies, getCareer, getSpec, getSkill, getTalent,
     getWeapon, getArmor, getGear, getItem,
-    getVehicle, getVehicleWeapon, getVehicleWeaponMap, mountQualities,
+    getVehicle, getVehicleWeapon, getVehicleWeaponMap, mountQualities, mountProfile,
     COMPANION_TYPES, isCompanionItem, isCybernetic,
     mergedLine, mergedEquipment, mergedFleet,
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
