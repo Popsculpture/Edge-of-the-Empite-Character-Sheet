@@ -18,6 +18,16 @@ const Dice = (() => {
     force:       { label: 'Force', faces: [{ dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 2 }, { lt: 1 }, { lt: 1 }, { lt: 2 }, { lt: 2 }, { lt: 2 }] },
   };
   const ORDER = ['boost', 'ability', 'proficiency', 'setback', 'difficulty', 'challenge', 'force'];
+  // Tray chip outlines, drawn to the proportions of the Dice Array artwork:
+  // six-sided dice are squares, eight-sided are diamonds, twelve-sided are hexagons.
+  const SHAPE_D6 = '<rect x="10.5" y="10.5" width="103" height="103"/>';
+  const SHAPE_D8 = '<polygon points="62 2.6 121.4 62 62 121.4 2.6 62"/>';
+  const SHAPE_D12 = '<polygon points="2.6 62 32.3 10.6 91.7 10.6 121.4 62 91.7 113.4 32.3 113.4"/>';
+  const DIE_SHAPE = {
+    boost: SHAPE_D6, setback: SHAPE_D6,
+    ability: SHAPE_D8, difficulty: SHAPE_D8,
+    proficiency: SHAPE_D12, challenge: SHAPE_D12, force: SHAPE_D12,
+  };
   const DIFFS = ['Simple', 'Easy', 'Average', 'Hard', 'Daunting', 'Formidable'];
 
   const pool = { boost: 0, ability: 0, proficiency: 0, setback: 0, difficulty: 0, challenge: 0, force: 0 };
@@ -183,6 +193,7 @@ const Dice = (() => {
     let h = ORDER.map(d => `
       <div class="dc-step">
         <div class="dc-chip" data-dc-die="${d}" data-add="1" title="Add ${DICE[d].label} (tap the minus to remove one)">
+          <svg class="dc-shape" viewBox="0 0 124 124" aria-hidden="true" focusable="false">${DIE_SHAPE[d]}</svg>
           <span class="dc-cnt">${pool[d]}</span>
           <span class="dc-mn" data-dc-die="${d}" data-add="-1">&minus;</span>
         </div>

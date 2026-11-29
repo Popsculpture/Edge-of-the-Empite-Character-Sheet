@@ -1783,30 +1783,38 @@ body.on-craft #app { padding-bottom: 200px; }
 .dc-gear-note { font-size: 0.7rem; color: #7fd3f7; margin: -3px 0 6px; line-height: 1.4; }
 .dc-console.min .dc-gear-note { display: none !important; }
 .dc-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.dc-pool { display: flex; gap: 10px; flex-wrap: wrap; flex: 1 1 auto; min-height: 46px; max-height: 110px; overflow-y: auto; align-items: center; }
+/* Top and right padding leave room for the minus badge, which pokes out past
+   each chip's corner and would otherwise be clipped by the scrolling pool. */
+.dc-pool { display: flex; gap: 10px; flex-wrap: wrap; flex: 1 1 auto; min-height: 46px; max-height: 120px; overflow-y: auto; align-items: center; padding: 10px 10px 0 0; }
 .dc-empty { color: var(--muted); font-size: 0.78rem; font-style: italic; }
 
 .dc-step { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .dc-chip {
-  width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
-  position: relative; cursor: pointer; border: 1.5px solid rgba(255,255,255,.18); transition: transform .08s, filter .12s;
+  width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+  position: relative; cursor: pointer; transition: transform .08s, filter .12s;
 }
 .dc-chip:hover { filter: brightness(1.12); }
 .dc-chip:active { transform: scale(.94); }
-.dc-cnt { font-weight: 800; font-size: 0.95rem; }
+/* The die outline (square, diamond or hexagon) sits behind the count. */
+.dc-shape {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none;
+  stroke: #000; stroke-width: 4.2; stroke-linejoin: round;
+}
+.dc-cnt { position: relative; font-weight: 800; font-size: 0.95rem; }
+.dc-mn { z-index: 1; }
 .dc-mn {
   position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%;
   background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;
   line-height: 15px; text-align: center; display: none;
 }
 .dc-step:hover .dc-mn { display: block; }
-.dc-chip[data-dc-die="boost"]       { background: #6cc4e8; color: #06222e; }
-.dc-chip[data-dc-die="ability"]     { background: #4fae54; color: #06210a; }
-.dc-chip[data-dc-die="proficiency"] { background: #e6c01f; color: #241f02; }
-.dc-chip[data-dc-die="setback"]     { background: #3a3a3a; color: #dfe6ee; border-color: #54657a; }
-.dc-chip[data-dc-die="difficulty"]  { background: #8a5bb0; color: #1c0d2c; }
-.dc-chip[data-dc-die="challenge"]   { background: #c43a2d; color: #2a0805; }
-.dc-chip[data-dc-die="force"]       { background: #eef2f5; color: #161616; border-color: #9fb0c2; }
+.dc-chip[data-dc-die="boost"]       { fill: #6cc4e8; color: #000; }
+.dc-chip[data-dc-die="ability"]     { fill: #4fae54; color: #000; }
+.dc-chip[data-dc-die="proficiency"] { fill: #e6c01f; color: #000; }
+.dc-chip[data-dc-die="setback"]     { fill: #3a3a3a; color: #fff; }
+.dc-chip[data-dc-die="difficulty"]  { fill: #8a5bb0; color: #000; }
+.dc-chip[data-dc-die="challenge"]   { fill: #c43a2d; color: #000; }
+.dc-chip[data-dc-die="force"]       { fill: #eef2f5; color: #000; }
 .dc-die-lbl { font-size: 0.5rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 
 .dc-diff { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
@@ -3690,7 +3698,7 @@ html.vp-mobile {
   .dc-top { flex-direction: column; align-items: stretch; gap: 12px; }
   .dc-pool { justify-content: center; }
   .dc-empty { flex: 1 0 100%; text-align: center; margin-bottom: 2px; }
-  .dc-chip { width: 44px; height: 44px; border-radius: 11px; }
+  .dc-chip { width: 44px; height: 44px; }
   .dc-cnt { font-size: 1.05rem; }
   .dc-diff { justify-content: center; }
   .dc-diff-lab { text-align: center; }
