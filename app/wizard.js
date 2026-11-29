@@ -5669,7 +5669,13 @@ const Wizard = (() => {
       // The Obligation detail textarea on the sheet (Duty/Morality have no
       // equivalent freeform field to edit). No re-render, so focus is kept.
       const oms = e.target.closest('[data-oms-field="obligation-detail"]');
-      if (oms) { state.obligation.detail = oms.value; saveState(); return; }
+      if (oms) {
+        state.obligation.detail = oms.value; saveState();
+        // Keep the closed panel's one-line preview in step with the text.
+        const prev = oms.closest('.oms-panel') && oms.closest('.oms-panel').querySelector('.oms-preview');
+        if (prev) prev.innerHTML = Sheet.notesPreview(oms.value, 'No description yet');
+        return;
+      }
       // Play mode's Notes textarea.
       const notes = e.target.closest('[data-notes]');
       if (notes) {

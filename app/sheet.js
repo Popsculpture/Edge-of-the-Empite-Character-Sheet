@@ -11,6 +11,13 @@ const Sheet = (() => {
     + '<rect x="8" y="249" width="184" height="184" fill="#90d5ff" stroke-width="8"/>'
     + '<polygon points="412 241 470.8 260.1 507.1 310.1 507.1 371.9 470.8 421.9 412 441 353.2 421.9 316.9 371.9 316.9 310.1 353.2 260.1" fill="#ebeb00" stroke-width="8"/>'
     + '</svg>';
+  // The Force Pool's roll button: a white Force die (d12) instead of the pool icon.
+  const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 8684 8684" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round" fill="none">'
+    + '<path d="M4340.279,208.333l2430.554,763.888l1510.417,2100.696l0,2552.083l-1510.417,2083.333l-2430.554,763.888l-2430.554,-763.888l-1510.417,-2083.333l-0,-2552.083l1510.417,-2100.696l2430.554,-763.888Z" fill="#fafafa" stroke-width="312.5"/>'
+    + '<circle cx="4340.277" cy="3255.903" r="833.333" fill="#fafafa" stroke-width="258.33" stroke-linecap="round"/>'
+    + '<circle cx="4340.277" cy="5426.041" r="833.333" fill="#fafafa" stroke-width="258.33" stroke-linecap="round"/>'
+    + '<path d="M4340.279,1133.247l3068.368,2224.935l-1177.172,3617.94l-3782.388,0l-1177.172,-3617.94l3068.368,-2224.935l-0.004,0Zm-0.002,-834.305l0.002,834.305m3940.971,1935.416l-872.607,289.519m-667.407,4290.1l-509.765,-672.161m-4306.01,731.487l523.621,-731.487m-2049.775,-3882.985l872.603,265.045" stroke-width="231.88" stroke-linecap="round"/>'
+    + '</svg>';
 
   const GAME_NAMES = {
     eote: 'Edge of the Empire',
@@ -209,7 +216,7 @@ const Sheet = (() => {
       cells.push(cell('Force Pool',
         `<div class="derived-cell-val force-pool">${avail}<span class="track-max"> / ${enh(d.force_rating, tb.forceRating)}</span>
            <button class="skill-roll force-roll" data-dice-force="${avail}" data-dice-label="Force power check"
-             data-dice-context="force" title="Send ${avail} Force ${avail === 1 ? 'die' : 'dice'} to the dice pool"${avail ? '' : ' disabled'}>${DICE_ICON}</button>
+             data-dice-context="force" title="Send ${avail} Force ${avail === 1 ? 'die' : 'dice'} to the dice pool"${avail ? '' : ' disabled'}>${FORCE_ICON}</button>
          </div>
          <div class="force-committed">
            <button class="track-btn" data-track="forceCommitted" data-d="-1" aria-label="uncommit a Force die">&minus;</button>
@@ -236,12 +243,18 @@ const Sheet = (() => {
     const mech = Engine.activeMechanic(state);
     if (mech === 'obligation') {
       if (!state.obligation.type) return '';
+      // Opens and closes like Notes: closed, the title, the Obligation and its
+      // size, and a one-line preview of the description; open, the full box.
+      const tg = cardToggle('obligation', { inner: true });
       return `
-        <div class="sheet-panel" style="grid-column:1/-1">
-          <div class="sheet-panel-title">Obligation</div>
+        <div class="sheet-panel notes-panel oms-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+          <div class="sheet-panel-title notes-title"><span>Obligation</span>${tg.chev}</div>
           <div class="sheet-oms-type">${esc(state.obligation.type)} <span class="sheet-oms-mag">(${state.obligation.magnitude || 10})</span></div>
-          <textarea class="blurb-textarea sheet-oms-detail" data-oms-field="obligation-detail" rows="3"
-            placeholder="Describe your Obligation.">${esc(state.obligation.detail || '')}</textarea>
+          <div class="notes-preview oms-preview card-summary">${notesPreview(state.obligation.detail, 'No description yet')}</div>
+          <div class="card-detail">
+            <textarea class="blurb-textarea sheet-oms-detail" data-oms-field="obligation-detail" rows="4"
+              placeholder="Describe your Obligation.">${esc(state.obligation.detail || '')}</textarea>
+          </div>
         </div>`;
     }
     if (mech === 'duty') {
@@ -710,9 +723,9 @@ const Sheet = (() => {
         </div>
       </div>`;
   }
-  function notesPreview(text) {
+  function notesPreview(text, empty) {
     const line = String(text || '').trim().split(/\n/)[0];
-    return line ? esc(line) : '<i>No notes yet</i>';
+    return line ? esc(line) : `<i>${esc(empty || 'No notes yet')}</i>`;
   }
 
   function contactsBlock(state) {

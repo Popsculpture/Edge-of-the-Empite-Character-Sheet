@@ -1408,6 +1408,8 @@ body.swiping-tabs { overflow-x: hidden; }
    Sized to the button's text; the arrows use currentColor. */
 .roll-icon { display: inline-block; flex: none; width: 1.3em; height: 1.27em; vertical-align: -0.28em; }
 .skill-roll .roll-icon { display: block; }
+/* The Force die is square where the pool icon is a touch wide. */
+.roll-icon.force-die-icon { width: 1.3em; height: 1.3em; }
 .sheet-skill-row:hover .skill-roll { opacity: 0.9; }
 .skill-roll:hover { opacity: 1; transform: scale(1.12); }
 .skill-roll:active { transform: scale(0.92); }
@@ -2930,6 +2932,8 @@ body.on-craft #app { padding-bottom: 200px; }
 }
 .notes-preview i { opacity: 0.7; }
 .social-root { margin-top: 4px; }
+/* Obligation opens and closes like Notes; its preview sits under the type line. */
+.oms-preview { margin-top: 4px; }
 .contacts-add-btn {
   background: var(--surface2); border: 1px solid var(--border); color: var(--text);
   border-radius: 5px; padding: 4px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
