@@ -5063,6 +5063,37 @@ const Wizard = (() => {
       </div>`;
   }
 
+  // The open half of a crafting card, shared by the template rows and the
+  // in-progress projects: the build's profile, the check, the time, the
+  // character's dice pool and price, qualities, then what it does, examples
+  // and notes.
+  function craftDetailHtml(t, cat, d) {
+    const p = t.profile || {};
+    const dice = craftSkillDice(t.skills, d);
+    const dmgTxt = (p.damage === null || p.damage === undefined)
+      ? '—' : (p.damageType === 'add' ? '+' : '') + p.damage;
+    const stat = (k, v) => `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v ?? '—'))}</strong></div>`;
+    const profile = cat.produces === 'weapon'
+      ? stat('Skill', p.skill || '—') + stat('Damage', dmgTxt) + stat('Critical', p.crit || '—') + stat('Range', p.range || '—')
+        + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
+      : cat.produces === 'armor'
+      ? stat('Soak', '+' + p.soak) + stat('Defense', '+' + p.defense) + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
+      : stat('Encumbrance', p.encumbrance);
+    const section = (title, body) => body
+      ? `<div class="sheet-eq-desc-title">${title}</div><div class="sheet-eq-desc">${esc(body)}</div>` : '';
+    return `
+      <div class="eq-detail-stats">${profile}
+        ${stat('Check', `${Engine.difficultyName(t.difficulty)} ${(t.skills || []).join(' or ')}`)}
+        ${stat('Time', `${t.hours} hours`)}
+        ${stat('Your pool', `${dice.ability} ability + ${dice.prof} proficiency`)}
+        ${stat('Price', `${t.restricted ? '(R) ' : ''}${fmtCr(t.price)} cr`)}</div>
+      ${cat.produces === 'weapon' && (p.qualities || []).length ? `<div class="eq-detail-quals">${(p.qualities || []).map(q =>
+        `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}
+      ${section('Effect', p.effect)}
+      ${section('Examples', t.examples)}
+      ${section('Note', t.note)}`;
+  }
+
   function renderCrafting() {
     const c = $('#step-content');
     const d = Engine.derive(state);
@@ -5082,20 +5113,27 @@ const Wizard = (() => {
       const f = Engine.craftTemplate(p.templateKey);
       if (!f) return '';
       const dice = craftSkillDice(f.template.skills, d);
+      // Closed: the name, the check and the action buttons. Open (chevron,
+      // or a tap on its empty space): the build's full details. The finish
+      // form, once "It worked" opens it, shows either way and its own taps
+      // never close the card.
+      const tg = Sheet.cardToggle('craftproj:' + p.id, { inner: true });
       return `
-        <div class="craft-project" data-project="${esc(p.id)}">
+        <div class="craft-project craft-proj-card${tg.cls}" data-project="${esc(p.id)}"${tg.attrs}>
           <div class="craft-proj-head">
             <span class="pf-tag">In progress</span>
             <strong>${esc(p.name)}</strong>
             <span class="craft-proj-check">${esc(Engine.difficultyName(f.template.difficulty))} ${esc(dice.name)} &middot; ${f.template.hours} hours</span>
+            ${tg.chev}
           </div>
-          ${p.id === _craftFinishing ? craftFinishPanel(p) : `
+          ${p.id === _craftFinishing ? `<div data-no-toggle>${craftFinishPanel(p)}</div>` : `
           <div class="craft-proj-acts">
             <button class="btn btn-primary btn-sm" data-craft-act="roll">&#127922; Roll the check</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="done">It worked</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="failed">It failed</button>
             <button class="cart-x" data-craft-act="scrap" title="Scrap this project">&times;</button>
           </div>`}
+          <div class="card-detail craft-proj-detail">${craftDetailHtml(f.template, f.category, d)}</div>
         </div>`;
     }).join('');
 
@@ -5118,15 +5156,6 @@ const Wizard = (() => {
       // check and the stat chips; open (chevron, or a tap on its empty space),
       // the full profile, what it does, examples and notes.
       const tg = Sheet.cardToggle('craft:' + t.key, { inner: true });
-      const stat = (k, v) => `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v ?? '—'))}</strong></div>`;
-      const profile = cat.produces === 'weapon'
-        ? stat('Skill', p.skill || '—') + stat('Damage', dmgTxt) + stat('Critical', p.crit || '—') + stat('Range', p.range || '—')
-          + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
-        : cat.produces === 'armor'
-        ? stat('Soak', '+' + p.soak) + stat('Defense', '+' + p.defense) + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
-        : stat('Encumbrance', p.encumbrance);
-      const section = (title, body, cls) => body
-        ? `<div class="sheet-eq-desc-title">${title}</div><div class="sheet-eq-desc${cls ? ' ' + cls : ''}">${esc(body)}</div>` : '';
       return `
         <div class="craft-row craft-card${afford ? '' : ' spick-dear'}${tg.cls}"${tg.attrs}>
           <div class="craft-main">
@@ -5143,18 +5172,7 @@ const Wizard = (() => {
             <button class="btn btn-primary btn-sm" data-craft-start="${esc(t.key)}"
               title="Your pool: ${dice.ability} ability + ${dice.prof} proficiency">Build</button>
           </div>
-          <div class="card-detail row-detail">
-            <div class="eq-detail-stats">${profile}
-              ${stat('Check', `${Engine.difficultyName(t.difficulty)} ${(t.skills || []).join(' or ')}`)}
-              ${stat('Time', `${t.hours} hours`)}
-              ${stat('Your pool', `${dice.ability} ability + ${dice.prof} proficiency`)}
-              ${stat('Price', `${t.restricted ? '(R) ' : ''}${fmtCr(t.price)} cr`)}</div>
-            ${cat.produces === 'weapon' && (p.qualities || []).length ? `<div class="eq-detail-quals">${(p.qualities || []).map(q =>
-              `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}
-            ${section('Effect', p.effect)}
-            ${section('Examples', t.examples)}
-            ${section('Note', t.note, 'craft-note-text')}
-          </div>
+          <div class="card-detail row-detail">${craftDetailHtml(t, cat, d)}</div>
         </div>`;
     }).join('');
 
@@ -5726,7 +5744,7 @@ const Wizard = (() => {
         return;
       }
       const talentCard = e.target.closest('[data-talent-toggle]');
-      if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea, label')) {
+      if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea, label, [data-no-toggle]')) {
         flipTalentCard(talentCard); return;
       }
       if (talentCard) return;

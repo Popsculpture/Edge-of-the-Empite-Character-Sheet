@@ -2884,6 +2884,9 @@ body.on-craft #app { padding-bottom: 200px; }
 .eq-card, .pg-card, .veh-card, .craft-card { flex-wrap: wrap; }
 .craft-card .craft-name .card-chev { align-self: center; }
 .craft-card .card-summary { margin-bottom: 0; }
+.craft-proj-card { cursor: pointer; }
+.craft-proj-card .card-detail { cursor: default; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.craft-proj-head .card-chev { align-self: center; }
 .row-detail {
   flex-basis: 100%; min-width: 0; cursor: default;
   margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border);
