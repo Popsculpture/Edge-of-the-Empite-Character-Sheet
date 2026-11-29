@@ -21,7 +21,7 @@ const Sheet = (() => {
         ${charsBlock(chars, derived)}
         ${derivedBlock(derived, state)}
         ${skillsBlock(derived, chars)}
-        ${talentsBlock(derived, species)}
+        ${talentsBlock(derived, species, state)}
         ${backgroundBlock(state)}
         ${weaponBlock(state, derived)}
         ${equipmentBlock(state, derived)}
@@ -31,7 +31,45 @@ const Sheet = (() => {
         ${notesBlock(state)}
         ${contactsBlock(state)}
       </div>`;
+    // The redraw replaced the derived strip with a full-height one; put it
+    // straight back into its compact pinned form if the page is scrolled past
+    // it, before the browser paints the swap.
+    syncStickyStrip(true);
   }
+
+  // ── Pinned Derived Stats strip ─────────────────────────────────────────
+  // The strip is position: sticky under the site header. Once the page has
+  // scrolled it up to that line it gains .stuck, which compacts it to about
+  // half its height while keeping the wound, strain and Force buttons live.
+  // A bottom margin equal to the height it lost keeps everything below it
+  // exactly where it was, so the page does not jump as it compacts.
+  function stickyTop() {
+    const head = document.getElementById('sticky-top');
+    const h = head ? Math.round(head.getBoundingClientRect().height) : 0;
+    const root = document.documentElement;
+    if (root.style.getPropertyValue('--sticky-h') !== h + 'px') root.style.setProperty('--sticky-h', h + 'px');
+    return h;
+  }
+  function syncStickyStrip(force) {
+    const strip = document.querySelector('.derived-strip');
+    if (!strip) return;
+    const top = stickyTop();
+    const stuck = window.scrollY > 0 && strip.getBoundingClientRect().top <= top + 1;
+    if (!force && stuck === strip.classList.contains('stuck')) return;
+    strip.classList.remove('stuck');
+    strip.style.marginBottom = '';
+    if (!stuck) return;
+    const full = strip.offsetHeight;
+    strip.classList.add('stuck');
+    strip.style.marginBottom = Math.max(0, full - strip.offsetHeight) + 'px';
+  }
+  let _stripFrame = 0;
+  const queueStripSync = force => {
+    if (_stripFrame) return;
+    _stripFrame = requestAnimationFrame(() => { _stripFrame = 0; syncStickyStrip(force); });
+  };
+  window.addEventListener('scroll', () => queueStripSync(false), { passive: true });
+  window.addEventListener('resize', () => queueStripSync(true));
 
   function headerBlock(state, species, career, spec) {
     const mech = mechanicLine(state);
@@ -219,21 +257,93 @@ const Sheet = (() => {
 
   // Parse a species special-ability string into {name, desc}. "Sense the Force:
   // ..." -> name "Sense the Force"; otherwise a generic label.
-  function speciesAbilityCards(species) {
+  function speciesAbilityCards(species, game) {
     const list = (species && species.special_abilities) || [];
+    const sources = ((species && species.sources) || []).map(parseSourceString).filter(Boolean);
     return list.map(raw => {
       const a = raw.replace(/^\s*Special Abilities:\s*/i, '');   // drop the generic prefix
       const colon = a.indexOf(':');
       let name = (species ? species.name + ' Ability' : 'Species Ability'), desc = a;
       if (colon > 0 && colon < 40) { name = a.slice(0, colon).trim(); desc = a.slice(colon + 1).trim(); }
-      const tg = cardToggle('ability:' + name);
+      const id = 'ability:' + name;
+      const tg = cardToggle(id);
       return `
-        <div class="talent-card talent-card-species${tg.cls}"${tg.attrs}>
+        <div class="talent-card talent-card-species${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(name)}</span>${CHEVRON}</div>
-          <div class="talent-chips"><span class="talent-source">Species</span><span class="talent-type passive">Innate</span></div>
+          <div class="talent-chips">${bookChip(id, sources, game)}</div>
           <div class="talent-desc">${esc(desc)}</div>
+          <div class="talent-foot"><span class="talent-source">Species</span><span class="talent-type passive">Innate</span></div>
         </div>`;
     }).join('');
+  }
+
+  // ── Source book chip ───────────────────────────────────────────────────
+  // Every Talents & Abilities card ends its chip row with the book it comes
+  // from, abbreviated ("EotE", "RotS"). Tapping the chip adds the page. Which
+  // cards show their page is view state, kept out here (like _openCards) so a
+  // redraw from a wound tap does not hide a page the player just looked up.
+  const CORE_BOOK = {
+    eote: 'Edge of the Empire Core Rulebook',
+    aor:  'Age of Rebellion Core Rulebook',
+    fad:  'Force and Destiny Core Rulebook',
+  };
+  const BOOK_ABBR = {
+    'Edge of the Empire Core Rulebook': 'EotE',
+    'Age of Rebellion Core Rulebook': 'AoR',
+    'Force and Destiny Core Rulebook': 'FaD',
+    'Edge of the Empire Beginner Game': 'EotE BG',
+    'Age of Rebellion Beginner Game': 'AoR BG',
+    'Force and Destiny Beginner Game': 'FaD BG',
+    'Age of Rebellion Beta Rulebook': 'AoR Beta',
+  };
+  const MINOR_WORDS = new Set(['a', 'an', 'at', 'by', 'for', 'in', 'of', 'on', 'the', 'to']);
+  // Initials, with small words in lower case and "and" as "&", the way the
+  // community writes them: Rise of the Separatists -> RotS, Cyphers and Masks -> C&M.
+  function bookAbbr(book) {
+    if (BOOK_ABBR[book]) return BOOK_ABBR[book];
+    if (/^homebrew/i.test(book)) return 'HB';
+    return book.split(/\s+/).filter(Boolean).map(w => {
+      const lw = w.toLowerCase();
+      if (lw === 'and') return '&';
+      if (MINOR_WORDS.has(lw)) return lw[0];
+      if (/^[IVX]+$/.test(w)) return w;
+      return w[0].toUpperCase();
+    }).join('');
+  }
+  // Species list their sources as one string each, e.g.
+  // "Star Wars Age of Rebellion Roleplaying Game: Core Rulebook (Page 51-52)".
+  function parseSourceString(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    const pm = raw.match(/\(Pages?\s*([^)]+)\)/i);
+    const s = raw.replace(/\s*\(Pages?[^)]*\)/gi, '').trim();
+    const core = s.match(/Star Wars (.+?) Roleplaying Game: (Core Rulebook|Beginner Game)/);
+    let book = core ? `${core[1]} ${core[2]}` : s.replace(/^Star Wars\s+/, '');
+    if (!core && book.includes(':')) book = book.slice(0, book.indexOf(':')).trim();
+    return { book, page: pm ? pm[1].trim() : '' };
+  }
+  // The character's own core rulebook when it prints the entry, else any
+  // core rulebook, else the first book listed.
+  function pickSource(sources, game) {
+    const list = (sources || []).filter(s => s && s.book);
+    if (!list.length) return null;
+    return list.find(s => s.book === CORE_BOOK[game])
+      || list.find(s => Object.values(CORE_BOOK).includes(s.book))
+      || list[0];
+  }
+  const pageText = p => (p ? (/[-–,]/.test(p) ? 'pp. ' : 'p. ') + p : '');
+  const _openBooks = new Set();
+  function toggleBook(id) {
+    if (_openBooks.has(id)) _openBooks.delete(id); else _openBooks.add(id);
+    return _openBooks.has(id);
+  }
+  function bookChip(id, sources, game) {
+    const src = pickSource(sources, game);
+    if (!src) return '';
+    const open = _openBooks.has(id);
+    const all = (sources || []).filter(s => s && s.book)
+      .map(s => s.book + (s.page ? ' ' + pageText(s.page) : '')).join('; ');
+    return `<button type="button" class="talent-book${open ? ' open' : ''}" data-book-chip="${esc(id)}"
+      aria-pressed="${open}" title="${esc(all)}"><span class="talent-book-abbr">${esc(bookAbbr(src.book))}</span><span class="talent-book-page"${src.page ? '' : ' hidden'}>${esc(pageText(src.page))}</span></button>`;
   }
 
   // FFG narrative dice glyphs (Edge of the Empire Core, p.102):
@@ -434,7 +544,7 @@ const Sheet = (() => {
 
   // One card per installed implant or equipped piece of gear that is
   // granting something, so every gear bonus can be read in one place.
-  function gearBonusCards(d) {
+  function gearBonusCards(d, game) {
     const groups = new Map();
     for (const b of (d && d.gear_bonuses) || []) {
       const id = b.cat + ':' + b.key;
@@ -444,15 +554,17 @@ const Sheet = (() => {
     return [...groups].map(([id, list]) => {
       const it = Engine.getItem(list[0].cat, list[0].key);
       const state = it && Engine.isCybernetic(it) ? 'Installed' : 'Equipped';
-      const tg = cardToggle('gear:' + id);
+      const cardId = 'gear:' + id;
+      const tg = cardToggle(cardId);
       const desc = it && it.description
         ? `<div class="talent-desc">${esc(it.description)}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
       return `
-        <div class="talent-card talent-card-gear${tg.cls}"${tg.attrs}>
+        <div class="talent-card talent-card-gear${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(list[0].source)}</span>${CHEVRON}</div>
-          <div class="talent-chips"><span class="talent-source gear">From gear</span>${list.map(gearBonusChip).join('')}<span class="talent-type passive">${state}</span></div>
+          <div class="talent-chips">${list.map(gearBonusChip).join('')}${bookChip(cardId, it && it.sources, game)}</div>
           ${desc}
+          <div class="talent-foot"><span class="talent-source gear">From gear</span><span class="talent-type passive">${state}</span></div>
         </div>`;
     }).join('');
   }
@@ -482,14 +594,34 @@ const Sheet = (() => {
     return bits.join('; ');
   }
 
-  function talentsBlock(d, species) {
+  // Which Talents & Abilities tab is showing. A per-viewer preference rather
+  // than character data, so it is remembered in this browser only; it falls
+  // back to Active when storage is unavailable.
+  const TAB_KEY = 'sw.talentTab';
+  let _talentTab = null;
+  function talentTab() {
+    if (_talentTab) return _talentTab;
+    try { _talentTab = localStorage.getItem(TAB_KEY); } catch (e) { _talentTab = null; }
+    if (_talentTab !== 'active' && _talentTab !== 'passive') _talentTab = 'active';
+    return _talentTab;
+  }
+  function setTalentTab(tab) {
+    _talentTab = tab === 'passive' ? 'passive' : 'active';
+    try { localStorage.setItem(TAB_KEY, _talentTab); } catch (e) { /* storage blocked: keep it for this visit */ }
+    return _talentTab;
+  }
+
+  function talentsBlock(d, species, state) {
+    const game = state && state.game;
     const list = (d && d.talents) || [];
-    const speciesCards = speciesAbilityCards(species);
-    const gearCards = gearBonusCards(d);
+    const speciesCards = speciesAbilityCards(species, game);
+    const gearCards = gearBonusCards(d, game);
     if (!list.length && !speciesCards && !gearCards) return '';
 
+    let activeCount = 0;
     const cards = list.map(t => {
-      const isActive = t.activation && !t.activation.toLowerCase().includes('passive');
+      const isActive = !!t.activation && !t.activation.toLowerCase().includes('passive');
+      if (isActive) activeCount++;
       const typeTag  = `<span class="talent-type ${isActive ? 'active' : 'passive'}">${esc(t.activation || (isActive ? 'Active' : 'Passive'))}</span>`;
       const rankTag  = t.ranked ? `<span class="talent-rank">Rank ${t.rank}</span>` : '';
       const srcTag   = t.fromGear && t.source === 'gear'
@@ -499,19 +631,33 @@ const Sheet = (() => {
       const desc     = t.description
         ? `<div class="talent-desc">${esc(t.description)}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
-      const tg = cardToggle('talent:' + t.name);
+      const id = 'talent:' + t.name;
+      const tg = cardToggle(id);
+      // Collapsed: name, rank, what it does, and its book. Opening the card
+      // adds the rules text and, under it, where it came from and how it is used.
       return `
-        <div class="talent-card${tg.cls}"${tg.attrs}>
+        <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}">
           <div class="talent-name"><span>${esc(t.name)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${rankTag}${srcTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${typeTag}</div>
+          <div class="talent-chips">${rankTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${bookChip(id, t.sources, game)}</div>
           ${desc}
+          <div class="talent-foot">${srcTag}${typeTag}</div>
         </div>`;
     }).join('');
 
+    // Species abilities and gear bonuses are always on, so they sit with the
+    // passive talents.
+    const countCards = html => (html.match(/class="talent-card[ "]/g) || []).length;
+    const passiveCount = (list.length - activeCount) + countCards(speciesCards) + countCards(gearCards);
+    const tab = talentTab();
+    const tabBtn = (key, label, n) => `<button type="button" class="equip-tab talent-tab${tab === key ? ' active' : ''}"
+        data-talent-tab="${key}" role="tab" aria-selected="${tab === key}">${label}<span class="equip-tab-count">${n}</span></button>`;
+
     return `
-      <div class="sheet-panel" style="grid-column:1/-1">
+      <div class="sheet-panel talent-panel" style="grid-column:1/-1" data-tab="${tab}">
         <div class="sheet-panel-title">Talents &amp; Abilities ${list.length ? `<span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${list.length} talent${list.length === 1 ? '' : 's'})</span>` : ''}</div>
+        <div class="equip-tabs talent-tabs" role="tablist">${tabBtn('active', 'Active', activeCount)}${tabBtn('passive', 'Passive', passiveCount)}</div>
         <div class="talent-cards">${speciesCards}${cards}${gearCards}</div>
+        <div class="talent-tab-empty">No ${tab} talents yet.</div>
       </div>`;
   }
 
@@ -930,5 +1076,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { render, vehicleCardHtml, toggleCard };
+  return { render, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip };
 })();

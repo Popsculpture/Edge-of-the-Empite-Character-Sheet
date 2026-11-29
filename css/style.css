@@ -1051,7 +1051,9 @@ body.swiping-tabs { overflow-x: hidden; }
 /* ── Character Sheet ─────────────────────────────────────────────── */
 .sheet-root {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, ...) so a panel's widest content (a weapon card grid) cannot
+     push the sheet past the screen edge on a phone. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto;
   gap: 16px;
 }
@@ -1187,6 +1189,47 @@ body.swiping-tabs { overflow-x: hidden; }
 .derived-cell .track-bar { width: 72%; max-width: 120px; }
 .derived-cell .track-row { margin-top: 6px; }
 
+/* Pinned under the site header while the sheet scrolls. Once it reaches that
+   line, sheet.js adds .stuck and the strip compacts to about half its height:
+   the notes and the rotated label go, and each tracker becomes one line of
+   [-] value [+] over a thin bar. Every button keeps working. */
+.derived-strip {
+  position: sticky;
+  top: var(--sticky-h, 0px);
+  z-index: 40;
+}
+.derived-strip.stuck {
+  grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr));
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.derived-strip.stuck .derived-strip-label,
+.derived-strip.stuck .derived-cell-sub,
+.derived-strip.stuck .enhance-note,
+.derived-strip.stuck .force-committed span { display: none; }
+.derived-strip.stuck .derived-cell {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: center;
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 6px 8px;
+}
+.derived-strip.stuck .derived-cell-label { grid-column: 1 / -1; grid-row: 1; justify-self: center; font-size: 0.55rem; }
+.derived-strip.stuck .derived-cell-val { grid-column: 2; grid-row: 2; font-size: 1.3rem; margin: 0; white-space: nowrap; }
+.derived-strip.stuck .derived-cell-val .track-max { font-size: 0.75rem; }
+.derived-strip.stuck .track-row,
+.derived-strip.stuck .force-committed { display: contents; }
+.derived-strip.stuck .track-btn { grid-row: 2; width: 26px; height: 22px; font-size: 0.9rem; }
+.derived-strip.stuck .track-btn[data-d="-1"] { grid-column: 1; }
+.derived-strip.stuck .track-btn[data-d="1"]  { grid-column: 3; }
+.derived-strip.stuck .track-bar {
+  grid-column: 1 / -1; grid-row: 3; justify-self: center;
+  width: 100%; max-width: 120px; height: 4px; margin: 2px 0 0;
+}
+.derived-strip.stuck .force-roll { font-size: 0.9rem; }
+
 /* Characteristics cells (refactored to classes; vertically centered) */
 .strip-cell {
   text-align: center; padding: 14px 6px; border-right: 1px solid var(--border);
@@ -1283,6 +1326,35 @@ body.swiping-tabs { overflow-x: hidden; }
 .talent-type.passive { color: var(--muted); }
 .talent-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
 .talent-desc-empty { font-style: italic; opacity: 0.7; }
+
+/* Where the card came from and how it is used: only on an open card, under
+   the rules text, left-aligned. */
+.talent-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; margin-top: 8px; }
+.talent-foot:empty,
+.talent-card[data-talent-toggle]:not(.open) .talent-foot { display: none; }
+
+/* Source book chip, always last in the chip row. Tap it for the page. */
+.talent-book {
+  display: inline-flex; align-items: center; gap: 4px;
+  font: inherit; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em;
+  color: var(--muted); background: transparent;
+  border: 1px dashed var(--border); border-radius: 999px; padding: 1px 7px;
+  cursor: pointer;
+}
+.talent-book:hover { color: var(--text); border-color: var(--accent-border); }
+.talent-book:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.talent-book.open { color: var(--text); border-style: solid; }
+.talent-book-page { display: none; font-weight: 600; }
+.talent-book.open .talent-book-page:not([hidden]) { display: inline; }
+
+/* Active / Passive tabs: the panel's data-tab hides the other kind. */
+.talent-tabs { margin: 0 0 12px; }
+.talent-tabs .equip-tab { padding: 6px 14px; font-size: 0.8rem; }
+.talent-panel[data-tab="active"]  .talent-card[data-kind="passive"],
+.talent-panel[data-tab="passive"] .talent-card[data-kind="active"] { display: none; }
+.talent-tab-empty { display: none; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+.talent-panel[data-tab="active"]:not(:has(.talent-card[data-kind="active"])) .talent-tab-empty,
+.talent-panel[data-tab="passive"]:not(:has(.talent-card[data-kind="passive"])) .talent-tab-empty { display: block; }
 
 .sheet-skills-list { columns: 2; gap: 12px; }
 
@@ -1508,7 +1580,7 @@ body.swiping-tabs { overflow-x: hidden; }
   .chars-layout { grid-template-columns: 1fr; }
   .skills-layout { grid-template-columns: 1fr; }
   .details-layout { grid-template-columns: 1fr; }
-  .sheet-root { grid-template-columns: 1fr; }
+  .sheet-root { grid-template-columns: minmax(0, 1fr); }
   .chars-display { grid-template-columns: repeat(3, 1fr); }
   .derived-grid { grid-template-columns: repeat(2, 1fr); }
   .sheet-skills-list { columns: 1; }
@@ -1793,6 +1865,10 @@ body.on-craft #app { padding-bottom: 200px; }
 @media print {
   .dc-console { display: none !important; }
   body.on-sheet #app { padding-bottom: 0; min-height: 0; }   /* drop the dice-console reserve */
+  /* Paper gets the full strip in place and every talent, whichever tab is open. */
+  .derived-strip { position: static; box-shadow: none; }
+  .talent-tabs, .talent-tab-empty { display: none !important; }
+  .talent-panel .talent-card { display: block !important; }
   body { background: #fff; color: #000; }
   #site-header, #progress-track, #wizard-nav, #header-xp, #header-credits { display: none; }
   .sheet-panel { border: 1px solid #ccc; }
@@ -2782,7 +2858,8 @@ body.on-craft #app { padding-bottom: 200px; }
 /* ── Weapon cards (the "weapon window": read-only stats + editable name + attack) ── */
 .wpn-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  /* min() so a phone-width fleet card never forces the sheet wider than the screen. */
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 12px;
 }
 .wpn-card {
@@ -3424,6 +3501,21 @@ html.vp-mobile {
   .derived-cell:nth-child(3) { order: 3; }   /* Wounds  -> below Soak */
   .derived-cell:nth-child(4) { order: 4; }   /* Strain  -> below Defense */
   .derived-cell-sub, .derived-cell-label { font-size: 0.66rem; }
+
+  /* Pinned on a phone: every stat in one row, in sheet order. The cells are
+     too narrow for [-] value [+] on one line, so the buttons drop beneath
+     the value as a smaller pair. */
+  .derived-strip.stuck { grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr)); }
+  .derived-strip.stuck .derived-cell {
+    order: 0; border-bottom: none; border-right: 1px solid var(--border);
+    padding: 5px 2px; column-gap: 4px;
+  }
+  .derived-strip.stuck .derived-cell:last-child { border-right: none; }
+  .derived-strip.stuck .derived-cell-label { font-size: 0.52rem; letter-spacing: 0.04em; white-space: nowrap; }
+  .derived-strip.stuck .derived-cell-val { grid-column: 1 / -1; font-size: 1.05rem; justify-self: center; }
+  .derived-strip.stuck .derived-cell-val .track-max { font-size: 0.65rem; }
+  .derived-strip.stuck .track-btn { grid-row: 3; width: 28px; height: 24px; font-size: 0.9rem; }
+  .derived-strip.stuck .track-bar { grid-row: 4; }
 
   /* Characteristic strip: its rotated label is hidden too, so drop the phantom
      label column and let the six attributes fill the width evenly. */

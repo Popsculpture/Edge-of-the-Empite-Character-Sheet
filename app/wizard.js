@@ -5652,6 +5652,33 @@ const Wizard = (() => {
         if (card) card.classList.toggle('expanded');
         return;
       }
+      // A card's book chip shows or hides the page number, without also
+      // opening or closing the card it sits on.
+      const book = e.target.closest('[data-book-chip]');
+      if (book) {
+        const open = Sheet.toggleBook(book.dataset.bookChip);
+        book.classList.toggle('open', open);
+        book.setAttribute('aria-pressed', String(open));
+        return;
+      }
+      // Talents & Abilities tabs: Active or Passive. Switched in place, since
+      // every card is already on the page and the panel's data-tab hides the rest.
+      const tTab = e.target.closest('[data-talent-tab]');
+      if (tTab) {
+        const tab = Sheet.setTalentTab(tTab.dataset.talentTab);
+        const panel = tTab.closest('.talent-panel');
+        if (panel) {
+          panel.dataset.tab = tab;
+          panel.querySelectorAll('[data-talent-tab]').forEach(b => {
+            const on = b.dataset.talentTab === tab;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+          const empty = panel.querySelector('.talent-tab-empty');
+          if (empty) empty.textContent = `No ${tab} talents yet.`;
+        }
+        return;
+      }
       // Tap a Talents & Abilities card to show or hide its description.
       const talentCard = e.target.closest('[data-talent-toggle]');
       if (talentCard) { flipTalentCard(talentCard); return; }

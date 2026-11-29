@@ -1770,6 +1770,7 @@ const Engine = (() => {
         ranked:      t ? !!t.ranked : false,
         activation:  t ? (t.activation  || '') : '',
         description: t ? (t.description || '') : '',
+        sources:     t ? (t.sources || []) : [],   // books that print it: [{book, page}]
         source:      fromGear && !fromTree && !fromSpecies ? 'gear'
                    : fromTree && fromSpecies ? 'both' : fromSpecies ? 'species' : 'tree',
         fromGear:    fromGear,

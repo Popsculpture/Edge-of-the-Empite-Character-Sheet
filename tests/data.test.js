@@ -36,6 +36,19 @@ test('talent names are unique', known(KNOWN.talents), () => {
   none(duplicates(SW.talents.map(t => t.name.toLowerCase())));
 });
 
+// The sheet's book chip shows a talent's source and, on a tap, its page.
+// Six companion and homebrew talents have no printed source on file.
+test('talent sources name a book and a page', () => {
+  const bad = [];
+  for (const t of SW.talents) {
+    for (const s of t.sources || []) {
+      if (!s.book || !s.page) bad.push(`${t.name}: ${JSON.stringify(s)}`);
+    }
+  }
+  none(bad);
+  assert.ok(SW.talents.filter(t => (t.sources || []).length).length >= 700);
+});
+
 test('careers have eight career skills (six for Force careers), all real', () => {
   const bad = [];
   for (const c of SW.careers) {
