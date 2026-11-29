@@ -86,8 +86,13 @@ const Play = (() => {
       ? `<input class="pg-nickname" data-pg-nick data-cat="weapon" data-key="${esc(key)}"
            value="${esc(line.nickname || '')}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">`
       : `<span class="pg-name">${esc(it.name)}</span>`;
+    // Each row is a card: tap its empty space or chevron to swap the stat
+    // chips for the item's full stats and description. Open/closed is the
+    // same view state the sheet's cards use, so it survives the re-render
+    // every flag, sale or nickname edit causes.
+    const tg = Sheet.cardToggle('pg:' + cat + ':' + key, { inner: true });
     return `
-      <div class="pg-row">
+      <div class="pg-row pg-card${tg.cls}"${tg.attrs}>
         <div class="pg-row-main">
           <div class="pg-row-head">
             ${nick}
@@ -97,8 +102,9 @@ const Play = (() => {
             ${line.free ? '<span class="cart-free">FREE</span>' : ''}
             ${it.juryRig ? `<span class="pf-tag" title="${esc(it.juryRig)}">Jury Rigged</span>` : ''}
             ${it.crafted ? '<span class="pf-tag">Crafted</span>' : ''}
+            ${tg.chev}
           </div>
-          <div class="eq-stats">${itemStats(cat, it)}</div>
+          <div class="eq-stats card-summary">${itemStats(cat, it)}</div>
         </div>
         <div class="pg-row-ctl">
           <div class="cart-flags">${flagBoxes(cat, key, line, it)}</div>
@@ -108,6 +114,7 @@ const Play = (() => {
           <button class="btn btn-secondary btn-sm pg-sell" data-pg-act="sell" data-cat="${cat}" data-key="${esc(key)}"
             title="Sell one at half the listed price">${sellLabel}<i>cr</i></button>
         </div>
+        ${Sheet.itemDetail(cat, it, 'row-detail')}
       </div>
       ${line.attachPanel || ''}`;
   }

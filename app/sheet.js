@@ -515,11 +515,19 @@ const Sheet = (() => {
   // A card's toggle attributes and its opening class. Keyed "talent:" or
   // "ability:" so a species ability and a talent that happen to share a name
   // still open independently.
-  function cardToggle(id) {
+  // opts.inner: the card holds its own controls (a name box, a Buy or Sell
+  // button), so the card itself is not a button; its chevron (chev) is the
+  // keyboard control instead, and a tap on the card's empty space still flips it.
+  function cardToggle(id, opts) {
     const open = _openCards.has(id);
+    const inner = !!(opts && opts.inner);
     return {
+      open,
       cls: open ? ' open' : '',
-      attrs: ` data-talent-toggle="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"`,
+      attrs: inner
+        ? ` data-talent-toggle="${esc(id)}"`
+        : ` data-talent-toggle="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"`,
+      chev: `<button type="button" class="card-chev" data-card-chev aria-expanded="${open}" aria-label="Show or hide details">&#9662;</button>`,
     };
   }
   const CHEVRON = '<span class="talent-chevron" aria-hidden="true">&#9662;</span>';
@@ -751,7 +759,7 @@ const Sheet = (() => {
       <div class="sheet-eq-row sheet-eq-card${tg.cls}"${tg.attrs}>
         <span class="sheet-eq-name"><span>${nameHtml}</span>${CHEVRON}</span>
         <span class="sheet-eq-meta">${metaHtml}</span>
-        ${eqDetail(cat, it)}
+        ${itemDetail(cat, it, 'sheet-eq-detail')}
       </div>`;
     };
 
@@ -782,21 +790,29 @@ const Sheet = (() => {
       </div>`;
   }
 
-  // The open half of an equipment card: the item's stats in two columns,
-  // any qualities, then its description (or where to read it in the book).
-  function eqDetail(cat, it) {
+  // The open half of an item card, shared by the sheet, the Gear tab and the
+  // Market: the item's stats in two columns, any qualities, then its
+  // description (or where to read it in the book). cls names the wrapper.
+  function itemDetail(cat, it, cls) {
     const num = v => (typeof v === 'number' ? v.toLocaleString('en-US') : (v || '—'));
-    const stats = [
+    const dmg = w => w.damageText ? w.damageText : (w.damage === '' || w.damage == null) ? '—' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
+    const stats = cat === 'weapon' ? [
+      ['Skill', it.skill || '—'],
+      ['Damage', dmg(it)],
+      ['Critical', it.crit ?? '—'],
+      ['Range', it.range || '—'],
+    ] : [];
+    stats.push(
       ['Encumbrance', it.encumbrance ?? '—'],
       ['Hard Points', it.hp ?? '—'],
       ['Rarity', typeof it.rarity === 'number' ? it.rarity : '—'],
       ['Price', (it.restricted ? '(R) ' : '') + num(it.price) + (typeof it.price === 'number' ? ' cr' : '')],
-    ];
+    );
     if (cat === 'armor') {
       stats.push(['Soak', '+' + (it.soak ?? 0)]);
       stats.push(['Defense', '+' + (it.defense ?? 0)]);
     }
-    if (it.type && cat !== 'armor') stats.push(['Type', it.type]);
+    if (it.type && cat === 'gear') stats.push(['Type', it.type]);
     if (it.categories && it.categories.length) stats.push(['Categories', it.categories.join(', ')]);
     const quals = (it.qualities || []).length
       ? `<div class="eq-detail-quals">${it.qualities.map(q =>
@@ -807,7 +823,7 @@ const Sheet = (() => {
       ? esc(it.description)
       : src.length ? esc('See ' + src.map(s => (s.page ? `page ${s.page} of the ` : 'the ') + s.book).join(', ') + '.') : '';
     return `
-        <div class="sheet-eq-detail">
+        <div class="card-detail item-detail ${cls || ''}">
           <div class="eq-detail-stats">${stats.map(([k, v]) =>
             `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v))}</strong></div>`).join('')}</div>
           ${quals}
@@ -845,22 +861,31 @@ const Sheet = (() => {
       const note = sk ? gearRollNote(derived, sk.key, sk.characteristic.toLowerCase()) : '';
       const quals = qualChips(w.qualities);
       const renamed = nick !== w.name ? `<span class="wpn-realname">${esc(w.name)}</span>` : '';
+      // Collapsed: the name box, the attack button and one summary line.
+      // Opening the card (chevron, or a tap on its empty space) shows the
+      // full stat grid and the weapon's description.
+      const tg = cardToggle('wpn:' + k, { inner: true });
       return `
-        <div class="wpn-card">
+        <div class="wpn-card wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <input class="wpn-name" data-wpn-key="${k}" value="${esc(nick)}" placeholder="${esc(w.name)}" title="Rename this weapon" spellcheck="false">
             <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">&#127922; attack</button>
+            ${tg.chev}
           </div>
           ${renamed}
-          <div class="wpn-grid">
-            <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(w.skill || '—')}</div></div>
-            <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
-            <div class="wpn-field"><label>Crit</label><div class="wpn-val">${w.crit ?? '—'}</div></div>
-            <div class="wpn-field"><label>Range</label><div class="wpn-val">${esc(w.range || '—')}</div></div>
-          </div>
-          <div class="wpn-grid wpn-grid2">
-            <div class="wpn-field"><label>Encum</label><div class="wpn-val">${w.encumbrance ?? '—'}</div></div>
-            <div class="wpn-field"><label>Special Qualities</label><div class="wpn-val wpn-quals">${quals}</div></div>
+          <div class="card-summary wpn-summary">${esc(w.skill || '—')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '—'} &middot; ${esc(w.range || '—')}${(w.qualities || []).length ? `<div class="wpn-quals">${quals}</div>` : ''}</div>
+          <div class="card-detail">
+            <div class="wpn-grid">
+              <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(w.skill || '—')}</div></div>
+              <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
+              <div class="wpn-field"><label>Crit</label><div class="wpn-val">${w.crit ?? '—'}</div></div>
+              <div class="wpn-field"><label>Range</label><div class="wpn-val">${esc(w.range || '—')}</div></div>
+            </div>
+            <div class="wpn-grid wpn-grid2">
+              <div class="wpn-field"><label>Encum</label><div class="wpn-val">${w.encumbrance ?? '—'}</div></div>
+              <div class="wpn-field"><label>Special Qualities</label><div class="wpn-val wpn-quals">${quals}</div></div>
+            </div>
+            ${w.description ? `<div class="sheet-eq-desc-title">Description</div><div class="sheet-eq-desc">${esc(w.description)}</div>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -919,22 +944,27 @@ const Sheet = (() => {
       const adv = sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0;
       const note = sk ? gearRollNote(derived, sk.key, cKey) : '';
       const sub = [w.profileName ? 'Built-in ' + w.profileName : 'Built-in weapon', w.note].filter(Boolean).join('. ');
+      const tg = cardToggle('wpn-implant:' + w.key + ':' + (w.profileName || ''), { inner: true });
       return `
-        <div class="wpn-card wpn-card-implant">
+        <div class="wpn-card wpn-card-implant wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <span class="wpn-name-static"${itemTip('gear', w.key)}>${esc(w.name)} <em class="sheet-eq-worn">(implant)</em></span>
             <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">&#127922; attack</button>
+            ${tg.chev}
           </div>
           <span class="wpn-realname">${esc(sub)}</span>
-          <div class="wpn-grid">
-            <div class="wpn-field"><label>Skill</label><div class="wpn-val">${w.skill ? esc(w.skill) : '&mdash;'}</div></div>
-            <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
-            <div class="wpn-field"><label>Crit</label><div class="wpn-val">${w.crit ?? '&mdash;'}</div></div>
-            <div class="wpn-field"><label>Range</label><div class="wpn-val">${w.range ? esc(w.range) : '&mdash;'}</div></div>
-          </div>
-          <div class="wpn-grid wpn-grid2">
-            <div class="wpn-field"><label>Encum</label><div class="wpn-val">&mdash;</div></div>
-            <div class="wpn-field"><label>Special Qualities</label><div class="wpn-val wpn-quals">${qualChips(w.qualities)}</div></div>
+          <div class="card-summary wpn-summary">${w.skill ? esc(w.skill) : '&mdash;'} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '&mdash;'} &middot; ${w.range ? esc(w.range) : '&mdash;'}${(w.qualities || []).length ? `<div class="wpn-quals">${qualChips(w.qualities)}</div>` : ''}</div>
+          <div class="card-detail">
+            <div class="wpn-grid">
+              <div class="wpn-field"><label>Skill</label><div class="wpn-val">${w.skill ? esc(w.skill) : '&mdash;'}</div></div>
+              <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
+              <div class="wpn-field"><label>Crit</label><div class="wpn-val">${w.crit ?? '&mdash;'}</div></div>
+              <div class="wpn-field"><label>Range</label><div class="wpn-val">${w.range ? esc(w.range) : '&mdash;'}</div></div>
+            </div>
+            <div class="wpn-grid wpn-grid2">
+              <div class="wpn-field"><label>Encum</label><div class="wpn-val">&mdash;</div></div>
+              <div class="wpn-field"><label>Special Qualities</label><div class="wpn-val wpn-quals">${qualChips(w.qualities)}</div></div>
+            </div>
           </div>
         </div>`;
     }).join('');
@@ -1121,5 +1151,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { render, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip };
+  return { render, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();

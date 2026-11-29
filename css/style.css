@@ -2848,6 +2848,37 @@ body.on-craft #app { padding-bottom: 200px; }
 }
 .sheet-eq-desc { font-size: 0.8rem; color: var(--text); line-height: 1.5; padding-bottom: 4px; }
 
+/* ── Collapsible cards that hold their own controls ─────────────────────
+   Sheet weapon cards, Gear tab rows and Market rows. Closed, a card shows
+   its .card-summary; open, the summary gives way to its .card-detail. A tap
+   on the card's empty space flips it, and so does the chevron button, which
+   is the keyboard control (the card itself holds inputs and buttons). */
+.card-chev {
+  flex: none; margin-left: auto;
+  background: transparent; border: none; border-radius: 4px;
+  color: var(--muted); font: inherit; font-size: 0.75rem; line-height: 1;
+  padding: 3px 6px; cursor: pointer; transition: transform 0.15s;
+}
+.card-chev:hover { color: var(--text); }
+.card-chev:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+[data-talent-toggle]:not(.open) .card-chev { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .card-chev { transition: none; } }
+[data-talent-toggle]:not(.open) .card-detail { display: none; }
+[data-talent-toggle].open .card-summary { display: none; }
+.wpn-card-toggle, .pg-card { cursor: pointer; }
+.wpn-card-toggle .card-detail { cursor: default; margin-top: 2px; }
+.wpn-summary { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+.wpn-summary .wpn-quals { margin-top: 5px; }
+/* In a list row the details take a full-width line under the row. */
+.eq-card, .pg-card, .veh-card { flex-wrap: wrap; }
+.row-detail {
+  flex-basis: 100%; min-width: 0; cursor: default;
+  margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--border);
+}
+.veh-row-detail .veh-stats-sub { padding: 0 0 6px; }
+/* The Market's ship list has no side panel: rows open in place. */
+.veh-main-solo { grid-template-columns: minmax(0, 1fr); }
+
 /* ── Obligation / Duty / Morality summary ──────────────────────────────── */
 .sheet-oms-type { font-size: 0.95rem; font-weight: 700; color: var(--text); }
 .sheet-oms-mag { font-size: 0.8rem; font-weight: 400; color: var(--muted); }

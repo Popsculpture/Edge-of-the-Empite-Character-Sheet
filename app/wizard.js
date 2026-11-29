@@ -3653,16 +3653,22 @@ const Wizard = (() => {
         ${it.type ? `<span class="eq-skill">${esc(it.type)}</span>` : ''}
         ${it.short ? `<div class="eq-short">${esc(glyphify(it.short))}</div>` : ''}`;
     }
+    // In the Market every row is a card: tap it (or its chevron) to open the
+    // item's full stats and description right there in the list. The
+    // creation shop keeps its separate detail panel beside the cart.
+    const mk = _storeCtx === 'market';
+    const tg = mk ? Sheet.cardToggle('mk:' + phys + ':' + it.key, { inner: true }) : null;
     return `
-      <div class="eq-row${owned ? ' owned' : ''}" data-sel-cat="${phys}" data-sel-key="${it.key}">
+      <div class="eq-row${owned ? ' owned' : ''}${mk ? ' eq-card' + tg.cls : ''}" data-sel-cat="${phys}" data-sel-key="${it.key}"${mk ? tg.attrs : ''}>
         <div class="eq-row-main">
-          <div class="eq-row-head"><span class="eq-name">${esc(it.name)}</span>${rBadge}${ownedBadge}</div>
-          <div class="eq-stats">${stats}</div>
+          <div class="eq-row-head"><span class="eq-name">${esc(it.name)}</span>${rBadge}${ownedBadge}${mk ? tg.chev : ''}</div>
+          <div class="eq-stats${mk ? ' card-summary' : ''}">${stats}</div>
         </div>
         <div class="eq-row-buy">
           <div class="eq-price">${priceLabel(it)}<i>cr</i></div>
           <button class="btn btn-primary btn-sm" data-add="${it.key}" data-add-cat="${phys}">${_eqMode ? '+ Free' : '+ Buy'}</button>
         </div>
+        ${mk ? Sheet.itemDetail(phys, it, 'row-detail') : ''}
       </div>`;
   }
 
@@ -4083,8 +4089,13 @@ const Wizard = (() => {
     const buyable = _storeCtx === 'market' || !owned;
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
     const group = vehicleGroup(v);
+    // In the Market a ship row opens in place to the full stat block (there
+    // is no side panel there); the creation shop still selects into its panel.
+    const mk = _storeCtx === 'market';
+    const tg = mk ? Sheet.cardToggle('mkv:' + v.key, { inner: true }) : null;
+    const src = mk ? (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ') : '';
     return `
-      <div class="veh-row${owned ? ' owned' : ''}" data-vkey="${esc(v.key)}">
+      <div class="veh-row${owned ? ' owned' : ''}${mk ? ' veh-card' + tg.cls : ''}" data-vkey="${esc(v.key)}"${mk ? tg.attrs : ''}>
         <div class="veh-row-main">
           <div class="veh-row-head">
             <span class="veh-sil-badge" title="Silhouette ${v.silhouette ?? '?'}">${v.silhouette ?? '?'}</span>
@@ -4092,8 +4103,9 @@ const Wizard = (() => {
             ${v.restricted ? '<span class="r-badge">R</span>' : ''}
             ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}
             ${owned ? '<span class="eq-owned">&#10003;</span>' : ''}
+            ${mk ? tg.chev : ''}
           </div>
-          <div class="veh-row-stats">
+          <div class="veh-row-stats${mk ? ' card-summary' : ''}">
             <span class="eq-stat"><span>Spd</span><strong>${v.speed ?? '—'}</strong></span>
             <span class="eq-stat"><span>Hdl</span><strong>${v.handling ?? '—'}</strong></span>
             <span class="eq-stat"><span>Armor</span><strong>${v.armor ?? '—'}</strong></span>
@@ -4106,6 +4118,10 @@ const Wizard = (() => {
           <div class="eq-price">${cr(v.price)}<i>cr</i></div>
           <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>
         </div>
+        ${mk ? `<div class="card-detail row-detail veh-row-detail">
+          <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')}${src ? ` &middot; <span class="eq-detail-muted">${esc(src)}</span>` : ''}</div>
+          ${vehicleDetailHtml(v)}
+        </div>` : ''}
       </div>`;
   }
 
@@ -4119,6 +4135,28 @@ const Wizard = (() => {
     const v = Engine.getVehicle(_vehSelected);
     if (!v) { panel.innerHTML = ''; return; }
     const owned = shownVehicleOwned(v.key) && _storeCtx !== 'market';   // Market always offers the buy button
+    const src = (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ');
+    panel.innerHTML = `
+      <div class="veh-stats-inner">
+        <div class="veh-stats-head">
+          <div>
+            <div class="veh-stats-name">${esc(v.name)}
+              ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}</div>
+            <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')} &middot; <span class="eq-detail-muted">${esc(src)}</span></div>
+          </div>
+          ${!owned
+            ? `<button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}">${_storeCtx === 'market' ? '+ Buy' : '+ Add to Fleet'}</button>`
+            : `<span class="eq-owned" style="font-size:0.85rem">&#10003; In fleet</span>`}
+        </div>
+        ${vehicleDetailHtml(v)}
+      </div>`;
+  }
+
+  // A vehicle's full stat block below its name: profile, defense arcs, the
+  // detail rows, features, stock weapons and description. The creation
+  // shop's side panel wraps it with a heading; a Market ship row shows it
+  // when opened.
+  function vehicleDetailHtml(v) {
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
 
     // Defense arc
@@ -4150,21 +4188,7 @@ const Wizard = (() => {
       ? `<div class="veh-detail-section"><div class="veh-detail-lbl">Special Features</div>
          ${v.baseMods.map(m => `<p class="veh-detail-mod">${esc(m)}</p>`).join('')}</div>` : '';
 
-    const src = (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ');
-
-    panel.innerHTML = `
-      <div class="veh-stats-inner">
-        <div class="veh-stats-head">
-          <div>
-            <div class="veh-stats-name">${esc(v.name)}
-              ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}</div>
-            <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')} &middot; <span class="eq-detail-muted">${esc(src)}</span></div>
-          </div>
-          ${!owned
-            ? `<button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}">${_storeCtx === 'market' ? '+ Buy' : '+ Add to Fleet'}</button>`
-            : `<span class="eq-owned" style="font-size:0.85rem">&#10003; In fleet</span>`}
-        </div>
-
+    return `
         <div class="veh-primary-stats">
           ${[['Silhouette',v.silhouette],['Speed',v.speed],['Handling',v.handling],
              ['Armor',v.armor],['Hull Trauma',v.hullTrauma],['Sys. Strain',v.systemStrain]]
@@ -4200,8 +4224,7 @@ const Wizard = (() => {
         ${v.description
           ? `<div class="veh-detail-section"><div class="veh-detail-lbl">Description</div>
              <p class="eq-detail-desc">${esc(v.description)}</p></div>`
-          : ''}
-      </div>`;
+          : ''}`;
   }
 
   function drawFleet() {
@@ -4423,13 +4446,12 @@ const Wizard = (() => {
       <div id="mk-ledger">${ledgerInner()}</div>
       <div class="equip-tabs">${tabs}</div>
       ${_mkCat === 'ship' ? `
-      <div class="veh-main">
+      <div class="veh-main veh-main-solo">
         <div class="veh-shop">
           <div class="veh-toolbar" id="veh-toolbar"></div>
           <div class="equip-results" id="veh-results"></div>
           <div class="veh-list" id="veh-list"></div>
         </div>
-        <aside class="veh-stats" id="veh-stats"></aside>
       </div>` : `
       <div class="equip-main equip-main-nocart">
         <div class="equip-shop">
@@ -4437,8 +4459,7 @@ const Wizard = (() => {
           <div class="equip-results" id="eq-results"></div>
           <div class="equip-list" id="eq-list"></div>
         </div>
-      </div>
-      <div class="equip-detail" id="eq-detail"></div>`}`;
+      </div>`}`;
 
     $('.equip-tabs').addEventListener('click', e => {
       const t = e.target.closest('[data-cat]');
@@ -4447,17 +4468,12 @@ const Wizard = (() => {
       renderMarket();   // ship and item sub-tabs use different layouts, so re-render whole step
     });
 
+    // Rows open in place (the step's card handler flips them), so the
+    // lists here only need to handle buying.
     if (_mkCat === 'ship') {
       drawVehicleToolbar();
       drawVehicleList();
-      drawVehicleStats();
       $('#veh-list').addEventListener('click', e => {
-        const btn = e.target.closest('[data-vadd]');
-        if (btn) { playBuyVehicle(btn.dataset.vadd); return; }
-        const row = e.target.closest('[data-vkey]');
-        if (row) selectVehicle(row.dataset.vkey);
-      });
-      $('#veh-stats').addEventListener('click', e => {
         const btn = e.target.closest('[data-vadd]');
         if (btn) playBuyVehicle(btn.dataset.vadd);
       });
@@ -4466,19 +4482,11 @@ const Wizard = (() => {
 
     drawToolbar();
     drawList();
-    drawDetail();
     $('#eq-list').addEventListener('click', e => {
-      const btn = e.target.closest('[data-add]');
-      if (btn) { playBuyItem(btn.dataset.addCat, btn.dataset.add); return; }
-      const row = e.target.closest('[data-sel-key]');
-      if (row) selectItem(row.dataset.selCat, row.dataset.selKey);
-    });
-    $('#eq-detail').addEventListener('click', e => {
       const btn = e.target.closest('[data-add]');
       if (btn) playBuyItem(btn.dataset.addCat, btn.dataset.add);
     });
     initTipListeners($('#eq-list'));
-    initTipListeners($('#eq-detail'));
   }
 
   // ── Step: My Gear (Play mode) ─────────────────────────────────────────────
@@ -5625,7 +5633,10 @@ const Wizard = (() => {
     function flipTalentCard(card) {
       const open = Sheet.toggleCard(card.dataset.talentToggle);
       card.classList.toggle('open', open);
-      card.setAttribute('aria-expanded', String(open));
+      if (card.hasAttribute('role')) card.setAttribute('aria-expanded', String(open));
+      // A card holding its own controls is worked by its chevron button.
+      const chev = card.querySelector(':scope [data-card-chev]');
+      if (chev && chev.closest('[data-talent-toggle]') === card) chev.setAttribute('aria-expanded', String(open));
     }
     // The cards are role="button", so Enter and Space work them from the
     // keyboard. Space would otherwise scroll the page as well.
@@ -5682,8 +5693,16 @@ const Wizard = (() => {
       // Tap a Talents & Abilities or equipment card to show or hide its
       // details. A tap on something inside that has its own job (a quality's
       // pop-out) is left to that instead.
+      // Cards that hold their own controls (weapon cards, Gear tab and Market
+      // rows) also open from their chevron button.
+      const chev = e.target.closest('[data-card-chev]');
+      if (chev) {
+        const card = chev.closest('[data-talent-toggle]');
+        if (card) flipTalentCard(card);
+        return;
+      }
       const talentCard = e.target.closest('[data-talent-toggle]');
-      if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea')) {
+      if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea, label')) {
         flipTalentCard(talentCard); return;
       }
       if (talentCard) return;
