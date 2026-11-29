@@ -25,7 +25,7 @@ function none(problems) {
 const KNOWN = {
   bonusSkills: 'Republic Representative has an unparsed "Knowledge (choose any one)" entry',
   treeTalents: 'Operator has an empty box in row 4, column 4',
-  zeroDamage: 'about 75 weapons still read +0; each needs its damage read from the cited book',
+  zeroDamage: '31 weapons still read +0: 24 cite books not yet checked, 7 have no damage row in their table',
 };
 const known = reason => (reason ? { todo: reason } : {});
 
