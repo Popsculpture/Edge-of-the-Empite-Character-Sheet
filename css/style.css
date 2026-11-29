@@ -2016,9 +2016,10 @@ body.on-craft #app { padding-bottom: 200px; }
   text-transform: none;
   color: var(--accent);
 }
-/* The credit sign sits in front of an amount, sized to its digits and in
-   the same colour. */
-.credit-icon { display: inline-block; height: 0.88em; width: 0.52em; margin-right: 0.22em; vertical-align: -0.08em; }
+/* The credit sign sits in front of an amount in place of the letters "cr":
+   as tall as the digits beside it, and in currency gold whatever colour
+   the amount is. */
+.credit-icon { display: inline-block; height: 0.76em; width: 0.673em; margin-right: 0.16em; vertical-align: -0.03em; color: #cf9a3a; }
 .header-credits .cr-remain strong { color: var(--success); }
 .header-credits.cr-warn .cr-remain strong { color: var(--danger); }
 

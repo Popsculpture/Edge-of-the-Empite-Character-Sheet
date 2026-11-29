@@ -3768,7 +3768,7 @@ const Wizard = (() => {
           <div class="eq-stats${mk ? ' card-summary' : ''}">${stats}</div>
         </div>
         <div class="eq-row-buy">
-          <div class="eq-price">${priceLabel(it)}<i>cr</i></div>
+          <div class="eq-price">${priceNum(it) === null ? '' : Sheet.CREDIT_ICON}${priceLabel(it)}</div>
           <button class="btn btn-primary btn-sm" data-add="${it.key}" data-add-cat="${phys}">${_eqMode ? '+ Free' : '+ Buy'}</button>
         </div>
         ${mk ? Sheet.itemDetail(phys, it, 'row-detail') : ''}
@@ -3861,7 +3861,7 @@ const Wizard = (() => {
                 <button data-act="inc" data-cat="${cat}" data-key="${key}">+</button>
               </div>
               <div class="cart-flags">${flags}</div>
-              <label class="cart-freebox" title="Acquire free (no credits)"><input type="checkbox" data-act="free" data-cat="${cat}" data-key="${key}"${line.free ? ' checked' : ''}><span>$0</span></label>
+              <label class="cart-freebox" title="Acquire free (no credits)"><input type="checkbox" data-act="free" data-cat="${cat}" data-key="${key}"${line.free ? ' checked' : ''}><span>${Sheet.CREDIT_ICON}0</span></label>
               <span class="cart-cost">${lineCost}</span>
             </div>
           </div>`;
@@ -3900,8 +3900,8 @@ const Wizard = (() => {
       <div class="cart-head">Loadout <span class="cart-legend">E=equip &middot; C=carry &middot; S=show</span></div>
       ${sections || '<div class="cart-empty">Nothing acquired yet.<br>Add items from the shop to build your loadout.</div>'}
       <div class="cart-totals">
-        <div class="cart-total-row"><span>Spent</span><strong>${d ? fmtCr(d.credits_spent) : 0} cr</strong></div>
-        <div class="cart-total-row${d && d.credits_remaining < 0 ? ' cart-neg' : ''}"><span>Remaining</span><strong>${d ? fmtCr(d.credits_remaining) : 0} cr</strong></div>
+        <div class="cart-total-row"><span>Spent</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_spent) : 0}</strong></div>
+        <div class="cart-total-row${d && d.credits_remaining < 0 ? ' cart-neg' : ''}"><span>Remaining</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_remaining) : 0}</strong></div>
         <div class="cart-total-row${encOver ? ' cart-warn' : ''}"><span>Encumbrance</span><strong>${d ? d.encumbrance : 0} / ${d ? d.encumbrance_threshold : 5}</strong></div>
         ${d && d.cyber_installed ? `<div class="cart-total-row${d.cyber_installed > d.cyber_cap ? ' cart-warn' : ''}"><span>Implants</span><strong>${d.cyber_installed} / ${d.cyber_cap}</strong></div>` : ''}
       </div>
@@ -3926,7 +3926,7 @@ const Wizard = (() => {
     stats.push(['Encumbrance', it.encumbrance ?? '—']);
     stats.push(['Hard Points', it.hp ?? '—']);
     stats.push(['Rarity', rarityLabel(it)]);
-    stats.push(['Price', priceLabel(it) + (it.restricted ? ' (R)' : '') + ' cr']);
+    stats.push(['Price', priceLabel(it) + (it.restricted ? ' (R)' : '')]);
     if (cat === 'weapon') {
       stats.push(['Skill', it.skill || '—']);
       stats.push(['Damage', dmgDisplay(it)]);
@@ -3941,7 +3941,7 @@ const Wizard = (() => {
     if (it.categories && it.categories.length) stats.push(['Categories', it.categories.join(', ')]);
 
     const statHtml = stats.map(([k, v]) =>
-      `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v))}</strong></div>`).join('');
+      `<div class="eq-detail-stat"><span>${k}</span><strong>${k === 'Price' && priceNum(it) !== null ? Sheet.CREDIT_ICON : ''}${esc(String(v))}</strong></div>`).join('');
     const quals = cat === 'weapon' && (it.qualities || []).length
       ? `<div class="eq-detail-quals">${it.qualities.map(q =>
           `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>`
@@ -4016,7 +4016,7 @@ const Wizard = (() => {
     const d = Engine.derive(state);
     const remaining = d ? d.credits_remaining : 0;
     if (price > remaining) {
-      askNotice(`Not enough credits. This costs ${fmtCr(price)} cr; you have ${fmtCr(remaining)} cr.`);
+      askNotice(`Not enough credits. This costs ${fmtCr(price)} credits; you have ${fmtCr(remaining)} credits.`);
       return true;
     }
     return false;
@@ -4218,7 +4218,7 @@ const Wizard = (() => {
           </div>
         </div>
         <div class="eq-row-buy">
-          <div class="eq-price">${cr(v.price)}<i>cr</i></div>
+          <div class="eq-price">${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}</div>
           <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>
         </div>
         ${mk ? `<div class="card-detail row-detail veh-row-detail">
@@ -4316,7 +4316,7 @@ const Wizard = (() => {
           ${v.consumables ? `<div class="veh-detail-row"><span>Consumables</span><strong>${esc(v.consumables)}</strong></div>` : ''}
           ${v.maxAltitude ? `<div class="veh-detail-row"><span>Max Altitude</span><strong>${esc(v.maxAltitude)}</strong></div>` : ''}
           <div class="veh-detail-row"><span>Hardpoints</span><strong>${v.hp ?? 0}</strong></div>
-          <div class="veh-detail-row"><span>Price</span><strong>${cr(v.price)} cr${v.restricted ? ' <span class="r-badge">R</span>' : ''}</strong></div>
+          <div class="veh-detail-row"><span>Price</span><strong>${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}${v.restricted ? ' <span class="r-badge">R</span>' : ''}</strong></div>
           <div class="veh-detail-row"><span>Rarity</span><strong>${v.rarity ?? '—'}</strong></div>
         </div>
 
@@ -4375,7 +4375,7 @@ const Wizard = (() => {
               Purchased
             </label>
             ${price !== null
-              ? `<span class="cart-cost${entry.purchased ? (neg ? ' cart-neg' : '') : ' cart-free'}">${entry.purchased ? cr(price) + ' cr' : 'Not purchased'}</span>`
+              ? `<span class="cart-cost${entry.purchased ? (neg ? ' cart-neg' : '') : ' cart-free'}">${entry.purchased ? Sheet.CREDIT_ICON + cr(price) : 'Not purchased'}</span>`
               : ''}
           </div>
           <textarea class="veh-notes" placeholder="Ship name, backstory, modifications..." rows="2"
@@ -4387,7 +4387,7 @@ const Wizard = (() => {
       <div class="veh-fleet-head">
         MY FLEET
         <span class="veh-fleet-count">${vehicles.length} vehicle${vehicles.length !== 1 ? 's' : ''}</span>
-        ${totalCost ? `<span class="cart-cost${neg?' cart-neg':''}">${cr(totalCost)} cr total</span>` : ''}
+        ${totalCost ? `<span class="cart-cost${neg?' cart-neg':''}">${Sheet.CREDIT_ICON}${cr(totalCost)} total</span>` : ''}
       </div>
       ${vehicles.length
         ? `<div class="veh-fleet-cards">${cards}</div>`
@@ -4477,7 +4477,7 @@ const Wizard = (() => {
     const rows = entries.map(e => {
       const amt = e.kind === 'xp'
         ? `${e.amount > 0 ? '+' : ''}${e.amount} XP`
-        : `${e.amount > 0 ? '+' : ''}${fmtCr(e.amount)} cr`;
+        : `${e.amount > 0 ? '+' : e.amount < 0 ? '-' : ''}${Sheet.CREDIT_ICON}${fmtCr(Math.abs(e.amount))}`;
       const d = new Date(e.ts);
       const when = `${d.getMonth() + 1}/${d.getDate()}`;
       return `<div class="ledger-row">
@@ -4517,7 +4517,7 @@ const Wizard = (() => {
     if (!v) return;
     const price = typeof v.price === 'number' ? v.price : null;
     if (blockedByBudget(price)) return;
-    askConfirm(`Buy the ${v.name} for ${price === null ? 'an unlisted price (0 cr)' : fmtCr(price) + ' cr'}?`, () => {
+    askConfirm(`Buy the ${v.name} for ${price === null ? 'an unlisted price (0 credits)' : fmtCr(price) + ' credits'}?`, () => {
       if (!Array.isArray(state.playVehicles)) state.playVehicles = [];
       state.playVehicles.push({ id: genId(), key, nickname: v.name, notes: '' });
       if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
@@ -4632,7 +4632,7 @@ const Wizard = (() => {
     const half = p === null ? 0 : Math.floor(p / 2);
     const msg = p === null
       ? `Sell one ${it.name}? It has no listed price, so the sale brings in nothing.`
-      : `Sell one ${it.name} for ${fmtCr(half)} cr (half the listed ${fmtCr(p)} cr)?`;
+      : `Sell one ${it.name} for ${fmtCr(half)} credits (half the listed ${fmtCr(p)} credits)?`;
     askConfirm(msg, () => {
       const bag = playBag(cat);
       const line = bag[key] || (bag[key] = { qty: 0 });
@@ -4750,7 +4750,7 @@ const Wizard = (() => {
     const label = t.entry.nickname && t.entry.nickname !== v.name ? `${t.entry.nickname} (${v.name})` : v.name;
     const msg = p === null
       ? `Sell the ${label}? It has no listed price, so the sale brings in nothing.`
-      : `Sell the ${label} for ${fmtCr(half)} cr (half the listed ${fmtCr(p)} cr)?`;
+      : `Sell the ${label} for ${fmtCr(half)} credits (half the listed ${fmtCr(p)} credits)?`;
     askConfirm(msg, () => {
       if (t.source === 'play') state.playVehicles = state.playVehicles.filter(x => x.id !== t.entry.id);
       else t.entry.soldInPlay = true;   // purchased stays true: creation spend frozen
@@ -4845,7 +4845,7 @@ const Wizard = (() => {
     const label = rec.nickname ? `${rec.nickname} (${it.name})` : it.name;
     const msg = p === null
       ? `Sell ${label}? It has no listed price, so the sale brings in nothing.`
-      : `Sell ${label} for ${fmtCr(half)} cr (half the listed ${fmtCr(p)} cr)?`;
+      : `Sell ${label} for ${fmtCr(half)} credits (half the listed ${fmtCr(p)} credits)?`;
     askConfirm(msg, () => {
       const bag = playBag('gear');
       const line = bag[rec.itemKey] || (bag[rec.itemKey] = { qty: 0 });
@@ -4952,7 +4952,7 @@ const Wizard = (() => {
     const checkNote = def.installCheck
       ? `\n\nThis one needs an ${Engine.difficultyName(def.installCheck.difficulty)} ${def.installCheck.skill} check to fit; roll it at the table.`
       : '\n\nFitting an attachment needs no check, just a few minutes.';
-    askConfirm(`Fit a ${def.name} to your ${inst.name} for ${fmtCr(price)} cr?` + checkNote, () => {
+    askConfirm(`Fit a ${def.name} to your ${inst.name} for ${fmtCr(price)} credits?` + checkNote, () => {
       inst.attachments.push({ key: attKey, mods: {}, burned: {} });
       state.customItems[instKey] = Engine.rebuildInstance(inst);
       Engine.setCustomItems(state.customItems);
@@ -4993,12 +4993,12 @@ const Wizard = (() => {
     // The components are consumed whatever the dice say, so the balance has to
     // cover the attempt regardless of how it turns out.
     if (blockedByBudget(cost.credits)) return;
-    const spentMsg = `${fmtCr(cost.credits)} cr in components is spent either way.`;
+    const spentMsg = `${fmtCr(cost.credits)} credits in components is spent either way.`;
     const msg = outcome === 'despair'
       ? `Despair on the check: the ${def.name} is ruined and comes off ${inst.name}.\n\n${spentMsg}`
       : outcome === 'fail'
       ? `Failed. "${opt.text}" can never be attempted on this ${def.name} again.\n\n${spentMsg}`
-      : `Installed "${opt.text}" for ${fmtCr(cost.credits)} cr?`;
+      : `Installed "${opt.text}" for ${fmtCr(cost.credits)} credits?`;
     askConfirm(msg, () => {
       if (outcome === 'despair') inst.attachments.splice(attIdx, 1);
       else if (outcome === 'fail') att.burned[modIdx] = true;
@@ -5047,7 +5047,7 @@ const Wizard = (() => {
     if (blockedByBudget(price)) return;
     const diff = Engine.difficultyName(template.difficulty);
     askConfirm(`Buy materials for a ${template.name}?\n\n` +
-               `${fmtCr(price)} cr, rarity ${template.rarity}. ` +
+               `${fmtCr(price)} credits, rarity ${template.rarity}. ` +
                `Construction is a ${diff} ${(template.skills || []).join(' or ')} check taking ${template.hours} hours.\n\n` +
                `Materials are spent now, and lost if the check fails.`, () => {
       state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
@@ -5189,7 +5189,7 @@ const Wizard = (() => {
         ${stat('Check', `${Engine.difficultyName(t.difficulty)} ${(t.skills || []).join(' or ')}`)}
         ${stat('Time', `${t.hours} hours`)}
         ${stat('Your pool', `${dice.ability} ability + ${dice.prof} proficiency`)}
-        ${stat('Price', `${t.restricted ? '(R) ' : ''}${fmtCr(t.price)} cr`)}</div>
+        <div class="eq-detail-stat"><span>Price</span><strong>${Sheet.CREDIT_ICON}${fmtCr(t.price)}${t.restricted ? ' (R)' : ''}</strong></div></div>
       ${cat.produces === 'weapon' && (p.qualities || []).length ? `<div class="eq-detail-quals">${(p.qualities || []).map(q =>
         `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}
       ${section('Effect', p.effect)}
@@ -5270,7 +5270,7 @@ const Wizard = (() => {
             <div class="eq-stats card-summary">${stats}</div>
           </div>
           <div class="craft-buy">
-            <div class="spick-cost">${fmtCr(t.price)}<i>cr</i></div>
+            <div class="spick-cost">${Sheet.CREDIT_ICON}${fmtCr(t.price)}</div>
             <div class="craft-rarity">rarity ${t.rarity}</div>
             <button class="btn btn-primary btn-sm" data-craft-start="${esc(t.key)}"
               title="Your pool: ${dice.ability} ability + ${dice.prof} proficiency">Build</button>

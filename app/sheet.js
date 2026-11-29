@@ -16,10 +16,10 @@ const Sheet = (() => {
   const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false">'
     + '<polygon points="121 60 91.25 111.53 31.75 111.53 2 60 31.75 8.47 91.25 8.47" fill="#fafafa" stroke="#000" stroke-width="2" stroke-linejoin="round"/>'
     + '</svg>';
-  // The galactic credit sign, drawn in the surrounding text colour. Goes in
-  // front of an amount in place of the letters "cr".
-  const CREDIT_ICON = '<svg class="credit-icon" viewBox="0 0 1280 2176" role="img" aria-label="credits" focusable="false">'
-    + '<path fill="currentColor" d="M97 460H1200L555 2098H244.5L746.5 911H97ZM210 65H295V1305H210ZM464 65H549V1305H464Z"/>'
+  // The galactic credit sign. Goes in front of an amount in place of the
+  // letters "cr"; its gold comes from .credit-icon in style.css.
+  const CREDIT_ICON = '<svg class="credit-icon" viewBox="0 0 504 569" role="img" aria-label="credits" focusable="false">'
+    + '<path fill="currentColor" d="M0 115H504L199 569H59L280 240H0ZM42 0H79V350H42ZM136 0H173V350H136Z"/>'
     + '</svg>';
 
   const GAME_NAMES = {
@@ -847,7 +847,7 @@ const Sheet = (() => {
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title">Equipment
-          <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${cr(remain)} cr unspent)</span></div>
+          <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${CREDIT_ICON}${cr(remain)} unspent)</span></div>
         <div class="sheet-eq-cols">
           ${sub('Armor', aRows)}
           ${sub('Gear', gRows)}
@@ -871,7 +871,7 @@ const Sheet = (() => {
       ['Encumbrance', it.encumbrance ?? '—'],
       ['Hard Points', it.hp ?? '—'],
       ['Rarity', typeof it.rarity === 'number' ? it.rarity : '—'],
-      ['Price', (it.restricted ? '(R) ' : '') + num(it.price) + (typeof it.price === 'number' ? ' cr' : '')],
+      ['Price', num(it.price) + (it.restricted ? ' (R)' : '')],
     );
     if (cat === 'armor') {
       stats.push(['Soak', '+' + (it.soak ?? 0)]);
@@ -890,7 +890,7 @@ const Sheet = (() => {
     return `
         <div class="card-detail item-detail ${cls || ''}">
           <div class="eq-detail-stats">${stats.map(([k, v]) =>
-            `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v))}</strong></div>`).join('')}</div>
+            `<div class="eq-detail-stat"><span>${k}</span><strong>${k === 'Price' && typeof it.price === 'number' ? CREDIT_ICON : ''}${esc(String(v))}</strong></div>`).join('')}</div>
           ${quals}
           <div class="sheet-eq-desc-title">Description</div>
           <div class="sheet-eq-desc">${desc || '<span class="eq-detail-muted">No description on file.</span>'}</div>
@@ -1157,7 +1157,7 @@ const Sheet = (() => {
               <div class="sveh-detail-row"><span>Cargo</span><strong>${v.encumbranceCapacity} enc.</strong></div>
               ${v.consumables ? `<div class="sveh-detail-row"><span>Consumables</span><strong>${esc(v.consumables)}</strong></div>` : ''}
               <div class="sveh-detail-row"><span>HP</span><strong>${v.hp ?? 0}</strong></div>
-              <div class="sveh-detail-row"><span>Price</span><strong>${cr(v.price)} cr</strong></div>
+              <div class="sveh-detail-row"><span>Price</span><strong>${typeof v.price === 'number' ? CREDIT_ICON : ''}${cr(v.price)}</strong></div>
             </div>
           </div>
           ${(v.baseMods || []).length

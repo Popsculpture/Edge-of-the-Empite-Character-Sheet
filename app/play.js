@@ -81,7 +81,7 @@ const Play = (() => {
 
   function gearRow(cat, key, line, it) {
     const half = halfPrice(it);
-    const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${fmtCr(half)}`;
+    const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}`;
     const nick = cat === 'weapon'
       ? `<input class="pg-nickname" data-pg-nick data-cat="weapon" data-key="${esc(key)}"
            value="${esc(line.nickname || '')}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">`
@@ -112,7 +112,7 @@ const Play = (() => {
             <button class="btn btn-secondary btn-sm" data-pg-act="attach" data-cat="${cat}" data-key="${esc(key)}"
               title="Fit and modify attachments">HP ${Engine.hardPointsFree(it)}/${it.hp}</button>` : ''}
           <button class="btn btn-secondary btn-sm pg-sell" data-pg-act="sell" data-cat="${cat}" data-key="${esc(key)}"
-            title="Sell one at half the listed price">${sellLabel}<i>cr</i></button>
+            title="Sell one at half the listed price">${sellLabel}</button>
         </div>
         ${Sheet.itemDetail(cat, it, 'row-detail')}
       </div>
@@ -202,7 +202,7 @@ const Play = (() => {
             <span class="pf-tag">${def.hp} HP</span></div>
           <div class="att-base">${esc(def.base)}</div>
           ${def.mods && def.mods.length
-            ? `<div class="att-mod-cost">Next mod: ${Engine.difficultyName(cost.difficulty)} Mechanics, ${fmtCr(cost.credits)} cr</div>
+            ? `<div class="att-mod-cost">Next mod: ${Engine.difficultyName(cost.difficulty)} Mechanics, ${Sheet.CREDIT_ICON}${fmtCr(cost.credits)}</div>
                <ul class="att-mods">${opts}</ul>`
             : '<div class="att-mod-cost">No modification options.</div>'}
         </div>`;
@@ -221,7 +221,7 @@ const Play = (() => {
             ${a.note ? `<div class="att-fits"><em>${esc(a.note)}</em></div>` : ''}
           </div>
           <div class="spick-buy">
-            <div class="spick-cost">${fmtCr(a.price)}<i>cr</i></div>
+            <div class="spick-cost">${Sheet.CREDIT_ICON}${fmtCr(a.price)}</div>
             <button class="btn btn-primary btn-sm" data-att-add="${esc(a.key)}">Fit</button>
           </div>
         </div>`).join('');
@@ -378,7 +378,7 @@ const Play = (() => {
         ? `<button class="btn btn-secondary btn-sm" data-pf-act="release" ${ref}
              title="Hand the craft back; borrowed rides bring in nothing">Release</button>`
         : `<button class="btn btn-secondary btn-sm" data-pf-act="sell" ${ref}
-             title="Sell at half the listed price">Sell +${fmtCr(half)}<i>cr</i></button>`;
+             title="Sell at half the listed price">Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}</button>`;
       return `
         <div class="pf-card">
           <div class="pf-card-bar">
@@ -433,7 +433,7 @@ const Play = (() => {
       const it = Engine.getGear(rec.itemKey);
       if (!it) return '';
       const half = halfPrice(it);
-      const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${fmtCr(half)}`;
+      const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}`;
       // Closed: the name bar and model line. Open (chevron, or a tap on the
       // card's empty space): the stats, description and the notes box. Shares
       // its open state with the sheet's Companions card.
@@ -446,10 +446,10 @@ const Play = (() => {
               placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">
             ${it.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
             <button class="btn btn-secondary btn-sm" data-comp-act="sell"
-              title="Sell at half the listed price">${sellLabel}<i>cr</i></button>
+              title="Sell at half the listed price">${sellLabel}</button>
             ${tg.chev}
           </div>
-          <div class="comp-model">${esc(it.name)} &middot; ${fmtCr(priceNum(it) || 0)} cr</div>
+          <div class="comp-model">${esc(it.name)} &middot; ${Sheet.CREDIT_ICON}${fmtCr(priceNum(it) || 0)}</div>
           <div class="card-detail">
             ${Sheet.itemDetail('gear', it, 'comp-detail')}
             <textarea class="veh-notes" data-comp-field="notes" rows="2"
