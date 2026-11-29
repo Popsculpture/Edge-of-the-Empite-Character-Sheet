@@ -151,13 +151,25 @@ const Dice = (() => {
     return `<span class="es dc-sym${pip}" style="color:${g[1]}">${g[0]}</span>`;
   }
 
+  // The collapse tab shows an arrow plus the dice icon (falling back to the word
+  // "Dice" if the Sheet module isn't loaded); `min` = tray collapsed.
+  function setToggle(btn, min) {
+    if (!btn) return;
+    const icon = (typeof Sheet !== 'undefined' && Sheet.DICE_ICON) || 'Dice';
+    btn.innerHTML = `<span class="dc-arrow">${min ? '&#9652;' : '&#9662;'}</span>${icon}`;
+    const label = min ? 'Show the dice tray' : 'Hide the dice tray';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-expanded', min ? 'false' : 'true');
+  }
+
   function buildConsole() {
     if (document.getElementById('dc-console')) return;
     const el = document.createElement('div');
     el.className = 'dc-console';
     el.id = 'dc-console';
     el.innerHTML = `
-      <button class="dc-collapse" data-dc="toggle">&#9662; Dice</button>
+      <button class="dc-collapse" data-dc="toggle"></button>
       <div class="dc-inner">
         <div class="dc-label" id="dc-label"></div>
         <div class="dc-gear-note" id="dc-gear-note" style="display:none"></div>
@@ -178,11 +190,8 @@ const Dice = (() => {
     // In mobile layout the tray starts collapsed so it does not cover the sheet;
     // tapping a skill or weapon die (setPoolFromUpgrade -> flash) expands it. The
     // vp-mobile class is set on <html> before this runs (inline head script).
-    if (document.documentElement.classList.contains('vp-mobile')) {
-      el.classList.add('min');
-      const btn = el.querySelector('[data-dc="toggle"]');
-      if (btn) btn.innerHTML = '&#9652; Dice';
-    }
+    if (document.documentElement.classList.contains('vp-mobile')) el.classList.add('min');
+    setToggle(el.querySelector('[data-dc="toggle"]'), el.classList.contains('min'));
     renderPool();
   }
 
@@ -262,8 +271,7 @@ const Dice = (() => {
     if (!c) return;
     c.classList.remove('min');
     // Keep the collapse toggle's glyph in sync now that the tray is expanded.
-    const tg = c.querySelector('[data-dc="toggle"]');
-    if (tg) tg.innerHTML = '&#9662; Dice';
+    setToggle(c.querySelector('[data-dc="toggle"]'), false);
     c.classList.add('dc-flash');
     setTimeout(() => c.classList.remove('dc-flash'), 350);
   }
@@ -445,7 +453,7 @@ const Dice = (() => {
       else if (t.dataset.dc === 'toggle') {
         const c = document.getElementById('dc-console');
         c.classList.toggle('min');
-        t.innerHTML = c.classList.contains('min') ? '&#9652; Dice' : '&#9662; Dice';
+        setToggle(t, c.classList.contains('min'));
       } else if (t.dataset.dcDiff !== undefined) setDifficulty(+t.dataset.dcDiff);
       else if (t.dataset.dcDie !== undefined && t.classList.contains('dc-mn')) addDie(t.dataset.dcDie, t.dataset.add);
       else if (t.dataset.dcDie !== undefined && t.classList.contains('dc-chip')) addDie(t.dataset.dcDie, t.dataset.add);
