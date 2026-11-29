@@ -270,9 +270,9 @@ const Sheet = (() => {
       return `
         <div class="talent-card talent-card-species${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(name)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${bookChip(id, sources, game)}</div>
+          <div class="talent-chips"><span class="talent-type passive">Innate</span></div>
           <div class="talent-desc">${esc(desc)}</div>
-          <div class="talent-foot"><span class="talent-source">Species</span><span class="talent-type passive">Innate</span></div>
+          <div class="talent-foot"><span class="talent-source">Species</span>${bookChip(id, sources, game)}</div>
         </div>`;
     }).join('');
   }
@@ -562,9 +562,9 @@ const Sheet = (() => {
       return `
         <div class="talent-card talent-card-gear${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(list[0].source)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${list.map(gearBonusChip).join('')}${bookChip(cardId, it && it.sources, game)}</div>
+          <div class="talent-chips">${list.map(gearBonusChip).join('')}<span class="talent-type passive">${state}</span></div>
           ${desc}
-          <div class="talent-foot"><span class="talent-source gear">From gear</span><span class="talent-type passive">${state}</span></div>
+          <div class="talent-foot"><span class="talent-source gear">From gear</span>${bookChip(cardId, it && it.sources, game)}</div>
         </div>`;
     }).join('');
   }
@@ -633,14 +633,15 @@ const Sheet = (() => {
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
       const id = 'talent:' + t.name;
       const tg = cardToggle(id);
-      // Collapsed: name, rank, what it does, and its book. Opening the card
-      // adds the rules text and, under it, where it came from and how it is used.
+      // Collapsed: name, rank, what it does, and how it is used. Opening the
+      // card adds the rules text and, under it, where it came from: the
+      // species or gear that granted it, then the book that prints it.
       return `
         <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}">
           <div class="talent-name"><span>${esc(t.name)}</span>${CHEVRON}</div>
-          <div class="talent-chips">${rankTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${bookChip(id, t.sources, game)}</div>
+          <div class="talent-chips">${rankTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}${typeTag}</div>
           ${desc}
-          <div class="talent-foot">${srcTag}${typeTag}</div>
+          <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
         </div>`;
     }).join('');
 

@@ -1327,13 +1327,13 @@ body.swiping-tabs { overflow-x: hidden; }
 .talent-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
 .talent-desc-empty { font-style: italic; opacity: 0.7; }
 
-/* Where the card came from and how it is used: only on an open card, under
-   the rules text, left-aligned. */
+/* Where the card came from (species or gear, then the book): only on an
+   open card, under the rules text, left-aligned. */
 .talent-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; margin-top: 8px; }
 .talent-foot:empty,
 .talent-card[data-talent-toggle]:not(.open) .talent-foot { display: none; }
 
-/* Source book chip, always last in the chip row. Tap it for the page. */
+/* Source book chip, after the source chip in an open card's foot. Tap it for the page. */
 .talent-book {
   display: inline-flex; align-items: center; gap: 4px;
   font: inherit; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em;
