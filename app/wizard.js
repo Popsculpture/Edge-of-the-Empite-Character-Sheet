@@ -195,7 +195,7 @@ const Wizard = (() => {
           <button class="view-mode-btn${playMode === 'creation' ? ' active' : ''}" data-mode="creation">Creation</button>
           <button class="view-mode-btn${playMode === 'play' ? ' active' : ''}" data-mode="play">Play</button>
         </div>
-        <div class="view-toggle-note">Creation walks through building a character, tab by tab. Play runs the finished character at the table: Sheet, Talents, your owned Gear, Fleet, and Companions, plus the Market for new purchases.</div>
+        <div class="view-toggle-note">Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Fleet, and Companions, plus the Market for new purchases.</div>
         <div class="settings-section-label">Display</div>
         <div class="view-toggle" id="view-toggle">
           <button class="view-mode-btn${viewMode === 'auto' ? ' active' : ''}" data-view="auto">Auto</button>
@@ -1028,7 +1028,7 @@ const Wizard = (() => {
     { id: 'talents', label: 'Talents',         tab: 'Talents',  valid: () => true },
     { id: 'equip',   label: 'Equipment',       tab: 'Gear',     valid: () => true, mode: 'creation' },
     { id: 'vehicle', label: 'Fleet',           tab: 'Fleet',    valid: () => true, mode: 'creation' },
-    { id: 'sheet',   label: 'Sheet',           tab: 'Sheet',    valid: () => true },
+    { id: 'sheet',   label: 'HUD',             tab: 'HUD',      valid: () => true },
     { id: 'reference', label: 'Reference',     tab: 'Ref.',     valid: () => true },
     // Play-only tabs. APPEND new steps here, never insert above: state.step is
     // persisted as a raw index (autosave, roster, exports), so inserting
@@ -1165,7 +1165,7 @@ const Wizard = (() => {
   // tabs plus Settings). CSS shows it only under html.vp-mobile body.play-mode;
   // Creation mode keeps the rail, which doubles as its progress indicator.
   const MOBILE_NAV_META = {
-    'sheet':      ['Sheet',      'Stats and rolls'],
+    'sheet':      ['HUD',        'Stats and rolls'],
     'talents':    ['Talents',    'Trees and abilities'],
     'skills':     ['Skills',     'Ranks and XP'],
     'force':      ['Force',      'Powers and upgrades'],

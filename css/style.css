@@ -3789,7 +3789,8 @@ html.vp-mobile {
   .mnav-tile:active, .mnav-dice:active { filter: brightness(1.2); }
   .mnav-tile.active { border-color: var(--accent); background: var(--surface2); }
   .mnav-tile.active .mnav-name { color: var(--accent); }
-  .mnav-dice { display: flex; align-items: center; gap: 12px; border-color: var(--accent); }
+  .mnav-dice { display: flex; align-items: center; justify-content: center; gap: 12px; border-color: var(--accent); }
+  .mnav-dice .mnav-text { flex: none; }
   .mnav-dice .roll-icon { width: 34px; height: 33px; }
 
   /* Modals: even button grid, responsive swatches */
