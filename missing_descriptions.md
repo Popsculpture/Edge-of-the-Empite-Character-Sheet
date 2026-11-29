@@ -8,95 +8,17 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 84 |
-| Armor | 14 |
-| Gear | 85 |
-| Vehicle | 73 |
-| **Total items** | **256** |
+| Weapon | 74 |
+| Armor | 11 |
+| Gear | 63 |
+| Vehicle | 59 |
+| **Total items** | **207** |
 
-286 citations across 34 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+219 citations across 32 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
 Grouped by book (most-cited first), sorted by page within each book, so you can work through one sourcebook at a time.
-
-### Force and Destiny Core Rulebook (23)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 109 | Gear | Holocron of Astrogation and Gunnery | `HOLOCRONASGU` |
-| 109 | Gear | Holocron of Brawl and Streetwise | `HOLOCRONBRSW` |
-| 109 | Gear | Holocron of Computers and Perception | `HOLOCRONCOPER` |
-| 109 | Gear | Holocron of Cool and Coordination | `HOLOCRONCOCO` |
-| 109 | Gear | Holocron of Discipline and Medicine | `HOLOCRONDIME` |
-| 109 | Gear | Holocron of Lore and Lightsaber | `HOLOCRONLOLS` |
-| 109 | Gear | Holocron of Mechanics and Ranged Light | `HOLOCRONMERL` |
-| 109 | Gear | Holocron of Outer Rim and  Piloting Space | `HOLOCRONORPS` |
-| 109 | Gear | Holocron of Skulduggery and Vigilance | `HOLOCRONSKVI` |
-| 109 | Gear | Holocron of Xenology and Survival | `HOLOCRONXESU` |
-| 173 | Weapon | Refined Cortosis Staff | `REFCORTSTAFF` |
-| 177 | Weapon | Shoto | `LTSABERSHOTO` |
-| 181 | Gear | Synthetic Standard Anesthetic | `SSA` |
-| 181 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
-| 181 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 190 | Gear | Sample Holocron | `HOLOCRONSAMP1` |
-| 254 | Vehicle | Talon I Combat Cloud Car | `TALON1CLOUD` |
-| 256 | Vehicle | Gallis-Tech 48 Roller | `GALLIS48ROLLER` |
-| 258 | Vehicle | Delta-7/7B Aethersprite Light Interceptor | `DELTA7STAR` |
-| 259 | Vehicle | Syliure-31 Hyperdrive Docking Ring | `SYLIUREHYPERRING` |
-| 260 | Vehicle | Civilian Pathfinder Scout Ship | `PATHSCOUTCIV` |
-| 261 | Vehicle | T-65B X-Wing Starfighter | `T65BXWING` |
-| 439 | Gear | Sanctuary Holocron | `HOLOCRONSANC` |
-
-### Stay on Target (21)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 41 | Weapon | Sorosuub "Persuader" Shock Prod | `PERSUADER` |
-| 42 | Armor | A/KT Wing Commander Armored Flight Suit | `WINGCOMMANDER` |
-| 43 | Armor | Destri-Series Laminated Beast Armor | `DESTRIBEAST` |
-| 44 | Gear | XV-38 Veterinary Kit | `XV38` |
-| 45 | Gear | AG/L Mk. III Targeting Goggles | `AGLMKIII` |
-| 46 | Gear | Workshop Manual | `WORKMAN` |
-| 49 | Weapon | Heavy Flak Cannon | `FLAKHVY` |
-| 49 | Weapon | Light Flak Cannon | `FLAKLT` |
-| 49 | Weapon | Medium Flak Cannon | `FLAKMED` |
-| 52 | Weapon | Proton Bomb Bay | `PROTONBAY` |
-| 56 | Weapon | Alternating-Fire Concussion Missile Launcher | `AFCML` |
-| 57 | Vehicle | Alpha-3 Nimbus "V-Wing" Interceptor | `ALPHA3VWING` |
-| 59 | Vehicle | TIE/IT Interdictor Starfighter | `TIEIT` |
-| 61 | Weapon | VL-6 Warhead Launcher System | `VL6` |
-| 83 | Gear | Aiwha Riding Beast | `BEASTAIWHA` |
-| 83 | Gear | Bantha Riding Beast | `BEASTBANTHA` |
-| 84 | Gear | Dalgo Riding Beast | `BEASTDALGO` |
-| 85 | Gear | Dewback Riding Beast | `BEASTDEWBACK` |
-| 86 | Gear | Fambaa Riding Beast | `BEASTFAMBAA` |
-| 86 | Gear | Kaadu Riding Beast | `BEASTKAADU` |
-| 86 | Gear | Kybuck Riding Beast | `BEASTKYBUCK` |
-
-### Age of Rebellion Core Rulebook (19)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 188 | Gear | Synthetic Standard Anesthetic | `SSA` |
-| 188 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
-| 188 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 240 | Weapon | Battleship Ion Cannon | `IONBATT` |
-| 240 | Weapon | Heavy Ion Cannon | `IONHVY` |
-| 240 | Weapon | Heavy Laser Cannon | `LASERHVY` |
-| 240 | Weapon | Light Ion Cannon | `IONLT` |
-| 240 | Weapon | Light Laser Cannon | `LASERLT` |
-| 240 | Weapon | Medium Ion Cannon | `IONMED` |
-| 240 | Weapon | Medium Laser Cannon | `LASERMED` |
-| 249 | Vehicle | Alliance T-47 Airspeeder | `T47ALLIANCE` |
-| 267 | Vehicle | T-65B X-Wing Starfighter | `T65BXWING` |
-| 272 | Weapon | Proton Bomb Release Chute | `PROTONBOMB` |
-| 272 | Vehicle | TIE/BR Boarding Shuttle | `TIEBR` |
-| 272 | Vehicle | TIE/SH VIP Shuttle | `TIESH` |
-| 273 | Vehicle | Sentinel-Class Landing Shuttle | `SENTSHUTTLE` |
-| 275 | Vehicle | YV-929 Armored Transport | `YV929` |
-| 276 | Vehicle | Consular-Class Light Assault Cruiser | `CONSCRUIS` |
-| 284 | Vehicle | MC80 Liberty Type Star Cruiser | `MC80STARCRUIS` |
 
 ### Forged in Battle (19)
 
@@ -167,25 +89,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 54 | Gear | BLO-Series Non-Lethal Combat Droid | `DROIDBLO` |
 | 63 | Vehicle | Consular-Class Cruiser's Salon Pod | `CONSSALONPOD` |
 
-### Lead by Example (14)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 46 | Vehicle | Cat's Eye Multipurpose Sensor Suite | `CATSEYESENS` |
-| 46 | Vehicle | Heat Sink Power Generator | `HEATSINKPOW` |
-| 46 | Vehicle | P-Tower Light Anti-Vehicle Battery | `PTOWER` |
-| 47 | Vehicle | Nyalsan II Planetary Shield Generator | `NYALPLANSH` |
-| 48 | Vehicle | DF.11 Anti-Infantry Battery | `DF11` |
-| 48 | Vehicle | Modular Barracks | `F221MOD` |
-| 48 | Vehicle | Modular Command Center | `C52MOD` |
-| 48 | Vehicle | Modular Hangar | `F104MOD` |
-| 48 | Vehicle | Modular Motor Pool | `L120MOD` |
-| 48 | Vehicle | Modular Reinforced Bunker | `B70MOD` |
-| 53 | Weapon | Heavy Flak Cannon | `FLAKHVY` |
-| 53 | Weapon | Light Flak Cannon | `FLAKLT` |
-| 53 | Weapon | Long-Barrelled Ion Cannon | `IONLONG` |
-| 53 | Weapon | Medium Flak Cannon | `FLAKMED` |
-
 ### Savage Spirits (14)
 
 | Page | Category | Item | Key |
@@ -223,21 +126,21 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 63 | Weapon | Mini-Rocket Launcher | `MINIROCKET` |
 | 70 | Weapon | Mass Driver Missile Launchers | `MASSDRIVMSL` |
 
-### Rise of the Separatists (11)
+### Lead by Example (11)
 
 | Page | Category | Item | Key |
 |---|---|---|---|
-| 54 | Weapon | Shoto | `LTSABERSHOTO` |
-| 56 | Armor | CF-9 Naval Flight Suit | `FLIGHTCF9` |
-| 59 | Gear | Jedi Multi-Tool | `JEDIMULTITOOL` |
-| 67 | Vehicle | LAAT/i Infantry Transport | `LAATI` |
-| 69 | Vehicle | AT-TE All Terrain Tactical Enforcer | `ATTE` |
-| 71 | Vehicle | Delta-7/7B Aethersprite Light Interceptor | `DELTA7STAR` |
-| 73 | Vehicle | Sheathipede-Class Transport Shuttle | `SHEATHIPEDE` |
-| 74 | Vehicle | Sheathipede-Class Spy Shuttle | `SHEATHIPEDESPY` |
-| 78 | Weapon | Heavy Flak Cannon | `FLAKHVY` |
-| 78 | Weapon | Light Flak Cannon | `FLAKLT` |
-| 78 | Weapon | Medium Flak Cannon | `FLAKMED` |
+| 46 | Vehicle | Cat's Eye Multipurpose Sensor Suite | `CATSEYESENS` |
+| 46 | Vehicle | Heat Sink Power Generator | `HEATSINKPOW` |
+| 46 | Vehicle | P-Tower Light Anti-Vehicle Battery | `PTOWER` |
+| 47 | Vehicle | Nyalsan II Planetary Shield Generator | `NYALPLANSH` |
+| 48 | Vehicle | DF.11 Anti-Infantry Battery | `DF11` |
+| 48 | Vehicle | Modular Barracks | `F221MOD` |
+| 48 | Vehicle | Modular Command Center | `C52MOD` |
+| 48 | Vehicle | Modular Hangar | `F104MOD` |
+| 48 | Vehicle | Modular Motor Pool | `L120MOD` |
+| 48 | Vehicle | Modular Reinforced Bunker | `B70MOD` |
+| 53 | Weapon | Long-Barrelled Ion Cannon | `IONLONG` |
 
 ### Fully Operational (10)
 
@@ -253,20 +156,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 63 | Weapon | Repeating Ion Cannon | `REPIONCANNON` |
 | 63 | Weapon | Termite Torpedo | `TERMITETORP` |
 | 63 | Weapon | Termite Torpedo Launcher | `TERMITELAUNCH` |
-
-### Edge of the Empire Core Rulebook (9)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 172 | Gear | Synthetic Standard Anesthetic | `SSA` |
-| 172 | Gear | Synthetic Standard Neuroparalytic | `SSNP` |
-| 172 | Gear | Synthetic Standard Neurotoxin | `SSNT` |
-| 230 | Weapon | Heavy Ion Cannon | `IONHVY` |
-| 230 | Weapon | Heavy Laser Cannon | `LASERHVY` |
-| 230 | Weapon | Light Ion Cannon | `IONLT` |
-| 230 | Weapon | Light Laser Cannon | `LASERLT` |
-| 230 | Weapon | Medium Ion Cannon | `IONMED` |
-| 230 | Weapon | Medium Laser Cannon | `LASERMED` |
 
 ### No Disintegrations (9)
 
@@ -345,6 +234,17 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 62 | Vehicle | Legate-Class Courier | `LEGATECOUR` |
 | 62 | Vehicle | Rho-1 Limulus-Class Courier | `RHO1LUMULUS` |
 
+### Age of Rebellion Core Rulebook (6)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 240 | Weapon | Battleship Ion Cannon | `IONBATT` |
+| 240 | Weapon | Heavy Ion Cannon | `IONHVY` |
+| 240 | Weapon | Light Ion Cannon | `IONLT` |
+| 240 | Weapon | Medium Ion Cannon | `IONMED` |
+| 249 | Vehicle | Alliance T-47 Airspeeder | `T47ALLIANCE` |
+| 272 | Weapon | Proton Bomb Release Chute | `PROTONBOMB` |
+
 ### Keeping the Peace (6)
 
 | Page | Category | Item | Key |
@@ -355,6 +255,28 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 49 | Gear | Marksman-H Combat Training Remote | `MARKSMANHREMOTE` |
 | 53 | Gear | Jedi Multi-Tool | `JEDIMULTITOOL` |
 | 58 | Vehicle | D-45 Projection Platform | `D45PROJPLAT` |
+
+### Rise of the Separatists (6)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 56 | Armor | CF-9 Naval Flight Suit | `FLIGHTCF9` |
+| 59 | Gear | Jedi Multi-Tool | `JEDIMULTITOOL` |
+| 67 | Vehicle | LAAT/i Infantry Transport | `LAATI` |
+| 69 | Vehicle | AT-TE All Terrain Tactical Enforcer | `ATTE` |
+| 73 | Vehicle | Sheathipede-Class Transport Shuttle | `SHEATHIPEDE` |
+| 74 | Vehicle | Sheathipede-Class Spy Shuttle | `SHEATHIPEDESPY` |
+
+### Stay on Target (6)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 52 | Weapon | Proton Bomb Bay | `PROTONBAY` |
+| 56 | Weapon | Alternating-Fire Concussion Missile Launcher | `AFCML` |
+| 61 | Weapon | VL-6 Warhead Launcher System | `VL6` |
+| 83 | Gear | Aiwha Riding Beast | `BEASTAIWHA` |
+| 83 | Gear | Bantha Riding Beast | `BEASTBANTHA` |
+| 84 | Gear | Dalgo Riding Beast | `BEASTDALGO` |
 
 ### Unlimited Power (6)
 
@@ -413,6 +335,14 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 | 186 | Weapon | Point Defense Laser Cannon | `LASERPTDEF` |
 | 188 | Weapon | Assault Concussion Missile Launcher | `ACML` |
 
+### Edge of the Empire Core Rulebook (3)
+
+| Page | Category | Item | Key |
+|---|---|---|---|
+| 230 | Weapon | Heavy Ion Cannon | `IONHVY` |
+| 230 | Weapon | Light Ion Cannon | `IONLT` |
+| 230 | Weapon | Medium Ion Cannon | `IONMED` |
+
 ### Fly Casual (3)
 
 | Page | Category | Item | Key |
@@ -443,13 +373,6 @@ Grouped by book (most-cited first), sorted by page within each book, so you can 
 |---|---|---|---|
 | 19 | Gear | Suljo Warde's Holocron | `HOLOCRONWARDE` |
 | 23 | Gear | Bearsloth Antivenom (dose) | `BEARSLOTHANTIVENOM` |
-
-### Desperate Allies (2)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 45 | Weapon | Knockout Mine | `KNOCKMINE` |
-| 47 | Armor | Cargo Clothing | `CARGOCL` |
 
 ### Onslaught at Arda I (2)
 

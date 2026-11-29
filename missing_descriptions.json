@@ -2,39 +2,17 @@
   "generated": "2026-11-28",
   "note": "Items across weapons.js/armor.js/gear.js/vehicles.js whose description field is empty. A weapon, armor or gear entry then shows a \"please see page N of BOOK\" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.",
   "summary": {
-    "items": 256,
-    "citations": 286,
-    "sourcebooks": 34,
+    "items": 207,
+    "citations": 219,
+    "sourcebooks": 32,
     "by_category": {
-      "Armor": 14,
-      "Gear": 85,
-      "Vehicle": 73,
-      "Weapon": 84
+      "Armor": 11,
+      "Gear": 63,
+      "Vehicle": 59,
+      "Weapon": 74
     }
   },
   "items": [
-    {
-      "category": "Armor",
-      "key": "WINGCOMMANDER",
-      "name": "A/KT Wing Commander Armored Flight Suit",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "42"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
-      "key": "CARGOCL",
-      "name": "Cargo Clothing",
-      "sources": [
-        {
-          "book": "Desperate Allies",
-          "page": "47"
-        }
-      ]
-    },
     {
       "category": "Armor",
       "key": "FLIGHTCF9",
@@ -43,17 +21,6 @@
         {
           "book": "Rise of the Separatists",
           "page": "56"
-        }
-      ]
-    },
-    {
-      "category": "Armor",
-      "key": "DESTRIBEAST",
-      "name": "Destri-Series Laminated Beast Armor",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "43"
         }
       ]
     },
@@ -186,17 +153,6 @@
         {
           "book": "Enter the Unknown",
           "page": "57"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "AGLMKIII",
-      "name": "AG/L Mk. III Targeting Goggles",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "45"
         }
       ]
     },
@@ -400,17 +356,6 @@
     },
     {
       "category": "Gear",
-      "key": "BEASTDEWBACK",
-      "name": "Dewback Riding Beast",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "85"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "DF15FUSIONGEN",
       "name": "DF-15 Medium-Yield Fusion Generator",
       "sources": [
@@ -477,17 +422,6 @@
     },
     {
       "category": "Gear",
-      "key": "BEASTFAMBAA",
-      "name": "Fambaa Riding Beast",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "86"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "FLASHCAMPST",
       "name": "FlashFire Camp Stove",
       "sources": [
@@ -538,116 +472,6 @@
         {
           "book": "Nexus of Power",
           "page": "110"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONASGU",
-      "name": "Holocron of Astrogation and Gunnery",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONBRSW",
-      "name": "Holocron of Brawl and Streetwise",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONCOPER",
-      "name": "Holocron of Computers and Perception",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONCOCO",
-      "name": "Holocron of Cool and Coordination",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONDIME",
-      "name": "Holocron of Discipline and Medicine",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONLOLS",
-      "name": "Holocron of Lore and Lightsaber",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONMERL",
-      "name": "Holocron of Mechanics and Ranged Light",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONORPS",
-      "name": "Holocron of Outer Rim and  Piloting Space",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONSKVI",
-      "name": "Holocron of Skulduggery and Vigilance",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONXESU",
-      "name": "Holocron of Xenology and Survival",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "109"
         }
       ]
     },
@@ -707,28 +531,6 @@
         {
           "book": "Rise of the Separatists",
           "page": "59"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "BEASTKAADU",
-      "name": "Kaadu Riding Beast",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "86"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "BEASTKYBUCK",
-      "name": "Kybuck Riding Beast",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "86"
         }
       ]
     },
@@ -866,28 +668,6 @@
     },
     {
       "category": "Gear",
-      "key": "HOLOCRONSAMP1",
-      "name": "Sample Holocron",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "190"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "HOLOCRONSANC",
-      "name": "Sanctuary Holocron",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "439"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "SDS632",
       "name": "SDS-632 Surveillance Detector",
       "sources": [
@@ -976,63 +756,6 @@
     },
     {
       "category": "Gear",
-      "key": "SSA",
-      "name": "Synthetic Standard Anesthetic",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "172"
-        },
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "181"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "188"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SSNP",
-      "name": "Synthetic Standard Neuroparalytic",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "172"
-        },
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "181"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "188"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "SSNT",
-      "name": "Synthetic Standard Neurotoxin",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "172"
-        },
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "181"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "188"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "THERMCUT",
       "name": "Thermal Cutter",
       "sources": [
@@ -1099,34 +822,12 @@
     },
     {
       "category": "Gear",
-      "key": "WORKMAN",
-      "name": "Workshop Manual",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "46"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
       "key": "WPR60",
       "name": "WPR-60 Water Purifier",
       "sources": [
         {
           "book": "Disciples of Harmony",
           "page": "47"
-        }
-      ]
-    },
-    {
-      "category": "Gear",
-      "key": "XV38",
-      "name": "XV-38 Veterinary Kit",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "44"
         }
       ]
     },
@@ -1160,17 +861,6 @@
         {
           "book": "Age of Rebellion Core Rulebook",
           "page": "249"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "ALPHA3VWING",
-      "name": "Alpha-3 Nimbus \"V-Wing\" Interceptor",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "57"
         }
       ]
     },
@@ -1246,34 +936,12 @@
     },
     {
       "category": "Vehicle",
-      "key": "PATHSCOUTCIV",
-      "name": "Civilian Pathfinder Scout Ship",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "260"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "CONSSALONPOD",
       "name": "Consular-Class Cruiser's Salon Pod",
       "sources": [
         {
           "book": "Disciples of Harmony",
           "page": "63"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "CONSCRUIS",
-      "name": "Consular-Class Light Assault Cruiser",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "276"
         }
       ]
     },
@@ -1296,21 +964,6 @@
         {
           "book": "Keeping the Peace",
           "page": "58"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "DELTA7STAR",
-      "name": "Delta-7/7B Aethersprite Light Interceptor",
-      "sources": [
-        {
-          "book": "Rise of the Separatists",
-          "page": "71"
-        },
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "258"
         }
       ]
     },
@@ -1381,17 +1034,6 @@
         {
           "book": "Long Arm of the Hutt",
           "page": "12"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "GALLIS48ROLLER",
-      "name": "Gallis-Tech 48 Roller",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "256"
         }
       ]
     },
@@ -1621,17 +1263,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "MC80STARCRUIS",
-      "name": "MC80 Liberty Type Star Cruiser",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "284"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "F221MOD",
       "name": "Modular Barracks",
       "sources": [
@@ -1764,17 +1395,6 @@
     },
     {
       "category": "Vehicle",
-      "key": "SENTSHUTTLE",
-      "name": "Sentinel-Class Landing Shuttle",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "273"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "SPEEDERSERAPH",
       "name": "Seraph \"Flash Speeder\"",
       "sources": [
@@ -1823,82 +1443,12 @@
     },
     {
       "category": "Vehicle",
-      "key": "SYLIUREHYPERRING",
-      "name": "Syliure-31 Hyperdrive Docking Ring",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "259"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "T65BXWING",
-      "name": "T-65B X-Wing Starfighter",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "261"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "267"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "TALON1CLOUD",
-      "name": "Talon I Combat Cloud Car",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "254"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "TIEBR",
-      "name": "TIE/BR Boarding Shuttle",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "272"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "TIEIT",
-      "name": "TIE/IT Interdictor Starfighter",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "59"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
       "key": "TIERP",
       "name": "TIE/rp \"Reaper\" Attack Lander",
       "sources": [
         {
           "book": "Knights of Fate",
           "page": "59"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "TIESH",
-      "name": "TIE/SH VIP Shuttle",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "272"
         }
       ]
     },
@@ -1943,17 +1493,6 @@
         {
           "book": "Friends Like These",
           "page": "88"
-        }
-      ]
-    },
-    {
-      "category": "Vehicle",
-      "key": "YV929",
-      "name": "YV-929 Armored Transport",
-      "sources": [
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "275"
         }
       ]
     },
@@ -2279,42 +1818,8 @@
     },
     {
       "category": "Weapon",
-      "key": "FLAKHVY",
-      "name": "Heavy Flak Cannon",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "49"
-        },
-        {
-          "book": "Lead by Example",
-          "page": "53"
-        },
-        {
-          "book": "Rise of the Separatists",
-          "page": "78"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "IONHVY",
       "name": "Heavy Ion Cannon",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "230"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "240"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "LASERHVY",
-      "name": "Heavy Laser Cannon",
       "sources": [
         {
           "book": "Edge of the Empire Core Rulebook",
@@ -2427,17 +1932,6 @@
     },
     {
       "category": "Weapon",
-      "key": "KNOCKMINE",
-      "name": "Knockout Mine",
-      "sources": [
-        {
-          "book": "Desperate Allies",
-          "page": "45"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "HAMMER",
       "name": "KS-23 Hammer",
       "sources": [
@@ -2460,42 +1954,8 @@
     },
     {
       "category": "Weapon",
-      "key": "FLAKLT",
-      "name": "Light Flak Cannon",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "49"
-        },
-        {
-          "book": "Lead by Example",
-          "page": "53"
-        },
-        {
-          "book": "Rise of the Separatists",
-          "page": "78"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "IONLT",
       "name": "Light Ion Cannon",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "230"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "240"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "LASERLT",
-      "name": "Light Laser Cannon",
       "sources": [
         {
           "book": "Edge of the Empire Core Rulebook",
@@ -2575,42 +2035,8 @@
     },
     {
       "category": "Weapon",
-      "key": "FLAKMED",
-      "name": "Medium Flak Cannon",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "49"
-        },
-        {
-          "book": "Lead by Example",
-          "page": "53"
-        },
-        {
-          "book": "Rise of the Separatists",
-          "page": "78"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "IONMED",
       "name": "Medium Ion Cannon",
-      "sources": [
-        {
-          "book": "Edge of the Empire Core Rulebook",
-          "page": "230"
-        },
-        {
-          "book": "Age of Rebellion Core Rulebook",
-          "page": "240"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "LASERMED",
-      "name": "Medium Laser Cannon",
       "sources": [
         {
           "book": "Edge of the Empire Core Rulebook",
@@ -2738,17 +2164,6 @@
     },
     {
       "category": "Weapon",
-      "key": "REFCORTSTAFF",
-      "name": "Refined Cortosis Staff",
-      "sources": [
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "173"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "BLASTPISK23",
       "name": "Relby-K23 Blaster Pistol",
       "sources": [
@@ -2793,21 +2208,6 @@
     },
     {
       "category": "Weapon",
-      "key": "LTSABERSHOTO",
-      "name": "Shoto",
-      "sources": [
-        {
-          "book": "Rise of the Separatists",
-          "page": "54"
-        },
-        {
-          "book": "Force and Destiny Core Rulebook",
-          "page": "177"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
       "key": "SHUKUR05BLASTLTREP",
       "name": "SHUKUR-05 Light Repeater",
       "sources": [
@@ -2825,17 +2225,6 @@
         {
           "book": "Dangerous Covenants",
           "page": "42"
-        }
-      ]
-    },
-    {
-      "category": "Weapon",
-      "key": "PERSUADER",
-      "name": "Sorosuub \"Persuader\" Shock Prod",
-      "sources": [
-        {
-          "book": "Stay on Target",
-          "page": "41"
         }
       ]
     },
