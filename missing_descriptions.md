@@ -8,34 +8,15 @@ Every weapon, armor, gear, and vehicle entry whose `description` field is empty.
 
 | Category | Missing |
 |---|---|
-| Weapon | 1 |
+| Weapon | 0 |
 | Armor | 0 |
-| Gear | 2 |
-| Vehicle | 1 |
-| **Total items** | **4** |
+| Gear | 0 |
+| Vehicle | 0 |
+| **Total items** | **0** |
 
-4 citations across 3 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
+0 citations across 0 sourcebooks. An item contributes one row per citation, so anything printed in two books, or on two pages of the same book, appears more than once.
 
 ## By sourcebook
 
 Grouped by book (most-cited first), sorted by page within each book, so you can work through one sourcebook at a time.
-
-### Friends Like These (2)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 47 | Weapon | GHOVOR-22 Blaster Pistol | `GHOVOR22` |
-| 88 | Vehicle | YV-865 Freighter | `YV865` |
-
-### Force and Destiny Beta Rulebook (1)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 129 | Gear | Portable Healing Kit | `PHK` |
-
-### Suns of Fortune (1)
-
-| Page | Category | Item | Key |
-|---|---|---|---|
-| 103 | Gear | Gravity Belt | `GRAVBELT` |
 
