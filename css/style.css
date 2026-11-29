@@ -1402,7 +1402,12 @@ body.swiping-tabs { overflow-x: hidden; }
   flex: none; background: transparent; border: 0; cursor: pointer;
   font-size: 0.82rem; line-height: 1; padding: 0 2px; opacity: 0.35;
   transition: opacity 0.12s, transform 0.04s;
+  color: var(--text);   /* the roll icon's arrows take this colour */
 }
+/* The roll icon (three dice circled by arrows) on every send-to-pool button.
+   Sized to the button's text; the arrows use currentColor. */
+.roll-icon { display: inline-block; flex: none; width: 1.3em; height: 1.27em; vertical-align: -0.28em; }
+.skill-roll .roll-icon { display: block; }
 .sheet-skill-row:hover .skill-roll { opacity: 0.9; }
 .skill-roll:hover { opacity: 1; transform: scale(1.12); }
 .skill-roll:active { transform: scale(0.92); }
@@ -2912,8 +2917,19 @@ body.on-craft #app { padding-bottom: 200px; }
   resize: vertical;
 }
 
-/* ── Notes & Contacts (Play mode) ──────────────────────────────────────── */
+/* ── Social tab: Notes & Contacts (Play mode) ─────────────────────────── */
 .contacts-title-row { display: flex; align-items: center; justify-content: space-between; }
+/* Notes opens and closes: closed, its title and a one-line preview. */
+.notes-panel { cursor: pointer; }
+.notes-panel .card-detail { cursor: default; }
+.notes-title { display: flex; align-items: center; justify-content: space-between; }
+.notes-panel:not(.open) .notes-title { margin-bottom: 8px; }
+.notes-preview {
+  font-size: 0.85rem; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.notes-preview i { opacity: 0.7; }
+.social-root { margin-top: 4px; }
 .contacts-add-btn {
   background: var(--surface2); border: 1px solid var(--border); color: var(--text);
   border-radius: 5px; padding: 4px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;

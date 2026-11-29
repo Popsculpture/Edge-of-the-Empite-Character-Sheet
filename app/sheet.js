@@ -1,6 +1,17 @@
 'use strict';
 
 const Sheet = (() => {
+  // The roll icon on every "send to the dice pool" button: a green Ability,
+  // a blue Boost and a yellow Proficiency die circled by arrows. The arrows
+  // take the button's text colour so they show on light and dark themes; the
+  // dice keep their own colours. Shared with wizard.js and play.js.
+  const DICE_ICON = '<svg class="roll-icon" viewBox="0 0 512 500" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round">'
+    + '<path d="M68.1 201.6A200 200 0 0 1 127.4 116.8M384.6 116.8A200 200 0 0 1 443.9 201.6M311.1 462.3A200 200 0 0 1 200.9 462.3" fill="none" stroke="currentColor" stroke-width="36" stroke-linecap="round"/>'
+    + '<path d="M256 8 348 112 256 216 164 112Z" fill="#0bda51" stroke-width="8"/>'
+    + '<rect x="8" y="249" width="184" height="184" fill="#90d5ff" stroke-width="8"/>'
+    + '<polygon points="412 241 470.8 260.1 507.1 310.1 507.1 371.9 470.8 421.9 412 441 353.2 421.9 316.9 371.9 316.9 310.1 353.2 260.1" fill="#ebeb00" stroke-width="8"/>'
+    + '</svg>';
+
   const GAME_NAMES = {
     eote: 'Edge of the Empire',
     aor:  'Age of Rebellion',
@@ -27,14 +38,23 @@ const Sheet = (() => {
         ${equipmentBlock(state, derived)}
         ${companionsBlock(state)}
         ${vBlock}
-        ${omsBlock(state)}
-        ${notesBlock(state)}
-        ${contactsBlock(state)}
       </div>`;
     // The redraw replaced the derived strip with a full-height one; put it
     // straight back into its compact pinned form if the page is scrolled past
     // it, before the browser paints the swap.
     syncStickyStrip(true);
+  }
+
+  // Play mode's Social tab: the character's Obligation (or Duty, or
+  // Morality), contacts and notes, which used to sit at the foot of the sheet.
+  function renderSocial(container, state) {
+    const panels = omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    container.innerHTML = `
+      <div class="step-header"><h2>Social</h2>
+        <p>Who the character owes, who they know, and what they need to remember.</p></div>
+      <div class="sheet-root social-root">
+        ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
+      </div>`;
   }
 
   // ── Pinned Derived Stats strip ─────────────────────────────────────────
@@ -189,7 +209,7 @@ const Sheet = (() => {
       cells.push(cell('Force Pool',
         `<div class="derived-cell-val force-pool">${avail}<span class="track-max"> / ${enh(d.force_rating, tb.forceRating)}</span>
            <button class="skill-roll force-roll" data-dice-force="${avail}" data-dice-label="Force power check"
-             data-dice-context="force" title="Send ${avail} Force ${avail === 1 ? 'die' : 'dice'} to the dice pool"${avail ? '' : ' disabled'}>&#127922;</button>
+             data-dice-context="force" title="Send ${avail} Force ${avail === 1 ? 'die' : 'dice'} to the dice pool"${avail ? '' : ' disabled'}>${DICE_ICON}</button>
          </div>
          <div class="force-committed">
            <button class="track-btn" data-track="forceCommitted" data-d="-1" aria-label="uncommit a Force die">&minus;</button>
@@ -440,7 +460,7 @@ const Sheet = (() => {
           <div class="sheet-skill-row${zebra}">
             <span class="sheet-skill-name" style="${nameCol}" data-tip-type="skill" data-tip-name="${esc(skill.name)}">${skill.name}<span class="sheet-skill-char${charOver[skill.key] ? ' swapped' : ''}"${charOver[skill.key] ? ` title="Rolled off ${esc(useChar)} instead of ${esc(skill.characteristic)}"` : ''}>${(charOver[skill.key] || skill.characteristic).slice(0,3).toUpperCase()}</span>${gearRanks[skill.key] ? `<span class="skill-from-gear" title="${gearRanks[skill.key]} rank(s) from equipped gear">+${gearRanks[skill.key]} gear</span>` : ''}${namedBy[skill.key] ? `<span class="skill-named-by" title="${esc(namedBy[skill.key].join(', '))}">${esc(namedBy[skill.key][0])}</span>` : ''}</span>
             <div class="skill-dice">${dicePool(charVal, rank, setbackOut[skill.key], boost, adv)}</div>
-            <button class="skill-roll" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}" title="Send ${seeds.join(' + ')} to the dice pool">&#127922;</button>
+            <button class="skill-roll" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}" title="Send ${seeds.join(' + ')} to the dice pool">${DICE_ICON}</button>
           </div>`;
       }
     }
@@ -674,14 +694,25 @@ const Sheet = (() => {
   // Play mode only, gated on document.body.classList: Sheet has no other
   // channel to learn the wizard's Play/Creation setting (see render() in
   // wizard.js, which sets this class before calling Sheet.render()).
+  // The Notes panel opens and closes like the cards: closed, its title and a
+  // one-line preview of the notes; open (the chevron, or a tap on the title),
+  // the full box. The preview follows the notes as they are typed.
   function notesBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
+    const tg = cardToggle('notes', { inner: true });
     return `
-      <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Notes</div>
-        <textarea class="blurb-textarea sheet-notes" data-notes rows="4"
-          placeholder="Session notes, plot threads, anything worth remembering.">${esc(state.notes || '')}</textarea>
+      <div class="sheet-panel notes-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title notes-title"><span>Notes</span>${tg.chev}</div>
+        <div class="notes-preview card-summary">${notesPreview(state.notes)}</div>
+        <div class="card-detail">
+          <textarea class="blurb-textarea sheet-notes" data-notes rows="6"
+            placeholder="Session notes, plot threads, anything worth remembering.">${esc(state.notes || '')}</textarea>
+        </div>
       </div>`;
+  }
+  function notesPreview(text) {
+    const line = String(text || '').trim().split(/\n/)[0];
+    return line ? esc(line) : '<i>No notes yet</i>';
   }
 
   function contactsBlock(state) {
@@ -888,7 +919,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <input class="wpn-name" data-wpn-key="${k}" value="${esc(nick)}" placeholder="${esc(w.name)}" title="Rename this weapon" spellcheck="false">
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">&#127922; attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">${DICE_ICON} attack</button>
             ${tg.chev}
           </div>
           ${renamed}
@@ -938,7 +969,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-dual">
           <div class="wpn-head">
             <span class="wpn-name-static dual-toggle" data-dual-toggle title="Tap to show / hide the two-weapon rules">&#9876; ${esc(wa.name)} + ${esc(wb.name)} <span class="dual-chevron">&#9662;</span></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">&#127922; combined</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">${DICE_ICON} combined</button>
           </div>
           <div class="dual-rules">
             <p>Single combined check using your <b>lower</b> skill &amp; characteristic (<b>${esc(usedSkill ? usedSkill.name : '?')}</b>), at <b>+${penalty} difficulty</b> (${sameSkill ? 'same skill' : 'different skills'}). Set the target's range difficulty as usual.</p>
@@ -968,7 +999,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-implant wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <span class="wpn-name-static"${itemTip('gear', w.key)}>${esc(w.name)} <em class="sheet-eq-worn">(implant)</em></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">&#127922; attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">${DICE_ICON} attack</button>
             ${tg.chev}
           </div>
           <span class="wpn-realname">${esc(sub)}</span>
@@ -1045,7 +1076,7 @@ const Sheet = (() => {
           <div class="wpn-card wpn-card-veh wpn-card-toggle${wt.cls}"${wt.attrs}>
             <div class="wpn-head">
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
-              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">&#127922; attack</button>
+              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">${DICE_ICON} attack</button>
               ${wt.chev}
             </div>
             ${choices ? `<label class="veh-option">Fitted weapon
@@ -1189,5 +1220,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { render, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();

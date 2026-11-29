@@ -70,7 +70,7 @@ const Wizard = (() => {
   // instead of a linear build wizard. A global preference like Display/Theme,
   // not tied to any one character, so switching characters keeps it.
   const PLAY_KEY = 'sw_playmode';
-  const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'market', 'crafting', 'reference'];
+  const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'social', 'market', 'crafting', 'reference'];
   function getPlayMode() { return localStorage.getItem(PLAY_KEY) || 'creation'; }
   function setPlayMode(mode) {
     localStorage.setItem(PLAY_KEY, mode);
@@ -1040,6 +1040,7 @@ const Wizard = (() => {
     { id: 'companions', label: 'Companions',   tab: 'Comp.',    valid: () => true, mode: 'play' },
     { id: 'crafting',   label: 'Crafting',     tab: 'Craft',    valid: () => true, mode: 'play' },
     { id: 'force',      label: 'Force Powers', tab: 'Force',    valid: () => true },
+    { id: 'social',     label: 'Social',       tab: 'Social',   valid: () => true, mode: 'play' },
   ];
   // The creation wizard's steps, as STEPS indices in on-screen order. Not a
   // contiguous run: Force Powers is appended after the play-only tabs (see
@@ -1088,7 +1089,7 @@ const Wizard = (() => {
   function render() {
     // Set body classes before rendering the step: Sheet.render() reads
     // body.play-mode (via document.body.classList) to decide whether to show
-    // the Play-mode-only Notes & Contacts panel, so it must already be current.
+    // the Play-mode-only panels (Social's Notes and Contacts), so it must already be current.
     document.body.classList.toggle('on-sheet', STEPS[state.step].id === 'sheet');
     // Crafting rolls its construction check in the same tray the sheet uses.
     document.body.classList.toggle('on-craft', STEPS[state.step].id === 'crafting');
@@ -1346,7 +1347,7 @@ const Wizard = (() => {
                   vehicle: renderVehicle, sheet: renderSheet, reference: renderReference,
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
-                  crafting: renderCrafting, force: renderForcePowers };
+                  crafting: renderCrafting, force: renderForcePowers, social: renderSocial };
     fns[STEPS[state.step].id]();
   }
 
@@ -5130,7 +5131,7 @@ const Wizard = (() => {
           </div>
           ${p.id === _craftFinishing ? `<div data-no-toggle>${craftFinishPanel(p)}</div>` : `
           <div class="craft-proj-acts">
-            <button class="btn btn-primary btn-sm" data-craft-act="roll">&#127922; Roll the check</button>
+            <button class="btn btn-primary btn-sm" data-craft-act="roll">${Sheet.DICE_ICON} Roll the check</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="done">It worked</button>
             <button class="btn btn-secondary btn-sm" data-craft-act="failed">It failed</button>
             <button class="cart-x" data-craft-act="scrap" title="Scrap this project">&times;</button>
@@ -5247,6 +5248,16 @@ const Wizard = (() => {
     // Tap a skill name (or any tip element on the sheet) to pop out its description.
     // Attach to the freshly rendered .sheet-root so listeners do not accumulate.
     const root = c.querySelector('.sheet-root');
+    if (root) initTipListeners(root);
+  }
+
+  // Play mode's Social tab: Obligation (or Duty, or Morality), contacts and
+  // notes. Typing in any of them is handled by the step's delegated input
+  // listener, the same as when they lived on the sheet.
+  function renderSocial() {
+    const c = $('#step-content');
+    Sheet.renderSocial(c, state);
+    const root = c.querySelector('.social-root');
     if (root) initTipListeners(root);
   }
 
@@ -5661,7 +5672,13 @@ const Wizard = (() => {
       if (oms) { state.obligation.detail = oms.value; saveState(); return; }
       // Play mode's Notes textarea.
       const notes = e.target.closest('[data-notes]');
-      if (notes) { state.notes = notes.value; saveState(); return; }
+      if (notes) {
+        state.notes = notes.value; saveState();
+        // Keep the closed panel's one-line preview in step with the notes.
+        const prev = notes.closest('.notes-panel') && notes.closest('.notes-panel').querySelector('.notes-preview');
+        if (prev) prev.innerHTML = Sheet.notesPreview(notes.value);
+        return;
+      }
       // Play mode's Contacts list: a name or note field within a contact row.
       const cf = e.target.closest('[data-contact-field]');
       if (cf) {
