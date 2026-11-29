@@ -293,7 +293,28 @@ const Dice = (() => {
   }
 
   function tchip(type, count, label) {
-    return `<span class="dc-tchip">${sym(type)} <span class="dc-c">${count}</span> ${label}</span>`;
+    const hot = type === 'tr' ? ' tri' : type === 'de' ? ' des' : '';
+    return `<span class="dc-tchip${hot}">${sym(type)} <span class="dc-c">${count}</span> ${label}</span>`;
+  }
+
+  // Dice drama. Each rolled die tumbles in and lands in turn (CSS, staggered
+  // by the --i set on it); the verdict and totals hold back until the last
+  // die has settled (--land). A Triumph flashes the tray gold and a Despair
+  // flashes it red and shakes it, timed to that same moment. The classes come
+  // off again afterwards so the next roll can replay them.
+  const DIE_STAGGER_MS = 45, DIE_TUMBLE_MS = 520, MAX_STAGGERED = 16;
+  let _dramaTimer = 0;
+  function dramatize(t, land) {
+    const c = document.getElementById('dc-console');
+    if (!c) return;
+    clearTimeout(_dramaTimer);
+    c.classList.remove('dc-triumph', 'dc-despair');
+    if (!t.tr && !t.de) return;
+    void c.offsetWidth;   // restart the flash when back-to-back rolls both earn one
+    c.style.setProperty('--land', land + 'ms');
+    if (t.tr) c.classList.add('dc-triumph');
+    if (t.de) c.classList.add('dc-despair');
+    _dramaTimer = setTimeout(() => c.classList.remove('dc-triumph', 'dc-despair'), land + 2200);
   }
 
   // A crafting check spends its results on that template's own lists: the
@@ -416,11 +437,14 @@ const Dice = (() => {
       t.dk > 0 && tchip('dk', t.dk, 'Dark'),
     ].filter(Boolean).join('');
 
-    const strip = perDie.map(p => {
+    const strip = perDie.map((p, ix) => {
       const keys = Object.keys(p.f);
       const inner = keys.map(k => { let o = ''; for (let i = 0; i < p.f[k]; i++) o += sym(k, 'die'); return o; }).join('');
-      return `<div class="dc-pd ${keys.length ? '' : 'blank'}" data-dc-die="${p.d}">${inner}</div>`;
+      const hot = p.f.tr ? ' tri' : p.f.de ? ' des' : '';
+      return `<div class="dc-pd ${keys.length ? '' : 'blank'}${hot}" data-dc-die="${p.d}" style="--i:${Math.min(ix, MAX_STAGGERED)}">${inner}</div>`;
     }).join('');
+    // When the last die has landed: the cue for the verdict and any flash.
+    const land = Math.min(Math.max(perDie.length - 1, 0), MAX_STAGGERED) * DIE_STAGGER_MS + DIE_TUMBLE_MS;
 
     const res = document.getElementById('dc-results');
     res.innerHTML = `
@@ -432,7 +456,9 @@ const Dice = (() => {
       <div class="dc-perdie">${strip}</div>
       <div class="dc-hint">Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}</div>
       ${tipsHtml(t, netA)}`;
+    res.style.setProperty('--land', land + 'ms');
     res.classList.add('show');
+    dramatize(t, land);
   }
 
   // Click delegation for the console + any [data-dice-ability] roll buttons on the sheet.
