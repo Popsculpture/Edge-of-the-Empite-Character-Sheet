@@ -46,12 +46,17 @@ const GM = (() => {
     out.npcs = (Array.isArray(d.npcs) ? d.npcs : []).map(tidyRec).filter(Boolean).slice(0, 300);
     out.encounters = (Array.isArray(d.encounters) ? d.encounters : []).filter(e => e && e.id).slice(0, 60).map(e => ({
       id: str(e.id, 40), name: str(e.name, 60), notes: str(e.notes, 4000),
+      round: Math.max(1, Math.round(+e.round) || 1), seen: Math.max(0, Math.round(+e.seen) || 0),
       foes: (Array.isArray(e.foes) ? e.foes : []).map(f => {
         const r = tidyRec(f);
         if (!r) return null;
         return Object.assign(r, {
           size: Math.max(1, Math.min(12, Math.round(+f.size) || 1)), wCur: Math.max(0, Math.round(+f.wCur) || 0), sCur: Math.max(0, Math.round(+f.sCur) || 0),
           crits: (Array.isArray(f.crits) ? f.crits : []).filter(c => c && c.id && c.roll > 0).slice(0, 30), critMod: Math.max(0, Math.min(100, +f.critMod || 0)),
+          acted: !!f.acted,
+          conds: (Array.isArray(f.conds) ? f.conds : []).filter(c => c && c.id && c.name).slice(0, 12)
+            .map(c => ({ id: str(c.id, 40), name: str(c.name, 40), rounds: +c.rounds > 0 ? Math.min(99, Math.round(+c.rounds)) : null })),
+          init: f.init && typeof f.init === 'object' ? { s: Math.round(+f.init.s) || 0, a: Math.round(+f.init.a) || 0 } : null,
         });
       }).filter(Boolean).slice(0, 40),
     }));
@@ -144,15 +149,16 @@ const GM = (() => {
   const baseStats = rec => Sheet.companionStats(rec) || Sheet.cleanCompStats({ tier: 'rival', ch: { br: 2, ag: 2, int: 2, cun: 2, will: 2, pr: 2 }, soak: 2, wounds: 10 });
   const activeEnc = () => get().encounters.find(e => e.id === get().active) || null;
   // A foe as it fights. A minion group shares one pool of wounds (each
-  // minion's threshold times the group's size), loses a minion each time
-  // the damage adds up to one threshold, and rolls its group skills at one
+  // minion's threshold times the group's size), loses a minion each time the
+  // damage passes another minion's share, and rolls its group skills at one
   // rank per minion standing beyond the first.
+  const fallen = (wounds, each) => Math.max(0, Math.floor(((wounds || 0) - 1) / each));
   function foeView(foe) {
     const st = clone(baseStats(foe));
     const out = { stats: st, group: null };
     if (st.tier === 'minion') {
       const each = Math.max(1, st.wounds), size = Math.max(1, foe.size || 1);
-      const standing = Math.max(0, size - Math.floor((foe.wCur || 0) / each));
+      const standing = Math.max(0, size - fallen(foe.wCur, each));
       st.wounds = each * size;
       st.skills = (st.skills || []).map(([n, r]) => [n, r == null ? Math.max(0, Math.min(5, standing - 1)) : r]);
       out.group = { size, standing, each };
@@ -173,7 +179,15 @@ const GM = (() => {
     if (!foe) return null;
     const rec = Object.assign(clone(foe), { stats: foeView(foe).stats });
     return { rec, it: itemFor(foe), key: 'gmfoe:' + foe.id, gm: true,
-      commit() { foe.wCur = rec.wCur || 0; foe.sCur = rec.sCur || 0; foe.crits = rec.crits || []; foe.critMod = rec.critMod || 0; save(); hooks.redraw(); } };
+      commit() {
+        const group = foeView(foe).group;
+        const newCrit = (rec.crits || []).length > (foe.crits || []).length;
+        remember(`${nameOf(foe)}: ${newCrit ? 'Critical Injury' : 'tracker changed'}`, enc, [foe.id]);
+        foe.wCur = rec.wCur || 0; foe.sCur = rec.sCur || 0; foe.critMod = rec.critMod || 0;
+        // A minion group takes a Critical Injury as the loss of one minion.
+        if (group && newCrit) dropMinion(foe); else foe.crits = rec.crits || [];
+        save(); hooks.redraw();
+      } };
   }
 
   // ── Adversaries ────────────────────────────────────────────────────────
@@ -217,6 +231,122 @@ const GM = (() => {
       </div>`;
   }
 
+  // ── Combat ─────────────────────────────────────────────────────────────
+  const CONDITIONS = ['Disoriented', 'Staggered', 'Immobilized', 'Prone', 'Ensnared', 'Burning', 'Knocked out', 'Blinded', 'Frightened'];
+  const COMBAT_FIELDS = ['wCur', 'sCur', 'crits', 'critMod', 'conds', 'acted', 'size', 'init'];
+  const nameOf = foe => foe.name || itemFor(foe).name;
+  const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  // Wounds or strain past the threshold, or a minion group with none standing.
+  function isDown(foe) {
+    const v = foeView(foe), st = v.stats;
+    if (v.group) return v.group.standing === 0;
+    return (foe.wCur || 0) > st.wounds || !!(st.strain && (foe.sCur || 0) > st.strain);
+  }
+  // Take a hit or heal. kind: 'wound' | 'stun' | 'heal'. Soak comes off a
+  // hit and a stun unless ignored; pierce takes points off the soak first.
+  // Only a Nemesis tracks strain, so stun on anyone else lands as wounds.
+  function applyHit(foe, opts) {
+    const o = opts || {};
+    const amount = Math.max(0, Math.round(+o.amount) || 0);
+    const before = foeView(foe), st = before.stats, W = Math.max(1, st.wounds), who = nameOf(foe);
+    if (!amount) return '';
+    if (o.kind === 'heal') {
+      const was = foe.wCur || 0;
+      foe.wCur = Math.max(0, was - amount);
+      return `${who} heals ${plural(was - foe.wCur, 'wound')}.`;
+    }
+    const soak = o.ignore ? 0 : Math.max(0, (st.soak || 0) - Math.max(0, Math.round(+o.pierce) || 0));
+    const through = Math.max(0, amount - soak);
+    const asStrain = o.kind === 'stun' && !!st.strain;
+    if (asStrain) foe.sCur = Math.min(st.strain + 1, (foe.sCur || 0) + through);
+    else foe.wCur = Math.min(W + 1, (foe.wCur || 0) + through);
+    const sum = soak ? `${amount} − ${soak} soak = ${through}` : `${through}`;
+    let tail = '';
+    if (before.group) {
+      const lost = before.group.standing - foeView(foe).group.standing;
+      if (lost) tail = lost === before.group.standing ? ' The group is down.' : ` ${plural(lost, 'minion')} down.`;
+    } else if (isDown(foe)) tail = ' Out of the fight.';
+    return `${who}: ${sum} ${asStrain ? 'strain' : plural(through, 'wound').replace(/^\d+ /, '')}.${tail}`;
+  }
+  // A Critical Injury on a minion group takes one minion out of it.
+  function dropMinion(foe) {
+    const v = foeView(foe);
+    if (!v.group) return false;
+    const each = v.group.each, w = foe.wCur || 0;
+    foe.wCur = Math.min(v.stats.wounds + 1, Math.max(w + each, (fallen(w, each) + 1) * each + 1));
+    return true;
+  }
+  // A Critical Injury: d100, +10 for each one already held, plus any extra.
+  function critFoe(foe, newId, roll100) {
+    const who = nameOf(foe);
+    if (dropMinion(foe)) return `${who}: Critical Injury, one minion down.`;
+    if (!Array.isArray(foe.crits)) foe.crits = [];
+    if (foe.crits.length >= 30) return `${who} can hold no more Critical Injuries.`;
+    const roll = (roll100 || (1 + Math.floor(Math.random() * 100))) + foe.crits.length * 10 + Math.max(0, +foe.critMod || 0);
+    foe.crits.push({ id: newId, roll });
+    const row = (SW.criticalInjuries || []).find(r => roll >= r.min && roll <= r.max);
+    return `${who}: Critical Injury ${roll}${row ? ', ' + row.name : ''}.`;
+  }
+  // A new round: nobody has acted yet, and timed conditions count down.
+  function tickRound(enc, n) {
+    const over = [];
+    for (const foe of enc.foes) {
+      foe.acted = false;
+      foe.conds = (foe.conds || []).filter(c => {
+        if (c.rounds == null) return true;
+        c.rounds -= n;
+        if (c.rounds > 0) return true;
+        over.push(`${nameOf(foe)} is no longer ${c.name}`);
+        return false;
+      });
+    }
+    _undo = [];   // what was done last round stays done
+    _note = over.length ? over.join('; ') + '.' : '';
+  }
+  // At a table the round is the table's: catch up when it moves on. Going
+  // back and forward again counts nothing twice; ending the fight resets.
+  function followRound(enc, it) {
+    if (!it.slots.length) { if (enc.seen) { enc.seen = 0; return true; } return false; }
+    if (!enc.seen) { enc.seen = it.round; return true; }
+    if (it.round <= enc.seen) return false;
+    tickRound(enc, it.round - enc.seen);
+    enc.seen = it.round;
+    return true;
+  }
+  // Undo keeps what each foe was before the last few changes (not saved).
+  let _undo = [], _note = '';
+  function remember(label, enc, ids) {
+    const items = enc.foes.map((f, i) => ({ id: f.id, i, snap: clone(f) })).filter(x => ids.includes(x.id));
+    _undo.push({ label, encId: enc.id, items });
+    if (_undo.length > 20) _undo.shift();
+    _note = '';
+  }
+  function relabel(text) { if (_undo.length && text) _undo[_undo.length - 1].label = text; }
+  function undo() {
+    const u = _undo.pop();
+    const enc = u && get().encounters.find(e => e.id === u.encId);
+    if (!enc) return false;
+    u.items.forEach(({ id, i, snap }) => {
+      const foe = enc.foes.find(f => f.id === id);
+      if (!foe) enc.foes.splice(Math.min(i, enc.foes.length), 0, snap);
+      else COMBAT_FIELDS.forEach(k => { foe[k] = snap[k]; });
+    });
+    _note = 'Undone: ' + u.label;
+    return true;
+  }
+  // Everyone still standing rolls Cool (prepared) or Vigilance (caught out),
+  // one roll to a minion group. At a table the results become enemy slots.
+  function rollAllInit(enc, skill) {
+    const up = enc.foes.filter(f => !isDown(f));
+    if (!up.length) { hooks.notice('Nobody in this fight is standing.'); return null; }
+    return up.map(foe => {
+      const p = Sheet.compPool(foeView(foe).stats, skill);
+      const r = Dice.roll(p.abil, p.prof);
+      foe.init = { s: r.s, a: r.a };
+      return { label: nameOf(foe).slice(0, 30), s: r.s, a: r.a };
+    });
+  }
+
   // ── Encounter ──────────────────────────────────────────────────────────
   function initButtons(foe, st) {
     return ['Cool', 'Vigilance'].map(sk => {
@@ -225,61 +355,167 @@ const GM = (() => {
         data-dice-label="${esc(foe.name || 'Enemy')}: Initiative (${sk})" data-dice-context="init" data-dice-skill="${sk}" data-init-name="${esc(foe.name || 'Enemy')}">Initiative: ${sk}</button>`;
     }).join('');
   }
-  function encounterHtml() {
-    const d = get(), enc = activeEnc(), T = hooks.table && hooks.table();
-    const picker = d.encounters.length ? `
-        <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
-    const shared = T ? hooks.tools(T, ['destiny', 'init'])
-      : '<div class="gm-note">Open a table on the Table tab to share the Destiny Pool and the initiative order with your players. Enemies, their damage and their rolls work here either way.</div>';
-    const foes = enc ? enc.foes.map(foe => {
-      const view = foeView(foe), it = itemFor(foe), st = view.stats;
-      const rec = Object.assign(clone(foe), { stats: st });
-      const tg = Sheet.cardToggle('gmfoe:' + foe.id, { inner: true });
-      const W = Math.max(1, st.wounds), down = (foe.wCur || 0) > W || (view.group && view.group.standing === 0);
-      const ref = `data-gm-foe="${esc(enc.id + ':' + foe.id)}"`;
-      return `
-        <div class="comp-card gm-card gm-foe${down ? ' down' : ''}${tg.cls}"${tg.attrs}>
+  function foeRow(enc, foe) {
+    const view = foeView(foe), it = itemFor(foe), st = view.stats;
+    const rec = Object.assign(clone(foe), { stats: st });
+    const tg = Sheet.cardToggle('gmfoe:' + foe.id, { inner: true });
+    const W = Math.max(1, st.wounds), S = st.strain || 0, down = isDown(foe);
+    const ref = `data-gm-foe="${esc(enc.id + ':' + foe.id)}"`;
+    const id = `data-id="${esc(foe.id)}"`;
+    const meter = (label, cur, max) => `<span class="gm-meter${cur > max ? ' out' : cur * 2 >= max && cur ? ' hurt' : ''}"><small>${label}</small> ${Math.min(cur, max + 1)}/${max}</span>`;
+    const held = (foe.crits || []).length;
+    const facts = [
+      `<span class="gm-tier-fact">${TIER[st.tier] || 'Rival'}</span>`,
+      `Soak ${st.soak || 0}`,
+      st.defM || st.defR ? `Def ${st.defM || 0} | ${st.defR || 0}` : '',
+      foe.init ? `Init ${foe.init.s}S ${foe.init.a}A` : '',
+      held ? `${held} Critical ${held === 1 ? 'Injury' : 'Injuries'}` : '',
+      down ? '<b class="gm-out">Out of the fight</b>' : '',
+    ].filter(Boolean);
+    const factLine = facts[0] + '<span class="gm-tier-fact"> &middot; </span>' + facts.slice(1).join(' &middot; ');
+    return `
+        <div class="comp-card gm-card gm-foe${down ? ' down' : ''}${foe.acted ? ' acted' : ''}${tg.cls}"${tg.attrs} data-foe="${esc(foe.id)}">
           <div class="pf-card-bar">
+            <button type="button" class="gm-acted" data-gm-act="foe-acted" ${id} aria-pressed="${!!foe.acted}" title="${foe.acted ? 'Has acted this round' : 'Mark as having acted this round'}">${foe.acted ? '&#10003;' : ''}</button>
             <span class="pf-tag">${TIER[st.tier] || 'Rival'}</span>
-            <input class="pg-nickname" data-gm-field="foe-name" data-id="${esc(foe.id)}" value="${esc(foe.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
-            <span class="gm-foe-hp${down ? ' out' : ''}">${Math.min(foe.wCur || 0, W + 1)} / ${W}</span>
+            <input class="pg-nickname" data-gm-field="foe-name" ${id} value="${esc(foe.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
+            ${meter('W', foe.wCur || 0, W)}${S ? meter('S', foe.sCur || 0, S) : ''}
             ${tg.chev}
           </div>
-          <div class="comp-model">${view.group ? `<span class="gm-group">Group of
-              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="-1" data-id="${esc(foe.id)}" aria-label="one fewer">&minus;</button>
+          <div class="gm-combat" data-no-toggle>
+            ${view.group ? `<div class="gm-group">Group of
+              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="-1" ${id} aria-label="one fewer">&minus;</button>
               <b>${view.group.size}</b>
-              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="1" data-id="${esc(foe.id)}" aria-label="one more">+</button>
-              &middot; ${view.group.standing} standing</span>` : down ? 'Out of the fight' : 'In the fight'}</div>
+              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="1" ${id} aria-label="one more">+</button>
+              <span>&middot; ${view.group.standing} standing</span></div>` : ''}
+            <div class="gm-facts">${factLine}</div>
+            <div class="gm-hit">
+              <input class="contact-input" type="number" min="0" max="999" inputmode="numeric" data-hit="amount" placeholder="Damage" aria-label="Damage or healing">
+              <input class="contact-input" type="number" min="0" max="20" inputmode="numeric" data-hit="pierce" placeholder="Pierce" aria-label="Pierce">
+              <label class="gm-nosoak"><input type="checkbox" data-hit="ignore"> No soak</label>
+              <span class="gm-hit-btns">
+                <button type="button" class="btn btn-primary btn-sm" data-gm-act="foe-hit" data-kind="wound" ${id}>Hit</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-hit" data-kind="stun" ${id} title="Stun damage: strain, or wounds on those with no strain threshold">Stun</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-hit" data-kind="heal" ${id}>Heal</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-crit" ${id} title="${view.group ? 'One minion goes down' : 'Roll a Critical Injury'}">Crit</button>
+              </span>
+            </div>
+            <div class="gm-conds">
+              ${(foe.conds || []).map(c => `<button type="button" class="gm-cond" data-gm-act="cond-del" ${id} data-cond="${esc(c.id)}" title="Remove">${esc(c.name)}${c.rounds ? ` <small>${c.rounds}</small>` : ''} <i aria-hidden="true">&times;</i></button>`).join('')}
+              <span class="gm-cond-add">
+                <input class="contact-input" data-cond-in="name" list="gm-conditions" maxlength="40" placeholder="Condition" aria-label="Condition">
+                <input class="contact-input" type="number" min="1" max="99" inputmode="numeric" data-cond-in="rounds" placeholder="Rds" aria-label="Rounds it lasts (blank until removed)">
+                <button type="button" class="btn btn-secondary btn-sm" data-gm-act="cond-add" ${id}>Add</button>
+              </span>
+            </div>
+          </div>
           <div class="card-detail">
             <div class="gm-acts">${initButtons(foe, st)}
-              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-del" data-id="${esc(foe.id)}">Remove</button></div>
+              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-del" ${id}>Remove</button></div>
             ${Sheet.companionStatsHtml(rec, it, { ref, label: foe.name || it.name })}
             ${foe.notes ? `<div class="sveh-notes">${esc(foe.notes)}</div>` : ''}
           </div>
         </div>`;
-    }).join('') : '';
+  }
+  function encounterHtml() {
+    const d = get(), enc = activeEnc(), T = hooks.table && hooks.table();
+    const it = T ? Sheet.tableInit(T) : null;
+    if (enc && it && followRound(enc, it)) save();
+    const picker = d.encounters.length ? `
+        <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
+    const shared = T ? hooks.tools(T, ['destiny', 'init'])
+      : '<div class="gm-note">Open a table on the Table tab to share the Destiny Pool and the initiative order with your players. Enemies, damage, conditions and rounds work here either way.</div>';
+    const foes = enc ? enc.foes.map(f => foeRow(enc, f)).join('') : '';
     const lib = d.npcs.length ? `
         <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your library">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
           <button type="button" class="btn btn-primary btn-sm" data-gm-act="foe-add">Add to the fight</button></span>` : '<span class="gm-note">Your library is empty: add adversaries on the Adversaries tab first.</span>';
+    const live = !!(it && it.slots.length);
+    const top = _undo.length ? _undo[_undo.length - 1] : null;
+    const said = _note || (top && enc && top.encId === enc.id ? top.label : '');
     return `
       <div class="step-header"><h2>Encounter ${Reference.link('turn')}</h2>
-        <p>Run a fight. Enemies here are copies from your library: their wounds, strain and Critical Injuries are yours alone to see. Roll an enemy's initiative and its slot joins the table's order.</p></div>
+        <p>Run a fight. Enemies here are copies from your library: their wounds, strain, conditions and Critical Injuries are yours alone to see.</p></div>
       <div class="gm-bar">
         ${picker}
         <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-new">New encounter</button>
-        ${enc ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-reset">Clear damage</button>
+        ${enc ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-reset">Reset fight</button>
         <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-del">Delete</button>` : ''}
       </div>
       ${enc ? `<input class="contact-input gm-enc-name" data-gm-field="enc-name" value="${esc(enc.name)}" maxlength="60" placeholder="Name this encounter" aria-label="Encounter name">` : ''}
       ${shared}
       ${enc ? `
-      <div class="settings-section-label">Enemies<span class="sell-count">${enc.foes.length}</span></div>
-      <div class="gm-bar">${lib}</div>
+      <div class="settings-section-label">Combat<span class="sell-count">${enc.foes.length}</span></div>
+      <div class="gm-roundbar">
+        <b class="gm-round">Round ${live ? it.round : enc.round}</b>
+        ${live ? '<span class="gm-round-note">follows the table</span>'
+          : '<button type="button" class="btn btn-secondary btn-sm" data-gm-act="round-next">Next round</button>'}
+        ${enc.foes.length ? `<span class="gm-rollall">Roll initiative
+          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="init-all" data-skill="Cool" title="Everyone saw it coming">Cool</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="init-all" data-skill="Vigilance" title="Caught off guard">Vigilance</button></span>` : ''}
+      </div>
+      ${said ? `<div class="gm-last" role="status"><span>${esc(said)}</span>${top && top.encId === enc.id ? '<button type="button" class="btn btn-secondary btn-sm" data-gm-act="undo">Undo</button>' : ''}</div>`
+        : top && top.encId === enc.id ? '<div class="gm-last"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="undo">Undo</button></div>' : ''}
+      <datalist id="gm-conditions">${CONDITIONS.map(c => `<option value="${c}">`).join('')}</datalist>
       <div class="play-inv play-comp gm-list">
         ${foes || '<div class="cart-empty">Nobody in this fight yet.</div>'}
       </div>
+      <div class="gm-bar">${lib}</div>
       <textarea class="veh-notes gm-enc-notes" data-gm-field="enc-notes" rows="3" maxlength="4000" placeholder="The scene: terrain, cover, what the enemies want, what happens on round three...">${esc(enc.notes)}</textarea>`
         : '<div class="cart-empty">No encounter yet. Start one, or send an adversary here from the Adversaries tab.</div>'}`;
+  }
+  // The combat list's buttons. True when it was one of them.
+  function combatAct(b, root) {
+    const a = b.dataset.gmAct, enc = activeEnc();
+    if (a === 'undo') { if (undo()) { save(); hooks.redraw(); } return true; }
+    if (!enc) return false;
+    if (a === 'round-next') { enc.round++; tickRound(enc, 1); save(); hooks.redraw(); return true; }
+    if (a === 'init-all') {
+      remember(`Rolled initiative (${b.dataset.skill})`, enc, enc.foes.map(f => f.id));
+      const slots = rollAllInit(enc, b.dataset.skill);
+      if (!slots) { _undo.pop(); return true; }
+      save();
+      if (hooks.table && hooks.table()) hooks.postInit(slots);
+      hooks.redraw();
+      return true;
+    }
+    if (!/^(foe-(acted|hit|crit|size|del)|cond-(add|del))$/.test(a)) return false;
+    const foe = enc.foes.find(f => f.id === b.dataset.id);
+    if (!foe) return true;
+    const row = b.closest('[data-foe]');
+    const val = (attr, k) => row && row.querySelector(`[data-${attr}="${k}"]`);
+    if (a === 'foe-hit') {
+      const amount = +(val('hit', 'amount') || {}).value || 0;
+      if (!(amount > 0)) { const el = val('hit', 'amount'); if (el) el.focus(); return true; }
+      remember('', enc, [foe.id]);
+      relabel(applyHit(foe, { kind: b.dataset.kind, amount, pierce: (val('hit', 'pierce') || {}).value, ignore: !!(val('hit', 'ignore') || {}).checked }));
+    } else if (a === 'foe-crit') {
+      remember('', enc, [foe.id]);
+      relabel(critFoe(foe, hooks.genId()));
+    } else if (a === 'foe-acted') {
+      remember(`${nameOf(foe)}: ${foe.acted ? 'not yet acted' : 'acted'}`, enc, [foe.id]);
+      foe.acted = !foe.acted;
+    } else if (a === 'foe-size') {
+      remember(`${nameOf(foe)}: group size changed`, enc, [foe.id]);
+      foe.size = Math.max(1, Math.min(12, (foe.size || 1) + (+b.dataset.d || 0)));
+    } else if (a === 'foe-del') {
+      remember(`Removed ${nameOf(foe)}`, enc, [foe.id]);
+      enc.foes = enc.foes.filter(f => f.id !== foe.id);
+    } else if (a === 'cond-add') {
+      const name = String((val('cond-in', 'name') || {}).value || '').trim();
+      if (!name) { const el = val('cond-in', 'name'); if (el) el.focus(); return true; }
+      if (!Array.isArray(foe.conds)) foe.conds = [];
+      if (foe.conds.length >= 12) { hooks.notice('Twelve conditions is the most one enemy can hold.'); return true; }
+      const rounds = Math.round(+(val('cond-in', 'rounds') || {}).value) || 0;
+      remember(`${nameOf(foe)}: ${name}${rounds > 0 ? ` for ${plural(rounds, 'round')}` : ''}`, enc, [foe.id]);
+      foe.conds.push({ id: hooks.genId(), name: name.slice(0, 40), rounds: rounds > 0 ? Math.min(99, rounds) : null });
+    } else if (a === 'cond-del') {
+      const c = (foe.conds || []).find(x => x.id === b.dataset.cond);
+      if (!c) return true;
+      remember(`${nameOf(foe)}: removed ${c.name}`, enc, [foe.id]);
+      foe.conds = foe.conds.filter(x => x.id !== c.id);
+    }
+    save(); hooks.redraw();
+    return true;
   }
 
   // ── Campaign ───────────────────────────────────────────────────────────
@@ -310,7 +546,7 @@ const GM = (() => {
   function ensureEnc() {
     const d = get();
     let enc = activeEnc();
-    if (!enc) { enc = { id: hooks.genId(), name: 'Encounter ' + (d.encounters.length + 1), notes: '', foes: [] }; d.encounters.push(enc); d.active = enc.id; }
+    if (!enc) { enc = { id: hooks.genId(), name: 'Encounter ' + (d.encounters.length + 1), notes: '', foes: [], round: 1, seen: 0 }; d.encounters.push(enc); d.active = enc.id; }
     return enc;
   }
   function addFoe(enc, npc) {
@@ -355,16 +591,9 @@ const GM = (() => {
       if (!src || !enc) return;
       if (enc.foes.length >= 40) { hooks.notice('An encounter holds up to 40 enemies.'); return; }
       addFoe(enc, src);
-    } else if (a === 'foe-del') {
-      if (!enc) return;
-      enc.foes = enc.foes.filter(f => f.id !== id);
-    } else if (a === 'foe-size') {
-      const foe = enc && enc.foes.find(f => f.id === id);
-      if (!foe) return;
-      foe.size = Math.max(1, Math.min(12, (foe.size || 1) + (+b.dataset.d || 0)));
     } else if (a === 'enc-new') {
       if (d.encounters.length >= 60) { hooks.notice('Up to 60 encounters can be kept.'); return; }
-      const e = { id: hooks.genId(), name: 'Encounter ' + (d.encounters.length + 1), notes: '', foes: [] };
+      const e = { id: hooks.genId(), name: 'Encounter ' + (d.encounters.length + 1), notes: '', foes: [], round: 1, seen: 0 };
       d.encounters.push(e); d.active = e.id;
     } else if (a === 'enc-del') {
       if (!enc) return;
@@ -376,8 +605,9 @@ const GM = (() => {
       return;
     } else if (a === 'enc-reset') {
       if (!enc) return;
-      hooks.ask('Clear all wounds, strain and Critical Injuries in this encounter?', () => {
-        enc.foes.forEach(f => { f.wCur = 0; f.sCur = 0; f.crits = []; f.critMod = 0; });
+      hooks.ask('Reset this fight? Wounds, strain, Critical Injuries, conditions, initiative and the round count all clear.', () => {
+        enc.foes.forEach(f => { f.wCur = 0; f.sCur = 0; f.crits = []; f.critMod = 0; f.conds = []; f.acted = false; f.init = null; });
+        enc.round = 1; enc.seen = 0; _undo = []; _note = '';
         save(); hooks.redraw();
       });
       return;
@@ -410,9 +640,18 @@ const GM = (() => {
     root._gmWired = true;
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-gm-act]');
-      if (b) act(b, root);
+      if (b && !combatAct(b, root)) act(b, root);
     });
     root.addEventListener('input', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName !== 'SELECT') field(el, true); });
+    // Enter in a damage or condition box presses its button.
+    root.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || !e.target.closest) return;
+      const row = e.target.closest('[data-foe]');
+      if (!row) return;
+      const go = e.target.closest('.gm-hit') ? row.querySelector('[data-gm-act="foe-hit"][data-kind="wound"]')
+        : e.target.closest('.gm-cond-add') ? row.querySelector('[data-gm-act="cond-add"]') : null;
+      if (go && e.target.tagName === 'INPUT') { e.preventDefault(); go.click(); }
+    });
     root.addEventListener('change', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName === 'SELECT') field(el, false); });
     // The rulebook browser: its search redraws only the results, so typing keeps its place.
     const search = e => {
@@ -432,7 +671,8 @@ const GM = (() => {
   }
 
   function init(h) { hooks = h || {}; }
-  return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy };
+  return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy,
+    isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = GM;

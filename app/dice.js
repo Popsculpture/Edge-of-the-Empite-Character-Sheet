@@ -663,7 +663,21 @@ const Dice = (() => {
     setToggle(c.querySelector('[data-dc="toggle"]'), true);
   }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen };
+  // A roll made without the tray (every enemy's initiative at once):
+  // successes (a Triumph counts as one) and advantage.
+  function roll(ability, proficiency) {
+    const out = { s: 0, a: 0, tr: 0 };
+    [['ability', ability], ['proficiency', proficiency]].forEach(([kind, n]) => {
+      const faces = DICE[kind].faces;
+      for (let i = 0; i < Math.max(0, n | 0); i++) {
+        const f = faces[Math.floor(Math.random() * faces.length)];
+        out.s += (f.s || 0) + (f.tr || 0); out.a += f.a || 0; out.tr += f.tr || 0;
+      }
+    });
+    return out;
+  }
+
+  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, roll };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

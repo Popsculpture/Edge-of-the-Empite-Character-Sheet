@@ -733,7 +733,7 @@ const Reference = (() => {
     { id: 'adversaries', group: 'gm', title: 'Adversary Types', tags: 'minion rival nemesis adversary enemy npc group',
       body: `
         ${tbl(['Type', 'How they work'], [
-          ['Minions', 'Stormtroopers, thugs, vermin. They act as one group in one initiative slot and share one pool of wounds: every time the damage adds up to one minion\'s threshold, one drops. The group\'s skill rank is the number of minions beyond the first. A Critical Injury just removes one minion. Strain counts as wounds.'],
+          ['Minions', 'Stormtroopers, thugs, vermin. They act as one group in one initiative slot and share one pool of wounds: every time the damage passes another minion\'s threshold, one drops. The group\'s skill rank is the number of minions beyond the first. A Critical Injury just removes one minion. Strain counts as wounds.'],
           ['Rivals', 'Named, capable enemies. They have wounds but no strain track (strain counts as wounds) and go down when they pass their threshold.'],
           ['Nemeses', 'The villains. Built like player characters: wounds, strain, talents, and often the Adversary talent.'],
         ])}

@@ -6237,3 +6237,40 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-tier { font-style: normal; font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 6px; color: var(--accent); }
 .gm-tier.minion { color: var(--muted); }
 .gm-tier.nemesis { color: #d6493a; }
+
+/* ── The GM's combat list (app/gm.js foeRow) ─────────────────────────────── */
+.gm-roundbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.gm-round { font: 700 1rem var(--font-display, inherit); color: var(--accent); }
+.gm-round-note { font-size: 0.74rem; color: var(--muted); }
+.gm-rollall { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.78rem; color: var(--muted); }
+.gm-last { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; margin-bottom: 8px; border: 1px solid var(--accent); background: var(--surface2); font-size: 0.82rem; }
+.gm-last span { min-width: 0; }
+.gm-last .btn { margin-left: auto; }
+.gm-acted { flex: none; width: 26px; height: 26px; padding: 0; border: 1px solid var(--border); background: transparent; color: var(--accent); font-size: 0.9rem; line-height: 1; cursor: pointer; }
+.gm-acted:hover, .gm-acted:focus-visible { border-color: var(--accent); }
+.gm-foe.acted .gm-acted { border-color: var(--accent); background: var(--surface); }
+.gm-foe.acted:not(.down) { opacity: 0.72; }
+.gm-meter { font: 700 0.84rem var(--font-display, inherit); color: var(--text); white-space: nowrap; }
+.gm-meter small { font-size: 0.64rem; color: var(--muted); }
+.gm-meter.hurt { color: #e0a93a; }
+.gm-meter.out { color: #d6493a; }
+.gm-combat { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+.gm-facts { font-size: 0.76rem; color: var(--muted); }
+.gm-out { color: #d6493a; }
+.gm-hit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gm-hit input[type="number"] { width: 82px; }
+.gm-nosoak { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; color: var(--muted); }
+.gm-hit-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.gm-conds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gm-cond { padding: 3px 8px; min-height: 28px; border: 1px solid #e0a93a; background: transparent; color: #e0a93a; font: inherit; font-size: 0.76rem; cursor: pointer; }
+.gm-cond small { opacity: 0.8; }
+.gm-cond i { font-style: normal; margin-left: 4px; }
+.gm-cond-add { display: inline-flex; gap: 6px; flex: 1 1 220px; min-width: 0; }
+.gm-cond-add input[data-cond-in="name"] { flex: 1; min-width: 0; }
+.gm-cond-add input[data-cond-in="rounds"] { width: 58px; }
+.gm-tier-fact { display: none; }
+/* On a phone the name needs the banner's room: the tier moves to the facts. */
+@media (max-width: 480px) {
+  .gm-foe .pf-card-bar .pf-tag { display: none; }
+  .gm-tier-fact { display: inline; font-weight: 700; color: var(--text); }
+}

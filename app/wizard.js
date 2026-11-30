@@ -8241,6 +8241,17 @@ const Wizard = (() => {
       ask: askConfirm, notice: askNotice, genId,
       table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
       tools: (v, keys) => tableToolsHtml(v, keys),
+      // Every enemy's initiative at once: an earlier slot under the same name
+      // is replaced, so rolling again never doubles the order.
+      postInit: async slots => {
+        try {
+          const v = Cloud.table.view();
+          const names = new Set(slots.map(s => s.label));
+          for (const old of (v.shared.initiative || []).filter(s => s.side === 'npc' && names.has(s.label))) await Cloud.table.initRemove(old.id);
+          for (const s of slots) await Cloud.table.initAdd({ side: 'npc', label: s.label, s: s.s, a: s.a });
+          Sound.play('dice', { n: Math.min(6, slots.length) });
+        } catch (err) { askNotice((err && err.message) || String(err)); }
+      },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
     });
     // Whose initiative roll is in the dice tray (an enemy's, from the Encounter tab).
