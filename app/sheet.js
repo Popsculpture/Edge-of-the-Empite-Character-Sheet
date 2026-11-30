@@ -577,9 +577,16 @@ const Sheet = (() => {
     return h >>> 0;
   }
   const GM_CX = 118, GM_CY = 98;   // the Deep Core
-  function planetXY(name) {
+  // Every place the map knows: the charted worlds, then the character's own
+  // planets and space stations (state.places, added from the journal).
+  function mapPlaces(state) {
+    const own = (state && Array.isArray(state.places) ? state.places : [])
+      .map(p => ({ name: p.name, grid: p.grid, region: p.region || (p.kind === 'station' ? 'Space station' : 'Custom world'), kind: p.kind, id: p.id, custom: true }));
+    return (SW.planets || []).map(p => ({ ...p, kind: 'planet' })).concat(own);
+  }
+  function planetXY(name, places) {
     const key = String(name || '').toLowerCase();
-    const p = (SW.planets || []).find(q => q.name.toLowerCase() === key);
+    const p = (places || SW.planets || []).find(q => q.name.toLowerCase() === key);
     const h = strHash(key);
     if (p) {
       const xy = gridXY(p.grid);
@@ -616,12 +623,18 @@ const Sheet = (() => {
       }
       return `<path class="${k < 2 ? 'gm-arm' : 'gm-arm faint'}" d="${d}"/>`;
     }).join('');
+    const places = mapPlaces(state);
+    // A planet is a dot; a space station is a small diamond.
+    const mark = (q, r, kind) => kind === 'station'
+      ? `<rect class="gm-mark" x="${n1(q.x - r * 0.85)}" y="${n1(q.y - r * 0.85)}" width="${n1(r * 1.7)}" height="${n1(r * 1.7)}" transform="rotate(45 ${n1(q.x)} ${n1(q.y)})"/>`
+      : `<circle class="gm-mark" cx="${n1(q.x)}" cy="${n1(q.y)}" r="${r}"/>`;
     const visited = new Set(log.map(j => j.planet.toLowerCase()));
-    const known = (SW.planets || []).filter(p => !visited.has(p.name.toLowerCase())).map(p => {
-      const q = planetXY(p.name);
-      return `<g class="gm-planet" data-planet="${esc(p.name)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/><circle cx="${n1(q.x)}" cy="${n1(q.y)}" r="1.3"/><title>${esc(p.name)} (${p.grid}, ${p.region})</title></g>`;
+    const known = places.filter(p => !visited.has(p.name.toLowerCase())).map(p => {
+      const q = planetXY(p.name, places);
+      return `<g class="gm-planet${p.custom ? ' custom' : ''}" data-planet="${esc(p.name)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>${mark(q, p.custom ? 1.6 : 1.3, p.kind)}<title>${esc(p.name)} (${p.grid}, ${esc(p.region)})</title></g>${p.custom
+        ? `<text class="gm-custom-lbl" x="${n1(q.x + (q.x > 170 ? -3 : 3))}" y="${n1(q.y + 1.4)}" text-anchor="${q.x > 170 ? 'end' : 'start'}">${esc(p.name)}</text>` : ''}`;
     }).join('');
-    const pts = log.map(j => planetXY(j.planet));
+    const pts = log.map(j => planetXY(j.planet, places));
     const route = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => n1(q.x) + ',' + n1(q.y)).join(' ')}"/>` : '';
     const seen = new Set();
     const marks = log.map((j, i) => ({ j, q: pts[i] })).reverse().filter(({ j }) => {
@@ -631,7 +644,7 @@ const Sheet = (() => {
       return true;
     }).map(({ j, q }) => {
       const left = q.x > 170;
-      return `<g class="gm-visit" data-planet="${esc(j.planet)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/><circle cx="${n1(q.x)}" cy="${n1(q.y)}" r="2.2"/>
+      return `<g class="gm-visit" data-planet="${esc(j.planet)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>${mark(q, 2.2, q.p && q.p.kind)}
         <text x="${n1(q.x + (left ? -3.6 : 3.6))}" y="${n1(q.y + 1.8)}" text-anchor="${left ? 'end' : 'start'}">${esc(j.planet)}</text></g>`;
     }).join('');
     const here = pts.length ? `<circle class="gm-here" cx="${n1(pts[pts.length - 1].x)}" cy="${n1(pts[pts.length - 1].y)}" r="4"/>` : '';
@@ -669,8 +682,10 @@ const Sheet = (() => {
     const last = log[log.length - 1];
     const worlds = new Set(log.map(j => j.planet.toLowerCase())).size;
     const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const places = mapPlaces(state);
+    const own = places.filter(p => p.custom);
     const items = log.map((j, i) => {
-      const p = planetXY(j.planet).p;
+      const p = planetXY(j.planet, places).p;
       return `
         <li class="journal-item">
           <span class="ji-n">${i + 1}</span>
@@ -692,11 +707,30 @@ const Sheet = (() => {
           <div class="gmap-wrap" data-no-toggle>${galaxyMap(state)}</div>
           <div class="journal-add">
             <input class="contact-input ji-in-planet" list="sw-planets" data-journal="planet" maxlength="40" placeholder="Planet" aria-label="Planet" autocomplete="off">
-            <datalist id="sw-planets">${(SW.planets || []).map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
+            <datalist id="sw-planets">${places.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
             <input class="contact-input ji-in-note" data-journal="note" maxlength="160" placeholder="What happened there (optional)" aria-label="What happened there">
             <button class="btn btn-primary btn-sm" data-journal-act="log">Log jump</button>
           </div>
-          <div class="crit-note">Tap a world on the map to pick it. Worlds not on the chart are logged as uncharted, out past the Rim.</div>
+          <div class="crit-note">Tap a world on the map to pick it. Worlds not on the chart are logged as uncharted, out past the Rim, until you add them below.</div>
+          <details class="place-add" data-no-toggle>
+            <summary>+ Add a planet or space station</summary>
+            <div class="place-form">
+              <input class="contact-input place-name" data-place="name" maxlength="40" placeholder="Name" aria-label="Name of the place" autocomplete="off">
+              <select class="contact-input place-kind" data-place="kind" aria-label="Kind of place">
+                <option value="planet">Planet</option><option value="station">Space station</option></select>
+              <span class="place-grid">
+                <select class="contact-input" data-place="col" aria-label="Grid column">${[...'ABCDEFGHIJKLMNOPQRSTU'].map(c => `<option${c === 'L' ? ' selected' : ''}>${c}</option>`).join('')}</select>
+                <span aria-hidden="true">&ndash;</span>
+                <select class="contact-input" data-place="row" aria-label="Grid row">${Array.from({ length: 21 }, (_, i) => `<option${i === 9 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
+              </span>
+              <input class="contact-input place-region" data-place="region" maxlength="30" placeholder="Region (optional)" aria-label="Region">
+              <button class="btn btn-primary btn-sm" data-journal-act="place-add">Add to map</button>
+            </div>
+            <div class="crit-note">Pick its grid square, or tap an empty spot on the map to put it there.</div>
+          </details>
+          ${own.length ? `<div class="place-list">${own.map(p => `
+            <span class="place-chip${p.kind === 'station' ? ' station' : ''}"><i aria-hidden="true"></i>${esc(p.name)} <span class="place-chip-grid">${p.grid}</span>
+              <button class="place-chip-del" data-journal-act="place-del" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)} from the map">&times;</button></span>`).join('')}</div>` : ''}
           ${items ? `<ol class="journal-list">${items}</ol>` : ''}
         </div>
       </div>`;

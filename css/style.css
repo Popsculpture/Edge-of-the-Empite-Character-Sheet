@@ -5037,3 +5037,30 @@ html.vp-mobile .hud-fold > .sheet-panel-title { gap: 8px; }
 @media print { .droid-bubble { display: none; } }
 html.vp-mobile .ji-in-planet { flex: 1 1 100%; }
 .wpn-card .crystal-lbl { flex: 0 0 100%; }
+/* On a phone the folded Destiny tokens take a row of their own, below the
+   title's Aurebesh line (which is order 99), rather than wrapping above it. */
+html.vp-mobile .destiny-panel:not(.open) .destiny-mini { order: 100; flex: 0 0 100%; margin: 8px 0 0; }
+
+/* ── Galaxy map: the character's own planets and space stations ────────── */
+.gmap { cursor: crosshair; }
+.gm-planet.custom .gm-mark { fill: var(--accent); opacity: 0.85; }
+.gm-custom-lbl { fill: var(--muted); font: 600 3.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1px; pointer-events: none; }
+.gm-visit .gm-mark { fill: var(--accent); filter: drop-shadow(0 0 1.5px var(--accent)); }
+.gm-pick { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 0.6; pointer-events: none; animation: tx-blink 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .gm-pick { animation: none; } }
+.place-add { margin-top: 10px; border: 1px dashed var(--border); padding: 8px 10px; cursor: default; }
+.place-add[open] { border-color: var(--accent-border); }
+.place-add summary { cursor: pointer; font: 700 0.78rem/1.4 var(--font-display, inherit); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.place-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.place-name { flex: 1 1 160px; min-width: 0; }
+.place-kind { flex: 0 0 auto; }
+.place-grid { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.place-region { flex: 1 1 140px; min-width: 0; }
+.place-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--border); background: var(--surface2); font-size: 0.8rem; color: var(--text); }
+.place-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.place-chip.station i { border-radius: 0; transform: rotate(45deg); width: 6px; height: 6px; }
+.place-chip-grid { font-size: 0.68rem; color: var(--muted); }
+.place-chip-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 4px; }
+.place-chip-del:hover { color: var(--text); }
+html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }

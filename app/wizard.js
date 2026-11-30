@@ -445,6 +445,7 @@ const Wizard = (() => {
       crits:              [], // Critical Injuries held: [{id, roll, d10?}] (Play mode HUD)
       critMod:            0,  // Extra added to the next Critical Injury roll (Vicious and the like)
       journal:            [], // galaxy map journal: [{id, planet, note, t}] in jump order (Dossier)
+      places:             [], // the character's own map places: [{id, name, kind: 'planet'|'station', grid: 'R-16', region}]
       crystal:            '', // kyber crystal colour ('' = the skin's accent)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
@@ -500,6 +501,11 @@ const Wizard = (() => {
     s.journal = s.journal.filter(j => j && j.id && typeof j.planet === 'string' && j.planet.trim())
       .map(j => ({ id: String(j.id), planet: j.planet.trim().slice(0, 40), note: typeof j.note === 'string' ? j.note.slice(0, 160) : '', t: +j.t || 0 }))
       .slice(-200);
+    if (!Array.isArray(s.places)) s.places = [];
+    s.places = s.places.filter(p => p && p.id && typeof p.name === 'string' && p.name.trim() && /^[A-U]-([1-9]|1\d|2[01])$/.test(p.grid))
+      .map(p => ({ id: String(p.id), name: p.name.trim().slice(0, 40), kind: p.kind === 'station' ? 'station' : 'planet', grid: p.grid,
+        region: typeof p.region === 'string' ? p.region.trim().slice(0, 30) : '' }))
+      .slice(0, 100);
     if (!CRYSTAL_KEYS.includes(s.crystal)) s.crystal = '';
     if (!s.sess || typeof s.sess !== 'object' || Array.isArray(s.sess)) s.sess = {};
     if (!s.sessMod || typeof s.sessMod !== 'object' || Array.isArray(s.sessMod)) s.sessMod = {};
@@ -6929,6 +6935,8 @@ const Wizard = (() => {
         if (inp) { inp.value = pz.dataset.planet; Sound.play('tab'); const nt = $('#step-content [data-journal="note"]'); if (nt) nt.focus(); }
         return;
       }
+      const gmz = e.target.closest('.gmap');
+      if (gmz) { pickMapSquare(gmz, e); return; }
       // Session checks (Obligation, Duty, Morality) on the HUD.
       const sz = e.target.closest('[data-sess]');
       if (sz) { sessAct(sz); return; }
@@ -6990,6 +6998,12 @@ const Wizard = (() => {
     });
     // The journal's boxes log the jump on Enter; the decoder redraws as you type.
     $('#step-content').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-place="name"], [data-place="region"]')) {
+        e.preventDefault();
+        const b = $('#step-content [data-journal-act="place-add"]');
+        if (b) b.click();
+        return;
+      }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-journal]')) {
         e.preventDefault();
         const b = $('#step-content [data-journal-act="log"]');
@@ -6998,6 +7012,10 @@ const Wizard = (() => {
     });
     $('#step-content').addEventListener('input', e => {
       if (e.target.matches && e.target.matches('[data-aure-in]')) syncAurebesh();
+    });
+    // Choosing a grid square for a new map place outlines it on the map.
+    $('#step-content').addEventListener('change', e => {
+      if (e.target.matches && e.target.matches('[data-place="col"], [data-place="row"]')) markMapSquare();
     });
     Sound.hum(fxOn('hum'));
     render();
@@ -7099,6 +7117,29 @@ const Wizard = (() => {
       const map = $('#step-content .gmap');
       if (map) map.classList.add('jumped');
       setTimeout(() => droidSay('jump', 0.5), 900);
+    } else if (act === 'place-add') {
+      if (!Array.isArray(state.places)) state.places = [];
+      const val = k => { const el = $(`#step-content [data-place="${k}"]`); return el ? el.value : ''; };
+      const name = val('name').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!name) { askNotice('Give the place a name.'); return; }
+      const taken = (SW.planets || []).concat(state.places).some(p => p.name.toLowerCase() === name.toLowerCase());
+      if (taken) { askNotice(`${name} is already on the map.`); return; }
+      if (state.places.length >= 100) { askNotice('The map holds up to 100 places of your own.'); return; }
+      state.places.push({ id: genId(), name, kind: val('kind') === 'station' ? 'station' : 'planet',
+        grid: `${val('col') || 'L'}-${val('row') || '10'}`, region: val('region').trim().slice(0, 30) });
+      saveState();
+      Sound.play('ignite');
+      renderSocial();
+    } else if (act === 'place-del') {
+      const id = btn.dataset.id;
+      const p = (state.places || []).find(x => x.id === id);
+      if (!p) return;
+      const used = state.journal.some(j => j.planet.toLowerCase() === p.name.toLowerCase());
+      askConfirm(`Remove ${p.name} from the map?${used ? ' Jumps logged there stay in the journal, as uncharted.' : ''}`, () => {
+        state.places = state.places.filter(x => x.id !== id);
+        saveState();
+        renderSocial();
+      });
     } else if (act === 'del') {
       const id = btn.dataset.id;
       const j = state.journal.find(x => x.id === id);
@@ -7109,6 +7150,42 @@ const Wizard = (() => {
         renderSocial();
       });
     }
+  }
+
+  // A tap on an empty part of the galaxy map: open the Add a place form with
+  // that grid square chosen, and mark the square on the map.
+  function pickMapSquare(svg, e) {
+    const form = $('#step-content .place-add');
+    if (!form || !svg.getScreenCTM()) return;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const col = Math.max(0, Math.min(20, Math.floor(p.x / 10)));
+    const row = Math.max(1, Math.min(21, Math.floor(p.y / 10) + 1));
+    const cs = form.querySelector('[data-place="col"]'), rs = form.querySelector('[data-place="row"]');
+    if (cs) cs.value = String.fromCharCode(65 + col);
+    if (rs) rs.value = String(row);
+    form.open = true;
+    markMapSquare();
+    Sound.play('tab');
+    const nm = form.querySelector('[data-place="name"]');
+    if (nm && !nm.value) nm.focus({ preventScroll: true });
+  }
+  // Outline the grid square the Add a place form has chosen.
+  function markMapSquare() {
+    const svg = $('#step-content .gmap');
+    const form = $('#step-content .place-add');
+    if (!svg || !form) return;
+    const col = (form.querySelector('[data-place="col"]').value || 'L').charCodeAt(0) - 65;
+    const row = +form.querySelector('[data-place="row"]').value || 10;
+    let r = svg.querySelector('.gm-pick');
+    if (!r) {
+      r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('class', 'gm-pick');
+      r.setAttribute('width', '10'); r.setAttribute('height', '10');
+      svg.appendChild(r);
+    }
+    r.setAttribute('x', String(col * 10)); r.setAttribute('y', String((row - 1) * 10));
   }
 
   // ── Aurebesh decoder (Holocron) ───────────────────────────────────────
