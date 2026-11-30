@@ -324,6 +324,7 @@ body.swiping-tabs { overflow-x: hidden; }
 /* ── Search & filter bar ────────────────────────────────────────── */
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;   /* on a phone the book list drops under the search box */
   gap: 12px;
   margin-bottom: 20px;
   align-items: center;
@@ -331,7 +332,8 @@ body.swiping-tabs { overflow-x: hidden; }
 
 .filter-bar input[type="search"],
 .filter-bar input[type="text"] {
-  flex: 1;
+  flex: 1 1 160px;
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -344,6 +346,8 @@ body.swiping-tabs { overflow-x: hidden; }
 .filter-bar input:focus { border-color: var(--accent-border); }
 
 .filter-bar select {
+  max-width: 100%;   /* a long book title must not push the page wider than the screen */
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1584,11 +1588,14 @@ body.swiping-tabs { overflow-x: hidden; }
 .fp-card.owned { border-color: var(--accent); }
 .fp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fp-title {
-  flex: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  /* min-width: 0 lets the title shrink to the card; without it a long source
+     tag set the title's minimum width and pushed the page wider than a phone. */
+  flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   background: none; border: 0; color: inherit; font: inherit;
   cursor: pointer; text-align: left; padding: 0;
 }
 .fp-title strong { font-size: 1rem; }
+.fp-title .pf-tag { white-space: normal; max-width: 100%; }
 .pf-tag.owned-tag { color: var(--accent); border-color: var(--accent); }
 .fp-need { color: var(--muted); font-size: 0.78rem; }
 .fp-base { margin: 6px 0 10px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
