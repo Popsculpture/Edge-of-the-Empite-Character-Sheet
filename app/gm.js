@@ -86,7 +86,60 @@ const GM = (() => {
   // it is a droid (repaired with Mechanics) or living (healed with Medicine).
   function itemFor(rec) {
     const base = rec.itemKey && Engine.getGear(rec.itemKey);
-    return { name: rec.name || (base && base.name) || 'Adversary', type: base ? base.type : (rec.kind === 'droid' ? 'Droids' : 'Adversary') };
+    const adv = !base && rec.itemKey && advByKey(rec.itemKey);
+    return { name: rec.name || (base && base.name) || (adv && adv.name) || 'Adversary',
+      type: base ? base.type : ((adv ? adv.kind : rec.kind) === 'droid' ? 'Droids' : 'Adversary') };
+  }
+  // The rulebooks' stat blocks an adversary can be started from: the core
+  // books' adversaries (data/adversaries.js) and the droids and beasts sold
+  // as companions (data/companions.js). Both keep their numbers in
+  // SW.companionStats, by key.
+  const advByKey = key => (SW.adversaries || []).find(a => a.key === key) || null;
+  let _catalogue = null;
+  function catalogue() {
+    if (_catalogue) return _catalogue;
+    const stats = SW.companionStats || {};
+    const src = s => (s && s[0] ? s[0].book + (s[0].page ? ' p.' + s[0].page : '') : '');
+    const advs = (SW.adversaries || []).filter(a => stats[a.key]).map(a => ({
+      key: a.key, name: a.name, tier: stats[a.key].tier, group: a.group || '', blurb: a.blurb || '', source: src(a.sources),
+      book: (a.sources || []).map(s => s.book), kind: a.kind }));
+    const comps = Object.keys(stats).map(k => Engine.getGear(k)).filter(Boolean).map(g => ({
+      key: g.key, name: g.name, tier: stats[g.key].tier, group: g.type === 'Droids' ? 'Droids for sale' : 'Beasts for sale', blurb: '', source: src(g.sources),
+      book: ['Droids and beasts for sale'], kind: g.type === 'Droids' ? 'droid' : 'living' }));
+    _catalogue = advs.concat(comps).sort((a, b) => a.name.localeCompare(b.name));
+    return _catalogue;
+  }
+  const _find = { q: '', tier: '', book: '', open: false };
+  function catalogueResults() {
+    const q = _find.q.trim().toLowerCase();
+    const list = catalogue().filter(e => (!_find.tier || e.tier === _find.tier) && (!_find.book || e.book.includes(_find.book))
+      && (!q || (e.name + ' ' + e.group).toLowerCase().includes(q)));
+    const shown = list.slice(0, 40);
+    return `<div class="gm-cat-count">${list.length} ${list.length === 1 ? 'match' : 'matches'}${list.length > shown.length ? `, showing the first ${shown.length}: type to narrow it down` : ''}</div>
+      ${shown.map(e => `
+        <div class="sell-row gm-cat-row">
+          <div class="sell-main"><span class="sell-name">${esc(e.name)} <em class="gm-tier ${esc(e.tier)}">${TIER[e.tier] || ''}</em></span>
+            <span class="sell-sub">${esc([e.group, e.source].filter(Boolean).join(' · '))}</span>
+            ${e.blurb ? `<span class="gm-cat-blurb">${esc(e.blurb)}</span>` : ''}</div>
+          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-book" data-key="${esc(e.key)}">Add</button>
+        </div>`).join('') || '<div class="cart-empty">Nothing matches.</div>'}`;
+  }
+  function catalogueHtml() {
+    const books = [...new Set(catalogue().flatMap(e => e.book))];
+    return `
+      <details class="tb-tool gm-cat" data-gm-fold="catalogue"${_find.open ? ' open' : ''}>
+        <summary><span>From the rulebooks</span><span class="tb-tool-sub">${catalogue().length} stat blocks</span></summary>
+        <div class="tb-tool-body">
+          <div class="gm-bar">
+            <input class="contact-input gm-cat-q" data-gm-find="q" value="${esc(_find.q)}" placeholder="Search by name or kind, e.g. stormtrooper" aria-label="Search the rulebooks" autocomplete="off" spellcheck="false">
+            <select class="contact-input" data-gm-find="tier" aria-label="Type">
+              <option value="">Any type</option>${['minion', 'rival', 'nemesis'].map(t => `<option value="${t}"${_find.tier === t ? ' selected' : ''}>${TIER[t]}</option>`).join('')}</select>
+            <select class="contact-input" data-gm-find="book" aria-label="Book">
+              <option value="">Any book</option>${books.map(b => `<option value="${esc(b)}"${_find.book === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>
+          </div>
+          <div class="gm-cat-results" data-gm-results>${catalogueResults()}</div>
+        </div>
+      </details>`;
   }
   const baseStats = rec => Sheet.companionStats(rec) || Sheet.cleanCompStats({ tier: 'rival', ch: { br: 2, ag: 2, int: 2, cun: 2, will: 2, pr: 2 }, soak: 2, wounds: 10 });
   const activeEnc = () => get().encounters.find(e => e.id === get().active) || null;
@@ -125,11 +178,6 @@ const GM = (() => {
 
   // ── Adversaries ────────────────────────────────────────────────────────
   const TIER = { minion: 'Minion', rival: 'Rival', nemesis: 'Nemesis' };
-  function bookOptions() {
-    const all = Object.keys(SW.companionStats || {}).map(k => Engine.getGear(k)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
-    const group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(g => `<option value="${esc(g.key)}">${esc(g.name)}</option>`).join('')}</optgroup>` : '';
-    return group('Droids', all.filter(g => g.type === 'Droids')) + group('Beasts', all.filter(g => g.type !== 'Droids'));
-  }
   function adversariesHtml() {
     const d = get(), enc = activeEnc();
     const cards = d.npcs.map(rec => {
@@ -143,7 +191,7 @@ const GM = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-fight" data-id="${esc(rec.id)}" title="${enc ? 'Add a copy to ' + esc(enc.name || 'the encounter') : 'Start an encounter with it'}">+ Encounter</button>
             ${tg.chev}
           </div>
-          <div class="comp-model">${rec.itemKey ? esc((Engine.getGear(rec.itemKey) || {}).name || '') : rec.kind === 'droid' ? 'Custom droid' : 'Custom adversary'}</div>
+          <div class="comp-model">${rec.itemKey ? esc((catalogue().find(e => e.key === rec.itemKey) || {}).name || 'From the rulebooks') + esc((s => s ? ' · ' + s : '')((catalogue().find(e => e.key === rec.itemKey) || {}).source)) : rec.kind === 'droid' ? 'Custom droid' : 'Custom adversary'}</div>
           <div class="card-detail">
             ${Sheet.companionStatsHtml(rec, it, { ref: `data-gm-npc="${esc(rec.id)}"`, edit: 'own', editKey: 'gm:' + rec.id, noGive: true, label: rec.name || it.name })}
             ${rec.itemKey ? '' : `<label class="gm-kind">Kind <select class="contact-input" data-gm-field="npc-kind" data-id="${esc(rec.id)}">
@@ -158,14 +206,14 @@ const GM = (() => {
     }).join('');
     return `
       <div class="step-header"><h2>Adversaries ${Reference.link('adversaries')}</h2>
-        <p>Your library of enemies and other characters the party meets. Build one from scratch or start from a droid or beast, then send copies into an encounter. Tap a skill or weapon to roll it.</p></div>
+        <p>Your library of enemies and other characters the party meets. Add one from the rulebooks or build your own, change it to suit, then send copies into an encounter. Tap a skill or weapon to roll it.</p></div>
       <div class="gm-bar">
         <button type="button" class="btn btn-primary btn-sm" data-gm-act="npc-new">New adversary</button>
-        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="book" aria-label="A droid or beast to start from">${bookOptions()}</select>
-          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-book">Add from the book</button></span>
       </div>
+      ${catalogueHtml()}
+      <div class="settings-section-label">Your library<span class="sell-count">${d.npcs.length}</span></div>
       <div class="play-inv play-comp gm-list">
-        ${cards || '<div class="cart-empty">No adversaries yet. Make one, or start from a droid or beast.</div>'}
+        ${cards || '<div class="cart-empty">No adversaries yet. Add one from the rulebooks above, or make your own.</div>'}
       </div>`;
   }
 
@@ -255,8 +303,8 @@ const GM = (() => {
 
   // ── Buttons and fields ─────────────────────────────────────────────────
   function newNpc(itemKey) {
-    const base = itemKey && Engine.getGear(itemKey);
-    return { id: hooks.genId(), name: base ? base.name : '', itemKey: base ? itemKey : '', kind: base && base.type === 'Droids' ? 'droid' : 'living',
+    const base = itemKey && catalogue().find(e => e.key === itemKey);
+    return { id: hooks.genId(), name: base ? base.name : '', itemKey: base ? itemKey : '', kind: base && base.kind === 'droid' ? 'droid' : 'living',
       stats: base ? null : baseStats({}), kit: [], stockOff: { w: [], g: [] }, notes: '' };
   }
   function ensureEnc() {
@@ -279,7 +327,8 @@ const GM = (() => {
     const enc = activeEnc();
     if (a === 'npc-new' || a === 'npc-book') {
       if (d.npcs.length >= 300) { hooks.notice('The library holds up to 300 adversaries.'); return; }
-      const rec = newNpc(a === 'npc-book' ? val('book') : '');
+      const rec = newNpc(a === 'npc-book' ? b.dataset.key : '');
+      if (a === 'npc-book' && !rec.itemKey) return;
       d.npcs.unshift(rec);
       if (!Sheet.cardToggle('gmnpc:' + rec.id).open) Sheet.toggleCard('gmnpc:' + rec.id);
       if (!rec.itemKey) Sheet.compEditing.add('gm:' + rec.id);
@@ -365,6 +414,17 @@ const GM = (() => {
     });
     root.addEventListener('input', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName !== 'SELECT') field(el, true); });
     root.addEventListener('change', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName === 'SELECT') field(el, false); });
+    // The rulebook browser: its search redraws only the results, so typing keeps its place.
+    const search = e => {
+      const el = e.target.closest('[data-gm-find]');
+      if (!el) return;
+      _find[el.dataset.gmFind] = el.value;
+      const box = root.querySelector('[data-gm-results]');
+      if (box) box.innerHTML = catalogueResults();
+    };
+    root.addEventListener('input', search);
+    root.addEventListener('change', search);
+    root.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-gm-fold="catalogue"]')) _find.open = e.target.open; }, true);
   }
   function render(tab, root) {
     root.innerHTML = tab === 'gm-adversaries' ? adversariesHtml() : tab === 'gm-encounter' ? encounterHtml() : campaignHtml();

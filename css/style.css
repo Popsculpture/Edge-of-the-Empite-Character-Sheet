@@ -6224,3 +6224,16 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-notes, .gm-enc-notes { width: 100%; box-sizing: border-box; }
 .gm-enc-notes { margin-top: 12px; }
 .gm-enc-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* ── The rulebook browser in the GM's Adversaries tab (app/gm.js) ────────── */
+.gm-cat .gm-bar { margin-top: 4px; }
+.gm-cat-q { flex: 2 1 220px; min-width: 0; }
+.gm-cat .gm-bar > select { flex: 1 1 120px; }
+.gm-cat-count { font-size: 0.74rem; color: var(--muted); margin: 4px 0; }
+.gm-cat-results { max-height: 420px; overflow-y: auto; }
+.gm-cat-row { grid-template-columns: minmax(0, 1fr) auto; }
+.gm-cat-row .sell-name { white-space: normal; }
+.gm-cat-blurb { font-size: 0.78rem; color: var(--text); opacity: 0.85; line-height: 1.35; margin-top: 2px; }
+.gm-tier { font-style: normal; font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; margin-left: 6px; color: var(--accent); }
+.gm-tier.minion { color: var(--muted); }
+.gm-tier.nemesis { color: #d6493a; }
