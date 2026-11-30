@@ -107,23 +107,47 @@ const Sheet = (() => {
     const chars   = (derived && derived.characteristics) || state.characteristics || {};
     const vBlock  = vehicleBlock(state, derived);
 
+    // Play mode's HUD runs in order of how often each part is used at the
+    // table: the stats you track every turn, then what you roll every turn,
+    // then what comes up now and then, then reference. An active Critical
+    // Injury changes every roll, so while there is one its panel sits right
+    // under the alerts; with none it is only the button to roll one, lower
+    // down. The Sheet at the end of Creation reviews a build, so it keeps
+    // the classic order with the characteristics first.
+    const play = document.body.classList.contains('play-mode');
+    const hurt = Array.isArray(state.crits) && state.crits.length > 0;
+    const order = play ? [
+      headerBlock(state, species, career, spec),
+      derivedBlock(derived, state),
+      alertBlock(state, derived),
+      hurt ? critBlock(state) : '',
+      destinyBlock(state),
+      weaponBlock(state, derived),
+      skillsBlock(derived, chars),
+      talentsBlock(derived, species, state),
+      charsBlock(chars, derived),
+      medbayBlock(state, derived),
+      hurt ? '' : critBlock(state),
+      sessionBlock(state),
+      companionsBlock(state),
+      vBlock,
+      equipmentBlock(state, derived),
+      backgroundBlock(state),
+    ] : [
+      headerBlock(state, species, career, spec),
+      charsBlock(chars, derived),
+      derivedBlock(derived, state),
+      skillsBlock(derived, chars),
+      talentsBlock(derived, species, state),
+      backgroundBlock(state),
+      weaponBlock(state, derived),
+      equipmentBlock(state, derived),
+      companionsBlock(state),
+      vBlock,
+    ];
     container.innerHTML = `
       <div class="sheet-root">
-        ${headerBlock(state, species, career, spec)}
-        ${charsBlock(chars, derived)}
-        ${derivedBlock(derived, state)}
-        ${alertBlock(state, derived)}
-        ${critBlock(state)}
-        ${medbayBlock(state, derived)}
-        ${destinyBlock(state)}
-        ${sessionBlock(state)}
-        ${skillsBlock(derived, chars)}
-        ${talentsBlock(derived, species, state)}
-        ${backgroundBlock(state)}
-        ${weaponBlock(state, derived)}
-        ${equipmentBlock(state, derived)}
-        ${companionsBlock(state)}
-        ${vBlock}
+        ${order.join('')}
       </div>`;
     // The redraw replaced the derived strip with a full-height one; put it
     // straight back into its compact pinned form if the page is scrolled past
