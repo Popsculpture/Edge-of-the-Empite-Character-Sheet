@@ -1022,17 +1022,55 @@ const Sheet = (() => {
   // with a freeform detail field, so it is the only part editable here; Duty
   // and Morality show what already exists (neither has an equivalent text
   // field anywhere in the app to edit).
+  // What a posting on the bounty board calls each kind of Obligation.
+  const BOUNTY_KICKER = [
+    [/bounty|criminal/i, 'Wanted'], [/debt/i, 'Debt owed'], [/favor/i, 'Favor owed'], [/blackmail/i, 'Under leverage'],
+    [/betray/i, 'Marked'], [/family/i, 'Family ties'], [/oath/i, 'Sworn oath'], [/duty/i, 'Bound by duty'],
+    [/obsess/i, 'Obsession'], [/addict/i, 'Dependency'], [/responsib/i, 'Answerable'],
+  ];
+  // The character's Obligation as a posting on a bounty board: who, for what,
+  // and how much (its size, where a bounty's reward would be). When this
+  // session's Obligation check (the HUD's session panel) landed on it, the
+  // posting is stamped.
+  function bountyCard(state) {
+    const ob = state.obligation, mag = ob.magnitude || 10;
+    const s = state.sess || {};
+    const eff = Math.abs((state.sessMod && state.sessMod.strain) || 0);
+    const kick = (BOUNTY_KICKER.find(([rx]) => rx.test(ob.type)) || [0, 'Obligation'])[1];
+    const who = (state.name || '').trim() || 'Unnamed';
+    const sp = Engine.getSpecies && state.speciesKey ? Engine.getSpecies(state.speciesKey) : null;
+    const code = 'OB-' + String(strHash(who.toLowerCase() + '|' + ob.type) % 10000).padStart(4, '0');
+    const hit = !!(s.roll && s.triggered);
+    const status = !s.roll ? 'No session check rolled yet.'
+      : !s.triggered ? `Session roll ${s.roll}: quiet this session.`
+      : `Session roll ${s.roll}: ${s.mine ? 'this one came up' : 'another character\'s came up'}${s.doubles ? ', on doubles' : ''}.${eff ? ` Strain threshold ${eff} lower this session.` : ''}`;
+    return `
+          <div class="bounty${hit ? (s.mine ? ' hit mine' : ' hit') : ''}">
+            <div class="bounty-head"><span class="bounty-kicker">${kick}</span><span class="bounty-id">Posting ${code}</span></div>
+            <div class="bounty-body">
+              ${state.portrait ? `<img class="bounty-face" src="${esc(state.portrait)}" alt="">` : '<span class="bounty-face none" aria-hidden="true">?</span>'}
+              <div class="bounty-who">
+                <div class="bounty-name">${esc(who)}</div>
+                <div class="bounty-type">${esc(ob.type)}</div>
+                ${sp ? `<div class="bounty-sub">${esc(sp.name)}</div>` : ''}
+              </div>
+              <div class="bounty-value" aria-label="Obligation ${mag}"><span class="bounty-num">${mag}</span><span class="bounty-lbl">Obligation</span></div>
+            </div>
+            ${hit ? `<span class="bounty-stamp">${s.mine ? 'Triggered' : 'Group triggered'}</span>` : ''}
+            <div class="bounty-status">${status}</div>
+          </div>`;
+  }
   function omsBlock(state) {
     const mech = Engine.activeMechanic(state);
     if (mech === 'obligation') {
       if (!state.obligation.type) return '';
-      // Opens and closes like Notes: closed, the title, the Obligation and its
-      // size, and a one-line preview of the description; open, the full box.
+      // Opens and closes like Notes: closed, the title, the posting and a
+      // one-line preview of the description; open, the full box.
       const tg = cardToggle('obligation', { inner: true });
       return `
         <div class="sheet-panel notes-panel oms-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
           <div class="sheet-panel-title notes-title"><span>Obligation</span>${rl('oms')}${tg.chev}</div>
-          <div class="sheet-oms-type">${esc(state.obligation.type)} <span class="sheet-oms-mag">(${state.obligation.magnitude || 10})</span></div>
+          ${bountyCard(state)}
           <div class="notes-preview oms-preview card-summary">${notesPreview(state.obligation.detail, 'No description yet')}</div>
           <div class="card-detail">
             <textarea class="blurb-textarea sheet-oms-detail" data-oms-field="obligation-detail" rows="4"
@@ -1055,6 +1093,13 @@ const Sheet = (() => {
         <div class="sheet-panel" style="grid-column:1/-1">
           <div class="sheet-panel-title">Morality ${rl('oms')}</div>
           <div class="sheet-oms-type">${esc(state.morality.strength || '?')} / ${esc(state.morality.weakness || '?')} <span class="sheet-oms-mag">(Score ${state.morality.score})</span></div>
+          ${(() => {
+            const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+            return `<div class="moral-bar" role="img" aria-label="Morality ${score} of 100">
+              <span class="moral-dark">Dark side</span><span class="moral-light">Paragon</span>
+              <span class="moral-mark" style="left:${score}%"></span>
+            </div>`;
+          })()}
         </div>`;
     }
     return '';

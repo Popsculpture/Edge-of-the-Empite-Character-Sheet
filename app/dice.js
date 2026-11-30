@@ -293,8 +293,25 @@ const Dice = (() => {
     renderResults(tally, perDie);
   }
 
+  // The targeting computer: a small scope beside the verdict of an attack
+  // roll. Its bars close in while the dice tumble; when they land it locks on
+  // a hit, or the target slips away on a miss (see "Targeting computer" in
+  // style.css). Switched off in Settings > Effects.
+  function scopeOn() {
+    try { return localStorage.getItem('sw_fx_scope') !== 'off'; } catch (e) { return true; }
+  }
+  function scopeHtml(hit) {
+    return `<svg class="dc-scope ${hit ? 'hit' : 'miss'}" viewBox="0 0 60 60" role="img" aria-label="Targeting computer: ${hit ? 'target locked' : 'no lock'}">
+        <rect class="sc-frame" x="1" y="1" width="58" height="58" rx="3"/>
+        <path class="sc-grid" d="M1 1L24 24M59 1L36 24M1 59L24 36M59 59L36 36M24 24H36V36H24ZM12.5 12.5H47.5V47.5H12.5ZM30 1V9M30 51V59M1 30H9M51 30H59"/>
+        <path class="sc-bar l" d="M8 7V53"/><path class="sc-bar r" d="M52 7V53"/>
+        <g class="sc-target"><path d="M30 24.5L35.5 30L30 35.5L24.5 30Z"/><circle cx="30" cy="30" r="1.5"/></g>
+        <circle class="sc-ring" cx="30" cy="30" r="11"/>
+      </svg>`;
+  }
+
   function tchip(type, count, label) {
-    const hot = type === 'tr' ? ' tri' : type === 'de' ? ' des' : '';
+    const hot = type === 'tr' ? ' tri' : type === 'de' ? ' des' : type === 'lt' ? ' lt' : type === 'dk' ? ' dk' : '';
     return `<span class="dc-tchip${hot}">${sym(type)} <span class="dc-c">${count}</span> ${label}</span>`;
   }
 
@@ -305,21 +322,25 @@ const Dice = (() => {
   // off again afterwards so the next roll can replay them.
   const DIE_STAGGER_MS = 45, DIE_TUMBLE_MS = 520, MAX_STAGGERED = 16;
   let _dramaTimer = 0;
-  function dramatize(t, land) {
+  // A roll of Force dice alone washes the tray pale blue when the light side
+  // answers (at least as many light results as dark), red when the dark does.
+  function dramatize(t, land, forceOnly) {
     const c = document.getElementById('dc-console');
     if (!c) return;
     clearTimeout(_dramaTimer);
-    c.classList.remove('dc-triumph', 'dc-despair');
+    c.classList.remove('dc-triumph', 'dc-despair', 'dc-light', 'dc-dark');
     if (typeof Sound !== 'undefined') {
       if (t.tr) Sound.play('triumph', { delay: land / 1000 });
       if (t.de) Sound.play('despair', { delay: land / 1000 + (t.tr ? 0.6 : 0) });
     }
-    if (!t.tr && !t.de) return;
+    const side = !forceOnly ? '' : t.lt && t.lt >= t.dk ? 'dc-light' : t.dk ? 'dc-dark' : '';
+    if (!t.tr && !t.de && !side) return;
     void c.offsetWidth;   // restart the flash when back-to-back rolls both earn one
     c.style.setProperty('--land', land + 'ms');
     if (t.tr) c.classList.add('dc-triumph');
     if (t.de) c.classList.add('dc-despair');
-    _dramaTimer = setTimeout(() => c.classList.remove('dc-triumph', 'dc-despair'), land + 2200);
+    if (side) c.classList.add(side);
+    _dramaTimer = setTimeout(() => c.classList.remove('dc-triumph', 'dc-despair', 'dc-light', 'dc-dark'), land + 2200);
   }
 
   // A crafting check spends its results on that template's own lists: the
@@ -427,7 +448,15 @@ const Dice = (() => {
     else if (netS < 0) { vmain = `Failure (${Math.abs(netS)})`; cls = 'f'; }
     else { vmain = 'No net successes'; cls = ''; }
 
+    // Force dice on their own make Force points, not successes: say so.
+    const forceOnly = perDie.length > 0 && perDie.every(p => p.d === 'force');
+    if (forceOnly) {
+      vmain = t.lt ? `${t.lt} Force point${t.lt === 1 ? '' : 's'}` : 'No Force points';
+      cls = t.lt ? 'lt' : 'dk';
+    }
+
     const extras = [];
+    if (forceOnly && t.dk > 0) extras.push(`${t.dk} dark side`);
     if (netA > 0) extras.push(`${netA} Advantage`);
     if (netA < 0) extras.push(`${Math.abs(netA)} Threat`);
     if (t.tr > 0) extras.push(`${t.tr} Triumph`);
@@ -445,25 +474,28 @@ const Dice = (() => {
     const strip = perDie.map((p, ix) => {
       const keys = Object.keys(p.f);
       const inner = keys.map(k => { let o = ''; for (let i = 0; i < p.f[k]; i++) o += sym(k, 'die'); return o; }).join('');
-      const hot = p.f.tr ? ' tri' : p.f.de ? ' des' : '';
+      const hot = p.f.tr ? ' tri' : p.f.de ? ' des' : p.f.lt ? ' lt' : p.f.dk ? ' dk' : '';
       return `<div class="dc-pd ${keys.length ? '' : 'blank'}${hot}" data-dc-die="${p.d}" style="--i:${Math.min(ix, MAX_STAGGERED)}">${inner}</div>`;
     }).join('');
     // When the last die has landed: the cue for the verdict and any flash.
     const land = Math.min(Math.max(perDie.length - 1, 0), MAX_STAGGERED) * DIE_STAGGER_MS + DIE_TUMBLE_MS;
 
     const res = document.getElementById('dc-results');
+    // An attack roll gets the targeting computer beside its verdict.
+    const scope = ctxType === 'combat' && !forceOnly && scopeOn() ? scopeHtml(netS > 0) : '';
     res.innerHTML = `
+      <div class="dc-vrow">${scope}
       <div class="dc-verdict">
         <span class="dc-vmain ${cls}">${vmain}</span>
         ${extras.length ? `<span class="dc-vsub">with ${extras.join(' · ')}</span>` : ''}
-      </div>
+      </div></div>
       ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash — nothing happens</span></div>'}
       <div class="dc-perdie">${strip}</div>
-      <div class="dc-hint">Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}</div>
+      <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>
       ${tipsHtml(t, netA)}`;
     res.style.setProperty('--land', land + 'ms');
     res.classList.add('show');
-    dramatize(t, land);
+    dramatize(t, land, forceOnly);
   }
 
   // Click delegation for the console + any [data-dice-ability] roll buttons on the sheet.

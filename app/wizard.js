@@ -79,6 +79,7 @@ const Wizard = (() => {
     boot:  { key: 'sw_fx_boot',  label: 'Start-up sequence', note: 'A datapad boot readout when the app opens' },
     droid: { key: 'sw_fx_droid', label: 'Droid chatter',     note: 'An astromech pipes up now and then, with a translation' },
     hum:   { key: 'sw_fx_hum',   label: 'Background hum',    note: 'A low starship hum while the app is open (with Sound on)', offByDefault: true },
+    scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
   };
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
