@@ -3881,7 +3881,13 @@ html.vp-mobile {
     min-height: 52px; padding: 8px 12px; text-align: left; font: inherit; cursor: pointer;
     color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
   }
-  .mnav-tile { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .mnav-tile { display: flex; align-items: center; gap: 8px; padding: 8px; }
+  /* Section icons: on each tile, and boxed at the left of the bottom bar. */
+  .mnav-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--accent); }
+  .mnav-ico svg { width: 30px; height: 30px; display: block; }
+  .mnav-bar .mnav-ico svg { width: 28px; height: 28px; }
+  .mnav-tile:not(.active) .mnav-ico { opacity: 0.8; }
+  .mnav-bar .mnav-ico { width: 36px; height: 36px; border: 1px solid var(--accent-border); background: var(--accent-bg); }
   .mnav-tile:active, .mnav-dice:active { filter: brightness(1.2); }
   .mnav-tile.active { border-color: var(--accent); background: var(--surface2); }
   .mnav-tile.active .mnav-name { color: var(--accent); }
@@ -3909,6 +3915,12 @@ html.vp-xnarrow {
   .chars-display { grid-template-columns: repeat(2, 1fr); }
   .dc-diff button { flex: 1 1 45%; }
   .roster-bar .btn, .settings-actions .btn { flex: 1 1 calc(50% - 6px); }
+}
+/* Phones under 350px wide: smaller tile icons and names, no subtitle, so nothing is cut short. */
+@media (max-width: 349px) {
+  html.vp-mobile .mnav-tile .mnav-ico, html.vp-mobile .mnav-tile .mnav-ico svg { width: 24px; height: 24px; }
+  html.vp-mobile .mnav-tile .mnav-name { font-size: 0.76rem; }
+  html.vp-mobile .mnav-tile .mnav-sub { display: none; }
 }
 
 

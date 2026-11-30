@@ -410,7 +410,7 @@ const Dice = (() => {
     }
     const body = out.filter(Boolean).join('');
     if (!body) return '';
-    return `<div class="dc-tips">${body}<div class="dc-tip-note">Prompts, not limits: invent other spends with the GM. Full rules on the Reference tab.</div></div>`;
+    return `<div class="dc-tips">${body}<div class="dc-tip-note">Prompts, not limits: invent other spends with the GM. Full rules on the Holocron tab.</div></div>`;
   }
 
   function renderResults(t, perDie) {

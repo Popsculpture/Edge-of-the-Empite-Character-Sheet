@@ -60,7 +60,7 @@ const Sheet = (() => {
   function renderSocial(container, state) {
     const panels = omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
-      <div class="step-header"><h2>Social</h2>
+      <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
       <div class="sheet-root social-root">
         ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
@@ -1195,7 +1195,7 @@ const Sheet = (() => {
 
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Fleet</div>
+        <div class="sheet-panel-title">Hangar</div>
         <div class="sveh-cards">${cards}</div>
       </div>`;
   }

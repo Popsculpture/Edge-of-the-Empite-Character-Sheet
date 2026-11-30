@@ -396,7 +396,7 @@ const Play = (() => {
     }).join('');
 
     container.innerHTML = `
-      <div class="step-header"><h2>My Fleet</h2>
+      <div class="step-header"><h2>Hangar</h2>
         <p>The ships and vehicles at your disposal. Name them, log their history, and sell
         what you own at half the listed price; borrowed craft go back to whoever lent them.
         New hulls come from the <a href="#" data-pg-goto="market">Market</a>.</p></div>

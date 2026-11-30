@@ -200,7 +200,7 @@ const Reference = (() => {
     const extra = SECTIONS.map(s => panel(s.title, fmt(s.body))).join('');
 
     container.innerHTML = `
-      <div class="step-header"><h2>Quick Reference</h2>
+      <div class="step-header"><h2>Holocron</h2>
         <p>The basic rules at a glance. Symbols use the Edge of the Empire dice font.</p></div>
       <div class="ref-root">${dice}${symbols}${extra}</div>`;
   }
