@@ -81,6 +81,10 @@ const Wizard = (() => {
     const v = localStorage.getItem(FX[name].key);
     return v ? v !== 'off' : !FX[name].offByDefault;
   }
+  // How a tab change looks: 'readout' (panels power on, with the hyperspace
+  // streak if that is on) or 'wipe' (the films' screen wipes; see goToStep).
+  const TRANSITION_KEY = 'sw_fx_transition';
+  function transitionMode() { return localStorage.getItem(TRANSITION_KEY) === 'wipe' ? 'wipe' : 'readout'; }
   function setFx(name, on) {
     localStorage.setItem(FX[name].key, on ? 'on' : 'off');
     applyFx();
@@ -282,6 +286,13 @@ const Wizard = (() => {
             <button class="view-mode-btn${fxOn(name) ? '' : ' active'}" data-fx="${name}" data-on="0">Off</button>
           </div>
         </div>`).join('')}
+        <div class="fx-row">
+          <div class="fx-row-text"><span class="fx-row-name">Tab change</span><span class="fx-row-note">Panels power on, or a screen wipe like the films</span></div>
+          <div class="view-toggle" data-trans-group>
+            <button class="view-mode-btn${transitionMode() === 'readout' ? ' active' : ''}" data-trans="readout">Readout</button>
+            <button class="view-mode-btn${transitionMode() === 'wipe' ? ' active' : ''}" data-trans="wipe">Wipes</button>
+          </div>
+        </div>
         <div class="settings-section-label">Faction Skin</div>
         <div class="theme-swatches">
           ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
@@ -300,6 +311,13 @@ const Wizard = (() => {
         applyTheme(sw.dataset.theme);
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
+      }
+      const tr = e.target.closest('[data-trans]');
+      if (tr) {
+        localStorage.setItem(TRANSITION_KEY, tr.dataset.trans === 'wipe' ? 'wipe' : 'readout');
+        modal.querySelectorAll('[data-trans]').forEach(el => el.classList.toggle('active', el === tr));
+        Sound.play('toggle');
+        return;
       }
       const fx = e.target.closest('[data-fx]');
       if (fx) {
@@ -1287,6 +1305,19 @@ const Wizard = (() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const root = $('#step-content');
     if (!root) return;
+    if (transitionMode() === 'wipe') {
+      for (const old of document.querySelectorAll('.hyper-streak')) old.remove();
+      if (fxOn('hyper') && plaidDue()) {
+        Sound.play('plaid');
+        const jump = document.createElement('div');
+        jump.className = 'hyper-streak plaid';
+        jump.innerHTML = '<canvas class="plaid-canvas" aria-hidden="true"></canvas><i class="plaid-flare"></i>';
+        requestAnimationFrame(() => drawPlaid(jump));
+        jump.addEventListener('animationend', e => { if (e.target === jump) jump.remove(); });
+        document.body.appendChild(jump);
+      }
+      return;
+    }
     // 1. Blocks power on in order. Only the outermost block animates (a panel,
     //    not also the cards inside it), and only blocks in view, capped so a
     //    long list does not queue up a second of delays.
@@ -1558,9 +1589,46 @@ const Wizard = (() => {
   // Jump to a step from the rail or the phone menu (same gate as the rail).
   function jumpToStep(target) {
     if (target === state.step || !canJumpTo(target)) return;
-    state.step = target;
-    saveState(); render();
-    window.scrollTo(0, 0);
+    goToStep(target);
+  }
+
+  // Change tab. With Wipes chosen (Settings > Effects > Tab change), the new
+  // tab is revealed over the old one by one of the films' screen wipes: a
+  // straight or slanted edge sweeping across (from the side the new tab lies
+  // on), an iris opening from the middle, or a clock hand sweeping round.
+  // The browser's View Transitions do the work: they hold a picture of the
+  // old screen while the new one is drawn into a shape that grows to fill it
+  // (see "Screen wipes" in style.css). Browsers without them, reduced-motion
+  // users and a swipe (which already slides the tab) change tab plainly.
+  const WIPES = [['edge', 45], ['slant', 20], ['clock', 20], ['iris', 15]];
+  function pickWipe() {
+    let r = Math.random() * 100;
+    for (const [kind, weight] of WIPES) { if ((r -= weight) < 0) return kind; }
+    return 'edge';
+  }
+  function tabOrder() {
+    return getPlayMode() === 'play'
+      ? PLAY_TAB_IDS.map(id => STEPS.findIndex(s => s.id === id))
+      : creationOrder();
+  }
+  let _wiping = false;
+  function goToStep(target) {
+    const from = state.step;
+    const apply = () => { state.step = target; saveState(); render(); window.scrollTo(0, 0); };
+    const canWipe = transitionMode() === 'wipe' && typeof document.startViewTransition === 'function'
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !_wiping;
+    if (!canWipe) { apply(); return; }
+    const order = tabOrder();
+    const a = order.indexOf(from), b = order.indexOf(target);
+    const dir = (a >= 0 && b >= 0 ? b > a : target > from) ? 'fwd' : 'back';
+    const root = document.documentElement;
+    root.dataset.wipe = pickWipe() + '-' + dir;
+    _wiping = true;
+    Sound.play('wipe');
+    let vt;
+    try { vt = document.startViewTransition(apply); }
+    catch (e) { delete root.dataset.wipe; _wiping = false; apply(); return; }
+    vt.finished.catch(() => {}).finally(() => { delete root.dataset.wipe; _wiping = false; });
   }
 
   function renderNav() {
@@ -6027,9 +6095,7 @@ const Wizard = (() => {
     const order = creationOrder();
     const pos = order.indexOf(state.step);
     if (pos < 0) return;
-    state.step = order[pos + 1];
-    saveState(); render();
-    window.scrollTo(0, 0);
+    goToStep(order[pos + 1]);
   }
 
   function back() {
@@ -6040,9 +6106,7 @@ const Wizard = (() => {
     // last creation step before this index.
     const prev = pos > 0 ? order[pos - 1] : order.filter(i => i < state.step).pop();
     if (prev == null) return;
-    state.step = prev;
-    saveState(); render();
-    window.scrollTo(0, 0);
+    goToStep(prev);
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────

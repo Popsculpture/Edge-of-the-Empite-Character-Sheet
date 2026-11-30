@@ -4508,3 +4508,49 @@ html.vp-mobile .destiny-token { width: 42px; height: 42px; }
 }
 @keyframes crawl-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes crawl-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ── Screen wipes ───────────────────────────────────────────────────────
+   With Settings > Effects > Tab change set to Wipes, goToStep() in wizard.js
+   changes tab inside a View Transition and names the wipe on <html> as
+   data-wipe="kind-direction". The browser holds a picture of the old screen
+   (::view-transition-old) under the new one (::view-transition-new), and the
+   new one is revealed through a shape that grows over 0.6 seconds:
+     edge   a straight vertical edge sweeping across
+     slant  the same edge at an angle
+     iris   a circle opening from the middle
+     clock  a hand sweeping round from twelve o'clock
+   "fwd" (to a later tab) sweeps in from the right or clockwise; "back" from
+   the left or anticlockwise. */
+@property --wipe-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+html[data-wipe]::view-transition-old(root) { animation: none; }
+html[data-wipe]::view-transition-new(root) { animation-duration: 0.6s; animation-timing-function: cubic-bezier(.65, 0, .35, 1); animation-fill-mode: both; }
+html[data-wipe="edge-fwd"]::view-transition-new(root)  { animation-name: wipe-edge-fwd; }
+html[data-wipe="edge-back"]::view-transition-new(root) { animation-name: wipe-edge-back; }
+html[data-wipe="slant-fwd"]::view-transition-new(root)  { animation-name: wipe-slant-fwd; }
+html[data-wipe="slant-back"]::view-transition-new(root) { animation-name: wipe-slant-back; }
+html[data-wipe^="iris"]::view-transition-new(root) { animation-name: wipe-iris; }
+html[data-wipe="clock-fwd"]::view-transition-new(root) {
+  animation-name: wipe-clock;
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, #000 var(--wipe-a), transparent 0);
+          mask-image: conic-gradient(from 0deg at 50% 50%, #000 var(--wipe-a), transparent 0);
+}
+html[data-wipe="clock-back"]::view-transition-new(root) {
+  animation-name: wipe-clock;
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, transparent calc(360deg - var(--wipe-a)), #000 0);
+          mask-image: conic-gradient(from 0deg at 50% 50%, transparent calc(360deg - var(--wipe-a)), #000 0);
+}
+@keyframes wipe-edge-fwd  { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes wipe-edge-back { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes wipe-slant-fwd {
+  from { clip-path: polygon(145% 0, 145% 0, 145% 100%, 105% 100%); }
+  to   { clip-path: polygon(0% 0, 145% 0, 145% 100%, -40% 100%); }
+}
+@keyframes wipe-slant-back {
+  from { clip-path: polygon(-45% 0, -45% 0, -45% 100%, -5% 100%); }
+  to   { clip-path: polygon(100% 0, -45% 0, -45% 100%, 140% 100%); }
+}
+@keyframes wipe-iris { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75vmax at 50% 50%); } }
+@keyframes wipe-clock { from { --wipe-a: 0deg; } to { --wipe-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-wipe]::view-transition-new(root) { animation: none; }
+}

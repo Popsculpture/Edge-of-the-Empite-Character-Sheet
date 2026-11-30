@@ -182,6 +182,11 @@ const Sound = (() => {
         tone({ f, dur: 4.2, vol, attack: 1.6 }));
       noise({ type: 'lowpass', f: 320, dur: 4.2, vol: 0.06, attack: 1.6 });
     },
+    // A screen wipe: a soft swish across the speakers' width.
+    wipe() {
+      noise({ f: 900, f2: 3200, q: 0.9, dur: 0.5, vol: 0.28, attack: 0.12 });
+      tone({ type: 'triangle', f: 520, f2: 780, at: 0.05, dur: 0.3, vol: 0.03 });
+    },
     // A switch in Settings.
     toggle() {
       tone({ type: 'square', f: 1000, dur: 0.03, vol: 0.06 });
