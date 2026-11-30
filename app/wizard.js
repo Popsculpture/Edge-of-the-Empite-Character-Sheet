@@ -2925,7 +2925,7 @@ const Wizard = (() => {
     // XP earned at the table.
     if (getPlayMode() === 'play') {
       c.innerHTML = `
-        <div class="step-header"><h2>Skills</h2>
+        <div class="step-header"><h2>Skills ${Reference.link('skills')}</h2>
           <p>Spend the XP you earn at the table to train skills. Ranks bought here are permanent, and
           refunds stay open so long as you have not spent past them.</p></div>
         ${skillTrainingHtml(false)}`;
@@ -2947,7 +2947,7 @@ const Wizard = (() => {
     const bonusNeeded  = Math.min(2, bonusKeySet.size);
 
     c.innerHTML = `
-      <div class="step-header"><h2>Starting Skills</h2>
+      <div class="step-header"><h2>Starting Skills ${Reference.link('skills')}</h2>
         <p>Pick <strong>4 of 8</strong> career skills and <strong>2 of 4</strong> specialization skills to gain one free rank in each. A skill chosen in both lists starts at Rank 2.</p></div>
       <div class="skills-layout">
         <div class="skills-section">
@@ -3580,7 +3580,7 @@ const Wizard = (() => {
 
     if (!d.force_sensitive) {
       c.innerHTML = `
-        <div class="step-header"><h2>Force Powers</h2>
+        <div class="step-header"><h2>Force Powers ${Reference.link('forcepower')}</h2>
           <p>A Force power is rolled with Force dice equal to your Force rating, so it needs one.
           Take a Force sensitive specialization or career and this fills in.</p></div>
         <div class="empty-state">No Force rating, so no Force powers yet.</div>`;
@@ -3627,7 +3627,7 @@ const Wizard = (() => {
     }).join('');
 
     c.innerHTML = `
-      <div class="step-header"><h2>Force Powers</h2>
+      <div class="step-header"><h2>Force Powers ${Reference.link('forcepower')}</h2>
         <p>Your Force rating is <strong>${rating}</strong>, which is how many Force dice a power check
         rolls. Buy a power's basic form first; each upgrade then needs a link to the basic form or to
         an upgrade you already own. <strong>${d.force_power_xp} XP</strong> in powers.</p></div>
@@ -4180,7 +4180,7 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header">
-        <h2>${esc(spec.name)}</h2>
+        <h2>${esc(spec.name)} ${Reference.link('talents')}</h2>
         ${getPlayMode() === 'play'
           ? `<p>Spend the XP you earn at the table to push deeper into your trees. Adjacent connected
              talents unlock the rows below; refunds stay available so long as nothing you own
@@ -4533,7 +4533,7 @@ const Wizard = (() => {
       </button>`).join('');
 
     c.innerHTML = `
-      <div class="step-header"><h2>Equipment</h2>
+      <div class="step-header"><h2>Equipment ${Reference.link('gear')}</h2>
         <p>Spend your starting credits on weapons, armor, and gear. Each character begins with
            <strong>500 credits</strong> (plus any granted by Obligation or Duty). Restricted
            <span class="r-badge">R</span> items normally require GM approval &mdash; use
@@ -5362,7 +5362,7 @@ const Wizard = (() => {
       c.innerHTML = '<div class="empty-state">Vehicle data failed to load.</div>'; return;
     }
     c.innerHTML = `
-      <div class="step-header"><h2>Hangar</h2>
+      <div class="step-header"><h2>Hangar ${Reference.link('vehicles')}</h2>
         <p>Select a ship or vehicle for your character. Toggle <strong>Purchased</strong> to deduct the cost from
            your starting credits. Restricted <span class="r-badge">R</span> items require GM approval.
            Vehicles not purchased represent loaned, party-owned, or mission-assigned craft.</p></div>
@@ -5503,7 +5503,7 @@ const Wizard = (() => {
       </button>`).join('');
 
     c.innerHTML = `
-      <div class="step-header"><h2>Market</h2>
+      <div class="step-header"><h2>Market ${Reference.link('gear')}</h2>
         <p>Spend banked credits on new equipment, companions, and ships. Purchases settle
         against your balance the moment you buy; owned goods sell back from their own tabs
         at half the listed price. Restricted <span class="r-badge">R</span> goods still
@@ -7036,8 +7036,76 @@ const Wizard = (() => {
       if (e.target.matches && e.target.matches('[data-place="col"], [data-place="row"]')) markMapSquare();
     });
     Sound.hum(fxOn('hum'));
+    initRuleLinks();
     render();
     if (document.documentElement.classList.contains('boot')) runBoot();
+  }
+
+  // ── Rules pop-up ──────────────────────────────────────────────────────
+  // A ? button anywhere (Reference.link) opens that Holocron rule over the
+  // screen you are on, so a rule can be read mid-game without losing your
+  // place. "Open in Holocron" goes to the full page with the rule unfolded.
+  function ruleKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); closeRule(); }
+  }
+  function closeRule() {
+    const w = document.querySelector('.rule-backdrop');
+    if (w) w.remove();
+    document.removeEventListener('keydown', ruleKey, true);
+  }
+  function openRule(id) {
+    const sec = Reference.section(id);
+    if (!sec) return;
+    let wrap = document.querySelector('.rule-backdrop');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'rule-backdrop';
+      wrap.innerHTML = `
+        <div class="rule-pop" role="dialog" aria-modal="true" aria-labelledby="rule-pop-title">
+          <div class="rule-pop-head">
+            <div><span class="rule-pop-group"></span><h3 id="rule-pop-title"></h3></div>
+            <button type="button" class="theme-close-btn" data-rule-close aria-label="Close">&#x2715;</button>
+          </div>
+          <div class="rule-pop-body ref-body"></div>
+          <div class="rule-pop-foot">
+            <button type="button" class="btn btn-secondary btn-sm" data-rule-goto>Open in Holocron</button>
+            <button type="button" class="btn btn-primary btn-sm" data-rule-close>Done</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.addEventListener('click', e => { if (e.target === wrap) closeRule(); });
+      document.addEventListener('keydown', ruleKey, true);
+      Sound.play('tab');
+    }
+    wrap.dataset.ruleId = sec.id;
+    wrap.querySelector('.rule-pop-group').textContent = sec.group;
+    wrap.querySelector('#rule-pop-title').textContent = sec.title;
+    const body = wrap.querySelector('.rule-pop-body');
+    body.innerHTML = sec.html;
+    body.scrollTop = 0;
+    const x = wrap.querySelector('.theme-close-btn');
+    if (x) x.focus({ preventScroll: true });
+  }
+  // The full page, with that rule unfolded and scrolled to.
+  function gotoRule(id) {
+    closeRule();
+    const modal = $('#theme-modal');
+    if (modal && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+    Reference.open(id);
+    const target = STEPS.findIndex(s => s.id === 'reference');
+    if (target < 0) return;
+    if (state.step === target) renderReference(); else goToStep(target);
+  }
+  function initRuleLinks() {
+    document.addEventListener('click', e => {
+      const r = e.target.closest('[data-rule]');
+      if (r) { e.preventDefault(); openRule(r.dataset.rule); return; }
+      if (e.target.closest('[data-rule-close]')) { closeRule(); return; }
+      if (e.target.closest('[data-rule-goto]')) {
+        const w = document.querySelector('.rule-backdrop');
+        if (w) gotoRule(w.dataset.ruleId);
+      }
+    });
   }
 
   // ── Kyber crystal ─────────────────────────────────────────────────────

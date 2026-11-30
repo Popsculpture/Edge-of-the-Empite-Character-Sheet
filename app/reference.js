@@ -1,9 +1,16 @@
 'use strict';
 
-// Reference tab: the basic rules of the game, rendered with the EotE symbol
-// font. The letter -> symbol mapping and die colors come from the game's own
-// symbol font (see .es / @font-face in the stylesheet). Exposed as a top-level
-// const (like Sheet / Engine) so wizard.js can call Reference.render().
+// Holocron tab: the rules at a glance, written in plain words and checked
+// against the three core rulebooks (summaries in our own words, never the
+// books' text). The rules are grouped, each rule folds open like a card, and a
+// search box finds one by any word in it.
+//
+// Other screens link here: Reference.link('crit') draws a small ? button that
+// opens that rule in a pop-up (wizard.js openRule), and Reference.open('crit')
+// lands on the Holocron with that rule unfolded.
+//
+// Symbols use the game's own symbol font (see .es / @font-face in the
+// stylesheet). Exposed as a top-level const (like Sheet / Engine).
 const Reference = (() => {
 
   // A single glyph from the EotE Symbol font, in the given color.
@@ -22,8 +29,8 @@ const Reference = (() => {
   const i = f => f('es-inline');
 
   // Token processor: @SUCCESS@, @BOOST@, @DIFFICULTY@, etc. become an inline
-  // colored glyph. Lets the rules sections below be written as plain HTML with
-  // symbol tokens instead of hand-built spans.
+  // colored glyph. Lets the rules below be written as plain HTML with symbol
+  // tokens instead of hand-built spans.
   const TOKENS = {
     SUCCESS: ['s', '#e9c84a'], FAILURE: ['f', '#e0674f'], ADVANTAGE: ['a', '#4fc0e8'],
     THREAT:  ['t', '#e0952f'], TRIUMPH: ['x', '#ffd24a'], DESPAIR:   ['y', '#d6493a'],
@@ -55,173 +62,784 @@ const Reference = (() => {
   // one (d), and Proficiency/Challenge/Force share one (c); color tells them
   // apart, exactly as the physical dice do.
   const DICE_POS = [
-    { name: 'Boost',       letter: 'b', color: '#90D5FF', role: 'A bonus die for favorable circumstances: aiming, cover, or a helping hand.' },
-    { name: 'Ability',     letter: 'd', color: '#0BDA51', role: 'Your raw capability, set by a characteristic or a trained skill.' },
-    { name: 'Proficiency', letter: 'c', color: '#FBEC5D', role: 'Skill mastery. The only positive die that can roll a Triumph.' },
+    { name: 'Boost',       letter: 'b', color: '#90D5FF', role: 'A bonus die for something in your favour: aiming, a good tool, a helping hand.' },
+    { name: 'Ability',     letter: 'd', color: '#0BDA51', role: 'Your raw capability, from a characteristic or a trained skill.' },
+    { name: 'Proficiency', letter: 'c', color: '#FBEC5D', role: 'Real training. The only positive die that can roll a Triumph.' },
   ];
   const DICE_NEG = [
-    { name: 'Setback',    letter: 'b', color: '#353839', role: 'A minor hindrance: poor light, bad footing, a small distraction.' },
-    { name: 'Difficulty', letter: 'd', color: '#51158C', role: 'How hard the task itself is (see the difficulty ladder).' },
+    { name: 'Setback',    letter: 'b', color: '#353839', role: 'A small hindrance: poor light, bad footing, cover in the way.' },
+    { name: 'Difficulty', letter: 'd', color: '#51158C', role: 'How hard the task itself is (see Difficulty).' },
     { name: 'Challenge',  letter: 'c', color: '#FA5053', role: 'Serious, skilled opposition. The only die that can roll a Despair.' },
   ];
-  const DIE_FORCE = { name: 'Force', letter: 'c', color: '#FAFAFA', role: 'Powers Force abilities, rolling light and dark side pips.' };
-
-  // Rules sections (authored content; symbols written as @TOKENS@, run
-  // through fmt() at render time). Order sets the reading flow.
-  const SECTIONS = [
-  {
-    "title": "Making a Check",
-    "body": "<ol class=\"ref-steps\"><li>Pick the <strong>skill</strong> and its linked <strong>characteristic</strong>. <small>Ranged Light uses Agility; Charm uses Presence; Computers uses Intellect.</small></li><li>Build positive dice. Compare the characteristic value and the skill ranks: the <strong>higher</strong> number is your total green @ABILITY@ Ability dice, and the <strong>lower</strong> number upgrades that many of them into yellow @PROFICIENCY@ Proficiency dice. <small>Agility 4, Ranged Light 2 = 2 @PROFICIENCY@ + 2 @ABILITY@.</small></li><li>Set the difficulty: add purple @DIFFICULTY@ Difficulty dice for the task or the opposition.</li><li>Upgrade difficulty if needed: a purple @DIFFICULTY@ Difficulty becomes a red @CHALLENGE@ Challenge.</li><li>Add @BOOST@ Boost dice for helpful circumstances and @SETBACK@ Setback dice for hindering ones.</li></ol><p class=\"ref-lead\">Roll the whole pool and cancel opposing symbols. You <strong>succeed</strong> with at least one net @SUCCESS@ Success; leftover @ADVANTAGE@, @THREAT@, @TRIUMPH@, and @DESPAIR@ then add side effects.</p>"
-  },
-  {
-    "title": "Difficulty",
-    "body": "<table class=\"ref-table\"><tr><th>Difficulty</th><th>Dice</th><th>Use For</th></tr><tr><td>Simple (0)</td><td>-</td><td>Trivial; usually no roll</td></tr><tr><td>Easy</td><td>@DIFFICULTY@</td><td>Minor obstacle, little pressure</td></tr><tr><td>Average</td><td>@DIFFICULTY@@DIFFICULTY@</td><td>Standard task with real stakes</td></tr><tr><td>Hard</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td><td>Demanding; needs genuine skill</td></tr><tr><td>Daunting</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td><td>Very tough; few succeed</td></tr><tr><td>Formidable</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td><td>Near the limit of ability</td></tr><tr><td>Impossible</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@ + Destiny flip</td><td>Only with a flipped Destiny Point</td></tr></table><div class=\"ref-sub\">Common Examples</div><table class=\"ref-table\"><tr><th>Task</th><th>Difficulty</th></tr><tr><td>Ranged attack, short range</td><td>Easy @DIFFICULTY@</td></tr><tr><td>Ranged attack, medium range</td><td>Average @DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Ranged attack, long range</td><td>Hard @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Melee, Brawl, or Lightsaber attack</td><td>Average @DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Routine social check vs neutral NPC</td><td>Average @DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Climbing under pressure</td><td>Average to Hard @DIFFICULTY@@DIFFICULTY@ to @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Picking a secure lock</td><td>Hard @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Repairing gear in combat</td><td>Hard @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Slicing a military system</td><td>Hard to Daunting @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@ to @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr></table>"
-  },
-  {
-    "title": "Upgrading & Downgrading Dice",
-    "body": "<p class=\"ref-lead\"><strong>Upgrading</strong> improves the quality of a die, not just the quantity. <strong>Downgrading</strong> does the reverse.</p><div class=\"ref-sub\">Upgrading Positive Dice</div><p class=\"ref-p\">Turn a green @ABILITY@ into a yellow @PROFICIENCY@. If every Ability die is already a @PROFICIENCY@, add another green @ABILITY@ instead.</p><div class=\"ref-sub\">Upgrading Difficulty</div><p class=\"ref-p\">Turn a purple @DIFFICULTY@ into a red @CHALLENGE@. If every Difficulty die is already a @CHALLENGE@, add another purple @DIFFICULTY@ instead.</p><div class=\"ref-sub\">Downgrading</div><p class=\"ref-p\">A @PROFICIENCY@ drops back to an @ABILITY@ (or is removed if none remain), and a @CHALLENGE@ drops back to a @DIFFICULTY@ (or is removed). Downgrading positive dice weakens your pool; downgrading difficulty eases the check.</p><div class=\"ref-sub\">When It Happens</div><table class=\"ref-table\"><tr><th>Situation</th><th>Effect</th></tr><tr><td>Destiny Point spent</td><td>Upgrade one side of the pool</td></tr><tr><td>Skilled opponent</td><td>Check may become opposed</td></tr><tr><td>Dangerous action</td><td>Upgrade the difficulty</td></tr><tr><td>Adversary talent</td><td>Upgrade incoming combat checks</td></tr><tr><td>Shooting into engaged allies</td><td>Usually upgrade the difficulty</td></tr><tr><td>Powerful talent or gear</td><td>Upgrade positive dice</td></tr></table>"
-  },
-  {
-    "title": "Destiny Points",
-    "body": "<p class=\"ref-lead\">At the start of a session, each player rolls one @FORCE@ Force die to build the shared <strong>Destiny Pool</strong>. Each @LIGHT@ becomes a Light Side point; each @DARK@ becomes a Dark Side point.</p><table class=\"ref-table\"><tr><th>Point</th><th>Used By</th><th>Uses</th></tr><tr><td>Light Side</td><td>Players</td><td>Upgrade a check, activate talents, add a helpful narrative fact</td></tr><tr><td>Dark Side</td><td>GM</td><td>Upgrade difficulty, activate NPC abilities, add complications</td></tr></table><p class=\"ref-p\">Spending a point <strong>flips it to the other side</strong> of the pool, handing that resource to the opposition for later.</p><div class=\"ref-sub\">Good Uses</div><ol class=\"ref-steps\"><li>Upgrade a crucial roll.</li><li>Make a useful fact true <small>(\"good thing we brought breath masks\")</small>.</li><li>Introduce a contact, escape route, or advantage.</li></ol>"
-  },
-  {
-    "title": "Spending Advantage & Triumph",
-    "body": "<p class=\"ref-lead\">Symbols left over on a successful or failed check. Spend <strong>@ADVANTAGE@</strong> on positive side effects; a single <strong>@TRIUMPH@</strong> is a mini-jackpot that can also be spent like @ADVANTAGE@.</p><table class=\"ref-table\"><tr><th>Cost</th><th>Effect</th></tr><tr><td>@ADVANTAGE@</td><td>Recover 1 strain</td></tr><tr><td>@ADVANTAGE@</td><td>Add @BOOST@ to the next allied check</td></tr><tr><td>@ADVANTAGE@</td><td>Notice a useful detail in the scene</td></tr><tr><td>@ADVANTAGE@@ADVANTAGE@</td><td>Perform an immediate free maneuver <small>(still max 2 maneuvers per turn)</small></td></tr><tr><td>@ADVANTAGE@@ADVANTAGE@</td><td>Add @SETBACK@ to an enemy's next check</td></tr><tr><td>@ADVANTAGE@@ADVANTAGE@@ADVANTAGE@</td><td>Trigger some weapon qualities</td></tr><tr><td>@ADVANTAGE@ equal to Crit rating</td><td>Inflict a Critical Injury if damage got through soak</td></tr><tr><td>@TRIUMPH@</td><td>Trigger a Critical Injury, or anything @ADVANTAGE@ can do but bigger / scene-changing</td></tr></table>"
-  },
-  {
-    "title": "Spending Threat & Despair",
-    "body": "<p class=\"ref-lead\">The GM spends <strong>@THREAT@</strong> on negative side effects, win or lose; a single <strong>@DESPAIR@</strong> is a major setback that can also be spent like @THREAT@.</p><table class=\"ref-table\"><tr><th>Cost</th><th>Effect</th></tr><tr><td>@THREAT@</td><td>Suffer 1 strain</td></tr><tr><td>@THREAT@</td><td>Add @BOOST@ to an enemy's next check</td></tr><tr><td>@THREAT@@THREAT@</td><td>Add @SETBACK@ to an ally's next check, or lose position / drop prone</td></tr><tr><td>@THREAT@@THREAT@@THREAT@</td><td>Weapon jams, lose cover, a bigger complication</td></tr><tr><td>@DESPAIR@</td><td>Weapon breaks, reinforcements arrive, a major bad turn</td></tr></table><p class=\"ref-lead\">Success @SUCCESS@ and Failure @FAILURE@ answer <strong>\"did it work?\"</strong> Advantage @ADVANTAGE@, Threat @THREAT@, Triumph @TRIUMPH@ and Despair @DESPAIR@ answer <strong>\"what else happened?\"</strong></p>"
-  },
-  {
-    "title": "The Turn",
-    "body": "<p class=\"ref-lead\">On your turn you get <strong>one action</strong>, <strong>one free maneuver</strong>, and <strong>a few incidentals</strong>.</p><table class=\"ref-table\"><tr><th>Type</th><th>Amount</th><th>Examples</th></tr><tr><td>Action</td><td>1</td><td>Attack, use a skill, use a Force power</td></tr><tr><td>Maneuver</td><td>1 free</td><td>Move, aim, draw an item, take cover</td></tr><tr><td>Incidental</td><td>A few</td><td>Speak, drop an item, small interactions</td></tr></table><p class=\"ref-p\">A <strong>second maneuver</strong> costs 2 strain, or you may downgrade your action into a maneuver instead. You may never take more than <strong>2 maneuvers</strong> in a turn.</p>"
-  },
-  {
-    "title": "Initiative",
-    "body": "<p class=\"ref-lead\">Roll <strong>Cool</strong> if you are prepared, or <strong>Vigilance</strong> if you are reacting to a surprise.</p><p class=\"ref-p\">The results set the order of play, filling in <strong>PC slots</strong> and <strong>NPC slots</strong> for the round.</p><p class=\"ref-p\"><strong>Important:</strong> initiative belongs to the <strong>team slot</strong>, not to a fixed character. Each round the players decide who acts in each PC slot, so the best-suited hero can step into the moment.</p>"
-  },
-  {
-    "title": "Range & Movement",
-    "body": "<p class=\"ref-lead\">Range is measured in <strong>abstract bands</strong>, not exact meters.</p><div class=\"ref-tables-2\"><table class=\"ref-table\"><tr><th>Band</th><th>Meaning</th></tr><tr><td>Engaged</td><td>Touching / melee</td></tr><tr><td>Short</td><td>Same room</td></tr><tr><td>Medium</td><td>Across a room or street</td></tr><tr><td>Long</td><td>Down the block</td></tr><tr><td>Extreme</td><td>Sniper distance</td></tr></table><table class=\"ref-table\"><tr><th>Move</th><th>Cost</th></tr><tr><td>Engage or disengage</td><td>1 maneuver</td></tr><tr><td>Short to Medium</td><td>1 maneuver</td></tr><tr><td>Medium to Long</td><td>2 maneuvers</td></tr><tr><td>Long to Extreme</td><td>2 maneuvers</td></tr></table></div>"
-  },
-  {
-    "title": "Combat Checks",
-    "body": "<div class=\"ref-tables-2\"><table class=\"ref-table\"><tr><th colspan=\"3\">Melee</th></tr><tr><th>Attack</th><th>Skill</th><th>Difficulty</th></tr><tr><td>Unarmed / grapple / natural</td><td>Brawl</td><td>@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Knives, clubs, vibroweapons</td><td>Melee</td><td>@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Lightsabers</td><td>Lightsaber</td><td>@DIFFICULTY@@DIFFICULTY@</td></tr></table><table class=\"ref-table\"><tr><th colspan=\"2\">Ranged</th></tr><tr><th>Range</th><th>Difficulty</th></tr><tr><td>Engaged (Ranged Light)</td><td>usually @DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Engaged (Ranged Heavy)</td><td>usually @DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Short</td><td>@DIFFICULTY@</td></tr><tr><td>Medium</td><td>@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Long</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr><tr><td>Extreme</td><td>@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@@DIFFICULTY@</td></tr></table></div><p class=\"ref-p\">Shooting a target <strong>engaged with an ally</strong> usually upgrades the difficulty once.</p><p class=\"ref-p\"><strong>Cover</strong> usually adds @SETBACK@ to incoming ranged attacks; darkness, smoke, and weather add more.</p>"
-  },
-  {
-    "title": "Damage, Soak, Wounds & Strain",
-    "body": "<p class=\"ref-lead\"><strong>Damage</strong> = the weapon's base damage + each uncanceled @SUCCESS@. Subtract the target's <strong>Soak</strong>; whatever remains is dealt as <strong>Wounds</strong>.</p><div class=\"ref-sub\">Worked Example</div><ol class=\"ref-steps\"><li>Blaster pistol base damage <strong>6</strong>.</li><li>The roll nets <strong>2</strong> @SUCCESS@, so total damage is <strong>8</strong>.</li><li>Target Soak <strong>3</strong>: 8 - 3 = <strong>5 Wounds</strong>.</li></ol><div class=\"ref-sub\">Soak</div><p class=\"ref-p\">Reduces every incoming hit before Wounds are dealt. Comes from <strong>Brawn</strong>, plus armor, talents, and some gear or species traits.</p><div class=\"ref-sub\">Wounds vs Strain</div><table class=\"ref-table\"><tr><th>Track</th><th>What it is</th><th>Exceed the threshold</th></tr><tr><td>Wounds</td><td>Physical harm</td><td>Incapacitated and suffer a Critical Injury</td></tr><tr><td>Strain</td><td>Stress &amp; fatigue</td><td>Knocked out, but recovers quickly</td></tr></table>"
-  },
-  {
-    "title": "Healing & Recovery",
-    "body": "<p class=\"ref-lead\">Recover <strong>strain</strong> at the end of an encounter with a Simple <strong>Discipline</strong> or <strong>Cool</strong> check, healing strain equal to net @SUCCESS@. A full rest clears all strain.</p><p class=\"ref-p\">Heal <strong>wounds</strong> through stimpacks, <strong>Medicine</strong> checks, rest, or bacta.</p><div class=\"ref-sub\">Stimpacks</div><p class=\"ref-p\">Each stimpack used on the same day heals less; the count resets after a full rest. <small>Droids use emergency repair patches instead.</small></p><table class=\"ref-table\"><tr><th>Use That Day</th><th>Wounds Healed</th></tr><tr><td>1st</td><td>5</td></tr><tr><td>2nd</td><td>4</td></tr><tr><td>3rd</td><td>3</td></tr><tr><td>4th</td><td>2</td></tr><tr><td>5th</td><td>1</td></tr><tr><td>6th+</td><td>0</td></tr></table>"
-  },
-  {
-    "title": "Critical Injuries",
-    "body": "<p class=\"ref-lead\">A <strong>Critical Injury</strong> lands when an attack succeeds, at least 1 wound gets past soak, and the attacker spends @ADVANTAGE@ equal to the weapon's <strong>Crit rating</strong> (or resolves a @TRIUMPH@). Then roll on the Critical Injury table.</p><p class=\"ref-p\">Criticals persist until healed, even after wounds have recovered.</p><div class=\"ref-sub\">Roll Modifiers</div><table class=\"ref-table\"><tr><th>Cause</th><th>Modifier</th></tr><tr><td>Each existing Critical Injury</td><td>+10</td></tr><tr><td>Vicious quality</td><td>+10 per rank</td></tr></table>"
-  },
-  {
-    "title": "Adversary Types",
-    "body": "<p class=\"ref-lead\">Enemies come in three grades of toughness, from cannon fodder to signature villains.</p><table class=\"ref-table\"><tr><th>Type</th><th>How They Work</th></tr><tr><td>Minions</td><td>Stormtroopers, thugs, droids. Act as a group on one initiative slot and share a single wound pool. The group's skill ranks equal the number of minions minus 1. A Critical usually drops one minion; strain becomes wounds.</td></tr><tr><td>Rivals</td><td>Named lesser enemies. Have a wound threshold but no separate strain track (strain becomes wounds).</td></tr><tr><td>Nemeses</td><td>Major villains. Have both wounds and strain, use talents and Adversary ranks, and play like PCs.</td></tr></table>"
-  },
-  {
-    "title": "Conditions",
-    "body": "<table class=\"ref-table\"><tr><th>State</th><th>Effect</th></tr><tr><td>Prone</td><td>Harder to hit with ranged attacks, easier to hit in melee.</td></tr><tr><td>Immobilized</td><td>Cannot take maneuvers.</td></tr><tr><td>Disoriented</td><td>Adds @SETBACK@ to its checks.</td></tr><tr><td>Staggered</td><td>Cannot take actions.</td></tr><tr><td>Ensnared</td><td>Cannot move.</td></tr><tr><td>Knocked down</td><td>Falls prone.</td></tr><tr><td>Concealed / Cover</td><td>Adds @SETBACK@ to attacks made against it.</td></tr><tr><td>Guarded stance</td><td>Gains a defensive benefit but hinders its own attacks.</td></tr></table>"
-  },
-  {
-    "title": "Weapon Qualities",
-    "body": "<p class=\"ref-lead\">Weapon <strong>qualities</strong> are special traits that add effects to attacks or gear. Each has a rating or an activation cost.</p><table class=\"ref-table\"><tr><th>Quality</th><th>Meaning</th></tr><tr><td>Accurate</td><td>Adds @BOOST@ per rating to the combat check.</td></tr><tr><td>Inaccurate</td><td>Adds @SETBACK@ per rating to the combat check.</td></tr><tr><td>Pierce</td><td>Ignores soak equal to the rating.</td></tr><tr><td>Breach</td><td>Ignores heavy soak and vehicle armor (1 rating = 10 armor); can hit vehicles.</td></tr><tr><td>Vicious</td><td>Adds +10 per rating to any Critical Injury roll the hit triggers.</td></tr><tr><td>Auto-fire</td><td>Spend @ADVANTAGE@@ADVANTAGE@ per extra hit; raises the check by @DIFFICULTY@.</td></tr><tr><td>Blast</td><td>On a hit, spend @ADVANTAGE@ to also damage targets near the target.</td></tr><tr><td>Burn</td><td>Target keeps taking fire damage for rounds equal to the rating.</td></tr><tr><td>Stun Damage</td><td>Deals its damage as strain instead of wounds.</td></tr><tr><td>Stun Setting</td><td>Can be switched to deal nonlethal strain damage.</td></tr><tr><td>Linked</td><td>Spend @ADVANTAGE@@ADVANTAGE@ per rating to score one extra hit.</td></tr><tr><td>Sunder</td><td>Spend @ADVANTAGE@ to damage or destroy the target's gear.</td></tr><tr><td>Knockdown</td><td>Spend @ADVANTAGE@ to knock the target prone.</td></tr><tr><td>Disorient</td><td>Spend @ADVANTAGE@ to leave the target Disoriented for rounds equal to the rating.</td></tr><tr><td>Ensnare</td><td>Spend @ADVANTAGE@ to immobilize / restrict the target's movement.</td></tr><tr><td>Concussive</td><td>Spend @ADVANTAGE@ to stagger the target (no actions next turn).</td></tr><tr><td>Cumbersome</td><td>Needs Brawn equal to the rating; add @SETBACK@ per point short.</td></tr><tr><td>Unwieldy</td><td>Needs Agility equal to the rating; add @SETBACK@ per point short.</td></tr><tr><td>Defensive</td><td>Improves melee defense by the rating.</td></tr><tr><td>Deflection</td><td>Improves ranged defense by the rating.</td></tr><tr><td>Cortosis</td><td>Resists lightsabers and cannot be affected by Sunder.</td></tr><tr><td>Ion</td><td>Extra effective against droids and vehicles.</td></tr><tr><td>Limited Ammo</td><td>Can only be fired a number of times equal to the rating per encounter.</td></tr></table><p class=\"ref-p\"><small>Most qualities must be activated by spending @ADVANTAGE@ or @TRIUMPH@ from the check, unless stated otherwise.</small></p>"
-  },
-  {
-    "title": "Skills",
-    "body": "<div class=\"ref-sub\">Combat Skills</div><table class=\"ref-table\"><tr><th>Skill</th><th>Used For</th></tr><tr><td>Brawl</td><td>Unarmed strikes and improvised close weapons.</td></tr><tr><td>Melee</td><td>Hand weapons such as knives, clubs, and vibro-axes.</td></tr><tr><td>Lightsaber</td><td>Wielding lightsabers (governed by a chosen characteristic).</td></tr><tr><td>Ranged (Light)</td><td>Pistols and one-handed ranged weapons.</td></tr><tr><td>Ranged (Heavy)</td><td>Rifles and two-handed ranged weapons.</td></tr><tr><td>Gunnery</td><td>Vehicle-mounted weapons and heavy repeaters.</td></tr></table><div class=\"ref-sub\">General Skills</div><table class=\"ref-table\"><tr><th>Skill</th><th>Used For</th></tr><tr><td>Astrogation</td><td>Plotting hyperspace jumps and navigation.</td></tr><tr><td>Athletics</td><td>Climbing, swimming, jumping, and running.</td></tr><tr><td>Charm</td><td>Friendly persuasion and likability.</td></tr><tr><td>Coercion</td><td>Threats and intimidation.</td></tr><tr><td>Computers</td><td>Slicing, programming, and data systems.</td></tr><tr><td>Cool</td><td>Composure and prepared initiative.</td></tr><tr><td>Coordination</td><td>Balance, tumbling, and escaping bonds.</td></tr><tr><td>Deception</td><td>Lies, bluffs, and disguises.</td></tr><tr><td>Discipline</td><td>Mental fortitude; resisting fear and the Force.</td></tr><tr><td>Leadership</td><td>Directing and inspiring allies.</td></tr><tr><td>Mechanics</td><td>Repairs, modifications, and building gear.</td></tr><tr><td>Medicine</td><td>Healing wounds and treating Critical Injuries.</td></tr><tr><td>Negotiation</td><td>Deals, bargaining, and commerce.</td></tr><tr><td>Perception</td><td>Spotting and noticing details.</td></tr><tr><td>Piloting (Planetary)</td><td>Ground and atmospheric craft.</td></tr><tr><td>Piloting (Space)</td><td>Starships and space vehicles.</td></tr><tr><td>Resilience</td><td>Endurance, stamina, and resisting the elements.</td></tr><tr><td>Skulduggery</td><td>Locks, traps, and pickpocketing.</td></tr><tr><td>Stealth</td><td>Hiding and moving unseen.</td></tr><tr><td>Streetwise</td><td>Navigating the underworld and gathering rumors.</td></tr><tr><td>Survival</td><td>Wilderness travel, foraging, and handling beasts.</td></tr><tr><td>Vigilance</td><td>Alertness and surprise initiative.</td></tr></table><div class=\"ref-sub\">Knowledge Skills</div><table class=\"ref-table\"><tr><th>Skill</th><th>Used For</th></tr><tr><td>Core Worlds</td><td>The galaxy's central, wealthy, and civilized systems.</td></tr><tr><td>Education</td><td>Academics, history, science, and politics.</td></tr><tr><td>Lore</td><td>Myths, legends, and the Force and Jedi.</td></tr><tr><td>Outer Rim</td><td>Frontier worlds and lawless regions.</td></tr><tr><td>Underworld</td><td>Crime syndicates, black markets, and gangs.</td></tr><tr><td>Warfare</td><td>Tactics, militaries, and fortifications.</td></tr><tr><td>Xenology</td><td>Alien species, biology, and cultures.</td></tr></table>"
-  },
-  {
-    "title": "Social Checks",
-    "body": "<p class=\"ref-lead\">Pick the <strong>skill</strong> that matches your approach; the GM sets difficulty from the target's opposing skill or the situation.</p>\n<table class=\"ref-table\">\n<tr><th>Approach</th><th>Skill</th><th>Opposed by</th></tr>\n<tr><td>Friendly persuasion</td><td>Charm</td><td>Cool / Discipline</td></tr>\n<tr><td>Threats</td><td>Coercion</td><td>Discipline</td></tr>\n<tr><td>Lying</td><td>Deception</td><td>Discipline</td></tr>\n<tr><td>Bargaining</td><td>Negotiation</td><td>Negotiation / Cool</td></tr>\n<tr><td>Commanding</td><td>Leadership</td><td>Discipline / Cool</td></tr>\n<tr><td>Reading motives</td><td>Perception</td><td>Deception / Cool</td></tr>\n</table>\n<div class=\"ref-sub\">Outcomes</div>\n<table class=\"ref-table\">\n<tr><th>Result</th><th>Meaning</th></tr>\n<tr><td>@SUCCESS@ + @ADVANTAGE@</td><td>They agree and like you; extra leverage.</td></tr>\n<tr><td>@SUCCESS@ + @THREAT@</td><td>They agree, but at a cost.</td></tr>\n<tr><td>@FAILURE@ + @ADVANTAGE@</td><td>They refuse, but reveal something useful.</td></tr>\n<tr><td>@FAILURE@ + @THREAT@</td><td>They refuse and the situation worsens.</td></tr>\n<tr><td>@TRIUMPH@</td><td>Major concession or a new ally.</td></tr>\n<tr><td>@DESPAIR@</td><td>Betrayal, insult, or a trap.</td></tr>\n</table>"
-  },
-  {
-    "title": "Obligation, Duty & Morality",
-    "body": "<p class=\"ref-lead\">Each game line adds a <strong>character-defining mechanic</strong> that ties your hero to the wider story.</p>\n<div class=\"ref-sub\">Obligation (Edge of the Empire)</div>\n<p class=\"ref-p\">Debts hanging over you: bounties, addictions, family, favors, and oaths. At the start of a session the GM may roll to see if an Obligation triggers; when it does it usually lowers your strain threshold for that session.</p>\n<div class=\"ref-sub\">Duty (Age of Rebellion)</div>\n<p class=\"ref-p\">Your contribution to the Rebellion, such as Combat Victory, Intelligence, Sabotage, or Support. Rising Duty earns recognition, resources, and rank.</p>\n<div class=\"ref-sub\">Morality (Force and Destiny)</div>\n<p class=\"ref-p\">Your emotional strengths and weaknesses, tracked through Conflict. Conflict comes from cruelty, fear, anger, spending dark side pips, or selfish choices, and pushes you toward the light or dark side.</p>"
-  },
-  {
-    "title": "The Force",
-    "body": "<p class=\"ref-lead\">Your <strong>Force Rating</strong> sets how many @FORCE@ Force dice you roll.</p>\n<p class=\"ref-p\">Force dice generate @LIGHT@ light side and @DARK@ dark side pips. Light side users spend @LIGHT@ pips freely, and may use @DARK@ pips only by suffering strain, which also generates Conflict.</p>\n<div class=\"ref-sub\">Power Upgrades</div>\n<table class=\"ref-table\">\n<tr><th>Component</th><th>Effect</th></tr>\n<tr><td>Control</td><td>Changes how a power works.</td></tr>\n<tr><td>Range</td><td>Increases the power's range.</td></tr>\n<tr><td>Magnitude</td><td>Affects more targets.</td></tr>\n<tr><td>Strength</td><td>Increases the power's effect.</td></tr>\n<tr><td>Duration</td><td>Extends how long it lasts.</td></tr>\n</table>\n<div class=\"ref-sub\">Common Powers</div>\n<p class=\"ref-p\">Move, Sense, Influence, Enhance, Foresee, Heal/Harm, Protect/Unleash, Bind, and Misdirect.</p>"
-  },
-  {
-    "title": "Starships & Vehicles",
-    "body": "<p class=\"ref-lead\">Vehicles use the same dice, but on a much larger <strong>scale</strong>. Personal weapons rarely scratch a vehicle without the <strong>Breach</strong> quality or explosives.</p><table class=\"ref-table\"><tr><th>Stat</th><th>Meaning</th></tr><tr><td>Silhouette</td><td>Physical size of the craft</td></tr><tr><td>Speed</td><td>Maximum speed</td></tr><tr><td>Handling</td><td>@BOOST@ (positive) or @SETBACK@ (negative) to piloting checks</td></tr><tr><td>Defense</td><td>Shields, by zone</td></tr><tr><td>Armor</td><td>Vehicle-scale soak</td></tr><tr><td>Hull Trauma</td><td>Vehicle wounds</td></tr><tr><td>System Strain</td><td>Vehicle strain</td></tr><tr><td>Hard Points</td><td>Capacity for modifications and weapons</td></tr></table><div class=\"ref-tables-2\"><table class=\"ref-table\"><tr><th>Maneuvers</th></tr><tr><td>Accelerate / Decelerate</td></tr><tr><td>Fly / Drive</td></tr><tr><td>Evasive Maneuvers <small>harder to hit, but harder to attack from</small></td></tr><tr><td>Stay on Target <small>easier to attack, but easier to be hit</small></td></tr><tr><td>Punch It</td></tr><tr><td>Angle Deflector Shields</td></tr></table><table class=\"ref-table\"><tr><th>Actions</th></tr><tr><td>Attack with Gunnery</td></tr><tr><td>Gain the Advantage</td></tr><tr><td>Damage Control</td></tr><tr><td>Plot Course</td></tr><tr><td>Copilot</td></tr><tr><td>Slice Enemy Systems</td></tr><tr><td>Scan the Enemy</td></tr></table></div><p class=\"ref-p\">Because vehicle scale dwarfs personal scale, a blaster does almost nothing to a starship. Use vehicle-scale weapons, or gear with <strong>Breach</strong> or the <strong>Blast</strong> of explosives, to threaten a hull.</p>"
-  },
-  {
-    "title": "Gear & Advancement",
-    "body": "<div class=\"ref-sub\">Encumbrance</div><p class=\"ref-p\">You can carry gear up to your <strong>encumbrance threshold</strong> (based on Brawn, adjusted by gear and talents). Exceed it and you suffer @SETBACK@ to physical checks or take strain to keep moving.</p><div class=\"ref-sub\">Buying Gear</div><p class=\"ref-p\">Every item has a <strong>Price</strong>, a <strong>Rarity</strong>, and may be <strong>Restricted</strong> (illegal to own). Tracking down rare or restricted gear calls for <strong>Streetwise</strong>, <strong>Negotiation</strong>, <strong>Knowledge (Underworld)</strong>, or the right contacts.</p><div class=\"ref-sub\">Spending XP</div><table class=\"ref-table\"><tr><th>Purchase</th><th>Notes</th></tr><tr><td>Skill Ranks</td><td>Cheaper for career skills</td></tr><tr><td>Talents</td><td>Bought in order through a specialization tree</td></tr><tr><td>New Specialization</td><td>Costs extra to enter the tree</td></tr><tr><td>Force Powers</td><td>Requires a Force rating</td></tr><tr><td>Characteristics</td><td>Usually raised only at character creation</td></tr></table><p class=\"ref-p\">Your <strong>career</strong> sets your career skills; each <strong>specialization</strong> grants a talent tree. A character can own more than one specialization.</p>"
-  },
-  {
-    "title": "GM Quick Tools",
-    "body": "<p class=\"ref-lead\">Fast rulings for setting a check on the fly. Tune the pool with <strong>@BOOST@</strong> and <strong>@SETBACK@</strong>, upgrade for stakes, then let the symbols narrate.</p><div class=\"ref-sub\">Dial the Pool</div><table class=\"ref-table\"><tr><th>Adjust</th><th>When</th></tr><tr><td>Add @BOOST@</td><td>good tools or plan, help from an ally, distracted target, favorable environment, prior @ADVANTAGE@ set it up</td></tr><tr><td>Add @SETBACK@</td><td>darkness/smoke/rain, poor footing, bad tools, injury or fear, loud or rushed conditions, target has cover, missing key info</td></tr><tr><td>Upgrade difficulty</td><td>failure would be dangerous, a highly trained or Adversary foe, a reckless attempt, a Destiny Point is spent, a @DESPAIR@-worthy consequence is possible</td></tr></table><div class=\"ref-sub\">Table Rulings</div><p class=\"ref-p\">To resolve any action, set five things: <strong>Skill</strong>, <strong>Characteristic</strong>, <strong>Difficulty</strong>, @BOOST@/@SETBACK@, and consequences for @THREAT@/@DESPAIR@.</p><p class=\"ref-p\"><strong>Helping.</strong> Skilled assistance combines one character's better characteristic with the other's better skill ranks. Unskilled assistance simply adds a @BOOST@.</p><p class=\"ref-p\"><strong>Advantage.</strong> @ADVANTAGE@ can make small facts true (\"there's a control panel nearby\", \"the crate gives cover\") but not solve the plot (\"the villain dies\"). Save big effects for @TRIUMPH@ or Destiny.</p><div class=\"ref-sub\">Guiding Principle</div><p class=\"ref-p\">A success with @THREAT@ still succeeds, with a complication; a failure with @ADVANTAGE@ still fails, with a consolation. Every roll should move the scene.</p>"
-  }
-];
+  const DIE_FORCE = { name: 'Force', letter: 'c', color: '#FAFAFA', role: 'Rolled for Force powers and the Destiny pool. Shows light and dark side pips.' };
 
   function dieItem(d) {
-    return `<div class="ref-item"><span class="es" style="color:${d.color}">${d.letter}</span>
+    return `<div class="ref-item">${es(d.letter, d.color)}
       <div><div class="ref-item-name">${d.name}</div><div class="ref-item-desc">${d.role}</div></div></div>`;
   }
   function symItem(glyph, name, desc) {
     return `<div class="ref-item">${glyph}
       <div><div class="ref-item-name">${name}</div><div class="ref-item-desc">${desc}</div></div></div>`;
   }
+
+  // ── Small builders for the rules text ─────────────────────────────────
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const D = n => '@DIFFICULTY@'.repeat(n);
+  const A = n => '@ADVANTAGE@'.repeat(n);
+  const TH = n => '@THREAT@'.repeat(n);
+  const p = t => `<p class="ref-p">${t}</p>`;
+  const lead = t => `<p class="ref-lead">${t}</p>`;
+  const sub = t => `<div class="ref-sub">${t}</div>`;
+  const ul = items => `<ul class="ref-list">${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const ol = items => `<ol class="ref-steps">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  function tbl(head, rows) {
+    return `<table class="ref-table"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${
+      rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  }
+  // "On this datapad": where the app does the rule for you.
+  const app = t => `<div class="ref-app"><span class="ref-app-tag">On this datapad</span> ${t}</div>`;
+  // A cross-reference to another rule (opens it in the pop-up).
+  const see = (id, label) => `<button type="button" class="ref-see" data-rule="${id}">${label}</button>`;
+
+  const GROUPS = [
+    { id: 'dice',      title: 'Dice & Checks',     blurb: 'How every roll in the game works.' },
+    { id: 'combat',    title: 'Combat',            blurb: 'Turns, attacks, damage and getting back up.' },
+    { id: 'character', title: 'Your Character',    blurb: 'Skills, talents, XP, gear and what drives you.' },
+    { id: 'force',     title: 'The Force',         blurb: 'Force dice, powers and the pull of the dark side.' },
+    { id: 'ships',     title: 'Ships & Vehicles',  blurb: 'Flying, fighting and fixing them.' },
+    { id: 'gm',        title: 'Running the Game',  blurb: 'Enemies, fear and quick rulings.' },
+    { id: 'tools',     title: 'Tools',             blurb: 'Handy things for the table.' },
+  ];
+
+  // The Aurebesh alphabet, for the decoder (worked by wizard.js).
   const AUREK = [['a', 'Aurek'], ['b', 'Besh'], ['c', 'Cresh'], ['d', 'Dorn'], ['e', 'Esk'], ['f', 'Forn'], ['g', 'Grek'],
     ['h', 'Herf'], ['i', 'Isk'], ['j', 'Jenth'], ['k', 'Krill'], ['l', 'Leth'], ['m', 'Mern'], ['n', 'Nern'], ['o', 'Osk'],
     ['p', 'Peth'], ['q', 'Qek'], ['r', 'Resh'], ['s', 'Senth'], ['t', 'Trill'], ['u', 'Usk'], ['v', 'Vev'], ['w', 'Wesk'],
     ['x', 'Xesh'], ['y', 'Yirt'], ['z', 'Zerek']];
-  function panel(title, inner) {
-    return `<div class="sheet-panel"><div class="sheet-panel-title">${title}</div>${inner}</div>`;
+
+  // The rules. body may be a string or a function (for tables built from the
+  // app's own data). tags are extra words the search should find a rule by.
+  const SECTIONS = [
+    // ── Dice & Checks ───────────────────────────────────────────────────
+    { id: 'dice', group: 'dice', title: 'The Narrative Dice', tags: 'boost setback ability difficulty proficiency challenge force die',
+      body: () => `
+        ${lead('A check mixes <strong>positive</strong> dice (your side) with <strong>negative</strong> dice (what stands against you). Roll them all together, cancel the matching symbols, and read what is left.')}
+        ${sub('Positive dice: your side')}
+        <div class="ref-legend">${DICE_POS.map(dieItem).join('')}</div>
+        ${sub('Negative dice: the opposition')}
+        <div class="ref-legend">${DICE_NEG.map(dieItem).join('')}</div>
+        ${sub('Special')}
+        <div class="ref-legend">${dieItem(DIE_FORCE)}</div>` },
+    { id: 'symbols', group: 'dice', title: 'Reading the Symbols', tags: 'success failure advantage threat triumph despair cancel',
+      body: () => `
+        ${lead('Each good symbol cancels one of its bad twin. Whatever survives is the result.')}
+        <div class="ref-legend">
+          ${symItem(SUC(), 'Success', 'Cancels Failure. One or more left over means the check succeeds.')}
+          ${symItem(FAI(), 'Failure', 'Cancels Success. If Failures win, or it is a tie, the check fails.')}
+          ${symItem(ADV(), 'Advantage', 'Cancels Threat. Spend it on good side effects, win or lose.')}
+          ${symItem(THR(), 'Threat', 'Cancels Advantage. The GM spends it on complications, win or lose.')}
+          ${symItem(TRI(), 'Triumph', 'Counts as a Success, and also triggers something great. The great part is never cancelled.')}
+          ${symItem(DES(), 'Despair', 'Counts as a Failure, and also triggers something terrible. The terrible part is never cancelled.')}
+        </div>
+        ${p(`<strong>Success</strong> ${i(SUC)} and <strong>Failure</strong> ${i(FAI)} answer "did it work?" <strong>Advantage</strong> ${i(ADV)} and <strong>Threat</strong> ${i(THR)} answer "what else happened?" and they land either way: you can fail with Advantage or succeed with Threat.`)}
+        ${app('The dice tray does the cancelling for you and shows the net result.')}` },
+    { id: 'check', group: 'dice', title: 'Making a Check', tags: 'skill check pool roll build unskilled characteristic',
+      body: `
+        ${ol([
+          '<strong>Pick the skill</strong> and the characteristic it uses. Ranged (Light) uses Agility, Charm uses Presence, Computers uses Intellect.',
+          '<strong>Build your dice.</strong> Compare the characteristic with your ranks in the skill. The higher number is how many dice you roll; the lower number is how many of them are yellow @PROFICIENCY@ instead of green @ABILITY@. Agility 4 with Ranged (Light) 2 is @PROFICIENCY@@PROFICIENCY@@ABILITY@@ABILITY@.',
+          '<strong>Add the difficulty</strong>: purple @DIFFICULTY@ dice for how hard the task is (see ' + see('difficulty', 'Difficulty') + ').',
+          '<strong>Upgrade</strong> if something makes it better or more dangerous (see ' + see('upgrade', 'Upgrading') + ').',
+          '<strong>Add @BOOST@ and @SETBACK@</strong> for things that help or hinder.',
+          '<strong>Roll and cancel.</strong> One or more @SUCCESS@ left over means you succeed. Leftover @ADVANTAGE@, @THREAT@, @TRIUMPH@ and @DESPAIR@ add side effects.',
+        ])}
+        ${p('<strong>No ranks in the skill?</strong> You can still try. You roll green @ABILITY@ dice equal to the characteristic, with no yellow dice.')}
+        ${app('Tap a skill or a weapon\'s Attack button on the HUD and its dice go into the tray. Add the difficulty, then roll.')}` },
+    { id: 'difficulty', group: 'dice', title: 'Difficulty', tags: 'easy average hard daunting formidable impossible simple',
+      body: `
+        ${tbl(['Difficulty', 'Dice', 'Use for'], [
+          ['Simple', '&ndash;', 'Routine. Usually no roll unless a @SETBACK@ or two is in play.'],
+          ['Easy', D(1), 'A minor obstacle with little pressure.'],
+          ['Average', D(2), 'A normal task with real stakes.'],
+          ['Hard', D(3), 'Demanding. Needs real skill.'],
+          ['Daunting', D(4), 'Very tough. Few succeed.'],
+          ['Formidable', D(5), 'Close to the limit of what anyone can do.'],
+          ['Impossible', D(5) + ' and a Destiny point', 'Only allowed if the player spends a Destiny point to try at all.'],
+        ])}
+        ${sub('Common examples')}
+        ${tbl(['Task', 'Difficulty'], [
+          ['Ranged attack at short range', 'Easy ' + D(1)],
+          ['Ranged attack at medium range', 'Average ' + D(2)],
+          ['Ranged attack at long range', 'Hard ' + D(3)],
+          ['Melee, Brawl or Lightsaber attack', 'Average ' + D(2)],
+          ['Treating someone with light wounds', 'Easy ' + D(1)],
+          ['Picking a good lock, slicing a secure system', 'Hard ' + D(3)],
+          ['Recovering strain after a fight', 'Simple (no dice)'],
+        ])}` },
+    { id: 'upgrade', group: 'dice', title: 'Upgrading & Downgrading Dice', tags: 'upgrade downgrade proficiency challenge',
+      body: `
+        ${lead('Upgrading swaps a die for a better one of the same family. Downgrading does the reverse.')}
+        ${ul([
+          '<strong>Upgrade your dice:</strong> a green @ABILITY@ becomes a yellow @PROFICIENCY@. If there is no green die left to swap, add a new green @ABILITY@ instead.',
+          '<strong>Upgrade the difficulty:</strong> a purple @DIFFICULTY@ becomes a red @CHALLENGE@. If there is no purple die left, add a new purple @DIFFICULTY@ instead.',
+          '<strong>Downgrade:</strong> a @PROFICIENCY@ drops back to an @ABILITY@, or a @CHALLENGE@ drops back to a @DIFFICULTY@. With nothing to downgrade, nothing happens.',
+        ])}
+        ${sub('When it happens')}
+        ${tbl(['Situation', 'Effect'], [
+          ['You spend a Destiny point', 'Upgrade one of your dice'],
+          ['The GM spends a Destiny point', 'Upgrade the difficulty once'],
+          ['The target has the Adversary talent', 'Upgrade the difficulty of attacks on it once per rank'],
+          ['Shooting at someone engaged with your ally', 'Upgrade the difficulty once'],
+          ['A talent or piece of gear says so', 'As written'],
+        ])}` },
+    { id: 'opposed', group: 'dice', title: 'Opposed, Competitive & Assisted Checks', tags: 'opposed competitive assist help contest',
+      body: `
+        ${sub('Opposed checks')}
+        ${p('When someone actively resists you (lying to a guard, sneaking past a sentry), their characteristic and skill set the difficulty the same way yours set your dice: the higher of the two is the number of purple @DIFFICULTY@ dice, and the lower is how many of them become red @CHALLENGE@.')}
+        ${sub('Competitive checks')}
+        ${p('In a race or contest everyone makes the same check. The most @SUCCESS@ wins. A tie goes to whoever has more @TRIUMPH@, then more @ADVANTAGE@.')}
+        ${sub('Helping')}
+        ${ul([
+          '<strong>Skilled help:</strong> use one character\'s characteristic and the other\'s skill ranks, whichever mix gives the better pool.',
+          '<strong>Any other help:</strong> add one @BOOST@ per helper who is able to pitch in.',
+        ])}` },
+    { id: 'advantage', group: 'dice', title: 'Spending Advantage & Triumph', tags: 'advantage triumph spend strain boost maneuver crit',
+      body: `
+        ${lead('Leftover @ADVANTAGE@ buys good side effects whether the check passed or failed. A @TRIUMPH@ can buy anything on the list, or something bigger.')}
+        ${tbl(['Cost', 'In a fight you can...'], [
+          [A(1) + ' or @TRIUMPH@', 'Recover 1 strain (as many times as you like).'],
+          ['', 'Add @BOOST@ to the next ally\'s check.'],
+          ['', 'Notice one important detail, such as a weak point or a door control.'],
+          ['', 'Trigger a weapon quality or a Critical Injury (the cost depends on the weapon).'],
+          [A(2) + ' or @TRIUMPH@', 'Take an extra maneuver right now (still no more than two a turn).'],
+          ['', 'Add @SETBACK@ to the target\'s next check.'],
+          ['', 'Add @BOOST@ to any ally\'s next check, or your own.'],
+          [A(3) + ' or @TRIUMPH@', 'Cancel the target\'s defence from cover, armour or a guarded stance until the round ends.'],
+          ['', 'Ignore bad conditions (weather, zero gravity) until the end of your next turn.'],
+          ['', 'Disable the target or one piece of its gear instead of dealing damage, if the GM agrees.'],
+          ['', 'Gain +1 melee or ranged defence until the end of your next turn.'],
+          ['', 'Make the target drop a weapon.'],
+          ['@TRIUMPH@', 'Upgrade the difficulty of the target\'s next check, or upgrade an ally\'s next check.'],
+          ['', 'Do something vital to the scene, such as sealing a blast door.'],
+          ['@TRIUMPH@@TRIUMPH@', 'Destroy a piece of gear the target is using.'],
+        ])}
+        ${p('Outside a fight the same idea applies: a little @ADVANTAGE@ is a small bonus (time saved, a useful detail), a lot is a real edge, and a @TRIUMPH@ is a lucky break.')}` },
+    { id: 'threat', group: 'dice', title: 'Spending Threat & Despair', tags: 'threat despair spend complication ammo prone',
+      body: `
+        ${lead('The GM spends leftover @THREAT@ on complications whether the check passed or failed. A @DESPAIR@ can buy anything on the list, or something worse.')}
+        ${tbl(['Cost', 'In a fight the GM can...'], [
+          [TH(1) + ' or @DESPAIR@', 'Give you 1 strain.'],
+          ['', 'Take away the benefit of your last maneuver (cover, a guarded stance) until you do it again.'],
+          [TH(2) + ' or @DESPAIR@', 'Give an opponent a free maneuver right now.'],
+          ['', 'Add @BOOST@ to the target\'s next check.'],
+          ['', 'Add @SETBACK@ to your next action, or an ally\'s.'],
+          [TH(3) + ' or @DESPAIR@', 'Knock you prone.'],
+          ['', 'Hand the enemy a real advantage in the scene.'],
+          ['@DESPAIR@', 'Your ranged weapon runs out of ammunition for the rest of the encounter.'],
+          ['', 'Upgrade the difficulty of an ally\'s next check, or yours.'],
+          ['', 'The tool or melee weapon you are using is damaged.'],
+        ])}` },
+    { id: 'destiny', group: 'dice', title: 'Destiny Points', tags: 'destiny pool light dark side flip token',
+      body: `
+        ${lead('A shared pool of light side and dark side points. Players spend light, the GM spends dark, and every point spent flips over to the other side.')}
+        ${p('<strong>Building the pool:</strong> at the start of each session every player rolls one @FORCE@ Force die. Each @LIGHT@ adds a light side point and each @DARK@ adds a dark side point.')}
+        ${tbl(['A point can...', 'Players (light side)', 'GM (dark side)'], [
+          ['Change the dice', 'Upgrade one of your dice before you roll', 'Upgrade the difficulty of a player\'s check'],
+          ['Raise the stakes', 'Upgrade the difficulty of an enemy\'s check against you', 'Upgrade an enemy\'s own dice'],
+          ['Power an ability', 'Use a talent or ability that needs one', 'The same, for enemies'],
+          ['Bend the story', 'Make a small helpful fact true ("good thing I packed a breath mask")', 'Add a complication'],
+        ])}
+        ${p('Each side can spend only one point on any one check.')}
+        ${app('The Destiny Pool on the HUD rolls the pool for your group size. Tap a token to flip it when someone spends it. Folded, the small tokens beside the title still flip.')}` },
+
+    // ── Combat ──────────────────────────────────────────────────────────
+    { id: 'turn', group: 'combat', title: 'Your Turn', tags: 'action maneuver incidental turn round aim move',
+      body: `
+        ${lead('On your turn you get <strong>one action</strong>, <strong>one maneuver</strong>, and as many small incidentals as the GM thinks reasonable.')}
+        ${tbl(['Type', 'How many', 'Examples'], [
+          ['Action', '1', 'Attack, make a skill check, use a Force power, use an ability that takes an action'],
+          ['Maneuver', '1 free', 'Move, aim, take cover, draw or stow an item, stand up, drop prone, open a door, help an ally'],
+          ['Incidental', 'A few', 'Speak, drop what you are holding, glance around'],
+        ])}
+        ${ul([
+          '<strong>A second maneuver</strong> costs 2 strain, or you can give up your action and use it as a maneuver.',
+          '<strong>Never more than two maneuvers</strong> in one turn, however you get them.',
+        ])}` },
+    { id: 'initiative', group: 'combat', title: 'Initiative', tags: 'initiative cool vigilance slot order surprise',
+      body: `
+        ${ul([
+          'Roll <strong>Cool</strong> if you saw the fight coming, or <strong>Vigilance</strong> if you were caught off guard.',
+          'Rank the results by @SUCCESS@, breaking ties with @ADVANTAGE@. Each result becomes a <strong>slot</strong> in the order, marked as a player slot or an enemy slot.',
+          'A slot belongs to the side, not to the person who rolled it. Each round the players decide who acts in each player slot, so whoever is best placed can go first.',
+        ])}` },
+    { id: 'range', group: 'combat', title: 'Range & Movement', tags: 'range band engaged short medium long extreme move',
+      body: `
+        ${lead('Distance is measured in rough bands, not metres.')}
+        ${tbl(['Band', 'Roughly'], [
+          ['Engaged', 'Close enough to touch or strike'],
+          ['Short', 'A few metres: the same room'],
+          ['Medium', 'Across a large room or a street'],
+          ['Long', 'Down the block: you would have to shout'],
+          ['Extreme', 'As far as you can see and shoot'],
+        ])}
+        ${tbl(['Move', 'Cost'], [
+          ['Engage or disengage with someone at short range', '1 maneuver'],
+          ['Move about within short range', '1 maneuver'],
+          ['Short to medium, or back', '1 maneuver'],
+          ['Medium to long, or back', '2 maneuvers'],
+          ['Long to extreme, or back', '2 maneuvers'],
+        ])}` },
+    { id: 'attack', group: 'combat', title: 'Making an Attack', tags: 'attack combat check ranged melee brawl difficulty engaged',
+      body: `
+        ${lead('An attack is a skill check. Melee attacks are always Average; ranged attacks get harder with distance.')}
+        ${tbl(['Attack', 'Skill', 'Difficulty'], [
+          ['Fists, claws, grappling', 'Brawl', 'Average ' + D(2)],
+          ['Knives, clubs, vibro-weapons', 'Melee', 'Average ' + D(2)],
+          ['Lightsabers', 'Lightsaber', 'Average ' + D(2)],
+          ['Ranged, short range', 'Ranged or Gunnery', 'Easy ' + D(1)],
+          ['Ranged, medium range', '', 'Average ' + D(2)],
+          ['Ranged, long range', '', 'Hard ' + D(3)],
+          ['Ranged, extreme range', '', 'Daunting ' + D(4)],
+        ])}
+        ${sub('Shooting while engaged')}
+        ${ul([
+          'A pistol (Ranged Light) fired at someone you are engaged with: one step harder, so Average ' + D(2) + '.',
+          'A rifle (Ranged Heavy) fired at someone you are engaged with: two steps harder, so Hard ' + D(3) + '.',
+          'Gunnery weapons cannot be fired at an engaged target.',
+          'Shooting at a target who is engaged with your ally: upgrade the difficulty once. A @DESPAIR@ means you hit the ally.',
+        ])}
+        ${p('Then add @SETBACK@ for the target\'s defence and cover, and @BOOST@ for aiming (see ' + see('defense', 'Defence, Cover & Aiming') + ').')}
+        ${app('Each weapon card on the HUD has an Attack button that puts the right dice in the tray. You add the difficulty.')}` },
+    { id: 'defense', group: 'combat', title: 'Defence, Cover & Aiming', tags: 'defense defence cover aim guarded stance prone setback boost',
+      body: `
+        ${ul([
+          '<strong>Defence:</strong> each point adds one @SETBACK@ to attacks against you. Melee defence works against Brawl, Melee and Lightsaber attacks; ranged defence against the rest. Defence from different sources does not add up: use the best one.',
+          '<strong>Cover:</strong> gives ranged defence 1 (more for very good cover). Taking cover is a maneuver.',
+          '<strong>Aiming:</strong> spend a maneuver to add @BOOST@ to your next attack. Aim twice for @BOOST@@BOOST@. Or aim at a specific spot or item: the attack takes @SETBACK@@SETBACK@ (one @SETBACK@ if you aimed twice).',
+          '<strong>Guarded stance:</strong> a maneuver. Until the end of your next turn you have melee defence 1, but your own attacks take @SETBACK@.',
+          '<strong>Prone:</strong> ranged attacks against you take @SETBACK@, melee attacks against you gain @BOOST@, and your own melee attacks take @SETBACK@. Standing up is a maneuver.',
+        ])}` },
+    { id: 'damage', group: 'combat', title: 'Damage, Soak, Wounds & Strain', tags: 'damage soak wounds strain threshold incapacitated knocked out',
+      body: `
+        ${lead('<strong>Damage</strong> = the weapon\'s damage + 1 for each leftover @SUCCESS@. Subtract the target\'s <strong>soak</strong>. What is left becomes wounds.')}
+        ${sub('Worked example')}
+        ${ul([
+          'A blaster pistol does 6 damage.',
+          'The roll leaves 2 @SUCCESS@, so the hit does 8.',
+          'The target has soak 3, so it takes 8 &minus; 3 = 5 wounds.',
+        ])}
+        ${p('<strong>Soak</strong> is your Brawn plus armour, plus anything talents and gear add. It comes off every hit.')}
+        ${tbl(['Track', 'What it is', 'Go over your threshold and...'], [
+          ['Wounds', 'Physical harm', 'You are incapacitated until healed back to the threshold or below, and you suffer a Critical Injury.'],
+          ['Strain', 'Stress, fatigue, stun', 'You are knocked out until your strain drops back to the threshold or below.'],
+        ])}
+        ${p('Stun damage is dealt as strain, and soak still reduces it. You can also choose to take strain: 2 strain buys a second maneuver.')}
+        ${app('The HUD\'s Wounds and Strain trackers turn red and frame the screen when you go over a threshold, and offer to roll the Critical Injury.')}` },
+    { id: 'crit', group: 'combat', title: 'Critical Injuries', tags: 'critical injury crit d100 vicious severity table lethal',
+      body: () => {
+        const SEV = ['', 'Easy ' + D(1), 'Average ' + D(2), 'Hard ' + D(3), 'Daunting ' + D(4)];
+        const rows = (window.SW && window.SW.criticalInjuries || []).map(c =>
+          [c.max >= 9999 ? c.min + '+' : c.min + '&ndash;' + c.max,
+           `<strong>${esc(c.name)}</strong><span class="ref-cell-note">Heal: ${SEV[c.sev] || ''}</span>`, esc(c.effect)]);
+        return `
+        ${lead('A lasting injury on top of wounds. It stays until someone heals it, even after the wounds are gone.')}
+        ${sub('When you get one')}
+        ${ul([
+          'A hit gets at least 1 damage past your soak, and the attacker spends @ADVANTAGE@ equal to the weapon\'s <strong>Crit</strong> rating (or a @TRIUMPH@).',
+          'Your wounds go over your wound threshold.',
+        ])}
+        ${sub('The roll')}
+        ${p('Roll d100 and add:')}
+        ${ul([
+          '<strong>+10</strong> for each Critical Injury you already have.',
+          '<strong>+10</strong> for each rank of the weapon\'s Vicious quality.',
+          '<strong>+10</strong> each extra time the attacker paid the Crit cost on the same hit.',
+        ])}
+        ${sub('Healing one')}
+        ${p('A Medicine check against the injury\'s severity, one try a week per injury. A week of rest allows a Resilience check instead. (See ' + see('healing', 'Healing & Recovery') + '.)')}
+        ${app('Critical Injuries on the HUD rolls for you, adds the +10s, shows the effect and the healing difficulty, and keeps each injury until you mark it Healed.')}
+        ${rows.length ? sub('The table') + `<div class="ref-scroll">${tbl(['d100', 'Injury', 'Effect'], rows)}</div>` : ''}`;
+      } },
+    { id: 'healing', group: 'combat', title: 'Healing & Recovery', tags: 'heal medicine stimpack bacta rest recover strain droid repair',
+      body: `
+        ${sub('Strain')}
+        ${ul([
+          'After each encounter, make a Simple Cool or Discipline check (no difficulty dice): recover 1 strain for each @SUCCESS@.',
+          'A good night\'s rest clears all strain.',
+          'In a fight, each @ADVANTAGE@ you spend recovers 1 strain.',
+        ])}
+        ${sub('Wounds')}
+        ${tbl(['Medicine check', 'Difficulty'], [
+          ['Wounds at half the threshold or less', 'Easy ' + D(1)],
+          ['Wounds over half the threshold', 'Average ' + D(2)],
+          ['Wounds over the threshold', 'Hard ' + D(3)],
+          ['A Critical Injury', 'Its severity'],
+        ])}
+        ${ul([
+          'Each @SUCCESS@ heals 1 wound and each @ADVANTAGE@ heals 1 strain. One check per patient per encounter.',
+          'Treating yourself is two steps harder. Without a medpac, any Medicine check is one step harder.',
+          '<strong>Rest:</strong> a night\'s sleep heals 1 wound. After a full week you may make a Resilience check against one Critical Injury\'s severity to shake it off.',
+          '<strong>Bacta tank:</strong> 1 wound every 2 hours (every 6 hours if you are incapacitated), and a Resilience check each day against one Critical Injury.',
+          '<strong>Droids</strong> are repaired with Mechanics instead of Medicine, at the same difficulties. A droid repairing itself is only one step harder.',
+        ])}
+        ${sub('Stimpacks')}
+        ${p('A maneuver to use. Each one used in the same day heals less. The count resets after a night\'s rest. Droids use emergency repair patches the same way.')}
+        ${tbl(['Stimpack today', '1st', '2nd', '3rd', '4th', '5th', '6th+'], [['Wounds healed', '5', '4', '3', '2', '1', '0']])}` },
+    { id: 'conditions', group: 'combat', title: 'Conditions', tags: 'staggered immobilized disoriented prone condition status',
+      body: `
+        ${tbl(['Condition', 'Effect'], [
+          ['Staggered', 'Cannot take actions (and cannot trade an action for a maneuver).'],
+          ['Immobilized', 'Cannot take maneuvers, even by spending strain.'],
+          ['Disoriented', 'Adds @SETBACK@ to every check.'],
+          ['Prone', 'Ranged attacks against you take @SETBACK@; melee attacks against you gain @BOOST@. Standing up is a maneuver.'],
+          ['Incapacitated', 'Wounds over the threshold: out of the fight until healed.'],
+          ['Knocked out', 'Strain over the threshold: unconscious until it drops back.'],
+        ])}
+        ${p('The same condition from two sources does not get worse, but it lasts as long as the longer one.')}` },
+    { id: 'qualities', group: 'combat', title: 'Weapon Qualities', tags: 'quality accurate pierce breach vicious auto-fire blast burn stun linked sunder knockdown',
+      body: `
+        ${lead('Special traits on a weapon. <strong>Passive</strong> ones always apply. <strong>Active</strong> ones must be paid for with @ADVANTAGE@ from the attack, usually ' + A(2) + '.')}
+        ${tbl(['Quality', 'Kind', 'What it does'], [
+          ['Accurate', 'Passive', 'Adds @BOOST@ per rank to the attack.'],
+          ['Inaccurate', 'Passive', 'Adds @SETBACK@ per rank to the attack.'],
+          ['Pierce', 'Passive', 'Ignores soak equal to its rank.'],
+          ['Breach', 'Passive', 'Ignores 1 point of vehicle armour per rank, which is 10 soak on a person.'],
+          ['Vicious', 'Passive', 'Adds +10 per rank to any Critical Injury roll it causes.'],
+          ['Stun Damage', 'Passive', 'Deals its damage as strain. Soak still applies.'],
+          ['Stun Setting', 'Passive', 'Can be switched to stun as an incidental. Stun shots reach short range only.'],
+          ['Defensive', 'Passive', 'Adds its rank to your melee defence.'],
+          ['Deflection', 'Passive', 'Adds its rank to your ranged defence.'],
+          ['Cumbersome', 'Passive', 'Needs Brawn equal to its rank. Each point short makes attacks one step harder.'],
+          ['Unwieldy', 'Passive', 'Needs Agility equal to its rank. Each point short makes attacks one step harder.'],
+          ['Limited Ammo', 'Passive', 'Can be fired this many times before reloading (a maneuver).'],
+          ['Slow-Firing', 'Passive', 'Must wait this many rounds between shots.'],
+          ['Cortosis', 'Passive', 'Cannot be Sundered; cortosis armour ignores Pierce and Breach.'],
+          ['Ion', 'Passive', 'Damage is dealt as system strain to vehicles, and as strain to droids.'],
+          ['Auto-fire', 'Active', 'Make the attack one step harder. Then each ' + A(2) + ' scores another hit, on the same or another target.'],
+          ['Linked', 'Active', A(2) + ' scores another hit on the same target, up to its rank.'],
+          ['Blast', 'Active', A(2) + ': everyone engaged with the target takes damage equal to the rank. Can trigger on a miss for ' + A(3) + '.'],
+          ['Burn', 'Active', A(2) + ': the target keeps taking the weapon\'s damage each round for rounds equal to the rank.'],
+          ['Concussive', 'Active', A(2) + ': the target is staggered for rounds equal to the rank.'],
+          ['Disorient', 'Active', A(2) + ': the target is disoriented for rounds equal to the rank.'],
+          ['Ensnare', 'Active', A(2) + ': the target is immobilized for rounds equal to the rank.'],
+          ['Knockdown', 'Active', A(2) + ' (more against bigger targets): the target is knocked prone.'],
+          ['Sunder', 'Active', A(1) + ': damage an item the target is holding, one step per use.'],
+          ['Guided', 'Active', A(3) + ' on a miss: the shot tries again next round using its Guided rank.'],
+          ['Tractor', 'Passive', 'On a hit, holds a ship in place if its silhouette is no bigger than the rank.'],
+        ])}
+        ${app('Tap a quality on any weapon card to read what it does.')}` },
+    { id: 'twoweapon', group: 'combat', title: 'Fighting with Two Weapons', tags: 'two weapon dual wield paired secondary',
+      body: `
+        ${ol([
+          'Pick which weapon is <strong>primary</strong>. You attack with both in one check.',
+          'If the two weapons use different skills or characteristics, use the <strong>lower</strong> characteristic and the <strong>lower</strong> skill rank of the two.',
+          'Take the harder of the two attacks\' difficulties and make it <strong>one step harder</strong> (two steps if the weapons use different skills).',
+          'If the check succeeds, the primary weapon hits. Spend ' + A(2) + ' or a @TRIUMPH@ and the second weapon hits too. Each deals its own damage plus the leftover @SUCCESS@.',
+        ])}
+        ${app('Pair two one-handed weapons on the Gear tab and the HUD shows the set under Two-Weapon Sets with its combined dice.')}` },
+
+    // ── Your Character ──────────────────────────────────────────────────
+    { id: 'skills', group: 'character', title: 'Skills', tags: 'skill list career general combat knowledge',
+      body: `
+        ${lead('A skill\'s rank turns green dice yellow. <strong>Career skills</strong> (from your career and specializations) are cheaper to raise.')}
+        ${sub('Combat skills')}
+        ${tbl(['Skill', 'Used for'], [
+          ['Brawl (Brawn)', 'Fists, claws and grappling.'],
+          ['Melee (Brawn)', 'Hand weapons: knives, clubs, vibro-axes.'],
+          ['Lightsaber (Brawn)', 'Lightsabers. Some talents let it use another characteristic.'],
+          ['Ranged (Light) (Agility)', 'Pistols, thrown weapons, anything fired one-handed.'],
+          ['Ranged (Heavy) (Agility)', 'Rifles and other two-handed guns.'],
+          ['Gunnery (Agility)', 'Mounted and vehicle weapons, heavy repeaters.'],
+        ])}
+        ${sub('General skills')}
+        ${tbl(['Skill', 'Used for'], [
+          ['Astrogation (Intellect)', 'Plotting hyperspace jumps.'],
+          ['Athletics (Brawn)', 'Climbing, swimming, jumping, running.'],
+          ['Charm (Presence)', 'Winning people over honestly.'],
+          ['Coercion (Willpower)', 'Threats and intimidation.'],
+          ['Computers (Intellect)', 'Slicing, programming, data systems.'],
+          ['Cool (Presence)', 'Keeping calm; initiative when you are ready.'],
+          ['Coordination (Agility)', 'Balance, tumbling, slipping bonds.'],
+          ['Deception (Cunning)', 'Lies, bluffs, disguises.'],
+          ['Discipline (Willpower)', 'Mental strength; resisting fear and the Force.'],
+          ['Leadership (Presence)', 'Directing and inspiring others.'],
+          ['Mechanics (Intellect)', 'Repairs, modifications, building things.'],
+          ['Medicine (Intellect)', 'Healing wounds and Critical Injuries.'],
+          ['Negotiation (Presence)', 'Deals and bargaining.'],
+          ['Perception (Cunning)', 'Noticing things.'],
+          ['Piloting (Planetary) (Agility)', 'Speeders, walkers, atmospheric craft.'],
+          ['Piloting (Space) (Agility)', 'Starships.'],
+          ['Resilience (Brawn)', 'Endurance; resisting poison, cold, exhaustion.'],
+          ['Skulduggery (Cunning)', 'Locks, traps, pickpocketing.'],
+          ['Stealth (Agility)', 'Hiding and moving unseen.'],
+          ['Streetwise (Cunning)', 'Finding your way around the underworld.'],
+          ['Survival (Cunning)', 'Wilderness travel, tracking, handling animals.'],
+          ['Vigilance (Willpower)', 'Being ready; initiative when surprised.'],
+        ])}
+        ${sub('Knowledge skills (all Intellect)')}
+        ${tbl(['Skill', 'Covers'], [
+          ['Core Worlds', 'The rich, settled centre of the galaxy.'],
+          ['Education', 'Schooling: science, history, politics.'],
+          ['Lore', 'Legends, ancient history, the Force and the Jedi.'],
+          ['Outer Rim', 'Frontier worlds and lawless space.'],
+          ['Underworld', 'Crime syndicates, black markets, gangs.'],
+          ['Warfare', 'Tactics, militaries, fortifications. (Age of Rebellion)'],
+          ['Xenology', 'Alien species, their biology and customs.'],
+        ])}
+        ${app('Tap any skill on the HUD or the Skills tab to read what it does and send its dice to the tray.')}` },
+    { id: 'social', group: 'character', title: 'Social Checks', tags: 'social charm coercion deception negotiation leadership opposed',
+      body: `
+        ${lead('Pick the skill that matches how you are going about it. The other person\'s skill sets the difficulty (see ' + see('opposed', 'Opposed checks') + ').')}
+        ${tbl(['Your approach', 'Skill', 'Resisted with'], [
+          ['Friendly persuasion', 'Charm', 'Cool'],
+          ['Threats', 'Coercion', 'Discipline'],
+          ['Lying', 'Deception', 'Discipline'],
+          ['Bargaining', 'Negotiation', 'Negotiation or Cool'],
+          ['Giving orders', 'Leadership', 'Discipline'],
+        ])}
+        ${sub('Reading the result')}
+        ${tbl(['Result', 'Meaning'], [
+          ['@SUCCESS@ with @ADVANTAGE@', 'They agree, and warm to you.'],
+          ['@SUCCESS@ with @THREAT@', 'They agree, at a cost.'],
+          ['@FAILURE@ with @ADVANTAGE@', 'They refuse, but let something useful slip.'],
+          ['@FAILURE@ with @THREAT@', 'They refuse, and things get worse.'],
+          ['@TRIUMPH@', 'A big concession, or a new ally.'],
+          ['@DESPAIR@', 'An insult, a betrayal, or a trap.'],
+        ])}` },
+    { id: 'talents', group: 'character', title: 'Talents & Specializations', tags: 'talent tree specialization ranked passive active dedication force talent',
+      body: `
+        ${lead('Each specialization has a tree of 20 talents: five rows of four. You buy your way down it.')}
+        ${ul([
+          '<strong>Cost by row:</strong> 5, 10, 15, 20 and 25 XP from top to bottom.',
+          '<strong>Follow the lines:</strong> any talent in the top row can be bought. Below that, you need a line to a talent you already own.',
+          '<strong>Ranked talents</strong> (Toughened, Grit) can be bought again wherever they appear, in any tree, and each purchase adds a rank.',
+          '<strong>Unranked talents</strong> are bought once. If another of your trees has the same one, it is already yours there at no cost.',
+          '<strong>Passive</strong> talents are always on. <strong>Active</strong> talents say what they cost to use: an incidental, a maneuver or an action.',
+          '<strong>Force talents</strong> only do anything once you have a Force rating.',
+          '<strong>Dedication</strong>, at the bottom of every tree, raises one characteristic by 1. After creation it is the main way to raise one.',
+        ])}
+        ${sub('A new specialization')}
+        ${p('Costs 10 XP times the number of specializations you will then have. One from outside your career costs 10 XP more. Its bonus career skills become career skills for you.')}
+        ${app('On the Talents tab, lit boxes are owned, outlined boxes can be bought now, and dim boxes are not yet reachable. Each tree\'s tab shows the XP you have put into it.')}` },
+    { id: 'xp', group: 'character', title: 'Spending XP', tags: 'xp experience cost skill rank characteristic specialization force power',
+      body: `
+        ${tbl(['Buying', 'Cost'], [
+          ['A career skill rank', '5 XP &times; the new rank (rank 3 costs 15)'],
+          ['A non-career skill rank', 'The same, plus 5 XP'],
+          ['A talent', '5 to 25 XP, by its row in the tree'],
+          ['A new specialization', '10 XP &times; your new number of specializations (+10 if outside your career)'],
+          ['A Force power', 'The cost printed on the power, then each upgrade\'s own cost'],
+          ['A characteristic (creation only)', '10 XP &times; the new rating, one step at a time'],
+        ])}
+        ${ul([
+          'Skills must be bought one rank at a time, and cannot go above rank 2 during character creation or above rank 5 ever.',
+          'Characteristics cannot go above 5 at creation or above 6 ever. After creation the Dedication talent raises them, not XP.',
+          'The GM usually awards 10 to 20 XP a session.',
+        ])}
+        ${app('The XP bar shows your balance on every tab where you spend it. Tap it to see where your XP went and every award and purchase.')}` },
+    { id: 'gear', group: 'character', title: 'Gear, Encumbrance & Shopping', tags: 'gear encumbrance carry rarity restricted buy sell price hard points attachment',
+      body: `
+        ${sub('How much you can carry')}
+        ${ul([
+          'Your <strong>encumbrance threshold</strong> is 5 + Brawn, plus anything a backpack or similar adds.',
+          'Armour you are wearing counts 3 less than its listed encumbrance.',
+          'Over the threshold: add @SETBACK@ to every Brawn and Agility check for each point over. Over by your Brawn or more, and you also lose your free maneuver.',
+        ])}
+        ${sub('Finding and buying')}
+        ${p('Common items can simply be bought. For anything rare, someone makes a Negotiation check (or Streetwise for the black market) against the item\'s rarity:')}
+        ${tbl(['Rarity', '0&ndash;1', '2&ndash;3', '4&ndash;5', '6&ndash;7', '8&ndash;9', '10'], [
+          ['Difficulty', 'Simple', 'Easy ' + D(1), 'Average ' + D(2), 'Hard ' + D(3), 'Daunting ' + D(4), 'Formidable ' + D(5)],
+        ])}
+        ${p('Remote or lawless places make things rarer. <strong>Restricted</strong> items (marked R) are illegal and always black market.')}
+        ${sub('Selling')}
+        ${p('By the book, a Negotiation check gets a quarter of the price with one @SUCCESS@, half with two, and three-quarters with three or more.')}
+        ${sub('Attachments')}
+        ${p('Weapons and armour have <strong>hard points</strong>. Each attachment uses some. Mods on an attachment are added with Mechanics checks.')}
+        ${app('The Market sells back at half price to keep things quick. The credit bar shows your balance; tap it for the full history.')}` },
+    { id: 'oms', group: 'character', title: 'Obligation, Duty & Morality', tags: 'obligation duty morality conflict session check d100 trigger paragon dark side contribution',
+      body: `
+        ${lead('Each game gives your character a tie to the wider story, checked every session.')}
+        ${sub('Obligation (Edge of the Empire)')}
+        ${ul([
+          'What you owe: a debt, a bounty, a family, an oath. Each character has a value, and the group\'s values are added up into a chart of ranges.',
+          'Before each session the GM rolls d100. <strong>Over the group\'s total:</strong> nothing happens.',
+          '<strong>At or under the total:</strong> everyone\'s strain threshold is 1 lower this session. The character whose range was rolled loses 2 instead.',
+          '<strong>Doubles</strong> (11, 22, 33...) double it: 2 for everyone, 4 for that character.',
+          'Taking on more Obligation can buy extra XP or credits at creation, or favours in play. Paying it down is a goal in itself.',
+        ])}
+        ${sub('Duty (Age of Rebellion)')}
+        ${ul([
+          'What you do for the Alliance. It works like Obligation in reverse: it goes up as you succeed.',
+          'Before each session the GM rolls d100 against the group\'s total Duty. <strong>At or under it:</strong> everyone\'s wound threshold is 1 higher this session, and 2 higher for the character whose range was rolled. Doubles double it.',
+          'When the group\'s total passes 100, it resets to 0 and the group\'s <strong>Contribution rank</strong> goes up, bringing rewards from the Alliance.',
+        ])}
+        ${sub('Morality (Force and Destiny)')}
+        ${ul([
+          'A score from 0 to 100, starting at 50, with an emotional strength and weakness.',
+          'During a session you earn <strong>Conflict</strong> for dark side pips you use and for acts against your conscience.',
+          'At the end of the session roll d10 and subtract your Conflict. Positive: Morality goes up by that much. Negative: it goes down.',
+          'If the GM triggered your Morality this session and you played to it, the change is doubled.',
+          '<strong>Above 70</strong> you are a light side paragon, which helps the Destiny pool and your strain threshold. <strong>Below 30</strong> you fall to the dark side: your Force dice work in reverse, the Destiny pool suffers, and under 20 and 10 your strain threshold drops while your wound threshold rises.',
+        ])}
+        ${app('The session check panel on the HUD rolls d100 for Obligation or Duty and applies the threshold change until you end the session. For Morality it counts Conflict and rolls the d10.')}` },
+
+    // ── The Force ───────────────────────────────────────────────────────
+    { id: 'force', group: 'force', title: 'Force Rating & the Force Die', tags: 'force rating die pips light dark sensitive',
+      body: `
+        ${lead('Your <strong>Force rating</strong> is how many white @FORCE@ Force dice you roll. Most Force users start at 1.')}
+        ${ul([
+          'A Force die has 12 faces. Seven show dark side pips (six with one @DARK@, one with two) and five show light side pips (two with one @LIGHT@, three with two).',
+          'So the dark side comes up more often, but the light side gives more when it does.',
+          'You get a Force rating from a Force-sensitive career or specialization. It goes up only through the <strong>Force Rating</strong> talent, found deep in some trees.',
+          'A Force die is never cancelled by other dice. You just read its pips.',
+        ])}` },
+    { id: 'forcepower', group: 'force', title: 'Using a Force Power', tags: 'force power check points activate action spend',
+      body: `
+        ${ol([
+          'Using a power is an <strong>action</strong>. Roll Force dice equal to your Force rating (less any you have committed).',
+          'Each @LIGHT@ gives you one <strong>Force point</strong> @FORCEPOINT@. Dark pips give nothing unless you choose to draw on them (see ' + see('darkside', 'The Dark Side') + ').',
+          'Spend the points on the power: usually one or more for its <strong>basic effect</strong>, then more for each <strong>upgrade</strong> you own and want to add (extra range, more targets, more strength).',
+          'Most upgrades can be paid for several times in one use if you have the points.',
+        ])}
+        ${ul([
+          'Rolling no usable points just means nothing happens. You cannot "fail" beyond that.',
+          'Some uses also need a skill check, rolled together with the Force dice: hurling an object with Move is a Discipline check, and swaying a mind with Influence is opposed by the target\'s Discipline. Both the check and the points must come through.',
+        ])}
+        ${app('The Force tab lists every power in plain words, with what each upgrade does and what it costs. The die on the HUD\'s Force Pool rolls the dice you have free.')}` },
+    { id: 'darkside', group: 'force', title: 'The Dark Side: Strain & Conflict', tags: 'dark side pips strain conflict destiny flip temptation',
+      body: `
+        ${lead('Dark pips are always there for the taking, at a price.')}
+        ${p('To use one or more @DARK@ as Force points, a light side character must:')}
+        ${ul([
+          'Flip one light side Destiny point to dark. If there is none to flip, you cannot use dark pips at all.',
+          'Suffer <strong>strain</strong> equal to the number of dark pips used.',
+          'In Force and Destiny, also take <strong>Conflict</strong> equal to the number of dark pips used.',
+        ])}
+        ${p('A character who has fallen to the dark side works the other way round: dark pips are free, and it is light pips that cost a Destiny point and strain.')}
+        ${app('Count Conflict on the HUD\'s Morality panel during the session; End session rolls the d10 against it.')}` },
+    { id: 'commit', group: 'force', title: 'Committing Force Dice', tags: 'commit force dice ongoing sustain enhance sense',
+      body: `
+        ${lead('Some effects stay on for as long as you hold part of your power in reserve.')}
+        ${ul([
+          'An ongoing effect says "commit @FORCE@". You set that many Force dice aside without rolling them.',
+          'While they are committed your Force rating counts as that much lower, so you roll fewer dice for everything else.',
+          'You can end the effect and take the dice back at the end of any of your turns.',
+        ])}
+        ${app('The Force Pool on the HUD tracks committed dice with its &minus; and + buttons, and its die only rolls the ones you have free.')}` },
+    { id: 'upgrades', group: 'force', title: 'Power Upgrades', tags: 'upgrade strength magnitude duration range control mastery force power tree',
+      body: `
+        ${lead('A power is a small tree. Buy the basic power first, then upgrades that connect to something you own. Owning an upgrade lets you spend Force points on it when you use the power.')}
+        ${tbl(['Upgrade', 'What it adds'], [
+          ['Strength', 'A bigger effect: heavier objects, more wounds healed, a stronger push.'],
+          ['Magnitude', 'More targets at once.'],
+          ['Range', 'Reach one range band further.'],
+          ['Duration', 'The effect lasts longer, or can be kept up.'],
+          ['Control', 'A new way to use the power.'],
+          ['Mastery', 'The power\'s capstone: its most dramatic use.'],
+        ])}
+        ${p('Each upgrade has its own XP cost, shown on its box, and usually costs one Force point each time you add it to a use of the power.')}` },
+
+    // ── Ships & Vehicles ────────────────────────────────────────────────
+    { id: 'vehicles', group: 'ships', title: 'Vehicle Stats', tags: 'vehicle ship silhouette speed handling defense armor hull trauma system strain',
+      body: `
+        ${tbl(['Stat', 'Meaning'], [
+          ['Silhouette', 'Size. A speeder bike is 2, a starfighter 3, a light freighter 4, a capital ship 5 and up.'],
+          ['Speed', 'Top speed, 0 to 6. Current speed can be anything up to it.'],
+          ['Handling', 'Adds @BOOST@ (positive) or @SETBACK@ (negative) to piloting checks.'],
+          ['Defence', 'Shields, by zone: fore and aft, plus port and starboard on big ships. Adds @SETBACK@ to attacks from that side.'],
+          ['Armour', 'Soak for vehicles. One point is worth 10 soak on a person.'],
+          ['Hull trauma', 'The vehicle\'s wounds.'],
+          ['System strain', 'The vehicle\'s strain: overloaded systems and stressed engines.'],
+          ['Hard points', 'Room for attachments.'],
+        ])}
+        ${p('<strong>Scale:</strong> vehicle weapons and armour work at ten times personal scale. One point of vehicle damage is 10 damage to a person, and a blaster rifle needs to do 10 damage to mark 1 on a speeder.')}` },
+    { id: 'piloting', group: 'ships', title: 'Piloting: Maneuvers & Actions', tags: 'pilot maneuver action evasive stay on target punch it gain the advantage damage control',
+      body: `
+        ${sub('Pilot maneuvers')}
+        ${tbl(['Maneuver', 'What it does'], [
+          ['Accelerate / Decelerate', 'Change current speed by 1.'],
+          ['Fly / Drive', 'Move. How far depends on speed.'],
+          ['Evasive Maneuvers', 'Silhouette 1 to 4, speed 3+. Until your next turn, attacks against you are one upgrade harder, and so are your own attacks.'],
+          ['Stay on Target', 'Silhouette 1 to 4, speed 3+. Until your next turn, your attacks gain one upgrade, and so do attacks against you.'],
+          ['Punch It', 'Silhouette 1 to 4. Jump straight to top speed, taking 1 system strain for each point of speed gained.'],
+        ])}
+        ${p('A pilot gets one free pilot maneuver a turn. A second one costs the ship 2 system strain (silhouette 1 to 4) and the pilot 2 strain.')}
+        ${sub('Crew maneuvers and actions')}
+        ${tbl(['Who does what', 'Result'], [
+          ['Angle Deflector Shields (maneuver)', 'Move 1 point of defence from one zone to another.'],
+          ['Gain the Advantage (pilot action)', 'A piloting check to get on an enemy\'s tail: ignore its evasive penalties and choose which zone your shots hit.'],
+          ['Damage Control (action)', 'A Mechanics check to remove 1 system strain per @SUCCESS@, or to patch hull trauma (once per encounter).'],
+          ['Additional actions', 'Plot a course, co-pilot, jam comms, boost shields, scan the enemy, slice its systems, spoof missiles: each a skill check that helps the crew.'],
+        ])}
+        ${tbl(['Damage control', 'Difficulty'], [
+          ['Strain or trauma at half the threshold or less', 'Easy ' + D(1)],
+          ['Over half the threshold', 'Average ' + D(2)],
+          ['Over the threshold', 'Hard ' + D(3)],
+        ])}` },
+    { id: 'shipcombat', group: 'ships', title: 'Vehicle Combat & Damage', tags: 'vehicle combat gunnery silhouette critical hit hull trauma breach crippled',
+      body: `
+        ${lead('Shooting from a vehicle is a Gunnery check. The difficulty comes from comparing sizes, not from range.')}
+        ${tbl(['Your ship compared with the target', 'Difficulty'], [
+          ['Two or more sizes smaller', 'Easy ' + D(1)],
+          ['Same size, or one size either way', 'Average ' + D(2)],
+          ['Two sizes larger', 'Hard ' + D(3)],
+          ['Three sizes larger', 'Daunting ' + D(4)],
+          ['Four or more sizes larger', 'Formidable ' + D(5)],
+        ])}
+        ${ul([
+          'Add @SETBACK@ for the target\'s defence on the side you are shooting at.',
+          'Damage = weapon damage + leftover @SUCCESS@, minus the target\'s armour. What is left is hull trauma.',
+          'A <strong>Critical Hit</strong> works like a Critical Injury: pay the weapon\'s Crit rating in @ADVANTAGE@, roll d100, +10 for each one the ship already has.',
+          '<strong>Hull trauma over the threshold:</strong> the ship takes a Critical Hit and is crippled: powerless and adrift. (Minor ships with nobody important aboard are simply destroyed.)',
+          '<strong>System strain over the threshold:</strong> systems shut down. Speed drops to 0, shields fall and weapons go quiet until strain is brought back down.',
+        ])}
+        ${app('Each ship card in the Hangar tracks hull trauma and system strain, and shows a breach or systems-down alert when one goes over its threshold.')}` },
+
+    // ── Running the Game ────────────────────────────────────────────────
+    { id: 'adversaries', group: 'gm', title: 'Adversary Types', tags: 'minion rival nemesis adversary enemy npc group',
+      body: `
+        ${tbl(['Type', 'How they work'], [
+          ['Minions', 'Stormtroopers, thugs, vermin. They act as one group in one initiative slot and share one pool of wounds: every time the damage adds up to one minion\'s threshold, one drops. The group\'s skill rank is the number of minions beyond the first. A Critical Injury just removes one minion. Strain counts as wounds.'],
+          ['Rivals', 'Named, capable enemies. They have wounds but no strain track (strain counts as wounds) and go down when they pass their threshold.'],
+          ['Nemeses', 'The villains. Built like player characters: wounds, strain, talents, and often the Adversary talent.'],
+        ])}
+        ${p('<strong>Adversary</strong> (a talent on tougher enemies): upgrade the difficulty of every attack against them once per rank.')}` },
+    { id: 'fear', group: 'gm', title: 'Fear', tags: 'fear check discipline cool frightened terror',
+      body: `
+        ${lead('When something truly frightening happens, the GM can call for a fear check: usually Discipline, or Cool if you had time to brace for it.')}
+        ${tbl(['How frightening', 'Difficulty'], [
+          ['A little afraid: a tense standoff, a threat', 'Easy ' + D(1)],
+          ['Afraid: outnumbered, a dangerous beast', 'Average ' + D(2)],
+          ['Very afraid: death looks likely', 'Hard ' + D(3)],
+          ['In mortal terror: a Sith Lord, a horror', 'Daunting ' + D(4) + ' or more, often upgraded'],
+        ])}
+        ${ul([
+          '<strong>Fail:</strong> add @SETBACK@ to your checks for the scene, or worse on @THREAT@ and @DESPAIR@ (strain, hesitation, flight).',
+          '<strong>Succeed:</strong> you hold your nerve. @ADVANTAGE@ can steady an ally with a @BOOST@.',
+          'In Force and Destiny, a Force user who fails may take Conflict instead of the usual penalty.',
+        ])}` },
+    { id: 'gmtools', group: 'gm', title: 'GM Quick Tools', tags: 'gm ruling improvise boost setback upgrade',
+      body: `
+        ${lead('To rule on anything fast, set five things: the skill, the characteristic, the difficulty, any @BOOST@ or @SETBACK@, and what @THREAT@ or @DESPAIR@ would mean.')}
+        ${tbl(['Adjust', 'When'], [
+          ['Add @BOOST@', 'Good tools or a good plan, help from an ally, a distracted target, friendly ground, earlier @ADVANTAGE@ that set it up.'],
+          ['Add @SETBACK@', 'Darkness, smoke or rain, bad footing, poor tools, injury or fear, haste, cover, missing information.'],
+          ['Upgrade the difficulty', 'Failure would be dangerous, the opposition is highly trained, the attempt is reckless, or a Destiny point is spent.'],
+        ])}
+        ${ul([
+          '<strong>Small facts:</strong> @ADVANTAGE@ can make a small thing true ("there is a control panel nearby") but not solve the scene. Save the big turns for @TRIUMPH@ and Destiny points.',
+          '<strong>Keep it moving:</strong> success with @THREAT@ still succeeds, with a complication. Failure with @ADVANTAGE@ still fails, with a consolation. Every roll should change something.',
+        ])}` },
+
+    // ── Tools ───────────────────────────────────────────────────────────
+    { id: 'aurebesh', group: 'tools', title: 'Aurebesh Decoder', tags: 'aurebesh alphabet script letters translate decode',
+      body: () => `
+        ${lead('The common script of the galaxy. Type to see your words in Aurebesh, or tap the letters below to spell out a sign you have seen and read it back.')}
+        <div class="aure-io">
+          <input class="contact-input aure-in" data-aure-in maxlength="48" placeholder="Type, or tap the letters" aria-label="Text to show in Aurebesh" autocomplete="off" spellcheck="false">
+          <div class="aure-out" data-aure-out aria-hidden="true"></div>
+        </div>
+        <div class="aure-keys">${AUREK.map(([l, n]) =>
+          `<button type="button" class="aure-key" data-aure-key="${l}" aria-label="${n} (${l.toUpperCase()})"><span class="aure-glyph" aria-hidden="true">${l}</span><span class="aure-name">${n}</span><span class="aure-lat" aria-hidden="true">${l.toUpperCase()}</span></button>`).join('')}
+          <button type="button" class="aure-key aure-wide" data-aure-key=" ">Space</button>
+          <button type="button" class="aure-key aure-wide" data-aure-key="back" aria-label="Delete the last letter">&#9003;</button>
+        </div>` },
+  ];
+
+  const BY_ID = {};
+  SECTIONS.forEach(s => { BY_ID[s.id] = s; });
+
+  function bodyHtml(s) {
+    return fmt(typeof s.body === 'function' ? s.body() : s.body);
+  }
+  // One rule, for the pop-up: its title, its group and its HTML (or null).
+  function section(id) {
+    const s = BY_ID[id];
+    if (!s) return null;
+    const g = GROUPS.find(x => x.id === s.group);
+    return { id: s.id, title: s.title, group: g ? g.title : '', html: bodyHtml(s) };
+  }
+  // The small ? button other screens use to open a rule.
+  function link(id, label) {
+    const s = BY_ID[id];
+    if (!s) return '';
+    return `<button type="button" class="rule-link" data-rule="${id}" aria-label="Rules: ${esc(label || s.title)}" title="Rules: ${esc(label || s.title)}">?</button>`;
   }
 
+  // Which rules are unfolded is kept by Sheet's card state (keyed "ref:id"),
+  // like every other folding card, so it survives a redraw.
+  const key = id => 'ref:' + id;
+  let _scrollTo = '';
+  // Land on the Holocron with this rule unfolded (the caller switches tabs).
+  function open(id) {
+    if (!BY_ID[id]) return;
+    if (!Sheet.cardToggle(key(id)).open) Sheet.toggleCard(key(id));
+    _scrollTo = id;
+  }
+
+  const plain = h => h.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').toLowerCase();
+
   function render(container) {
-    const dice = panel('The Narrative Dice', `
-      <p class="ref-lead">A check mixes <strong>positive</strong> dice (your side) with <strong>negative</strong> dice (the opposition). Roll them all together, cancel matching symbols, and read what is left.</p>
-      <div class="ref-sub">Positive Dice &ndash; Your Side</div>
-      <div class="ref-legend">${DICE_POS.map(dieItem).join('')}</div>
-      <div class="ref-sub">Negative Dice &ndash; The Opposition</div>
-      <div class="ref-legend">${DICE_NEG.map(dieItem).join('')}</div>
-      <div class="ref-sub">Special</div>
-      <div class="ref-legend">${dieItem(DIE_FORCE)}</div>`);
-
-    const symbols = panel('Reading the Symbols', `
-      <p class="ref-lead">Every positive symbol cancels one of its negative twin. Whatever survives is the outcome.</p>
-      <div class="ref-legend">
-        ${symItem(SUC(), 'Success', 'Cancels Failure. One or more left over means the check succeeds.')}
-        ${symItem(FAI(), 'Failure', 'Cancels Success. If Failures win out, the check fails.')}
-        ${symItem(ADV(), 'Advantage', 'Cancels Threat. Spend it on good side effects, win or lose.')}
-        ${symItem(THR(), 'Threat', 'Cancels Advantage. The GM spends it on complications.')}
-        ${symItem(TRI(), 'Triumph', 'Counts as a Success and triggers something great. Never cancelled.')}
-        ${symItem(DES(), 'Despair', 'Counts as a Failure and triggers something terrible. Never cancelled.')}
-      </div>
-      <p class="ref-p"><strong>Success</strong> ${i(SUC)} and <strong>Failure</strong> ${i(FAI)} decide whether you do the thing. <strong>Advantage</strong> ${i(ADV)} and <strong>Threat</strong> ${i(THR)} are side effects that land either way. A single <strong>Triumph</strong> ${i(TRI)} or <strong>Despair</strong> ${i(DES)} can turn a scene on its own.</p>`);
-
-    const extra = SECTIONS.map(s => panel(s.title, fmt(s.body))).join('');
-
-    // The Aurebesh decoder: type to see it in Aurebesh, or tap the letters to
-    // spell out a sign seen in play and read it back. Worked by wizard.js.
-    const aure = panel('Aurebesh Decoder', `
-      <p class="ref-lead">The galaxy's common script. Type to see your words in Aurebesh, or tap the letters below to spell out a sign you have seen and read it back.</p>
-      <div class="aure-io">
-        <input class="contact-input aure-in" data-aure-in maxlength="48" placeholder="Type, or tap the letters" aria-label="Text to show in Aurebesh" autocomplete="off" spellcheck="false">
-        <div class="aure-out" data-aure-out aria-hidden="true"></div>
-      </div>
-      <div class="aure-keys">${AUREK.map(([l, n]) =>
-        `<button type="button" class="aure-key" data-aure-key="${l}" aria-label="${n} (${l.toUpperCase()})"><span class="aure-glyph" aria-hidden="true">${l}</span><span class="aure-name">${n}</span><span class="aure-lat" aria-hidden="true">${l.toUpperCase()}</span></button>`).join('')}
-        <button type="button" class="aure-key aure-wide" data-aure-key=" ">Space</button>
-        <button type="button" class="aure-key aure-wide" data-aure-key="back" aria-label="Delete the last letter">&#9003;</button>
-      </div>`);
+    const groups = GROUPS.map(g => {
+      const secs = SECTIONS.filter(s => s.group === g.id).map(s => {
+        const tg = Sheet.cardToggle(key(s.id), { inner: true });
+        const html = bodyHtml(s);
+        return `
+          <div class="ref-sec${tg.cls}" id="ref-${s.id}"${tg.attrs} data-ref-text="${esc(plain(s.title + ' ' + (s.tags || '') + ' ' + html))}">
+            <div class="ref-sec-title"><span>${s.title}</span>${tg.chev}</div>
+            <div class="card-detail ref-body" data-no-toggle>${html}</div>
+          </div>`;
+      }).join('');
+      return `<div class="sheet-panel ref-group" data-ref-group="${g.id}">
+        <div class="sheet-panel-title">${g.title}</div>
+        <p class="ref-group-blurb">${g.blurb}</p>
+        ${secs}
+      </div>`;
+    }).join('');
 
     container.innerHTML = `
       <div class="step-header"><h2>Holocron</h2>
-        <p>The basic rules at a glance. Symbols use the Edge of the Empire dice font.</p></div>
-      <div class="ref-root">${dice}${symbols}${extra}${aure}</div>`;
+        <p>The rules at a glance, in plain words. Tap a rule to open it, or search for any word.</p></div>
+      <div class="ref-search-row">
+        <input type="search" class="contact-input ref-search" data-ref-search placeholder="Search the rules: soak, stimpack, doubles..." aria-label="Search the rules" autocomplete="off">
+        <button type="button" class="btn btn-secondary btn-sm ref-fold-all" data-ref-fold>Fold all</button>
+      </div>
+      <div class="ref-none" hidden>No rule mentions that. Try another word.</div>
+      <div class="ref-root">${groups}</div>`;
+
+    const root = container.querySelector('.ref-root');
+    const box = container.querySelector('[data-ref-search]');
+    const none = container.querySelector('.ref-none');
+    // Search: show only the rules that mention every word typed, unfolded.
+    const search = () => {
+      const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+      root.classList.toggle('ref-searching', words.length > 0);
+      let shown = 0;
+      root.querySelectorAll('.ref-group').forEach(g => {
+        let any = false;
+        g.querySelectorAll('.ref-sec').forEach(sec => {
+          const hit = words.every(w => sec.dataset.refText.includes(w));
+          sec.hidden = words.length > 0 && !hit;
+          if (!sec.hidden) { any = true; shown++; }
+        });
+        g.hidden = !any;
+      });
+      none.hidden = shown > 0;
+    };
+    box.addEventListener('input', search);
+    container.querySelector('[data-ref-fold]').addEventListener('click', () => {
+      SECTIONS.forEach(s => { if (Sheet.cardToggle(key(s.id)).open) Sheet.toggleCard(key(s.id)); });
+      root.querySelectorAll('.ref-sec.open').forEach(el => el.classList.remove('open'));
+      box.value = '';
+      search();
+    });
+
+    if (_scrollTo) {
+      const el = container.querySelector('#ref-' + _scrollTo);
+      _scrollTo = '';
+      if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+    }
   }
 
-  return { render, symbols };
+  return { render, symbols, section, link, open };
 })();

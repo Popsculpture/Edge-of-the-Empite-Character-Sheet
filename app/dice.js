@@ -176,7 +176,7 @@ const Dice = (() => {
         <div class="dc-top">
           <div class="dc-pool" id="dc-pool"></div>
           <div class="dc-diff" id="dc-diff">
-            <span class="dc-diff-lab">Difficulty</span>
+            <span class="dc-diff-lab">Difficulty ${typeof Reference !== 'undefined' ? Reference.link('difficulty') : ''}</span>
             ${DIFFS.map((d, i) => `<button data-dc-diff="${i}">${d}</button>`).join('')}
           </div>
           <div class="dc-actions">

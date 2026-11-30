@@ -5083,3 +5083,82 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 .droid-opt.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px var(--accent-bg); }
 .droid-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .droid-mix-ico { width: 44px; height: 44px; display: grid; place-items: center; font: 800 1.4rem/1 var(--font-display, inherit); color: var(--accent); }
+
+/* ── Holocron: grouped, folding rules with search ─────────────────────────
+   reference.js. Each group is a panel; each rule in it folds open like a
+   card. Searching shows only the rules that match, unfolded. */
+.ref-search-row { display: flex; gap: 8px; align-items: center; max-width: 1000px; margin: 0 auto 14px; }
+.ref-search { flex: 1 1 auto; min-width: 0; font-size: 1rem; padding: 9px 12px; }
+.ref-none { max-width: 1000px; margin: 0 auto 14px; color: var(--muted); font-style: italic; }
+.ref-group-blurb { font-size: 0.8rem; color: var(--muted); margin: -2px 0 10px; }
+.ref-sec { border: 1px solid var(--border); background: var(--surface2); margin-top: 6px; cursor: pointer; }
+.ref-sec[hidden], .ref-group[hidden] { display: none; }
+.ref-sec.open { border-color: var(--accent-border); }
+.ref-sec-title {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+  font: 700 0.92rem/1.25 var(--font-display, inherit); color: var(--text);
+}
+.ref-sec.open .ref-sec-title { color: var(--accent); }
+.ref-body { cursor: default; padding: 2px 12px 14px; }
+.ref-sec .ref-body { border-top: 1px dashed var(--border); padding-top: 10px; }
+.ref-searching .ref-sec:not([hidden]) > .card-detail { display: block; }
+.ref-searching .ref-sec:not([hidden]) .card-chev { visibility: hidden; }
+.ref-body .ref-lead:first-child { margin-top: 0; }
+.ref-list { margin: 6px 0 6px 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; line-height: 1.5; color: var(--text); }
+.ref-list li::marker { color: var(--accent); }
+.ref-body .ref-table { margin: 8px 0; }
+.ref-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ref-app {
+  margin: 12px 0 2px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-bg);
+  font-size: 0.82rem; line-height: 1.5; color: var(--text);
+}
+.ref-app-tag { font: 700 0.62rem/1 var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-right: 6px; }
+.ref-see {
+  background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: var(--accent);
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+}
+.ref-see:hover { text-decoration-style: solid; }
+html.vp-mobile .ref-body { padding-left: 10px; padding-right: 10px; }
+html.vp-mobile .ref-table { font-size: 0.8rem; }
+html.vp-mobile .ref-table th, html.vp-mobile .ref-table td { padding: 6px 6px; }
+html.vp-mobile .ref-legend { grid-template-columns: 1fr; }
+
+/* ── Rule links and the rule pop-up ───────────────────────────────────────
+   Reference.link() draws the ? button; wizard.js openRule() the pop-up. */
+.rule-link {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; margin: 0 2px;
+  border-radius: 50%; border: 1px solid var(--accent-border); background: transparent; color: var(--accent);
+  font: 700 0.72rem/1 var(--font-display, inherit); letter-spacing: 0; text-transform: none; cursor: pointer;
+  vertical-align: middle; position: relative;
+}
+.rule-link::after { content: ''; position: absolute; inset: -8px; }   /* a finger-sized target */
+.rule-link:hover { background: var(--accent-bg); }
+.rule-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.step-header h2 .rule-link { margin-left: 8px; vertical-align: 0.2em; }
+/* Folded HUD panels keep their title row for the glance; the ? shows once open. */
+.hud-fold:not(.open) > .sheet-panel-title .rule-link { display: none; }
+.dc-diff-lab .rule-link { width: 17px; height: 17px; font-size: 0.64rem; }
+.rule-backdrop {
+  position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.65); animation: tx-dim 0.18s ease-out both;
+}
+.rule-pop {
+  display: flex; flex-direction: column; width: min(680px, 100%); max-height: min(86vh, 760px);
+  background: var(--surface); border: 1px solid var(--accent-border);
+  box-shadow: 0 0 26px var(--accent-bg), 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: tx-open 0.22s cubic-bezier(.2, .8, .3, 1) both;
+}
+.rule-pop-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px;
+  background: var(--accent-bg); border-bottom: 1px solid var(--accent-border);
+}
+.rule-pop-group { display: block; font: 700 0.62rem/1.2 var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rule-pop-head h3 { margin: 2px 0 0; font: 800 1.05rem/1.2 var(--font-display, inherit); color: var(--accent); }
+.rule-pop-body { overflow-y: auto; padding: 14px 16px; -webkit-overflow-scrolling: touch; }
+.rule-pop-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); }
+html.vp-mobile .rule-backdrop { padding: 8px; align-items: flex-end; }
+html.vp-mobile .rule-pop { max-height: 88vh; }
+@media (prefers-reduced-motion: reduce) { .rule-backdrop, .rule-pop { animation: none; } }
+@media print { .rule-backdrop, .rule-link, .ref-search-row { display: none; } }
+.ref-cell-note { display: block; font-weight: 400; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.ref-sec { scroll-margin-top: 110px; }

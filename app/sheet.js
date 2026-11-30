@@ -294,6 +294,9 @@ const Sheet = (() => {
       </div>`;
   }
 
+  // A small ? button that opens a Holocron rule in a pop-up (reference.js).
+  const rl = id => (typeof Reference !== 'undefined' && Reference.link) ? Reference.link(id) : '';
+
   // The Destiny pool (Play mode): the group's light and dark side tokens. Tap
   // a token to flip it when someone spends it; Roll makes a fresh pool the
   // way the rules do (one Force die per player, a token per pip). The panel
@@ -313,7 +316,7 @@ const Sheet = (() => {
     const tg = cardToggle('destiny', { inner: true });
     return `
       <div class="sheet-panel destiny-panel hud-fold${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>
+        <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>${rl('destiny')}
           <span class="card-summary destiny-mini">${pool.map(token(true)).join('') || '<span class="destiny-mini-empty">Not rolled</span>'}</span>
           <span class="destiny-count">${pool.length ? `<b class="dl">${light}</b> light &middot; <b class="dd">${dark}</b> dark` : ''}</span>${tg.chev}</div>
         <div class="card-detail">
@@ -377,13 +380,13 @@ const Sheet = (() => {
     const out = [];
     if ((state.woundCur || 0) > d.wound_threshold) out.push(`
       <div class="sheet-panel alert-panel alert-wounds" style="grid-column:1/-1" role="alert">
-        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Incapacitated</div>
+        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Incapacitated${rl('damage')}</div>
         <p>Wounds exceed your threshold of ${d.wound_threshold}. You are down until your wounds are healed back below it, and you suffer a Critical Injury.</p>
         <button class="btn btn-primary btn-sm" data-crit="roll">Roll Critical Injury</button>
       </div>`);
     if ((state.strainCur || 0) > d.strain_threshold) out.push(`
       <div class="sheet-panel alert-panel alert-strain" style="grid-column:1/-1" role="alert">
-        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Knocked out</div>
+        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Knocked out${rl('damage')}</div>
         <p>Strain exceeds your threshold of ${d.strain_threshold}. You are out of action until it drops back to it.</p>
       </div>`);
     return out.join('');
@@ -424,7 +427,7 @@ const Sheet = (() => {
     const ecg = '<svg class="ecg" viewBox="0 0 240 28" preserveAspectRatio="none"><path d="M0 14H84l6-10 6 20 6-10h30l4-5 4 10 4-5h96"/></svg>';
     return `
       <div class="sheet-panel crit-panel hud-fold${crits.length ? ' has-crits' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title crit-title"><span>Critical Injuries</span>
+        <div class="sheet-panel-title crit-title"><span>Critical Injuries</span>${rl('crit')}
           <span class="card-summary medscan-mini" aria-hidden="true">${ecg}</span>
           <span class="crit-status">${crits.length ? `${crits.length} active` : 'None'}</span>${tg.chev}</div>
         <div class="card-detail">
@@ -466,7 +469,7 @@ const Sheet = (() => {
     const tg = cardToggle('session', { inner: true });
     const wrap = (cls, title, status, body) => `
       <div class="sheet-panel sess-panel hud-fold ${cls}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title sess-title"><span>${title}</span><span class="sess-status">${status}</span>${tg.chev}</div>
+        <div class="sheet-panel-title sess-title"><span>${title}</span>${rl('oms')}<span class="sess-status">${status}</span>${tg.chev}</div>
         <div class="card-detail">${body}</div>
       </div>`;
     if (mech === 'morality' && state.morality) {
@@ -854,7 +857,7 @@ const Sheet = (() => {
       const tg = cardToggle('obligation', { inner: true });
       return `
         <div class="sheet-panel notes-panel oms-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-          <div class="sheet-panel-title notes-title"><span>Obligation</span>${tg.chev}</div>
+          <div class="sheet-panel-title notes-title"><span>Obligation</span>${rl('oms')}${tg.chev}</div>
           <div class="sheet-oms-type">${esc(state.obligation.type)} <span class="sheet-oms-mag">(${state.obligation.magnitude || 10})</span></div>
           <div class="notes-preview oms-preview card-summary">${notesPreview(state.obligation.detail, 'No description yet')}</div>
           <div class="card-detail">
@@ -868,7 +871,7 @@ const Sheet = (() => {
       const def = state.duty.deficit || 0;
       return `
         <div class="sheet-panel" style="grid-column:1/-1">
-          <div class="sheet-panel-title">Duty</div>
+          <div class="sheet-panel-title">Duty ${rl('oms')}</div>
           <div class="sheet-oms-type">${esc(state.duty.type)}${def ? ` <span class="sheet-oms-mag">(deficit: ${def})</span>` : ''}</div>
         </div>`;
     }
@@ -876,7 +879,7 @@ const Sheet = (() => {
       if (!state.morality.strength && !state.morality.weakness) return '';
       return `
         <div class="sheet-panel" style="grid-column:1/-1">
-          <div class="sheet-panel-title">Morality</div>
+          <div class="sheet-panel-title">Morality ${rl('oms')}</div>
           <div class="sheet-oms-type">${esc(state.morality.strength || '?')} / ${esc(state.morality.weakness || '?')} <span class="sheet-oms-mag">(Score ${state.morality.score})</span></div>
         </div>`;
     }
@@ -1085,7 +1088,7 @@ const Sheet = (() => {
 
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Skills <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(highlighted = career/spec skill)</span></div>
+        <div class="sheet-panel-title">Skills ${rl('check')} <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(highlighted = career/spec skill)</span></div>
         <div class="skill-dice-legend">
           <span>${DIE_PROF} Proficiency (d12)</span>
           <span>${DIE_ABILITY} Ability (d8)</span>
@@ -1302,7 +1305,7 @@ const Sheet = (() => {
 
     return `
       <div class="sheet-panel talent-panel" style="grid-column:1/-1" data-tab="${tab}">
-        <div class="sheet-panel-title">Talents &amp; Abilities ${list.length ? `<span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${list.length} talent${list.length === 1 ? '' : 's'})</span>` : ''}</div>
+        <div class="sheet-panel-title">Talents &amp; Abilities ${rl('talents')} ${list.length ? `<span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${list.length} talent${list.length === 1 ? '' : 's'})</span>` : ''}</div>
         <div class="equip-tabs talent-tabs" role="tablist">${tabBtn('active', 'Active', activeCount)}${tabBtn('passive', 'Passive', passiveCount)}</div>
         <div class="talent-cards">${speciesCards}${cards}${gearCards}</div>
         <div class="talent-tab-empty">No ${tab} talents yet.</div>
@@ -1449,7 +1452,7 @@ const Sheet = (() => {
     const remain = derived ? derived.credits_remaining : 0;
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Equipment
+        <div class="sheet-panel-title">Equipment ${rl('gear')}
           <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${CREDIT_ICON}${cr(remain)} unspent)</span></div>
         <div class="sheet-eq-cols">
           ${sub('Armor', aRows)}
@@ -1643,9 +1646,9 @@ const Sheet = (() => {
     if (!cards && !dualCards && !implantCards) return '';
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Weapons</div>
+        <div class="sheet-panel-title">Weapons ${rl('attack')}</div>
         ${cards || implantCards ? `<div class="wpn-cards">${cards}${implantCards}</div>` : ''}
-        ${dualCards ? `<div class="wpn-dual-section"><div class="wpn-dual-title">Two-Weapon Sets</div><div class="wpn-cards">${dualCards}</div></div>` : ''}
+        ${dualCards ? `<div class="wpn-dual-section"><div class="wpn-dual-title">Two-Weapon Sets ${rl('twoweapon')}</div><div class="wpn-cards">${dualCards}</div></div>` : ''}
       </div>`;
   }
 
@@ -1746,8 +1749,8 @@ const Sheet = (() => {
           <div class="ship-dmg">
             ${dmgRow('ht', 'Hull trauma', ht, HT, '#d6493a')}
             ${dmgRow('ss', 'System strain', ss, SS, '#e0a93a')}
-            ${htOut ? '<div class="ship-alert breach" role="alert"><b>Hull breach</b> Hull trauma is past the threshold: the ship is crippled and the crew should get clear.</div>' : ''}
-            ${ssOut ? '<div class="ship-alert systems" role="alert"><b>Systems failing</b> System strain is past the threshold: speed drops to 0 and most systems go dark until repaired.</div>' : ''}
+            ${htOut ? '<div class="ship-alert breach" role="alert"><b>Hull breach</b>' + rl('shipcombat') + ' Hull trauma is past the threshold: the ship is crippled and the crew should get clear.</div>' : ''}
+            ${ssOut ? '<div class="ship-alert systems" role="alert"><b>Systems failing</b>' + rl('shipcombat') + ' System strain is past the threshold: speed drops to 0 and most systems go dark until repaired.</div>' : ''}
           </div>` : '';
 
       return `
@@ -1810,7 +1813,7 @@ const Sheet = (() => {
 
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Hangar</div>
+        <div class="sheet-panel-title">Hangar ${rl('shipcombat')}</div>
         <div class="sveh-cards">${cards}</div>
       </div>`;
   }
