@@ -6978,6 +6978,249 @@ const Wizard = (() => {
     });
   }
 
+  // ── Table (Cloud.table) ───────────────────────────────────────────────
+  // A GM's table: the GM starts one and gets a code; players join with it.
+  // Each player's device shows the table its character as it changes; the
+  // GM's device shows every player, and any one sheet in full. The panel
+  // opens from the header's table button and works in either mode.
+  let _tb = { busy: false, err: '', code: '', sheet: null };   // sheet: { uid, stop, json } while the GM reads one
+  const TABLE_INVITE_KEY = 'sw_table_invite';
+  // What this device shows the table of the character being played.
+  function tableCard() {
+    const d = Engine.derive(state) || {};
+    const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey);
+    return {
+      member: {
+        charId: state.id, charName: ((state.name || '').trim() || 'Unnamed').slice(0, 60),
+        species: species ? species.name : '', career: career ? career.name : '',
+        wound: state.woundCur || 0, woundMax: d.wound_threshold || 0,
+        strain: state.strainCur || 0, strainMax: d.strain_threshold || 0,
+        soak: d.soak || 0, defM: d.defense_melee || 0, defR: d.defense_ranged || 0,
+        crits: (state.crits || []).length, portrait: state.portrait || '',
+      },
+      // The portrait travels in the member card; the sheet goes without it.
+      sheet: JSON.stringify(Object.assign(Sync.pack(state), { portrait: '' })),
+    };
+  }
+  // Markup built from another person's character: take out anything that
+  // could run or load from elsewhere before it goes on the page.
+  function safeHtml(html) {
+    const t = document.createElement('template');
+    t.innerHTML = html;
+    t.content.querySelectorAll('script, iframe, object, embed, link, meta, base, form, style').forEach(n => n.remove());
+    t.content.querySelectorAll('*').forEach(el => {
+      for (const a of [...el.attributes]) {
+        const n = a.name.toLowerCase();
+        if (n.startsWith('on')) el.removeAttribute(a.name);
+        else if (/^(src|href|xlink:href|action|formaction|srcdoc)$/.test(n) && !/^(data:image\/(png|jpeg|webp);base64,|#)/i.test(a.value.trim())) el.removeAttribute(a.name);
+      }
+    });
+    return t.innerHTML;
+  }
+  function tablePanelHtml() {
+    const s = Cloud.status(), v = Cloud.table.view();
+    const head = title => `<div class="theme-modal-header"><h3>${title}</h3><button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button></div>`;
+    const err = _tb.err ? `<div class="tb-err" role="alert">${esc(_tb.err)}</div>` : '';
+    const dis = _tb.busy ? ' disabled' : '';
+    if (!s.user) {
+      return `${head('Table')}
+        <p class="cloud-note">A table links a GM and their players: the GM sees everyone's sheet as they play, and you see how the rest of the party is holding up.</p>
+        <p class="cloud-note">${_tb.code ? `You were invited to table <b>${esc(Cloud.table.showCode(_tb.code))}</b>. ` : ''}Tables need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>`;
+    }
+    if (!v.table) {
+      const me = (state.name || '').trim() || 'your current character';
+      return `${head('Table')}${err}
+        <div class="settings-section-label">Join a table</div>
+        <div class="tb-row">
+          <input class="contact-input tb-code" data-table-in="code" maxlength="9" placeholder="K7M2-QX9P" aria-label="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(_tb.code ? Cloud.table.showCode(_tb.code) : '')}">
+          <button class="btn btn-primary btn-sm" data-table-act="join"${dis}>Join</button>
+        </div>
+        <p class="cloud-note">Your GM gives you the code. You join as <b>${esc(me)}</b>: the GM will see that sheet, and the other players will see its name, portrait, wounds and strain.</p>
+        <div class="settings-section-label">Start a table</div>
+        <div class="tb-row">
+          <input class="contact-input" data-table-in="name" maxlength="60" placeholder="A name for your game" aria-label="Table name" autocomplete="off">
+          <button class="btn btn-secondary btn-sm" data-table-act="create"${dis}>Start as GM</button>
+        </div>
+        <p class="cloud-note">You become the GM and get a code to hand to your players.</p>`;
+    }
+    const t = v.table;
+    if (t.role === 'player') {
+      return `${head(esc(t.name))}${err}
+        <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. You are playing <b>${esc((state.name || '').trim() || 'Unnamed')}</b>. The GM sees this character's whole sheet; the party sees what is below.</p>
+        <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
+        <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="leave"${dis}>Leave this table</button></div>`;
+    }
+    // The GM, reading one player's sheet.
+    if (_tb.sheet) {
+      const m = v.members.find(x => x.uid === _tb.sheet.uid);
+      return `<div class="theme-modal-header tb-sheet-head">
+          <button class="btn btn-secondary btn-sm" data-table-act="back">&#8592; Table</button>
+          <h3>${esc(m ? m.charName : 'Player')}</h3>
+          <button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>
+        </div>${err}
+        ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>` : '<p class="cloud-note">This player has left the table.</p>'}
+        <div class="tb-sheet" id="tb-sheet"></div>
+        ${m ? `<div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="remove"${dis}>Remove from the table</button></div>` : ''}`;
+    }
+    const link = Cloud.table.link(t.id);
+    return `${head(esc(t.name))}${err}
+      <div class="tb-codebox">
+        <span class="tb-code-lbl">Table code</span>
+        <span class="tb-code-big">${esc(Cloud.table.showCode(t.id))}</span>
+        <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(link)}">Copy join link</button>
+      </div>
+      <p class="cloud-note">You are the GM. Give players the code, or send them the link. Tap a player to read their sheet as they play.</p>
+      <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
+      <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
+  }
+  function drawTable() {
+    const modal = $('#table-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const inner = modal.querySelector('.theme-modal-inner');
+    const top = inner ? inner.scrollTop : 0;
+    // Keep what is being typed across a redraw.
+    const typed = {};
+    modal.querySelectorAll('[data-table-in]').forEach(i => { typed[i.dataset.tableIn] = i.value; });
+    const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.tableIn : '';
+    modal.innerHTML = `<div class="theme-modal-inner tb-inner${_tb.sheet ? ' wide' : ''}">${tablePanelHtml()}</div>`;
+    modal.querySelectorAll('[data-table-in]').forEach(i => { if (typed[i.dataset.tableIn] != null && typed[i.dataset.tableIn] !== '') i.value = typed[i.dataset.tableIn]; });
+    if (focus) { const f = modal.querySelector(`[data-table-in="${focus}"]`); if (f) f.focus(); }
+    drawTableSheet();
+    const now = modal.querySelector('.theme-modal-inner');
+    if (now) now.scrollTop = top;
+  }
+  // The sheet the GM is reading: another character, drawn with this app's
+  // own sheet, open and inert.
+  function drawTableSheet() {
+    const box = $('#tb-sheet');
+    if (!box || !_tb.sheet) return;
+    const json = _tb.sheet.json;
+    if (json === undefined) { box.innerHTML = '<div class="party-empty">Fetching the sheet&hellip;</div>'; return; }
+    let theirs = null;
+    try { theirs = json ? JSON.parse(json) : null; } catch (e) { theirs = null; }
+    if (!theirs || typeof theirs !== 'object') { box.innerHTML = '<div class="party-empty">This player has no sheet at the table.</div>'; return; }
+    const view = Object.assign(defaultState(), theirs);
+    try {
+      repairState(view);
+      installOwnedCybernetics(theirs, view);
+      migrateDetails(view);
+      // The engine's item overlays are per character: theirs while their
+      // sheet is drawn, then back to this device's own.
+      Engine.setCustomItems(view.customItems);
+      Engine.setJuryRig(view);
+      box.innerHTML = safeHtml(Sheet.viewHtml(view, Engine.derive(view)));
+    } catch (e) {
+      console.error(e);
+      box.innerHTML = '<div class="party-empty">This sheet could not be shown.</div>';
+    } finally {
+      Engine.setCustomItems(state.customItems);
+      Engine.setJuryRig(state);
+    }
+    box.inert = true;
+  }
+  function closeTableSheet() {
+    if (_tb.sheet && _tb.sheet.stop) _tb.sheet.stop();
+    _tb.sheet = null;
+  }
+  function openTablePanel() {
+    const modal = $('#table-modal');
+    if (!modal) return;
+    _tb.err = '';
+    modal.classList.remove('hidden');
+    drawTable();
+    if (typeof Cloud !== 'undefined') Cloud.warm();
+  }
+  function closeTablePanel() {
+    const modal = $('#table-modal');
+    if (modal) modal.classList.add('hidden');
+    closeTableSheet();
+  }
+  // Run one of the table's cloud calls: buttons wait while it runs, and a
+  // failure is shown in the panel in words.
+  function tableDo(job) {
+    if (_tb.busy) return;
+    _tb.busy = true; _tb.err = '';
+    drawTable();
+    job().catch(err => { _tb.err = (err && err.message) || String(err); })
+      .then(() => { _tb.busy = false; drawTable(); });
+  }
+  function tableAct(b) {
+    const act = b.dataset.tableAct, modal = $('#table-modal');
+    const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
+    if (act === 'shut') closeTablePanel();
+    else if (act === 'settings') { closeTablePanel(); openThemePanel(); }
+    else if (act === 'join') { _tb.code = Cloud.tidyCode(val('code')); tableDo(() => Cloud.table.join(_tb.code).then(() => { _tb.code = ''; try { sessionStorage.removeItem(TABLE_INVITE_KEY); } catch (e) {} })); }
+    else if (act === 'create') tableDo(() => Cloud.table.create(val('name')));
+    else if (act === 'leave') askConfirm('Leave this table? The GM and the party will no longer see your character.', () => tableDo(() => Cloud.table.leave()));
+    else if (act === 'close') askConfirm('Close this table for everyone? Players keep their characters; the table and its code are gone.', () => { closeTableSheet(); tableDo(() => Cloud.table.close()); });
+    else if (act === 'back') { closeTableSheet(); drawTable(); }
+    else if (act === 'remove') {
+      const uid = _tb.sheet && _tb.sheet.uid;
+      if (uid) askConfirm('Remove this player from the table? They can join again with the code.', () => { closeTableSheet(); tableDo(() => Cloud.table.remove(uid)); });
+    } else if (act === 'copy') {
+      const link = b.dataset.link;
+      const done = ok => flashBtn(b, ok ? 'Copied' : 'Copy failed');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => done(true), () => done(false));
+      else done(false);
+    }
+  }
+  function initTable() {
+    if (typeof Cloud === 'undefined' || !Cloud.table) return;
+    const btn = $('#btn-table'), modal = $('#table-modal');
+    if (!btn || !modal) return;
+    btn.addEventListener('click', openTablePanel);
+    modal.addEventListener('click', e => {
+      const b = e.target.closest('[data-table-act]');
+      if (b) { tableAct(b); return; }
+      const m = e.target.closest('[data-table-sheet]');
+      if (m) {
+        closeTableSheet();
+        const uid = m.dataset.tableSheet;
+        _tb.sheet = { uid, json: undefined, stop: null };
+        const mine = _tb.sheet;
+        mine.stop = Cloud.table.openSheet(uid, json => { if (_tb.sheet !== mine) return; mine.json = json; drawTableSheet(); });
+        drawTable();
+        const inner = modal.querySelector('.theme-modal-inner');
+        if (inner) inner.scrollTop = 0;
+        return;
+      }
+      if (e.target === modal) closeTablePanel();
+    });
+    modal.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { closeTablePanel(); return; }
+      if (e.key !== 'Enter') return;
+      const m = e.target.closest('[data-table-sheet]');
+      if (m) { m.click(); return; }
+      const i = e.target.closest('[data-table-in]');
+      if (i) { e.preventDefault(); const go = modal.querySelector(`[data-table-act="${i.dataset.tableIn === 'code' ? 'join' : 'create'}"]`); if (go) go.click(); }
+    });
+    // The table changed (someone joined, was hurt, left; or this device sat
+    // down or got up): redraw the panel, the header button and the HUD.
+    let seatWas = '';
+    const follow = () => {
+      const v = Cloud.table.view();
+      btn.dataset.table = v.table ? v.table.role : '';
+      btn.title = v.table ? `Table: ${v.table.name}` : 'Table';
+      if (_tb.sheet && (!v.table || v.table.role !== 'gm')) closeTableSheet();
+      drawTable();
+      const now = v.table ? v.table.id + v.table.role : '';
+      const strip = $('#step-content [data-party-strip]');
+      if (now !== seatWas) { seatWas = now; if (STEPS[state.step] && STEPS[state.step].id === 'sheet') render(); }
+      else if (strip) strip.innerHTML = Sheet.partyStripHtml();
+    };
+    Cloud.table.onChange(follow);
+    Cloud.onStatus(() => { if (!modal.classList.contains('hidden')) drawTable(); });
+    // Opened from a join link: the panel, with the code filled in. The code
+    // is kept through a sign-in that reloads the page (the emailed link).
+    let invite = Cloud.table.invited();
+    try {
+      if (invite) sessionStorage.setItem(TABLE_INVITE_KEY, invite);
+      else invite = sessionStorage.getItem(TABLE_INVITE_KEY) || '';
+    } catch (e) {}
+    if (invite) { _tb.code = invite; setTimeout(openTablePanel, 600); }
+  }
+
   // ── Cloud saves (app/cloud.js) ────────────────────────────────────────
   // What the cloud layer needs from the app: this device's characters (the
   // working one and the roster's saved ones), a way to ask which copy to
@@ -7153,7 +7396,8 @@ const Wizard = (() => {
       const sb = document.getElementById('btn-settings');
       if (sb) sb.dataset.cloud = s.user ? s.state : '';
     });
-    Cloud.start({ local: cloudLocal, conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
+    initTable();
+    Cloud.start({ local: cloudLocal, card: tableCard, conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
   }
 
   // ── Character roster (multiple saved characters) ───────────────────────────

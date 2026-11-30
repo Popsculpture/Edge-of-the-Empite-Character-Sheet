@@ -4,24 +4,33 @@ rules_version = '2';
 // Paste this into the Firebase console: Firestore Database > Rules > Publish.
 //
 // Each signed-in person has their own corner and nobody else's:
-//   users/{uid}                    their index of characters
+//   users/{uid}                    their index of characters and tables
 //   users/{uid}/characters/{id}    one character each
+// A table is a GM and the players who joined with its code:
+//   tables/{code}                  the table itself: name and who the GM is
+//   tables/{code}/members/{uid}    what the whole table sees of a player
+//   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
 // Everything not named here is refused, signed in or not.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() {
+      return request.auth != null;
+    }
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return signedIn() && request.auth.uid == uid;
     }
 
     match /users/{uid} {
       allow read: if isOwner(uid);
-      // The index: which characters exist, and which were deleted. Capped,
-      // so one account cannot grow without limit.
+      // The index: which characters exist, which were deleted, and which
+      // tables this person is at. Capped, so one account cannot grow
+      // without limit.
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['chars', 'gone', 'updated'])
+        && request.resource.data.keys().hasOnly(['chars', 'gone', 'tables', 'updated'])
         && (!('chars' in request.resource.data) || request.resource.data.chars.size() <= 60)
-        && (!('gone' in request.resource.data) || request.resource.data.gone.size() <= 500);
+        && (!('gone' in request.resource.data) || request.resource.data.gone.size() <= 500)
+        && (!('tables' in request.resource.data) || request.resource.data.tables.size() <= 30);
 
       match /characters/{id} {
         allow read, delete: if isOwner(uid);
@@ -32,6 +41,57 @@ service cloud.firestore {
           && request.resource.data.rev is number
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 1000000;
+      }
+    }
+
+    match /tables/{code} {
+      function isGm() {
+        return signedIn() && get(/databases/$(database)/documents/tables/$(code)).data.gm == request.auth.uid;
+      }
+      function isMember() {
+        return signedIn() && exists(/databases/$(database)/documents/tables/$(code)/members/$(request.auth.uid));
+      }
+
+      // Knowing the code is the invitation: anyone signed in may look up one
+      // table by its code. Nobody may list tables.
+      allow get: if signedIn();
+      allow list: if false;
+      // Whoever creates a table is its GM, and stays its GM.
+      allow create: if signedIn()
+        && request.resource.data.gm == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'gm', 'gmName', 'created'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.gmName is string && request.resource.data.gmName.size() <= 80;
+      allow update: if signedIn()
+        && resource.data.gm == request.auth.uid
+        && request.resource.data.gm == resource.data.gm
+        && request.resource.data.keys().hasOnly(['name', 'gm', 'gmName', 'created'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow delete: if signedIn() && resource.data.gm == request.auth.uid;
+
+      // What the table sees of a player. Players write their own; everyone
+      // at the table reads; the GM may remove a player.
+      match /members/{uid} {
+        allow read: if isMember() || isGm() || isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && exists(/databases/$(database)/documents/tables/$(code))
+          && request.resource.data.keys().hasOnly(['name', 'charId', 'charName', 'species', 'career', 'wound', 'woundMax',
+               'strain', 'strainMax', 'soak', 'defM', 'defR', 'crits', 'portrait', 'joined', 'updated'])
+          && (!('portrait' in request.resource.data) || (request.resource.data.portrait is string && request.resource.data.portrait.size() <= 300000))
+          && (!('charName' in request.resource.data) || (request.resource.data.charName is string && request.resource.data.charName.size() <= 80))
+          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
+        allow delete: if isOwner(uid) || isGm();
+      }
+
+      // A player's whole sheet: for that player and the GM, nobody else.
+      match /sheets/{uid} {
+        allow read: if isOwner(uid) || isGm();
+        allow create, update: if isOwner(uid)
+          && exists(/databases/$(database)/documents/tables/$(code))
+          && request.resource.data.keys().hasOnly(['data', 'updated'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 1000000;
+        allow delete: if isOwner(uid) || isGm();
       }
     }
   }

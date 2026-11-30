@@ -28,6 +28,16 @@
 // The index is all a device reads to learn what changed; a character's own
 // document is read only when that character is wanted. firestore.rules lets
 // each person read and write only their own.
+//
+// A table is a GM and the players who joined with its code:
+//   tables/{code}                  name, gm (the GM's uid), gmName
+//   tables/{code}/members/{uid}    what the whole table may see of a player:
+//                                    name, character name, portrait, wounds,
+//                                    strain and a few other numbers
+//   tables/{code}/sheets/{uid}     the player's whole character, as JSON
+//                                    text, for the GM and the player only
+// A player's device rewrites its own two documents as the character
+// changes; the GM's device listens. Knowing the code is the invitation.
 const Cloud = (() => {
   const CONFIG = {
     apiKey: 'AIzaSyCTJp6C9wHLbdP9TEvXsxDi3qQ94zqOj7U',
@@ -229,6 +239,142 @@ const Cloud = (() => {
     };
   }
 
+  // ── Tables ────────────────────────────────────────────────────────────
+  // A join code: eight letters and digits, none of them easy to mistake for
+  // another (no O or 0, no I, L or 1). Shown as XXXX-XXXX.
+  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  function newCode(rand) {
+    const r = rand || Math.random;
+    let out = '';
+    for (let i = 0; i < 8; i++) out += CODE_CHARS[Math.floor(r() * CODE_CHARS.length)];
+    return out;
+  }
+  const tidyCode = code => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const showCode = id => (id ? id.slice(0, 4) + '-' + id.slice(4) : '');
+
+  // One person's seat at a table, on one device.
+  //   backend   createTable, getTable, getMember, join, publish, leave,
+  //             removeMember, closeTable, watchMembers, watchSheet
+  //   me        {uid, name}
+  //   local     card() -> { member: {...}, sheet: json }: what this device's
+  //             character shows the table
+  //   ui        changed() when the view changes, note(text)
+  //   remember  get() / set({id, role} | null): the table to return to
+  function createTable({ backend, me, local, ui, remember, rand }) {
+    let table = null;      // {id, name, role: 'gm' | 'player', gmName}
+    let members = [];
+    let unwatch = null, sent = '', sentFace = null;
+    const GONE = 'You are no longer at that table: the GM removed you or closed it.';
+    const byName = (a, b) => String(a.charName || '').localeCompare(String(b.charName || ''));
+    function stop() { if (unwatch) { unwatch(); unwatch = null; } }
+    function drop(why) {
+      stop();
+      table = null; members = []; sent = ''; sentFace = null;
+      remember.set(null);
+      ui.changed();
+      if (why) ui.note(why);
+    }
+    function watch() {
+      stop();
+      const at = table.id;
+      unwatch = backend.watchMembers(at, list => {
+        if (!table || table.id !== at) return;
+        members = list.slice().sort(byName);
+        // A player whose seat is gone was removed, or the table was closed.
+        // (The cloud may say so by sending the list without them, or by
+        // refusing to send it at all; either way the player hears the same.)
+        if (table.role === 'player' && !list.some(m => m.uid === me.uid)) { drop(GONE); return; }
+        ui.changed();
+      }, () => { if (table && table.id === at) drop(table.role === 'gm' ? 'That table is no longer there.' : GONE); });
+    }
+    function sit(t, role) {
+      table = { id: t.id, name: t.name || 'Table', role, gmName: t.gmName || 'the GM' };
+      remember.set({ id: t.id, role });
+      watch();
+      ui.changed();
+    }
+    // What to send: the whole card the first time, then only what changed
+    // (the portrait is the bulk of it, and rarely changes).
+    function patch(card) {
+      const m = Object.assign({}, card.member, { name: me.name || 'Player' });
+      if (m.portrait === sentFace) delete m.portrait;
+      return m;
+    }
+    const mark = card => { sent = card.sheet + JSON.stringify(card.member); sentFace = card.member.portrait; };
+
+    async function create(name) {
+      const title = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!title) throw new Error('Give the table a name.');
+      const id = newCode(rand);
+      await backend.createTable(id, title, me.name || 'the GM');
+      sit({ id, name: title, gmName: me.name }, 'gm');
+      return id;
+    }
+    async function join(code) {
+      const id = tidyCode(code);
+      if (id.length !== 8) throw new Error('A table code has 8 letters and numbers, like K7M2-QX9P.');
+      const t = await backend.getTable(id);
+      if (!t) throw new Error('No table has that code. Check it with your GM.');
+      if (t.gm === me.uid) { sit(Object.assign({ id }, t), 'gm'); return 'gm'; }
+      const card = local.card();
+      sentFace = null;
+      await backend.join(id, t.name, Object.assign(patch(card), { joined: Date.now() }), card.sheet);
+      mark(card);
+      sit(Object.assign({ id }, t), 'player');
+      return 'player';
+    }
+    // Back to the table this device was last at, if it is still there and
+    // (for a player) the seat still is.
+    async function resume() {
+      const r = remember.get();
+      if (!r || !r.id) return;
+      const t = await backend.getTable(r.id);
+      if (!t) { remember.set(null); return; }
+      if (t.gm === me.uid) { sit(Object.assign({ id: r.id }, t), 'gm'); return; }
+      // No seat any more (removed while away): do not sit back down.
+      const mine = await backend.getMember(r.id, me.uid).catch(() => null);
+      if (!mine) { remember.set(null); return; }
+      sit(Object.assign({ id: r.id }, t), 'player');
+      await publish();
+    }
+    // The character changed: show the table, if what it sees is different.
+    async function publish() {
+      if (!table || table.role !== 'player') return false;
+      const card = local.card();
+      if (card.sheet + JSON.stringify(card.member) === sent) return false;
+      await backend.publish(table.id, patch(card), card.sheet);
+      mark(card);
+      return true;
+    }
+    async function leave() {
+      if (!table) return;
+      const id = table.id, role = table.role;
+      stop();
+      if (role === 'player') await backend.leave(id);
+      drop();
+    }
+    async function close() {
+      if (!table || table.role !== 'gm') return;
+      const id = table.id, who = members.map(m => m.uid);
+      stop();
+      await backend.closeTable(id, who);
+      drop();
+    }
+    async function remove(uid) {
+      if (table && table.role === 'gm') await backend.removeMember(table.id, uid);
+    }
+    // The GM reading one player's whole sheet, live. Gives back a function
+    // that stops it.
+    function openSheet(uid, cb) {
+      if (!table || table.role !== 'gm') return () => {};
+      return backend.watchSheet(table.id, uid, cb);
+    }
+    return {
+      create, join, resume, publish, leave, close, remove, openSheet, stop,
+      view: () => ({ table, members, me: me.uid }),
+    };
+  }
+
   // ── Firebase ──────────────────────────────────────────────────────────
   let sdk = null;
   function loadSdk() {
@@ -250,6 +396,7 @@ const Cloud = (() => {
     const FV = firebase.firestore.FieldValue;
     const mine = db.collection('users').doc(uid);
     const chars = mine.collection('characters');
+    const tables = db.collection('tables');
     const forget = prune => Object.fromEntries((prune || []).map(id => [id, FV.delete()]));
     return {
       async readIndex() { const s = await mine.get(); return s.exists ? s.data() : {}; },
@@ -271,6 +418,61 @@ const Cloud = (() => {
       watchIndex(cb) {
         return mine.onSnapshot(s => { if (!s.metadata.hasPendingWrites) cb(s.exists ? s.data() : {}); }, () => {});
       },
+
+      // Tables. The person's index also lists the tables they are at, so
+      // another of their devices can find its way back.
+      async createTable(id, name, gmName) {
+        const b = db.batch();
+        b.set(tables.doc(id), { name, gm: uid, gmName, created: FV.serverTimestamp() });
+        b.set(mine, { tables: { [id]: { name, role: 'gm' } }, updated: FV.serverTimestamp() }, { merge: true });
+        await b.commit();
+      },
+      async getTable(id) { const s = await tables.doc(id).get(); return s.exists ? s.data() : null; },
+      async getMember(id, who) { const s = await tables.doc(id).collection('members').doc(who).get(); return s.exists ? s.data() : null; },
+      async join(id, name, member, sheet) {
+        const b = db.batch();
+        b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }));
+        b.set(tables.doc(id).collection('sheets').doc(uid), { data: sheet, updated: FV.serverTimestamp() });
+        b.set(mine, { tables: { [id]: { name, role: 'player' } }, updated: FV.serverTimestamp() }, { merge: true });
+        await b.commit();
+      },
+      async publish(id, member, sheet) {
+        const b = db.batch();
+        b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }), { merge: true });
+        b.set(tables.doc(id).collection('sheets').doc(uid), { data: sheet, updated: FV.serverTimestamp() });
+        await b.commit();
+      },
+      async leave(id) {
+        const b = db.batch();
+        b.delete(tables.doc(id).collection('members').doc(uid));
+        b.delete(tables.doc(id).collection('sheets').doc(uid));
+        b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
+        await b.commit();
+      },
+      async removeMember(id, who) {
+        const b = db.batch();
+        b.delete(tables.doc(id).collection('members').doc(who));
+        b.delete(tables.doc(id).collection('sheets').doc(who));
+        await b.commit();
+      },
+      // Seats first, the table last: the rules know the GM by the table.
+      async closeTable(id, who) {
+        const b = db.batch();
+        (who || []).forEach(w => {
+          b.delete(tables.doc(id).collection('members').doc(w));
+          b.delete(tables.doc(id).collection('sheets').doc(w));
+        });
+        b.delete(tables.doc(id));
+        b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
+        await b.commit();
+      },
+      watchMembers(id, cb, gone) {
+        return tables.doc(id).collection('members').onSnapshot(
+          s => cb(s.docs.map(d => Object.assign({ uid: d.id }, d.data()))), () => gone && gone());
+      },
+      watchSheet(id, who, cb) {
+        return tables.doc(id).collection('sheets').doc(who).onSnapshot(s => cb(s.exists ? s.data().data : null), () => cb(null));
+      },
     };
   }
 
@@ -280,9 +482,11 @@ const Cloud = (() => {
   const WANT_KEY = 'sw_cloud';             // 'on' once this device has signed in: reconnect on the next visit
   const EMAIL_KEY = 'sw_cloud_email';      // the address a sign-in link was sent to, until the link is used
   const SAVE_DELAY_MS = 3000;
-  let hooks = null, auth = null, db = null, engine = null, unwatch = null;
+  const TABLE_KEY = 'sw_table';            // { uid, id, role }: the table this device was last at
+  let hooks = null, auth = null, db = null, engine = null, unwatch = null, seat = null;
   let user = null, state = { state: 'out' }, saveTimer = 0, passTimer = 0;
-  const watchers = [];
+  const watchers = [], tableWatchers = [];
+  const tableChanged = () => tableWatchers.forEach(cb => { try { cb(); } catch (e) {} });
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode: sign-in lasts this visit only */ } },
@@ -324,16 +528,34 @@ const Cloud = (() => {
   // opens Google's window at once (a browser blocks a window that opens
   // long after the tap that asked for it).
   function warm() { connect().catch(() => {}); }
+  let faking = false;   // a test has put a pretend person in the seat (see pretend)
   function onUser(u) {
+    if (faking) return;
+    if (!u) { begin(null); return; }
+    store.set(WANT_KEY, 'on');
+    begin({ uid: u.uid, name: u.displayName || '', email: u.email || '' }, firebaseBackend(db, u.uid));
+  }
+  // Someone is signed in (or nobody is): start, or stop, everything that
+  // works for them. The backend is Firebase, except in tests.
+  function begin(who, backend) {
     if (unwatch) { unwatch(); unwatch = null; }
+    if (seat) { seat.stop(); seat = null; }
     clearTimeout(saveTimer); clearTimeout(passTimer);
     engine = null;
-    if (!u) { user = null; setStatus('out'); return; }
-    user = { uid: u.uid, name: u.displayName || '', email: u.email || '' };
-    store.set(WANT_KEY, 'on');
-    const backend = firebaseBackend(db, u.uid);
+    user = who;
+    if (!who) { setStatus('out'); tableChanged(); return; }
+    seat = createTable({
+      backend, me: who, local: { card: hooks.card },
+      ui: { changed: tableChanged, note: hooks.note },
+      remember: {
+        get() { try { const v = JSON.parse(store.get(TABLE_KEY)); return v && v.uid === who.uid ? v : null; } catch (e) { return null; } },
+        set(v) { if (v) store.set(TABLE_KEY, JSON.stringify(Object.assign({ uid: who.uid }, v))); else store.del(TABLE_KEY); },
+      },
+    });
+    seat.resume().catch(() => {});
+    tableChanged();
     engine = createEngine({
-      local: hooks.local(u.uid), backend,
+      local: hooks.local(who.uid), backend,
       ui: { status: setStatus, conflict: hooks.conflict, note: hooks.note },
     });
     const mine = engine;
@@ -377,7 +599,11 @@ const Cloud = (() => {
     });
     // Leaving the page: send a pending save now, without waiting for the timer.
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && saveTimer && engine) { clearTimeout(saveTimer); saveTimer = 0; engine.pushWorking().catch(() => {}); }
+      if (document.hidden && saveTimer && engine) {
+        clearTimeout(saveTimer); saveTimer = 0;
+        engine.pushWorking().catch(() => {});
+        if (seat) seat.publish().catch(() => {});
+      }
     });
   }
   async function signInGoogle() {
@@ -421,14 +647,59 @@ const Cloud = (() => {
     if (state.state === 'synced') setStatus('pending', { count: state.count });
     clearTimeout(saveTimer);
     const mine = engine;
-    saveTimer = setTimeout(() => { saveTimer = 0; if (engine === mine) mine.pushWorking().catch(() => {}); }, SAVE_DELAY_MS);
+    saveTimer = setTimeout(() => {
+      saveTimer = 0;
+      if (engine !== mine) return;
+      mine.pushWorking().catch(() => {});
+      if (seat) seat.publish().catch(() => {});
+    }, SAVE_DELAY_MS);
   }
   // A saved character was deleted on this device: delete the cloud's copy.
   function removed(id) { if (engine) engine.remove(id).catch(() => {}); }
   function syncNow() { return engine ? engine.syncAll().catch(() => {}) : Promise.resolve(); }
   function onStatus(cb) { watchers.push(cb); }
 
-  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, createEngine, MAX_CHARS };
+  // Tables, as wizard.js sees them. Every call that talks to the cloud
+  // gives a promise that fails with a message fit to show the player.
+  const needSeat = () => { if (!seat) throw new Error('Sign in first to use tables.'); return seat; };
+  const fair = err => {
+    const code = (err && err.code) || '';
+    if (code === 'permission-denied') return new Error('The cloud refused that. You may no longer be at this table.');
+    if (code === 'unavailable' || /offline|network|fetch/i.test((err && err.message) || '')) return new Error('No connection to the cloud just now. Try again in a moment.');
+    return err instanceof Error ? err : new Error(String(err));
+  };
+  const act = fn => (...args) => Promise.resolve().then(() => fn(needSeat(), ...args)).catch(err => { throw fair(err); });
+  const table = {
+    view: () => (seat ? seat.view() : { table: null, members: [], me: user && user.uid }),
+    create: act((t, name) => t.create(name)),
+    join: act((t, code) => t.join(code)),
+    leave: act(t => t.leave()),
+    close: act(t => t.close()),
+    remove: act((t, uid) => t.remove(uid)),
+    openSheet: (uid, cb) => (seat ? seat.openSheet(uid, cb) : () => {}),
+    onChange(cb) { tableWatchers.push(cb); },
+    showCode,
+    link: id => (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '?table=' + id,
+    // A join link was opened: the code in the address, once.
+    invited() {
+      if (typeof location === 'undefined') return '';
+      const m = /[?&]table=([A-Za-z0-9-]{8,9})(?:&|$)/.exec(location.search);
+      if (!m) return '';
+      history.replaceState(null, '', location.pathname);
+      return tidyCode(m[1]);
+    },
+  };
+  // For tests on this machine only: act as a signed-in person with a
+  // pretend cloud. Refused anywhere but localhost.
+  function pretend(who, backend) {
+    if (typeof location === 'undefined' || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false;
+    faking = true;   // the real sign-in state no longer decides who is here
+    begin(who, backend);
+    return true;
+  }
+
+  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend,
+           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

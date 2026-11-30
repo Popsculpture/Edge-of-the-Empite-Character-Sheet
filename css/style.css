@@ -5963,3 +5963,68 @@ html.vp-mobile .job-f input { min-height: 40px; }
 #btn-settings[data-cloud="error"]::after { background: #ff6a70; }
 @media (prefers-reduced-motion: reduce) { .cloud-dot { animation: none !important; } }
 html.vp-mobile .cloud-mailrow .cloud-email { min-height: 40px; }
+
+/* ── Table: the header button, the panel, the party (Cloud.table) ────────── */
+.btn-table { position: relative; }
+.table-icon { width: 1.25em; height: 1.25em; display: block; }
+.btn-table[data-table="gm"], .btn-table[data-table="player"] { color: var(--accent); }
+.btn-table[data-table]:not([data-table=""])::after {
+  content: ''; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; border-radius: 50%;
+  background: #4bd5a0; border: 1.5px solid var(--bg);
+}
+.tb-inner.wide { width: 1000px; }
+.tb-err { margin: 0 0 12px; padding: 8px 10px; border: 1px solid #ff6a70; border-left-width: 3px; color: #ff9aa0; font-size: 0.82rem; border-radius: var(--ctl-radius, 2px); }
+.tb-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.tb-row .contact-input { flex: 1 1 180px; min-width: 0; }
+.tb-code { font: 700 1.05rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; }
+.tb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tb-codebox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--accent-border); background: var(--accent-bg); border-radius: var(--card-radius, 0); }
+.tb-code-lbl { flex: 1 0 100%; font: 700 0.58rem var(--font-display, inherit); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.tb-code-big { font: 800 1.7rem/1 var(--font-display, inherit); letter-spacing: 0.12em; color: var(--accent); user-select: all; -webkit-user-select: all; }
+.tb-list { display: grid; gap: 8px; margin: 10px 0; }
+/* One player. */
+.tb-member {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "face who vitals" "face extra extra";
+  align-items: center; gap: 4px 12px; padding: 8px 12px; border: 1px solid var(--border); background: var(--surface2);
+  border-radius: var(--card-radius, 0); text-align: left;
+}
+.tb-member[role="button"] { cursor: pointer; }
+.tb-member[role="button"]:hover, .tb-member[role="button"]:focus-visible { border-color: var(--accent); outline: none; }
+.tb-member.me { border-left: 3px solid var(--accent); }
+.tb-face { grid-area: face; width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--border); background: #05080d; border-radius: var(--ctl-radius, 2px); }
+.tb-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tb-face i { font: 800 1.2rem var(--font-display, inherit); font-style: normal; color: var(--muted); }
+.tb-who { grid-area: who; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.tb-who b { font: 700 0.95rem/1.25 var(--font-display, inherit); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.tb-who em { font: 700 0.56rem var(--font-display, inherit); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.tb-who small { flex: 1 0 100%; font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-vitals { grid-area: vitals; display: flex; gap: 12px; }
+.tb-v { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 3px; min-width: 62px; }
+.tb-v i { grid-column: 1 / -1; font: 600 0.52rem var(--font-display, inherit); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.tb-v b { font: 800 1.05rem/1.1 var(--font-display, inherit); color: var(--text); justify-self: end; }
+.tb-v small { font-size: 0.7rem; color: var(--muted); }
+.tb-v.over b { color: #ff6a70; }
+.tb-bar { grid-column: 1 / -1; height: 4px; margin-top: 3px; background: rgba(255, 255, 255, 0.08); border-radius: 2px; overflow: hidden; }
+.tb-bar span { display: block; height: 100%; background: #d6493a; }
+.tb-v.s .tb-bar span { background: #e0a93a; }
+.tb-extra { grid-area: extra; font-size: 0.72rem; color: var(--muted); }
+.tb-extra b { color: #ff8f8f; font-weight: 700; }
+.party-empty { font-size: 0.8rem; color: var(--muted); }
+/* The party strip on the HUD: the same cards, side by side. */
+.party-title { display: flex; align-items: center; gap: 10px; }
+.party-table { margin-left: auto; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); }
+.tb-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+/* The GM reading a sheet: the app's own sheet, open, still and not for use. */
+.tb-sheet-head { gap: 10px; }
+.tb-sheet-head h3 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-sheet { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+.sheet-view .derived-strip { position: static; box-shadow: none; }
+.sheet-view .sheet-header { display: flex !important; }
+.sheet-view .talent-tabs, .sheet-view .talent-tab-empty, .sheet-view .card-chev, .sheet-view .talent-chevron, .sheet-view .rule-link { display: none !important; }
+.sheet-view .talent-panel .talent-card { display: block !important; }
+.sheet-view .track-btn, .sheet-view .wpn-attack, .sheet-view .skill-dice-btn, .sheet-view .contacts-add-btn, .sheet-view .crit-ctl, .sheet-view .crit-heal, .sheet-view .fph-roll,
+.sheet-view .ship-shield-hint, .sheet-view .ship-report .crit-ctl, .sheet-view .crit-note, .sheet-view .veh-option { display: none !important; }
+html.vp-mobile .tb-member { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "face who" "vitals vitals" "extra extra"; }
+html.vp-mobile .tb-vitals { justify-content: flex-start; gap: 20px; }
+html.vp-mobile .tb-row .contact-input { min-height: 40px; }
+html.vp-mobile .tb-code-big { font-size: 1.4rem; }

@@ -1,0 +1,136 @@
+'use strict';
+// A pretend cloud for tests: the same calls as the Firebase backend in
+// app/cloud.js, kept in memory (or, in a browser, in localStorage so that
+// two tabs can play two people at one table). It enforces the same access
+// rules as firestore.rules, so a test that passes here is not relying on
+// something the real rules would refuse.
+//
+//   node:     const { FakeCloud } = require('./fake-cloud.js');
+//             const cloud = new FakeCloud(); cloud.as('uid-a')  -> a backend
+//   browser:  <script src="tests/fake-cloud.js">, then
+//             Cloud.pretend({uid, name}, new FakeCloud('shared').as(uid))
+(function (root) {
+  class FakeCloud {
+    // name: in a browser, the localStorage key to share between tabs.
+    constructor(name) {
+      this.key = name && typeof localStorage !== 'undefined' ? 'fake_cloud_' + name : null;
+      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {} };
+      this.watchers = new Set();
+      this.writes = 0;
+      if (this.key) {
+        this.load();
+        window.addEventListener('storage', e => { if (e.key === this.key) { this.load(); this.tell(); } });
+      }
+    }
+    load() { try { const v = JSON.parse(localStorage.getItem(this.key)); if (v) this.db = v; } catch (e) {} }
+    commit() {
+      this.writes++;
+      if (this.key) localStorage.setItem(this.key, JSON.stringify(this.db));
+      this.tell();
+    }
+    tell() { [...this.watchers].forEach(fn => { try { fn(); } catch (e) {} }); }
+    watch(fn) { this.watchers.add(fn); Promise.resolve().then(fn); return () => this.watchers.delete(fn); }
+    static denied() { return Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); }
+
+    // The backend one signed-in person holds.
+    as(uid) {
+      const c = this, copy = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
+      const user = () => (c.db.users[uid] = c.db.users[uid] || { chars: {}, gone: {}, tables: {} });
+      const tbl = id => c.db.tables[id] || null;
+      const isGm = id => !!tbl(id) && tbl(id).gm === uid;
+      const isMember = id => !!(c.db.members[id] && c.db.members[id][uid]);
+      const need = ok => { if (!ok) throw FakeCloud.denied(); };
+      return {
+        // characters
+        async readIndex() { return copy(c.db.users[uid] || {}); },
+        async readChar(id) { return copy((c.db.chars[uid] || {})[id] || null); },
+        async writeChar(id, meta, json, prune) {
+          (c.db.chars[uid] = c.db.chars[uid] || {})[id] = Object.assign({}, meta, { data: json });
+          const u = user();
+          u.chars[id] = copy(meta);
+          delete u.gone[id];
+          (prune || []).forEach(k => delete u.gone[k]);
+          c.commit();
+        },
+        async deleteChar(id, at, prune) {
+          if (c.db.chars[uid]) delete c.db.chars[uid][id];
+          const u = user();
+          delete u.chars[id];
+          u.gone[id] = at;
+          (prune || []).forEach(k => delete u.gone[k]);
+          c.commit();
+        },
+        watchIndex(cb) { let last = ''; return c.watch(() => { const now = JSON.stringify(c.db.users[uid] || {}); if (now !== last) { last = now; cb(copy(c.db.users[uid] || {})); } }); },
+
+        // tables
+        async createTable(id, name, gmName) {
+          need(!tbl(id));
+          c.db.tables[id] = { name, gm: uid, gmName };
+          user().tables[id] = { name, role: 'gm' };
+          c.commit();
+        },
+        async getTable(id) { return copy(tbl(id)); },                 // anyone signed in, by code
+        async getMember(id, who) { need(isGm(id) || isMember(id) || who === uid); return copy((c.db.members[id] || {})[who] || null); },
+        async join(id, name, member, sheet) {
+          need(!!tbl(id));
+          (c.db.members[id] = c.db.members[id] || {})[uid] = copy(member);
+          (c.db.sheets[id] = c.db.sheets[id] || {})[uid] = sheet;
+          user().tables[id] = { name, role: 'player' };
+          c.commit();
+        },
+        async publish(id, member, sheet) {
+          need(!!tbl(id));
+          const seats = (c.db.members[id] = c.db.members[id] || {});
+          seats[uid] = Object.assign({}, seats[uid], copy(member));   // merge: what is left out stays
+          (c.db.sheets[id] = c.db.sheets[id] || {})[uid] = sheet;
+          c.commit();
+        },
+        async leave(id) {
+          if (c.db.members[id]) delete c.db.members[id][uid];
+          if (c.db.sheets[id]) delete c.db.sheets[id][uid];
+          delete user().tables[id];
+          c.commit();
+        },
+        async removeMember(id, who) {
+          need(isGm(id) || who === uid);
+          if (c.db.members[id]) delete c.db.members[id][who];
+          if (c.db.sheets[id]) delete c.db.sheets[id][who];
+          c.commit();
+        },
+        async closeTable(id, who) {
+          need(isGm(id));
+          (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; });
+          delete c.db.tables[id];
+          delete user().tables[id];
+          c.commit();
+        },
+        // Only someone at the table may watch it; when that stops being
+        // true (the table closed, say) the watcher is told it is gone.
+        watchMembers(id, cb, gone) {
+          let last = null, dead = false;
+          const stop = c.watch(() => {
+            if (dead) return;
+            if (!(isGm(id) || isMember(id))) { dead = true; stop(); if (gone) gone(); return; }
+            const now = JSON.stringify(c.db.members[id] || {});
+            if (now === last) return;
+            last = now;
+            cb(Object.keys(c.db.members[id] || {}).map(k => Object.assign({ uid: k }, copy(c.db.members[id][k]))));
+          });
+          return stop;
+        },
+        watchSheet(id, who, cb) {
+          let last;
+          return c.watch(() => {
+            if (!(isGm(id) || who === uid)) { cb(null); return; }
+            const now = (c.db.sheets[id] || {})[who] || null;
+            if (now === last) return;
+            last = now;
+            cb(now);
+          });
+        },
+      };
+    }
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { FakeCloud };
+  else root.FakeCloud = FakeCloud;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -122,6 +122,7 @@ const Sheet = (() => {
       charsBlock(chars, derived),
       derivedBlock(derived, state),
       alertBlock(state, derived),
+      partyBlock(),
       hurt ? critBlock(state) : '',
       destinyBlock(state),
       initBlock(state, derived),
@@ -1700,7 +1701,7 @@ const Sheet = (() => {
   // button), so the card itself is not a button; its chevron (chev) is the
   // keyboard control instead, and a tap on the card's empty space still flips it.
   function cardToggle(id, opts) {
-    const open = _openCards.has(id);
+    const open = _viewOnly || _openCards.has(id);
     const inner = !!(opts && opts.inner);
     return {
       open,
@@ -2064,6 +2065,84 @@ const Sheet = (() => {
         ${past.length ? `<div class="job-past-h">Finished</div><div class="job-list past">${past.slice().reverse().map(card).join('')}</div>` : ''}
         <datalist id="job-clients">${clients.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       </div>`;
+  }
+
+  // ── Tables: the party, and a sheet shown to the GM ────────────────────
+  // What the table sees of a player comes from another person's device, so
+  // nothing in it is trusted: text is escaped, and a portrait is used only
+  // if it is a plain picture.
+  const safeFace = src => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src) ? src : '');
+  const num0 = v => Math.max(0, Math.round(+v) || 0);
+  // One player's card: face, names, wounds and strain. opts.me marks your
+  // own; opts.gm adds what only the GM is shown and makes the card a button
+  // that opens the sheet.
+  function memberCard(m, opts) {
+    const o = opts || {};
+    const face = safeFace(m.portrait);
+    const name = String(m.charName || 'Unnamed').slice(0, 60);
+    const bar = (cls, label, cur, max) => {
+      const c = num0(cur), mx = num0(max);
+      const pct = mx ? Math.min(100, c / mx * 100) : 0;
+      return `<span class="tb-v ${cls}${mx && c > mx ? ' over' : ''}"><i>${label}</i><b>${c}</b><small>/ ${mx}</small>
+          <span class="tb-bar" aria-hidden="true"><span style="width:${pct.toFixed(0)}%"></span></span></span>`;
+    };
+    const sub = [m.name, m.species, m.career].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
+    const crits = num0(m.crits);
+    return `
+      <div class="tb-member${o.me ? ' me' : ''}"${o.gm ? ` role="button" tabindex="0" data-table-sheet="${esc(m.uid)}" aria-label="Open ${esc(name)}'s sheet"` : ''}>
+        <span class="tb-face">${face ? `<img src="${face}" alt="">` : `<i aria-hidden="true">${esc(name.charAt(0).toUpperCase() || '?')}</i>`}</span>
+        <span class="tb-who"><b>${esc(name)}</b>${o.me ? '<em>you</em>' : ''}<small>${esc(sub.slice(0, 90))}</small></span>
+        <span class="tb-vitals">${bar('w', 'Wounds', m.wound, m.woundMax)}${bar('s', 'Strain', m.strain, m.strainMax)}</span>
+        ${o.gm ? `<span class="tb-extra">Soak ${num0(m.soak)} &middot; Defense ${num0(m.defM)}/${num0(m.defR)}${crits ? ` &middot; <b>${crits} Critical ${crits === 1 ? 'Injury' : 'Injuries'}</b>` : ''}</span>` : ''}
+      </div>`;
+  }
+  // The HUD's party strip: the other players at your table.
+  function partyStripHtml() {
+    if (typeof Cloud === 'undefined' || !Cloud.table) return '';
+    const v = Cloud.table.view();
+    if (!v.table || v.table.role !== 'player') return '';
+    const others = v.members.filter(m => m.uid !== v.me);
+    return `
+        <div class="sheet-panel-title party-title"><span>Party</span><span class="party-table">${esc(v.table.name)}</span></div>
+        ${others.length ? `<div class="tb-strip">${others.map(m => memberCard(m)).join('')}</div>`
+          : '<div class="party-empty">Nobody else has joined this table yet.</div>'}`;
+  }
+  function partyBlock() {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const inner = partyStripHtml();
+    return inner ? `<div class="sheet-panel party-panel" style="grid-column:1/-1" data-party-strip>${inner}</div>` : '';
+  }
+  // A whole sheet, to read and not to use: every card open, in reading
+  // order. Gives the markup; wizard.js cleans it and puts it on the page
+  // (it shows another person's character to the GM).
+  let _viewOnly = false;
+  function viewHtml(state, derived) {
+    const body = document.body, had = body.classList.contains('play-mode');
+    _viewOnly = true;
+    body.classList.add('play-mode');   // the play-only panels (injuries, Force powers) belong in the view
+    try {
+      const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey), spec = Engine.getSpec(state.specKey);
+      const chars = (derived && derived.characteristics) || state.characteristics || {};
+      return `<div class="sheet-root sheet-view">${[
+        headerBlock(state, species, career, spec),
+        charsBlock(chars, derived),
+        derivedBlock(derived, state),
+        alertBlock(state, derived),
+        critBlock(state),
+        weaponBlock(state, derived),
+        forcePowersBlock(state, derived),
+        skillsBlock(derived, chars),
+        talentsBlock(derived, species, state),
+        omsBlock(state),
+        companionsBlock(state),
+        vehicleBlock(state, derived),
+        equipmentBlock(state, derived),
+        backgroundBlock(state),
+      ].join('')}</div>`;
+    } finally {
+      _viewOnly = false;
+      if (!had) body.classList.remove('play-mode');
+    }
   }
 
   function talentsBlock(d, species, state) {
@@ -2792,5 +2871,6 @@ const Sheet = (() => {
   }
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
-           route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView };
+           route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
+           memberCard, partyStripHtml, viewHtml };
 })();
