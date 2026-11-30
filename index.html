@@ -4,6 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Star Wars RPG - Character Creator</title>
+  <!-- Installable app: the manifest names the app and its icons, and sw.js
+       (registered at the foot of this page) keeps a copy for use offline. -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="SW RPG">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- Bump ASSET VERSION below whenever app/ or data/ changes, or returning
        players keep running a cached mix of old and new files. -->
   <!-- Display typeface for the HUD's headings and numbers. If it cannot load
@@ -11,8 +22,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261208a">
-  <link rel="stylesheet" href="css/hologram.css?v=20261208a" id="fx-holo-css">
+  <link rel="stylesheet" href="css/style.css?v=20261209b">
+  <link rel="stylesheet" href="css/hologram.css?v=20261209b" id="fx-holo-css">
   <script>
     // Apply the saved Display mode to <html> before first paint so the mobile
     // layout never flashes. 'auto' (default) follows the viewport; wizard.js keeps
@@ -87,30 +98,44 @@
   <nav id="mobile-nav" aria-label="Sections"></nav>
 
   <!-- Data (must load before app scripts) -->
-  <script src="data/character-choices.js?v=20261208a"></script>
-  <script src="data/blurbs.js?v=20261208a"></script>
-  <script src="data/species.js?v=20261208a"></script>
-  <script src="data/skills.js?v=20261208a"></script>
-  <script src="data/talents.js?v=20261208a"></script>
-  <script src="data/careers.js?v=20261208a"></script>
-  <script src="data/specializations.js?v=20261208a"></script>
-  <script src="data/qualities.js?v=20261208a"></script>
-  <script src="data/weapons.js?v=20261208a"></script>
-  <script src="data/armor.js?v=20261208a"></script>
-  <script src="data/gear.js?v=20261208a"></script>
-  <script src="data/vehicleWeapons.js?v=20261208a"></script>
-  <script src="data/vehicles.js?v=20261208a"></script>
-  <script src="data/crafting.js?v=20261208a"></script>
-  <script src="data/attachments.js?v=20261208a"></script>
-  <script src="data/signature-abilities.js?v=20261208a"></script>
-  <script src="data/force-powers.js?v=20261208a"></script>
+  <script src="data/character-choices.js?v=20261209b"></script>
+  <script src="data/blurbs.js?v=20261209b"></script>
+  <script src="data/species.js?v=20261209b"></script>
+  <script src="data/skills.js?v=20261209b"></script>
+  <script src="data/talents.js?v=20261209b"></script>
+  <script src="data/careers.js?v=20261209b"></script>
+  <script src="data/specializations.js?v=20261209b"></script>
+  <script src="data/qualities.js?v=20261209b"></script>
+  <script src="data/weapons.js?v=20261209b"></script>
+  <script src="data/armor.js?v=20261209b"></script>
+  <script src="data/gear.js?v=20261209b"></script>
+  <script src="data/vehicleWeapons.js?v=20261209b"></script>
+  <script src="data/vehicles.js?v=20261209b"></script>
+  <script src="data/crafting.js?v=20261209b"></script>
+  <script src="data/attachments.js?v=20261209b"></script>
+  <script src="data/signature-abilities.js?v=20261209b"></script>
+  <script src="data/force-powers.js?v=20261209b"></script>
 
   <!-- App -->
-  <script src="app/engine.js?v=20261208a"></script>
-  <script src="app/sheet.js?v=20261208a"></script>
-  <script src="app/play.js?v=20261208a"></script>
-  <script src="app/reference.js?v=20261208a"></script>
-  <script src="app/dice.js?v=20261208a"></script>
-  <script src="app/wizard.js?v=20261208a"></script>
+  <script src="app/engine.js?v=20261209b"></script>
+  <script src="app/sheet.js?v=20261209b"></script>
+  <script src="app/play.js?v=20261209b"></script>
+  <script src="app/reference.js?v=20261209b"></script>
+  <script src="app/dice.js?v=20261209b"></script>
+  <script src="app/wizard.js?v=20261209b"></script>
+
+  <!-- Offline copy for the installed app (see sw.js). Left off on a local
+       development server, where a saved copy would hide fresh edits; add
+       ?sw=1 to the address to try it there. -->
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (local && !/[?&]sw=1(&|$)/.test(location.search)) return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    })();
+  </script>
 </body>
 </html>
