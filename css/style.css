@@ -130,6 +130,12 @@ body {
 .progress-step.clickable { cursor: pointer; }
 .progress-step.clickable:hover { color: var(--accent); border-bottom-color: var(--border); }
 .progress-step.locked { cursor: default; opacity: 0.5; }
+/* Narrow desktop windows: tighten the rail so Creation mode's 14 tabs fit
+   without scrolling sideways. */
+@media (max-width: 700px) {
+  html:not(.vp-mobile) #progress-track { padding: 0 12px; }
+  html:not(.vp-mobile) .progress-step { padding-left: 2px; padding-right: 2px; letter-spacing: 0.02em; }
+}
 
 /* The phone navigation bar; only the phone layout in Play mode shows it
    (see "Phone navigation" in the vp-mobile block). */
