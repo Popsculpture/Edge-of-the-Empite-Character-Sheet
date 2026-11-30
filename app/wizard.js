@@ -268,6 +268,8 @@ const Wizard = (() => {
           <h3>Settings</h3>
           <button class="theme-close-btn" id="theme-close">&#x2715;</button>
         </div>
+        <div class="settings-section-label">Cloud saves</div>
+        <div class="cloud-box" id="cloud-box">${cloudBoxHtml()}</div>
         <div class="settings-section-label">Characters</div>
         <div class="roster-bar">
           <select class="roster-select" id="roster-select">${rosterOptionsHtml()}</select>
@@ -383,6 +385,8 @@ const Wizard = (() => {
           el.classList.toggle('active', el.dataset.mode === mb.dataset.mode));
         return;
       }
+      const cl = e.target.closest('[data-cloud-act]');
+      if (cl) { cloudAct(cl, modal); return; }
       const act = e.target.closest('[data-settings-act]');
       if (act) {
         const which = act.dataset.settingsAct;
@@ -398,6 +402,8 @@ const Wizard = (() => {
     modal.classList.remove('hidden');
     modal._settingsHandler = handler;
     modal.addEventListener('click', handler);
+    // Have sign-in ready before it is asked for (see Cloud.warm).
+    if (typeof Cloud !== 'undefined') Cloud.warm();
   }
 
   // ── State ─────────────────────────────────────────────────────────────────
@@ -717,6 +723,7 @@ const Wizard = (() => {
   function saveState() {
     state.rev = Date.now();
     persistState();
+    if (typeof Cloud !== 'undefined') Cloud.changed();
   }
 
   function loadState() {
@@ -6966,8 +6973,187 @@ const Wizard = (() => {
       // away; leave them in place and the next one inherits its gear.
       Engine.setCustomItems(state.customItems);
       Engine.setJuryRig(state);
-      saveState(); render(); window.scrollTo(0, 0);
+      // Written, not stamped: a blank character is nothing to sync until it is touched.
+      persistState(); render(); window.scrollTo(0, 0);
     });
+  }
+
+  // ── Cloud saves (app/cloud.js) ────────────────────────────────────────
+  // What the cloud layer needs from the app: this device's characters (the
+  // working one and the roster's saved ones), a way to ask which copy to
+  // keep, a way to say something, and the Settings box that shows it all.
+  const SYNCED_KEY = 'sw_sync_v1';   // { uid, revs: {id: rev} }: what this device last had in step, per account
+  function readSaved(id) {
+    try { return JSON.parse(localStorage.getItem('sw_saved_v1_' + id)); } catch (e) { return null; }
+  }
+  // Write a character into the roster (not the working copy).
+  function writeSaved(st) {
+    try { localStorage.setItem('sw_saved_v1_' + st.id, JSON.stringify(st)); } catch (e) { return false; }
+    const species = Engine.getSpecies(st.speciesKey);
+    const entry = { id: st.id, name: (st.name || '').trim() || 'Unnamed', species: species ? species.name : '',
+                    line: st.game || '', savedAt: new Date(st.rev || Date.now()).toISOString() };
+    setRoster([entry, ...getRoster().filter(e => e.id !== st.id)]);
+    refreshRosterSelect();
+    return true;
+  }
+  // Put a copy from the cloud to work as the character being played,
+  // keeping this device's own tab. Written without a new stamp: taking a
+  // copy is not a change.
+  function applyCloudCopy(st) {
+    const incoming = Sync.unpack(st, { step: state.step });
+    state = Object.assign(defaultState(), incoming);
+    state.id = st.id;
+    repairState(state);
+    installOwnedCybernetics(incoming, state);
+    migrateDetails(state);
+    state.rev = st.rev;
+    state.step = Math.max(0, Math.min(state.step | 0, STEPS.length - 1));
+    Engine.setCustomItems(state.customItems);
+    Engine.setJuryRig(state);
+    ensurePlayStepValid();
+    persistState();
+    render();
+  }
+  function cloudLocal(uid) {
+    return {
+      list() {
+        const out = [{ id: state.id, rev: state.rev || 0, working: true }];
+        for (const e of getRoster()) {
+          if (e.id === state.id) continue;
+          const s = readSaved(e.id);
+          if (!s) continue;
+          // A save from before stamps existed is stamped with when it was saved.
+          if (!s.rev) { s.rev = Date.parse(e.savedAt) || Date.now(); s.id = e.id; try { localStorage.setItem('sw_saved_v1_' + e.id, JSON.stringify(s)); } catch (err) {} }
+          out.push({ id: e.id, rev: s.rev, working: false });
+        }
+        return out;
+      },
+      read(id) { return id === state.id ? state : readSaved(id); },
+      write(id, st) { if (id === state.id) applyCloudCopy(st); else writeSaved(Object.assign({}, st, { id })); },
+      restamp(id, rev) {
+        if (id === state.id) { state.rev = rev; persistState(); return; }
+        const s = readSaved(id);
+        if (s) { s.rev = rev; try { localStorage.setItem('sw_saved_v1_' + id, JSON.stringify(s)); } catch (e) {} }
+      },
+      remove(id) {
+        try { localStorage.removeItem('sw_saved_v1_' + id); } catch (e) {}
+        setRoster(getRoster().filter(e => e.id !== id));
+        refreshRosterSelect();
+      },
+      // The copy that lost a "which one?" question is kept as a character of its own.
+      stash(st) {
+        writeSaved(Object.assign({}, st, { id: genId(), name: ((st.name || '').trim() || 'Unnamed') + ' (other copy)', rev: Date.now() }));
+      },
+      entry(st) {
+        const species = Engine.getSpecies(st.speciesKey);
+        return { name: ((st.name || '').trim() || 'Unnamed').slice(0, 60), species: species ? species.name : '', line: st.game || '' };
+      },
+      synced() {
+        try { const v = JSON.parse(localStorage.getItem(SYNCED_KEY)); return v && v.uid === uid && v.revs ? v.revs : {}; } catch (e) { return {}; }
+      },
+      setSynced(revs) { try { localStorage.setItem(SYNCED_KEY, JSON.stringify({ uid, revs })); } catch (e) {} },
+      blankWorking() { return !state.rev && !state.speciesKey && !(state.name || '').trim(); },
+      open(id) { loadFromRoster(id); },
+    };
+  }
+  // "Which copy do you want?" Two buttons and no way round them: both
+  // copies are kept either way, so neither answer loses anything.
+  function cloudConflict(info) {
+    const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return new Promise(done => {
+      const wrap = transmission('Two versions found',
+        `${info.name} was changed on this device (${when(info.mine)}) and on another (${when(info.theirs)}).\n\nWhich one do you want to keep playing? The other is kept too, as "${info.name} (other copy)".`,
+        `<button class="btn btn-secondary btn-sm" data-ask="theirs">The other device's</button>
+          <button class="btn btn-primary btn-sm" data-ask="mine">This device's</button>`);
+      wrap.addEventListener('click', e => {
+        const b = e.target.closest('[data-ask]');
+        if (!b) return;
+        wrap.signOff();
+        done(b.dataset.ask === 'theirs' ? 'theirs' : 'mine');
+      });
+      wrap.querySelector('[data-ask="mine"]').focus();
+    });
+  }
+  // An emailed sign-in link opened on a device that did not ask for it:
+  // the address has to be given again.
+  function cloudAskEmail() {
+    return new Promise(done => {
+      const wrap = transmission('Finish signing in', 'Type the email address this sign-in link was sent to.',
+        `<input class="contact-input cloud-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="Email address">
+          <button class="btn btn-secondary btn-sm" data-ask="no">Cancel</button>
+          <button class="btn btn-primary btn-sm" data-ask="yes">Sign in</button>`);
+      const input = wrap.querySelector('input');
+      const end = v => { wrap.signOff(); done(v); };
+      wrap.addEventListener('click', e => {
+        if (e.target.closest('[data-ask="no"]')) end('');
+        else if (e.target.closest('[data-ask="yes"]')) end(input.value.trim());
+      });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); end(input.value.trim()); } });
+      input.focus();
+    });
+  }
+  // The Cloud saves box in Settings, drawn from Cloud.status().
+  function cloudBoxHtml() {
+    if (typeof Cloud === 'undefined') return '<p class="cloud-note">Cloud saves are not available in this build.</p>';
+    const s = Cloud.status();
+    const ago = t => {
+      const m = Math.round((Date.now() - t) / 60000);
+      return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(t).toLocaleDateString();
+    };
+    if (s.user) {
+      const line = {
+        syncing: 'Syncing&hellip;',
+        pending: 'Changes waiting to be sent&hellip;',
+        synced: `All in step${s.at ? ' &middot; ' + ago(s.at) : ''}${s.count != null ? ` &middot; ${s.count} ${s.count === 1 ? 'character' : 'characters'} in the cloud` : ''}`,
+        offline: 'No connection. Changes are kept on this device and sent when you are back.',
+        error: 'Could not sync: ' + esc(s.message || 'unknown error'),
+        loading: 'Connecting&hellip;',
+      }[s.state] || '';
+      return `
+        <div class="cloud-who"><span class="cloud-dot ${s.state}" aria-hidden="true"></span>
+          <span class="cloud-name">${esc(s.user.name || s.user.email || 'Signed in')}</span>
+          ${s.user.name && s.user.email ? `<span class="cloud-mail">${esc(s.user.email)}</span>` : ''}</div>
+        <div class="cloud-state" role="status">${line}</div>
+        <div class="cloud-acts">
+          <button class="btn btn-secondary btn-sm" data-cloud-act="sync"${s.state === 'syncing' ? ' disabled' : ''}>Sync now</button>
+          <button class="btn btn-secondary btn-sm" data-cloud-act="out">Sign out</button>
+        </div>
+        <p class="cloud-note">Your characters are saved to your account as you play and follow you to any device you sign in on. Signing out leaves this device's copies where they are.</p>`;
+    }
+    if (s.state === 'loading') return '<div class="cloud-state" role="status">Connecting&hellip;</div>';
+    return `
+      <p class="cloud-note">Sign in to keep your characters the same on every device. Without it, everything stays in this browser, as it always has.</p>
+      ${s.sentTo ? `<div class="cloud-state sent" role="status">A sign-in link is on its way to <b>${esc(s.sentTo)}</b>. Open it on this device to finish.</div>` : ''}
+      ${s.message ? `<div class="cloud-state" role="status">${esc(s.message)}</div>` : ''}
+      <div class="cloud-acts">
+        <button class="btn btn-primary btn-sm" data-cloud-act="google">Sign in with Google</button>
+      </div>
+      <div class="cloud-mailrow">
+        <input class="contact-input cloud-email" type="email" inputmode="email" autocomplete="email" placeholder="or your email address" aria-label="Email address for a sign-in link">
+        <button class="btn btn-secondary btn-sm" data-cloud-act="email">Email me a link</button>
+      </div>`;
+  }
+  function cloudAct(b, modal) {
+    const act = b.dataset.cloudAct;
+    if (act === 'google') Cloud.signInGoogle();
+    else if (act === 'email') {
+      const input = modal.querySelector('.cloud-email');
+      Cloud.sendLink(input ? input.value : '');
+    } else if (act === 'sync') Cloud.syncNow();
+    else if (act === 'out') askConfirm('Sign out of cloud saves on this device? Your characters stay here, and stay in your account.', () => Cloud.signOut());
+  }
+  function initCloud() {
+    if (typeof Cloud === 'undefined') return;
+    Cloud.onStatus(s => {
+      // The open Settings box follows the status, except while an address is being typed.
+      const box = document.getElementById('cloud-box');
+      if (box && !(document.activeElement && document.activeElement.classList.contains('cloud-email') && s.state === 'out' && !s.sentTo)) box.innerHTML = cloudBoxHtml();
+      refreshRosterSelect();
+      // A small light on the Settings button says how the cloud stands.
+      const sb = document.getElementById('btn-settings');
+      if (sb) sb.dataset.cloud = s.user ? s.state : '';
+    });
+    Cloud.start({ local: cloudLocal, conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
   }
 
   // ── Character roster (multiple saved characters) ───────────────────────────
@@ -7046,6 +7232,7 @@ const Wizard = (() => {
       try { localStorage.removeItem('sw_saved_v1_' + id); } catch (e) {}
       setRoster(getRoster().filter(e => e.id !== id));
       refreshRosterSelect();
+      if (id !== state.id && typeof Cloud !== 'undefined') Cloud.removed(id);
     });
   }
 
@@ -7316,6 +7503,7 @@ const Wizard = (() => {
     initShipCrits();
     initMap();
     initJobs();
+    initCloud();
     initDiceApply();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
@@ -8814,7 +9002,9 @@ const Wizard = (() => {
     setTimeout(finish, 1500);
   }
 
-  return { init };
+  // cloudLocal is exposed so the cloud layer's handling of this device's
+  // characters can be exercised from outside (it is otherwise only handed to Cloud.start).
+  return { init, cloudLocal };
 })();
 
 document.addEventListener('DOMContentLoaded', Wizard.init);

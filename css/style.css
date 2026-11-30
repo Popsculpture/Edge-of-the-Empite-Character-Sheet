@@ -5932,3 +5932,34 @@ html.vp-mobile .job-head { flex-wrap: wrap; gap: 4px 10px; }
 html.vp-mobile .job-title { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
 html.vp-mobile .job-head .card-chev { margin-left: auto; }
 html.vp-mobile .job-f input { min-height: 40px; }
+
+/* ── Cloud saves (Settings; wizard.js cloudBoxHtml) ──────────────────────── */
+.cloud-box { border: 1px solid var(--border); background: var(--surface2); padding: 10px 12px; margin-bottom: 14px; border-radius: var(--card-radius, 0); }
+.cloud-note { margin: 0 0 8px; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+.cloud-box > .cloud-note:last-child { margin: 8px 0 0; }
+.cloud-who { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.cloud-name { font: 700 0.92rem var(--font-display, inherit); color: var(--text); overflow-wrap: anywhere; }
+.cloud-mail { font-size: 0.74rem; color: var(--muted); overflow-wrap: anywhere; }
+.cloud-state { font-size: 0.8rem; color: var(--text); margin: 6px 0 8px; }
+.cloud-state.sent { color: var(--accent); }
+.cloud-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.cloud-mailrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cloud-mailrow .cloud-email { flex: 1 1 180px; min-width: 0; }
+.ask-acts .cloud-email { flex: 1 1 100%; min-width: 0; margin-bottom: 4px; }
+/* The light: in step, working, or in trouble. */
+.cloud-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.cloud-dot.synced { background: #4bd5a0; box-shadow: 0 0 6px #4bd5a0; }
+.cloud-dot.syncing, .cloud-dot.pending, .cloud-dot.loading { background: var(--accent); animation: tx-blink 1s steps(1) infinite; }
+.cloud-dot.offline { background: #e0a93a; }
+.cloud-dot.error { background: #ff6a70; }
+/* The same light on the Settings button, when signed in. */
+#btn-settings { position: relative; }
+#btn-settings[data-cloud]:not([data-cloud=""])::after {
+  content: ''; position: absolute; right: 1px; bottom: 1px; width: 8px; height: 8px; border-radius: 50%;
+  background: #4bd5a0; border: 1.5px solid var(--bg);
+}
+#btn-settings[data-cloud="syncing"]::after, #btn-settings[data-cloud="pending"]::after, #btn-settings[data-cloud="loading"]::after { background: var(--accent); }
+#btn-settings[data-cloud="offline"]::after { background: #e0a93a; }
+#btn-settings[data-cloud="error"]::after { background: #ff6a70; }
+@media (prefers-reduced-motion: reduce) { .cloud-dot { animation: none !important; } }
+html.vp-mobile .cloud-mailrow .cloud-email { min-height: 40px; }

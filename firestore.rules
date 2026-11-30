@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Who may read and write what in the app's cloud saves (see app/cloud.js).
+// Paste this into the Firebase console: Firestore Database > Rules > Publish.
+//
+// Each signed-in person has their own corner and nobody else's:
+//   users/{uid}                    their index of characters
+//   users/{uid}/characters/{id}    one character each
+// Everything not named here is refused, signed in or not.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      // The index: which characters exist, and which were deleted. Capped,
+      // so one account cannot grow without limit.
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['chars', 'gone', 'updated'])
+        && (!('chars' in request.resource.data) || request.resource.data.chars.size() <= 60)
+        && (!('gone' in request.resource.data) || request.resource.data.gone.size() <= 500);
+
+      match /characters/{id} {
+        allow read, delete: if isOwner(uid);
+        // One character: a few facts for the roster and the character itself
+        // as text, with a ceiling on its size.
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['rev', 'name', 'species', 'line', 'data', 'updated'])
+          && request.resource.data.rev is number
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 1000000;
+      }
+    }
+  }
+}
