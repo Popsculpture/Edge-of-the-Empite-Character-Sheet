@@ -269,9 +269,10 @@ const Reference = (() => {
       body: `
         ${ul([
           'Roll <strong>Cool</strong> if you saw the fight coming, or <strong>Vigilance</strong> if you were caught off guard.',
-          'Rank the results by @SUCCESS@, breaking ties with @ADVANTAGE@. Each result becomes a <strong>slot</strong> in the order, marked as a player slot or an enemy slot.',
+          'Rank the results by @SUCCESS@, breaking ties with @ADVANTAGE@; if a player and an enemy are still tied, the player goes first. Each result becomes a <strong>slot</strong> in the order, marked as a player slot or an enemy slot.',
           'A slot belongs to the side, not to the person who rolled it. Each round the players decide who acts in each player slot, so whoever is best placed can go first.',
-        ])}` },
+        ])}
+        ${app("The HUD's Initiative panel rolls your Cool or Vigilance check, takes the GM's slots, sorts them by these rules and steps through each round.")}` },
     { id: 'range', group: 'combat', title: 'Range & Movement', tags: 'range band engaged short medium long extreme move',
       body: `
         ${lead('Distance is measured in rough bands, not metres.')}

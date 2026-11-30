@@ -124,6 +124,7 @@ const Sheet = (() => {
       alertBlock(state, derived),
       hurt ? critBlock(state) : '',
       destinyBlock(state),
+      initBlock(state, derived),
       weaponBlock(state, derived),
       forcePowersBlock(state, derived),
       skillsBlock(derived, chars),
@@ -743,7 +744,7 @@ const Sheet = (() => {
   //   band   the distance band, when the player overrides the estimate
   //   drive  which hyperdrive (see jumpDrives)
   //   pick   'from' while the next tap on the map chooses the start
-  const route = { from: '', to: '', band: '', drive: '', pick: '' };
+  const route = { from: '', to: '', band: '', drive: '', pick: '', file: '' };
   const JUMP_BANDS = [   // key, label, hours at Class 1 (shortest, longest)
     ['sector',  'Within a sector',   10, 24],
     ['region',  'Within a region',   10, 72],
@@ -873,6 +874,36 @@ const Sheet = (() => {
     return `${c.span}, Class ${c.drive.cls} hyperdrive`;
   }
 
+  // ── Datafile ──────────────────────────────────────────────────────────
+  // The last world tapped on the galaxy map (route.file), with its file from
+  // data/planet-files.js and what the journal says about the character's
+  // visits. A place the player added has no file, only what they gave it.
+  function datafileHtml(state) {
+    const name = route.file;
+    if (!name) return '';
+    const places = mapPlaces(state);
+    const p = places.find(q => q.name.toLowerCase() === name.toLowerCase());
+    if (!p) return '';
+    const f = (SW.planetFiles || {})[p.name];
+    const log = (Array.isArray(state.journal) ? state.journal : []).filter(j => j.planet.toLowerCase() === p.name.toLowerCase());
+    const last = log[log.length - 1];
+    const when = last && last.t ? new Date(last.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const row = (k, v) => v ? `<div class="df-row"><span>${k}</span><strong>${esc(v)}</strong></div>` : '';
+    return `
+      <div class="datafile">
+        <div class="df-head"><span class="df-kicker">Datafile</span><span class="df-name">${esc(p.name)}</span>
+          <button type="button" class="contact-del df-close" data-route-act="file-close" aria-label="Close the datafile">&times;</button></div>
+        <div class="df-rows">
+          ${row('Region', p.region)}${row('Grid', p.grid)}
+          ${f ? row('Terrain', f.terrain) + row('Held by', f.held) : row('Kind', p.kind === 'station' ? 'Space station' : 'Planet')}
+        </div>
+        ${f ? `<p class="df-known">${esc(f.known)}</p>` : '<p class="df-known df-own">A place you added to the map.</p>'}
+        <div class="df-visits">${log.length
+          ? `Visited ${log.length} ${log.length === 1 ? 'time' : 'times'}${when ? `, last on ${when}` : ''}.${last.note ? ` <i>${esc(last.note)}</i>` : ''}`
+          : 'Not visited yet.'}</div>
+      </div>`;
+  }
+
   function galaxyMap(state) {
     const log = Array.isArray(state.journal) ? state.journal : [];
     const n1 = v => Math.round(v * 10) / 10;
@@ -985,6 +1016,7 @@ const Sheet = (() => {
         <div class="card-detail">
           <div class="gmap-wrap" data-no-toggle>${galaxyMap(state)}</div>
           <div data-jump-plan data-no-toggle>${jumpPlanHtml(state)}</div>
+          <div data-datafile data-no-toggle>${datafileHtml(state)}</div>
           <div class="journal-add">
             <input class="contact-input ji-in-planet" list="sw-planets" data-journal="planet" maxlength="40" placeholder="Planet" aria-label="Planet" autocomplete="off">
             <datalist id="sw-planets">${places.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
@@ -1639,6 +1671,128 @@ const Sheet = (() => {
       </div>`;
   }
 
+  // ── Initiative (HUD, Play mode) ───────────────────────────────────────
+  // The fight's turn order as slots (state.init = {round, cur, slots}). Each
+  // slot is {id, side: 'pc' | 'npc', label, s, a, mine}: the successes and
+  // advantage its Cool or Vigilance check rolled. Slots run from most
+  // successes down, then most advantage, and a player slot wins a tie with
+  // an enemy one. The character's own roll comes from the dice tray (the
+  // Cool and Vigilance buttons here); the GM's slots are added by hand.
+  // wizard.js initAct() does the work.
+  function initSorted(slots) {
+    return (slots || []).slice().sort((x, y) => (y.s - x.s) || (y.a - x.a)
+      || ((x.side === 'pc' ? 0 : 1) - (y.side === 'pc' ? 0 : 1)) || ((x.n || 0) - (y.n || 0)));
+  }
+  function initBlock(state, d) {
+    if (!document.body.classList.contains('play-mode') || !d) return '';
+    const st = state.init && Array.isArray(state.init.slots) ? state.init : { round: 1, cur: 0, slots: [] };
+    const slots = initSorted(st.slots);
+    const cur = Math.max(0, Math.min(slots.length - 1, st.cur | 0));
+    const round = Math.max(1, st.round | 0);
+    const tg = cardToggle('init', { inner: true });
+    const chars = d.characteristics || state.characteristics || {};
+    const rollBtn = (k, when) => {
+      const sk = Engine.getSkill(k);
+      if (!sk) return '';
+      const useChar = (d.skill_char_overrides || {})[k] || sk.characteristic.toLowerCase();
+      const c = Math.max(0, chars[useChar] || 0), r = Math.max(0, (d.skill_ranks || {})[k] || 0);
+      const prof = Math.min(c, r), abil = Math.max(c, r) - prof;
+      const boost = (d.skill_boost_added || {})[k] || 0;
+      const adv = (d.skill_auto_advantage || {})[k] || 0;
+      return `<button type="button" class="btn btn-secondary btn-sm init-roll" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}"
+        data-dice-label="Initiative (${esc(sk.name)})" data-dice-context="init" data-dice-skill="${esc(sk.name)}" title="Send ${abil} ability + ${prof} proficiency to the dice tray">
+        Roll ${esc(sk.name)}<span class="init-when">${when}</span></button>`;
+    };
+    const me = (state.name || '').trim() || 'You';
+    const rows = slots.map((s, i) => `
+          <li class="init-slot ${s.side}${i === cur ? ' now' : ''}${s.mine ? ' mine' : ''}">
+            <span class="init-n">${i === cur ? '&#9654;' : i + 1}</span>
+            <span class="init-side">${s.side === 'pc' ? 'Player' : 'Enemy'}</span>
+            <span class="init-label">${esc(s.mine ? me : (s.label || (s.side === 'pc' ? 'Player slot' : 'Enemy slot')))}</span>
+            <span class="init-score" title="${s.s} success, ${s.a} advantage">${s.s}<small>S</small> ${s.a}<small>A</small></span>
+            <button type="button" class="contact-del init-del" data-init="del" data-id="${esc(s.id)}" aria-label="Remove this slot">&times;</button>
+          </li>`).join('');
+    const now = slots[cur];
+    const status = slots.length
+      ? `Round ${round} &middot; ${now.side === 'pc' ? 'Player' : 'Enemy'} ${cur + 1}/${slots.length}`
+      : 'No fight on';
+    return `
+      <div class="sheet-panel init-panel hud-fold${slots.length ? ' live' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title init-title"><span>Initiative</span>${rl('initiative')}<span class="crit-status">${status}</span>${tg.chev}</div>
+        <div class="card-detail">
+          <div class="init-rolls">${rollBtn('COOL', 'saw it coming')}${rollBtn('VIGIL', 'caught off guard')}</div>
+          ${slots.length ? `
+          <div class="init-round"><b>Round ${round}</b>
+            <span class="init-acts">
+              <button type="button" class="btn btn-secondary btn-sm" data-init="prev" aria-label="Back one slot">&#9664;</button>
+              <button type="button" class="btn btn-primary btn-sm" data-init="next">Next slot &#9654;</button>
+            </span></div>
+          <ol class="init-list">${rows}</ol>` : '<div class="init-empty">Roll above for your slot, then add the GM\'s slots below.</div>'}
+          <div class="init-add">
+            <select class="contact-input" data-init-in="side" aria-label="Whose slot"><option value="npc">Enemy</option><option value="pc">Player</option></select>
+            <input class="contact-input init-in-label" data-init-in="label" maxlength="30" placeholder="Name (optional)" aria-label="Name">
+            <label class="init-num"><input class="contact-input" type="number" data-init-in="s" min="-9" max="20" value="0" inputmode="numeric" aria-label="Successes"><span>S</span></label>
+            <label class="init-num"><input class="contact-input" type="number" data-init-in="a" min="-9" max="20" value="0" inputmode="numeric" aria-label="Advantage"><span>A</span></label>
+            <button type="button" class="btn btn-secondary btn-sm" data-init="add">Add slot</button>
+          </div>
+          <div class="crit-note">A slot belongs to its side, not to one person: each round the players choose who acts in each player slot. Ties go to more advantage, then to the players.</div>
+          ${slots.length ? '<div class="init-end"><button type="button" class="btn btn-secondary btn-sm" data-init="end">End the fight</button></div>' : ''}
+        </div>
+      </div>`;
+  }
+
+  // ── Crew size ─────────────────────────────────────────────────────────
+  // A ship's crew line is the book's own words ("One pilot, one
+  // co-pilot/gunner, two to four additional gunners"). crewSize() reads the
+  // counts back out of it so the card can add the totals in plain numbers
+  // ("4 to 6 crew · 3 to 5 gunners"). A line it cannot read for certain
+  // (alternatives with "or", plurals with no count) gives null, and the
+  // card shows the line alone.
+  const CREW_NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+  function crewSize(text) {
+    const t0 = String(text || '').trim().replace(/\.$/, '');
+    if (!t0 || /\bor\b|^none/i.test(t0)) return null;
+    const solo = /\bsolo\b/i.test(t0);
+    const num = w => /^\d[\d,]*$/.test(w) ? parseInt(w.replace(/,/g, ''), 10) : CREW_NUM[String(w).toLowerCase()];
+    const t = t0.replace(/\([^)]*\)/g, '');
+    // Commas split roles, but not the comma in "20,000". "And" splits only
+    // where a new count follows ("15 officers and 77 enlisted crew"); in
+    // "150 officers and crew" the 150 covers both words.
+    const segs = t.split(/,(?!\d{3})/)
+      .flatMap(s => s.split(/\band\s+(?=\d|(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty)\b)/i))
+      .map(s => s.trim().replace(/^and\s+/i, '')).filter(Boolean);
+    let lo = 0, hi = 0, glo = 0, ghi = 0, parts = 0;
+    for (const seg of segs) {
+      let a, b, rest, m;
+      if ((m = seg.match(/^up to (\S+)\s+(.+)$/i)) && num(m[1]) != null) { a = 0; b = num(m[1]); rest = m[2]; }
+      else if ((m = seg.match(/^(\S+)\s+to\s+(\S+)(?:\s+(.+))?$/i)) && num(m[1]) != null && num(m[2]) != null) { a = num(m[1]); b = num(m[2]); rest = m[3] || ''; }
+      else if ((m = seg.match(/^(\S+)(?:\s+(.+))?$/)) && num(m[1]) != null) { a = b = num(m[1]); rest = m[2] || ''; }
+      else {
+        // No count of its own. A plural ("pilots", "enlisted crew") belongs
+        // to the group counted before it; a single role is one person.
+        if (!seg.includes('/') && (/[^s]s$/i.test(seg) || /\b(crew|enlisted|staff)$/i.test(seg))) {
+          if (!parts) return null;
+          continue;
+        }
+        a = b = 1; rest = seg;
+      }
+      parts++;
+      lo += a; hi += b;
+      if (/gunner/i.test(rest)) { glo += a; ghi += b; }
+    }
+    if (solo) lo = Math.min(lo, 1);
+    // Only worth saying when the line has more than one count to add up.
+    if (hi <= 1 || parts < 2) return null;
+    return { lo, hi, glo, ghi };
+  }
+  function crewSizeText(text) {
+    const c = crewSize(text);
+    if (!c) return '';
+    const span = (a, b) => a === b ? a.toLocaleString('en-US') : `${a.toLocaleString('en-US')} to ${b.toLocaleString('en-US')}`;
+    return `${span(c.lo, c.hi)} crew${c.ghi ? ` &middot; ${span(c.glo, c.ghi)} gunner${c.ghi === 1 ? '' : 's'}` : ''}`;
+  }
+
   function talentsBlock(d, species, state) {
     const game = state && state.game;
     const list = (d && d.talents) || [];
@@ -2230,7 +2384,16 @@ const Sheet = (() => {
                 <input class="contact-input crew-in" data-crew="${k}" ${ref} list="${listId}" maxlength="40" placeholder="Empty" value="${esc(who)}" autocomplete="off"></label>`;
             }).join('')}</div>
             <datalist id="${listId}">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-            <div class="crit-note">Who mans each station. Everyone aboard takes their own turn: the pilot flies, each gunner fires the weapon at their seat, the engineer handles damage control.</div>
+            <div class="crit-note">Who mans each station. Everyone aboard takes their own turn: the pilot flies, each gunner fires the weapon at their seat, the engineer handles damage control.${(() => {
+              // More gun seats than the crew line has gunners for (the LAAT/i
+              // mounts six weapons but carries three to five gunners).
+              const cs = crewSize(v.crew);
+              const guns = mounts.length;
+              if (!cs || !guns || guns <= cs.ghi) return '';
+              return cs.ghi
+                ? ` This ship mounts ${guns} weapons but its crew has ${cs.glo === cs.ghi ? cs.ghi : cs.glo + ' to ' + cs.ghi} gunner${cs.ghi === 1 ? '' : 's'}, so not every gun is manned at once. Anyone aboard, the pilot included, can fire a weapon with their action.`
+                : ` Its crew has no dedicated gunners: the pilot or another crew member fires a weapon with their action.`;
+            })()}</div>
           </div>`;
 
       return `
@@ -2263,7 +2426,7 @@ const Sheet = (() => {
               ${v.hyperdrivePrimary ? `<div class="sveh-detail-row"><span>Hyperdrive</span><strong>${esc(hyper)}</strong></div>` : ''}
               ${v.navicomputer ? '<div class="sveh-detail-row"><span>NaviComp</span><strong>Yes</strong></div>' : ''}
               <div class="sveh-detail-row"><span>Sensors</span><strong>${esc(v.sensorRange || '—')}</strong></div>
-              <div class="sveh-detail-row"><span>Crew</span><strong>${esc(v.crew || '—')}</strong></div>
+              <div class="sveh-detail-row"><span>Crew</span><strong>${esc(v.crew || '—')}${crewSizeText(v.crew) ? `<span class="crew-size">${crewSizeText(v.crew)}</span>` : ''}</strong></div>
               ${v.passengers ? `<div class="sveh-detail-row"><span>Passengers</span><strong>${v.passengers}</strong></div>` : ''}
               <div class="sveh-detail-row"><span>Cargo</span><strong>${v.encumbranceCapacity} enc.</strong></div>
               ${v.consumables ? `<div class="sveh-detail-row"><span>Consumables</span><strong>${esc(v.consumables)}</strong></div>` : ''}
@@ -2356,5 +2519,5 @@ const Sheet = (() => {
   }
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
-           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields, crewNames };
+           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, datafileHtml, initSorted };
 })();

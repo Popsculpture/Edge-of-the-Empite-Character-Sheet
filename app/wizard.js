@@ -473,6 +473,7 @@ const Wizard = (() => {
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
       conflict:           0,  // Conflict earned this session (Morality)
       moralityEngaged:    false, // this session's triggered Morality was engaged (doubles the change)
+      init:               null,  // { round, cur, slots[] }: the fight's initiative order (HUD)
     };
   }
 
@@ -520,6 +521,12 @@ const Wizard = (() => {
     s.crits = s.crits.filter(c => c && c.id && c.roll >= 1).slice(0, 30);
     if (!(s.critMod >= 0 && s.critMod <= 100)) s.critMod = 0;
     s.stims = Math.max(0, Math.min(5, Math.round(+s.stims) || 0));
+    if (s.init && typeof s.init === 'object' && Array.isArray(s.init.slots)) {
+      const num = v => Math.max(-20, Math.min(40, Math.round(+v) || 0));
+      s.init = { round: Math.max(1, Math.round(+s.init.round) || 1), cur: Math.max(0, Math.round(+s.init.cur) || 0),
+        slots: s.init.slots.filter(x => x && x.id).slice(0, 40).map((x, i) => ({ id: String(x.id), side: x.side === 'pc' ? 'pc' : 'npc',
+          label: typeof x.label === 'string' ? x.label.slice(0, 30) : '', s: num(x.s), a: num(x.a), mine: !!x.mine, n: +x.n || i })) };
+    } else s.init = null;
     s.medLast = typeof s.medLast === 'string' ? s.medLast.slice(0, 200) : '';
     if (!s.medUndo || typeof s.medUndo !== 'object') s.medUndo = null;
     if (!Array.isArray(s.journal)) s.journal = [];
@@ -5857,7 +5864,7 @@ const Wizard = (() => {
           ${v.hyperdrivePrimary ? `<div class="veh-detail-row"><span>Hyperdrive</span><strong>${esc(hyper)}</strong></div>` : ''}
           <div class="veh-detail-row"><span>NaviComputer</span><strong>${v.navicomputer ? 'Yes' : 'No'}</strong></div>
           <div class="veh-detail-row"><span>Sensors</span><strong>${esc(v.sensorRange || '—')}</strong></div>
-          <div class="veh-detail-row"><span>Crew</span><strong>${esc(v.crew || '—')}</strong></div>
+          <div class="veh-detail-row"><span>Crew</span><strong>${esc(v.crew || '—')}${Sheet.crewSizeText(v.crew) ? `<span class="crew-size">${Sheet.crewSizeText(v.crew)}</span>` : ''}</strong></div>
           ${(v.passengers ?? 0) > 0 ? `<div class="veh-detail-row"><span>Passengers</span><strong>${v.passengers}</strong></div>` : ''}
           <div class="veh-detail-row"><span>Cargo</span><strong>${v.encumbranceCapacity ?? 0} enc.</strong></div>
           ${v.consumables ? `<div class="veh-detail-row"><span>Consumables</span><strong>${esc(v.consumables)}</strong></div>` : ''}
@@ -7665,6 +7672,7 @@ const Wizard = (() => {
       if (pz) {
         const name = pz.dataset.planet;
         const R = Sheet.route;
+        R.file = name;
         const log = Array.isArray(state.journal) ? state.journal : [];
         // The start of the course: asked for, or (with nothing logged yet) the first world tapped.
         if (R.pick === 'from' || (!log.length && !R.from)) {
@@ -7713,6 +7721,8 @@ const Wizard = (() => {
       if (cz) { critAct(cz); return; }
       const mz = e.target.closest('[data-med]');
       if (mz) { medAct(mz); return; }
+      const iz = e.target.closest('[data-init]');
+      if (iz) { initAct(iz); return; }
       if (talentCard) return;
       if (e.target.closest('[data-act="id-card"]')) { makeIdCard(); return; }
       if (e.target.closest('[data-act="portrait-remove"]')) {
@@ -8067,11 +8077,69 @@ const Wizard = (() => {
     saveState();
     renderSheet();
   }
+  // The initiative panel (Sheet.initBlock): add or remove a slot, step
+  // through the round, end the fight.
+  function initAct(btn) {
+    const act = btn.dataset.init;
+    if (!state.init || !Array.isArray(state.init.slots)) state.init = { round: 1, cur: 0, slots: [] };
+    const st = state.init;
+    const n = st.slots.length;
+    if (act === 'add') {
+      const val = k => { const el = $(`#step-content [data-init-in="${k}"]`); return el ? el.value : ''; };
+      if (n >= 40) { askNotice('Up to 40 slots.'); return; }
+      const num = v => Math.max(-20, Math.min(40, Math.round(+v) || 0));
+      const sorted = Sheet.initSorted(st.slots);
+      const current = sorted[Math.max(0, Math.min(n - 1, st.cur))];
+      st.slots.push({ id: genId(), side: val('side') === 'pc' ? 'pc' : 'npc', label: val('label').trim().slice(0, 30),
+        s: num(val('s')), a: num(val('a')), mine: false, n: (st.slots.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1) });
+      // Keep the arrow on the slot that was acting.
+      if (current) st.cur = Sheet.initSorted(st.slots).indexOf(current);
+      Sound.play('tab');
+    } else if (act === 'del') {
+      const sorted = Sheet.initSorted(st.slots);
+      const current = sorted[Math.max(0, Math.min(n - 1, st.cur))];
+      st.slots = st.slots.filter(x => x.id !== btn.dataset.id);
+      const after = Sheet.initSorted(st.slots);
+      st.cur = current && current.id !== btn.dataset.id ? after.indexOf(current) : Math.min(st.cur, Math.max(0, after.length - 1));
+      if (st.cur < 0) st.cur = 0;
+      Sound.play('toggle');
+    } else if (act === 'next') {
+      if (!n) return;
+      if (st.cur + 1 >= n) { st.cur = 0; st.round = (st.round || 1) + 1; Sound.play('wipe'); }
+      else { st.cur++; Sound.play('tab'); }
+    } else if (act === 'prev') {
+      if (!n) return;
+      if (st.cur > 0) st.cur--;
+      else if (st.round > 1) { st.round--; st.cur = n - 1; }
+      Sound.play('tab');
+    } else if (act === 'end') {
+      askConfirm('End the fight and clear the initiative order?', () => {
+        state.init = null;
+        saveState();
+        renderSheet();
+      });
+      return;
+    } else return;
+    saveState();
+    renderSheet();
+  }
+
   // The dice tray hands a result to the sheet: strain recovered after an
   // encounter (the Medbay's Cool and Discipline checks).
   function initDiceApply() {
     document.addEventListener('sw:dice-apply', e => {
       const det = e.detail || {};
+      if (det.kind === 'init') {
+        const st = state.init && Array.isArray(state.init.slots) ? state.init : (state.init = { round: 1, cur: 0, slots: [] });
+        const mine = st.slots.find(x => x.mine);
+        const s = Math.round(+det.s) || 0, a = Math.round(+det.a) || 0;
+        if (mine) Object.assign(mine, { s, a });
+        else st.slots.push({ id: genId(), side: 'pc', label: '', s, a, mine: true, n: st.slots.length });
+        Sound.play('tab');
+        saveState();
+        render();
+        return;
+      }
       if (det.kind !== 'strain' || !(det.n > 0)) return;
       const strain = Math.max(0, state.strainCur || 0);
       state.medUndo = { woundCur: Math.max(0, state.woundCur || 0), strainCur: strain, stims: Math.max(0, Math.min(5, state.stims | 0)) };
@@ -8149,6 +8217,8 @@ const Wizard = (() => {
     if (box) box.innerHTML = Sheet.jumpPlanHtml(state);
     const g = $('#step-content .gmap .gm-plan');
     if (g) g.innerHTML = Sheet.jumpPlanSvg(state);
+    const df = $('#step-content [data-datafile]');
+    if (df) df.innerHTML = Sheet.datafileHtml(state);
   }
   function initJumpPlan() {
     document.addEventListener('click', e => {
@@ -8158,6 +8228,7 @@ const Wizard = (() => {
       if (act === 'from') R.pick = 'from';
       else if (act === 'cancel') R.pick = '';
       else if (act === 'clear') Object.assign(R, { from: '', to: '', band: '', pick: '' });
+      else if (act === 'file-close') R.file = '';
       Sound.play('tab');
       drawJumpPlan();
     });

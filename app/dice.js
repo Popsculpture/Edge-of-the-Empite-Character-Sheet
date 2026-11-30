@@ -284,7 +284,7 @@ const Dice = (() => {
       if (o.despair > 0) subs.push(`Despair ${pct(o.despair)}`);
       if (o.nForce) subs.push(`Force point ${pct(o.force)}`);
     }
-    const open = o.n && !pool.difficulty && !pool.challenge && ctxType !== 'recover';
+    const open = o.n && !pool.difficulty && !pool.challenge && ctxType !== 'recover' && ctxType !== 'init';
     el.className = 'dc-odds';
     el.innerHTML = `
       <div class="dc-odds-main"><b>${pct(main)}</b> ${o.n ? 'chance of success' : 'chance of a Force point'}${open ? ' <span class="dc-odds-open">before any difficulty</span>' : ''}</div>
@@ -301,7 +301,7 @@ const Dice = (() => {
     // spend options. A hand-built pool (no seeding button) stays generic.
     ctxCraft = '';
     if (context && context.slice(0, 6) === 'craft:') { ctxType = 'craft'; ctxCraft = context.slice(6); }
-    else ctxType = context === 'combat' || context === 'skill' || context === 'force' || context === 'recover' ? context : 'generic';
+    else ctxType = context === 'combat' || context === 'skill' || context === 'force' || context === 'recover' || context === 'init' ? context : 'generic';
     ctxSkill = skill || '';
     // Start a clean check: this skill/weapon's Ability + Proficiency, no leftover
     // context dice from a previous roll. The player then adds difficulty/boost/etc.
@@ -480,13 +480,23 @@ const Dice = (() => {
   function recoverTipsHtml(t) {
     const n = Math.max(0, t.s + t.tr - t.f - t.de);
     return `<div class="dc-tips"><div class="dc-tip-sec"><div class="dc-tip-h">Recover strain</div>
-      ${n ? `<button type="button" class="dc-btn dc-apply" data-dc-apply="strain" data-n="${n}">Recover ${n} strain</button>`
+      ${n ? `<button type="button" class="dc-btn dc-apply" data-dc-apply="strain" data-n="${n}" data-done="Recovered">Recover ${n} strain</button>`
           : '<div class="dc-tip-note">No successes, so no strain comes back this time.</div>'}
       <div class="dc-tip-note">Each success recovers 1 strain. One check after each encounter.</div></div></div>`;
   }
 
+  // An initiative check (the HUD's Initiative panel): its net successes and
+  // advantage become the character's slot.
+  function initTipsHtml(t) {
+    const s = t.s + t.tr - t.f - t.de, a = t.a - t.h;
+    return `<div class="dc-tips"><div class="dc-tip-sec"><div class="dc-tip-h">Initiative</div>
+      <button type="button" class="dc-btn dc-apply" data-dc-apply="init" data-s="${s}" data-a="${a}" data-done="Added to the order">Use as my slot: ${s} success${Math.abs(s) === 1 ? '' : 'es'}, ${a} advantage</button>
+      <div class="dc-tip-note">Initiative is a Simple check: no difficulty dice. The HUD's Initiative panel puts your slot in order.</div></div></div>`;
+  }
+
   function tipsHtml(t, netA) {
     if (ctxType === 'craft') return craftTipsHtml(t, netA);
+    if (ctxType === 'init') return initTipsHtml(t);
     if (ctxType === 'force') return forceTipsHtml(t);
     if (ctxType === 'recover') return recoverTipsHtml(t);
     const lib = ctxType === 'combat' ? SPEND.combat : SPEND.generic;
@@ -600,9 +610,9 @@ const Dice = (() => {
       const ap = e.target.closest('[data-dc-apply]');
       if (ap) {
         if (ap.disabled) return;
-        document.dispatchEvent(new CustomEvent('sw:dice-apply', { detail: { kind: ap.dataset.dcApply, n: +ap.dataset.n || 0 } }));
+        document.dispatchEvent(new CustomEvent('sw:dice-apply', { detail: { kind: ap.dataset.dcApply, n: +ap.dataset.n || 0, s: +ap.dataset.s || 0, a: +ap.dataset.a || 0 } }));
         ap.disabled = true;
-        ap.textContent = 'Recovered';
+        ap.textContent = ap.dataset.done || 'Done';
         return;
       }
       const t = e.target.closest('[data-dc],[data-dc-die],[data-dc-diff]');
