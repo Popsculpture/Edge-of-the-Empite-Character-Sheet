@@ -263,3 +263,45 @@ test('leaving takes your shares and slot with you; closing clears everything', a
   const left = cloud.db.shared[code];
   assert.deepEqual(Object.values(left).map(col => Object.keys(col).length), Object.values(left).map(() => 0));
 });
+
+test('the GM shares ships and companions too, and players ask to change them', async () => {
+  const { gm, ann, cloud, code } = await table();
+  gm.ships.s1 = { id: 's1', key: 'YT1300', shared: true };
+  gm.comps.c1 = { id: 'c1', itemKey: 'DROID', name: 'Rip', shared: true };
+  await gm.seat.publish();
+  await tick();
+  assert.deepEqual(ann.sh().vehicles.map(v => [v.id, v.owner, v.ownerName]), [['gm_s1', 'gm', 'Brandon']]);
+  assert.equal(ann.sh().companions.length, 1);
+  // A player damages it at once, and the GM's own copy takes it in.
+  await ann.seat.shipLive('gm_s1', { htCur: 4 });
+  await tick();
+  assert.equal(gm.ships.s1.htCur, 4);
+  // A rename waits for the GM, as owner.
+  gm.answer = 'allow';
+  await ann.seat.ask('vehicle', 'gm_s1', { nickname: 'Lucky' }, 'rename it Lucky');
+  await tick(8);
+  assert.equal(gm.ships.s1.nickname, 'Lucky');
+  // The GM may ask a player for a change as well.
+  ann.comps.c2 = { id: 'c2', itemKey: 'DROID', name: 'Bit', shared: true };
+  await ann.seat.publish();
+  await tick();
+  await gm.seat.ask('companion', 'ann_c2', { nickname: 'Byte' }, 'rename it Byte');
+  await tick();
+  assert.equal(ann.asked.length, 1);
+  // Unsharing takes it back; closing the table clears the rest.
+  gm.ships.s1.shared = false;
+  await gm.seat.publishShares();
+  await tick();
+  assert.equal(ann.sh().vehicles.length, 0);
+  await gm.seat.close();
+  assert.deepEqual(Object.values(cloud.db.shared[code].companions || {}), []);
+});
+
+test('a new table gets what the GM already shares', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  gm.ships.s1 = { id: 's1', key: 'YT1300', shared: true };
+  await gm.seat.create('Table');
+  await tick();
+  assert.equal(gm.sh().vehicles.length, 1);
+});

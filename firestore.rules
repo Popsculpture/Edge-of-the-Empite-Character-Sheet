@@ -149,9 +149,9 @@ service cloud.firestore {
       // change its damage, shields, Critical Hits and crew seats.
       match /vehicles/{sid} {
         allow read: if isMember() || isGm();
-        allow create: if isMember() && request.resource.data.owner == request.auth.uid
+        allow create: if (isMember() || isGm()) && request.resource.data.owner == request.auth.uid
           && sid.matches(request.auth.uid + '_.*');
-        allow update: if (isMember() && resource.data.owner == request.auth.uid
+        allow update: if ((isMember() || isGm()) && resource.data.owner == request.auth.uid
             && request.resource.data.owner == request.auth.uid)
           || ((isMember() || isGm())
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew']));
@@ -161,9 +161,9 @@ service cloud.firestore {
       // change its wounds, strain and Critical Injuries.
       match /companions/{sid} {
         allow read: if isMember() || isGm();
-        allow create: if isMember() && request.resource.data.owner == request.auth.uid
+        allow create: if (isMember() || isGm()) && request.resource.data.owner == request.auth.uid
           && sid.matches(request.auth.uid + '_.*');
-        allow update: if (isMember() && resource.data.owner == request.auth.uid
+        allow update: if ((isMember() || isGm()) && resource.data.owner == request.auth.uid
             && request.resource.data.owner == request.auth.uid)
           || ((isMember() || isGm())
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wCur', 'sCur', 'crits', 'critMod']));
@@ -188,7 +188,7 @@ service cloud.firestore {
       // GM may mark it approved; the owner, the asker or the GM may delete it.
       match /requests/{rid} {
         allow read: if isMember() || isGm();
-        allow create: if isMember() && request.resource.data.from == request.auth.uid
+        allow create: if (isMember() || isGm()) && request.resource.data.from == request.auth.uid
           && request.resource.data.status == 'pending'
           && request.resource.data.owner != request.auth.uid;
         allow update: if (isGm() || resource.data.owner == request.auth.uid)

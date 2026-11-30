@@ -7854,7 +7854,7 @@ const Wizard = (() => {
       if (!target.shared) delete target.shared;
       saveState();
       Sound.play(target.shared ? 'ignite' : 'retract');
-      Cloud.table.publishShares();
+      Cloud.table.publishShares().catch(err => askNotice(err.message));
       render();
     },
     answer(act, id) {

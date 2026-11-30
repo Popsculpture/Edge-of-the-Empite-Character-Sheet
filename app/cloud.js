@@ -410,6 +410,7 @@ const Cloud = (() => {
       const id = newCode(rand);
       await backend.createTable(id, title, me.name || 'the GM');
       sit({ id, name: title, gmName: me.name }, 'gm');
+      await publishShares().catch(() => {});   // the table stands even if this waits
       return id;
     }
     async function join(code) {
@@ -417,7 +418,7 @@ const Cloud = (() => {
       if (id.length !== 8) throw new Error('A table code has 8 letters and numbers, like K7M2-QX9P.');
       const t = await backend.getTable(id);
       if (!t) throw new Error('No table has that code. Check it with your GM.');
-      if (t.gm === me.uid) { sit(Object.assign({ id }, t), 'gm'); return 'gm'; }
+      if (t.gm === me.uid) { sit(Object.assign({ id }, t), 'gm'); await publishShares().catch(() => {}); return 'gm'; }
       const card = local.card();
       sentFace = null;
       await backend.join(id, t.name, Object.assign(patch(card), { joined: Date.now() }), card.sheet);
@@ -432,7 +433,7 @@ const Cloud = (() => {
       if (!r || !r.id) return;
       const t = await backend.getTable(r.id);
       if (!t) { remember.set(null); return; }
-      if (t.gm === me.uid) { sit(Object.assign({ id: r.id }, t), 'gm'); return; }
+      if (t.gm === me.uid) { sit(Object.assign({ id: r.id }, t), 'gm'); await publish(); return; }
       // No seat any more (removed while away): do not sit back down.
       const mine = await backend.getMember(r.id, me.uid).catch(() => null);
       if (!mine) { remember.set(null); return; }
@@ -441,24 +442,26 @@ const Cloud = (() => {
     }
     // The character changed: show the table, if what it sees is different.
     async function publish() {
-      if (!table || table.role !== 'player') return false;
+      if (!table) return false;
       await publishShares();
+      if (table.role !== 'player') return false;   // the GM has no seat to describe
       const card = local.card();
       if (card.sheet + JSON.stringify(card.member) === sent) return false;
       await backend.publish(table.id, patch(card), card.sheet);
       mark(card);
       return true;
     }
-    // This player's shared ships and companions, as they stand on this
-    // device: send what changed, and take back what is no longer shared.
+    // This person's shared ships and companions (a player's or the GM's), as
+    // they stand on this device: send what changed, and take back what is no
+    // longer shared.
     async function publishShares() {
-      if (!table || table.role !== 'player' || !local.shares) return;
+      if (!table || !local.shares) return;
       const want = local.shares();
       const live = {};
       for (const [col, list] of [['vehicles', want.vehicles || []], ['companions', want.companions || []]]) {
         for (const item of list) {
           const id = shareId(item.entryId);
-          const doc = Object.assign({}, item.doc, { owner: me.uid, ownerName: me.name || 'Player', entryId: String(item.entryId) });
+          const doc = Object.assign({}, item.doc, { owner: me.uid, ownerName: me.name || (isGm() ? 'the GM' : 'Player'), entryId: String(item.entryId) });
           const json = JSON.stringify(doc);
           live[col + '/' + id] = true;
           if (sentShares[col + '/' + id] === json) continue;
