@@ -3720,7 +3720,9 @@ const Wizard = (() => {
   }
 
   // ── Step: Force Powers ────────────────────────────────────────────────────
-  let _fpOpen = '';   // which power's tree is expanded
+  const _fpOpenSet = new Set();   // the powers whose details are unfolded
+  let _fpFilter = '';             // 'mine' or 'all' ('' = your powers if you own any)
+  let _fpSheet = null;            // { key, i }: the upgrade the phone's details sheet is showing
 
   function buyForcePowerBase(key) {
     const d = Engine.derive(state), p = Engine.getForcePower(key);
@@ -3728,7 +3730,7 @@ const Wizard = (() => {
     if ((p.baseXp || 0) > d.xp_remaining) return;
     state.forcePowers[key] = { base: true, upgrades: p.cells.map(() => false) };
     if (getPlayMode() === 'play') postLedger('xp', 'Force power: ' + p.name, -(p.baseXp || 0));
-    _fpOpen = key;
+    _fpOpenSet.add(key);
     saveState(); renderForcePowers(); renderHeaderXp();
   }
   function sellForcePowerBase(key) {
@@ -3736,6 +3738,8 @@ const Wizard = (() => {
     if (!rec || !rec.base) return;
     if ((rec.upgrades || []).some(Boolean)) return;   // upgrades hang off the basic power
     delete state.forcePowers[key];
+    const gone = Engine.getForcePower(key);
+    if (gone && getPlayMode() === 'play') postLedger('xp', 'Refunded Force power: ' + gone.name, gone.baseXp || 0);
     saveState(); renderForcePowers(); renderHeaderXp();
   }
   function toggleForceUpgrade(key, i) {
@@ -3744,6 +3748,7 @@ const Wizard = (() => {
     if (Engine.fpUpgradeOwned(state, key, i)) {
       if (!Engine.fpRefundSafe(state, key, i)) return;
       rec.upgrades[i] = false;
+      if (getPlayMode() === 'play') postLedger('xp', `Refunded: ${p.name}: ${p.cells[i].name}`, (p.cells[i] || {}).xp || 0);
     } else {
       if (!Engine.fpCanBuyUpgrade(state, key, i)) return;
       const cost = (p.cells[i] || {}).xp || 0;
@@ -3770,62 +3775,227 @@ const Wizard = (() => {
       return;
     }
 
-    const cards = powers.map(p => {
-      const owned = Engine.fpBaseOwned(state, p.key);
-      const openable = owned || _fpOpen === p.key;
+    const ownedKeys = powers.filter(p => Engine.fpBaseOwned(state, p.key)).map(p => p.key);
+    const filter = _fpFilter || (ownedKeys.length ? 'mine' : 'all');
+    const free = d.force_available != null ? d.force_available : rating;
+    const held = rating - free;
+    const bal = d.xp_remaining;
+    const shown = filter === 'mine' ? powers.filter(p => ownedKeys.includes(p.key)) : powers;
+    const fad = state.game === 'fad' || Engine.activeMechanic(state) === 'morality';
+
+    const cards = shown.map(p => {
+      const owned = ownedKeys.includes(p.key);
+      const open = _fpOpenSet.has(p.key);
       const meets = rating >= (p.prereqRating || 1);
+      const upOwned = p.cells.filter((cc, i) => Engine.fpUpgradeOwned(state, p.key, i)).length;
       const spent = owned ? (p.baseXp || 0) + p.cells.reduce((n, cc, i) =>
         n + (Engine.fpUpgradeOwned(state, p.key, i) ? (cc.xp || 0) : 0), 0) : 0;
-      let tree = '';
-      if (openable) {
+      let body = '';
+      if (open) {
         const cells = p.cells.map((cc, i) => {
           const has = Engine.fpUpgradeOwned(state, p.key, i);
           const can = Engine.fpCanBuyUpgrade(state, p.key, i);
-          const cls = has ? 'fp-up owned' : can ? 'fp-up open' : 'fp-up locked';
+          const cls = 'fp-up ' + (has ? 'owned' : can ? 'open' : 'locked') + (can && cc.xp > bal ? ' poor' : '');
           return `<div class="${cls}" data-fp-up="${i}" data-fp-key="${esc(p.key)}"
             style="grid-row:${cc.row + 1};grid-column:${cc.col + 1} / span ${cc.span}">
-            <div class="fp-up-name">${esc(cc.name)}<span class="fp-up-xp">${cc.xp} XP</span></div>
+            <div class="fp-up-name"><span>${esc(cc.name)}</span><span class="fp-up-xp">${cc.xp} XP</span></div>
             <div class="fp-up-text">${sym(cc.text)}</div>
+            ${has ? '<span class="fp-up-check" aria-hidden="true">&#10003;</span>' : ''}
           </div>`;
         }).join('');
-        tree = `<div class="fp-grid">${cells}</div>`;
+        body = `
+        <div class="fp-body">
+          <div class="fp-basic${owned ? ' owned' : ''}">
+            <div class="fp-basic-head"><span class="fp-basic-lbl">Basic power${owned ? ' &#10003;' : ''}</span>
+              ${owned
+                ? `<button class="btn btn-secondary btn-sm" data-fp-sell="${esc(p.key)}"${upOwned ? ' disabled title="Refund its upgrades first"' : ''}>Refund ${p.baseXp} XP</button>`
+                : meets
+                  ? `<button class="btn btn-primary btn-sm" data-fp-buy="${esc(p.key)}"${p.baseXp > bal ? ' disabled' : ''}>Buy &middot; ${p.baseXp} XP</button>`
+                  : `<em class="fp-need">needs Force rating ${p.prereqRating}</em>`}
+            </div>
+            <div class="fp-base">${sym(p.baseText)}</div>
+            ${!owned && meets && p.baseXp > bal ? `<div class="fp-short">You have ${bal} XP, which is ${p.baseXp - bal} short.</div>` : ''}
+            ${owned && upOwned ? '<div class="fp-short">To refund the basic power, refund its upgrades first.</div>' : ''}
+          </div>
+          <div class="fp-up-title">Upgrades <span>${owned ? `${upOwned} of ${p.cells.length} owned` : 'buy the basic power first'}</span></div>
+          <div class="fp-grid" data-fp-grid="${esc(p.key)}">${cells}</div>
+          <div class="fp-foot">
+            <span class="tt-lg tt-lg-owned">Owned</span>
+            <span class="tt-lg tt-lg-can">Can buy now</span>
+            <span class="tt-lg tt-lg-locked">Locked: needs a line to one you own</span>
+            <span class="fp-src">${esc(p.source)}</span>
+          </div>
+        </div>`;
       }
-      return `<div class="fp-card${owned ? ' owned' : ''}">
-        <div class="fp-head">
-          <button class="fp-title" data-fp-toggle="${esc(p.key)}">
-            <strong>${esc(p.name)}</strong>
-            <span class="pf-tag">Force rating ${p.prereqRating}+</span>
-            <span class="pf-tag">${esc(p.source)}</span>
-            ${owned ? `<span class="pf-tag owned-tag">${spent} XP invested</span>` : ''}
-          </button>
-          ${owned
-            ? `<button class="btn btn-secondary btn-sm" data-fp-sell="${esc(p.key)}">Refund basic</button>`
-            : meets
-              ? `<button class="btn btn-primary btn-sm" data-fp-buy="${esc(p.key)}">Buy ${p.baseXp} XP</button>`
-              : `<em class="fp-need">needs Force rating ${p.prereqRating}</em>`}
-        </div>
-        <div class="fp-base">${sym(p.baseText)}</div>
-        ${tree}
+      return `<div class="fp-card${owned ? ' owned' : ''}${open ? ' open' : ''}" data-fp-card="${esc(p.key)}">
+        <button class="fp-title" data-fp-toggle="${esc(p.key)}" aria-expanded="${open}">
+          <span class="fp-name"><strong>${esc(p.name)}</strong><span class="fp-sum">${esc(p.summary || '')}</span></span>
+          <span class="fp-tags">${owned
+            ? `<span class="pf-tag owned-tag">${spent} XP &middot; ${upOwned}/${p.cells.length}</span>`
+            : `<span class="pf-tag${meets ? '' : ' fp-tag-no'}">${meets ? p.baseXp + ' XP' : 'Force rating ' + p.prereqRating}</span>`}</span>
+          <span class="fp-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        ${body}
       </div>`;
     }).join('');
 
+    const see = (id, label) => `<button type="button" class="ref-see" data-rule="${id}">${label}</button>`;
     c.innerHTML = `
       <div class="step-header"><h2>Force Powers ${Reference.link('forcepower')}</h2>
-        <p>Your Force rating is <strong>${rating}</strong>, which is how many Force dice a power check
-        rolls. Buy a power's basic form first; each upgrade then needs a link to the basic form or to
-        an upgrade you already own. <strong>${d.force_power_xp} XP</strong> in powers.</p></div>
-      <div class="fp-list">${cards}</div>`;
+        <p class="tt-how">Buy a power's basic form first. After that, an upgrade can be bought once it has a line
+          to something you own. ${isPhone() ? 'Tap an upgrade to read it and to buy or refund it.' : 'Click an upgrade to buy it; click an owned one to refund it.'}</p></div>
+      <div class="tt-sum">
+        <div class="tt-sum-cell"><span class="tt-sum-val">${rating}</span><span class="tt-sum-lbl">Force rating</span></div>
+        <div class="tt-sum-cell"><span class="tt-sum-val">${free}${held ? `<small>/${rating}</small>` : ''}</span><span class="tt-sum-lbl">${held ? 'dice free (' + held + ' held)' : 'dice to roll'}</span></div>
+        <div class="tt-sum-cell${bal < 0 ? ' warn' : ''}"><span class="tt-sum-val">${bal}</span><span class="tt-sum-lbl">XP to spend</span></div>
+        <div class="tt-sum-cell"><span class="tt-sum-val">${d.force_power_xp || 0}</span><span class="tt-sum-lbl">XP in powers</span></div>
+      </div>
+      <details class="fp-howto"${ownedKeys.length ? '' : ' open'}>
+        <summary>How Force powers work</summary>
+        <ol class="ref-steps">
+          <li><strong>Using a power is an action.</strong> Roll your Force dice: you have ${rating}${held ? `, with ${held} held back by ongoing effects, so ${free} to roll` : ''}.</li>
+          <li><strong>Each light side pip ${sym('[LIGHT]')} is a Force point.</strong> Dark side pips ${sym('[DARK]')} give nothing, unless you pay for them (step 5).</li>
+          <li><strong>Spend the points on the power.</strong> The basic power says what a point buys. Every upgrade you own is one more thing you can spend points on in the same use.</li>
+          <li><strong>"Commit" means hold a die back.</strong> Some effects last for as long as you set Force dice aside. You roll that many fewer until you take them back.</li>
+          <li><strong>Dark side pips are there for the taking.</strong> To use them, flip a light side Destiny point to dark and suffer 1 strain for each pip${fad ? ', and take 1 Conflict for each' : ''}.</li>
+        </ol>
+        <p class="ref-p">More in the Holocron: ${see('forcepower', 'Using a power')}, ${see('darkside', 'the dark side')}, ${see('commit', 'committing dice')}, ${see('upgrades', 'upgrades')}.</p>
+      </details>
+      <div class="equip-tabs fp-filter">
+        <button class="equip-tab${filter === 'mine' ? ' active' : ''}" data-fp-filter="mine">Your powers<span class="equip-tab-count">${ownedKeys.length}</span></button>
+        <button class="equip-tab${filter === 'all' ? ' active' : ''}" data-fp-filter="all">All powers<span class="equip-tab-count">${powers.length}</span></button>
+      </div>
+      <div class="fp-list">${cards || '<div class="empty-state">You own no Force powers yet. Look through <strong>All powers</strong> and buy a basic power to start.</div>'}</div>`;
 
+    c.querySelectorAll('[data-fp-filter]').forEach(b => b.addEventListener('click', () => {
+      _fpFilter = b.dataset.fpFilter;
+      renderForcePowers();
+    }));
     c.querySelectorAll('[data-fp-toggle]').forEach(b => b.addEventListener('click', () => {
-      _fpOpen = _fpOpen === b.dataset.fpToggle ? '' : b.dataset.fpToggle;
+      const k = b.dataset.fpToggle;
+      if (_fpOpenSet.has(k)) _fpOpenSet.delete(k); else _fpOpenSet.add(k);
       renderForcePowers();
     }));
     c.querySelectorAll('[data-fp-buy]').forEach(b =>
       b.addEventListener('click', () => buyForcePowerBase(b.dataset.fpBuy)));
     c.querySelectorAll('[data-fp-sell]').forEach(b =>
       b.addEventListener('click', () => sellForcePowerBase(b.dataset.fpSell)));
-    c.querySelectorAll('[data-fp-up]').forEach(el =>
-      el.addEventListener('click', () => toggleForceUpgrade(el.dataset.fpKey, +el.dataset.fpUp)));
+    c.querySelectorAll('[data-fp-up]').forEach(el => el.addEventListener('click', () => {
+      // A phone opens the details sheet; a wide screen has the text in the box
+      // already, so a click buys or refunds.
+      if (isPhone()) {
+        _fpSheet = { key: el.dataset.fpKey, i: +el.dataset.fpUp };
+        drawFpSheet();
+        if (el.getBoundingClientRect().bottom > window.innerHeight * 0.36) scrollClear(el);
+      } else toggleForceUpgrade(el.dataset.fpKey, +el.dataset.fpUp);
+    }));
+
+    // The lines between linked boxes are measured from the boxes themselves,
+    // once they are laid out (and again once the tab's power-on has settled).
+    requestAnimationFrame(drawFpLinks);
+    setTimeout(drawFpLinks, 700);
+    if (_fpSheet) {
+      const p = Engine.getForcePower(_fpSheet.key);
+      if (p && isPhone() && _fpOpenSet.has(_fpSheet.key) && c.querySelector(`[data-fp-key="${_fpSheet.key}"]`)) drawFpSheet();
+      else closeSheet();
+    }
+  }
+
+  // Lines joining each upgrade to the boxes it links to (and a tick at the top
+  // of those that link to the basic power), lit where both ends are owned.
+  function drawFpLinks() {
+    document.querySelectorAll('#step-content .fp-grid').forEach(grid => {
+      const p = Engine.getForcePower(grid.dataset.fpGrid);
+      grid.querySelectorAll('.fp-links').forEach(s => s.remove());
+      const gr = grid.getBoundingClientRect();
+      if (!p || !gr.width) return;
+      const n1 = v => Math.round(v * 10) / 10;
+      const box = n => {
+        const el = grid.querySelector(`[data-fp-up="${n - 1}"]`);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { l: r.left - gr.left, r: r.right - gr.left, t: r.top - gr.top, b: r.bottom - gr.top };
+      };
+      const own = n => n === 0 ? Engine.fpBaseOwned(state, p.key) : Engine.fpUpgradeOwned(state, p.key, n - 1);
+      const line = (x1, y1, x2, y2, lit) => `<line class="fp-link${lit ? ' lit' : ''}" x1="${n1(x1)}" y1="${n1(y1)}" x2="${n1(x2)}" y2="${n1(y2)}"/>`;
+      let lines = '';
+      for (const [a, b] of p.links || []) {
+        const lit = own(a) && own(b);
+        if (a === 0 || b === 0) {
+          const B = box(a === 0 ? b : a);
+          if (B) lines += line((B.l + B.r) / 2, 0, (B.l + B.r) / 2, B.t, lit);
+          continue;
+        }
+        const A = box(a), B = box(b);
+        if (!A || !B) continue;
+        const ol = Math.max(A.l, B.l), or = Math.min(A.r, B.r);
+        if (or > ol && Math.abs(A.t - B.t) > 2) {          // one above the other
+          const x = (ol + or) / 2;
+          lines += A.b <= B.t ? line(x, A.b, x, B.t, lit) : line(x, B.b, x, A.t, lit);
+        } else {                                            // side by side
+          const y = (Math.max(A.t, B.t) + Math.min(A.b, B.b)) / 2;
+          lines += A.r <= B.l ? line(A.r, y, B.l, y, lit) : line(B.r, y, A.l, y, lit);
+        }
+      }
+      grid.insertAdjacentHTML('afterbegin',
+        `<svg class="fp-links" width="${n1(gr.width)}" height="${n1(gr.height)}" viewBox="0 0 ${n1(gr.width)} ${n1(gr.height)}" aria-hidden="true">${lines}</svg>`);
+    });
+  }
+
+  // The phone's details sheet for one upgrade: what it does, what unlocks it,
+  // and the Buy or Refund button. Redrawn after each purchase.
+  function drawFpSheet() {
+    const { key, i } = _fpSheet;
+    const p = Engine.getForcePower(key);
+    const cc = p && p.cells[i];
+    if (!cc) { closeSheet(); return; }
+    const d = Engine.derive(state);
+    const bal = d ? d.xp_remaining : 0;
+    const has = Engine.fpUpgradeOwned(state, key, i);
+    const can = Engine.fpCanBuyUpgrade(state, key, i);
+    const baseOwned = Engine.fpBaseOwned(state, key);
+    const grid = $(`#step-content .fp-grid[data-fp-grid="${key}"]`);
+    document.querySelectorAll('#step-content .fp-armed').forEach(n => n.classList.remove('fp-armed'));
+    const cell = grid && grid.querySelector(`[data-fp-up="${i}"]`);
+    if (cell) cell.classList.add('fp-armed');
+
+    // What unlocks it: each linked box, named once.
+    const via = [...new Set((Engine.fpAdjacency(p)[i + 1] || []).map(n => n === 0
+      ? 'the <strong>basic power</strong>'
+      : `<strong>${esc(p.cells[n - 1].name)}</strong> (row ${p.cells[n - 1].row + 1})`))];
+    const viaText = via.length > 1 ? via.slice(0, -1).join(', ') + ' or ' + via[via.length - 1] : via.join('');
+    let note = '', noteCls = '';
+    if (has) note = Engine.fpRefundSafe(state, key, i)
+      ? `Owned. Refunding it gives back ${cc.xp} XP.`
+      : 'Owned. It cannot be refunded yet, because another upgrade you own is only reached through it.';
+    else if (!baseOwned) { note = 'Buy the basic power first.'; noteCls = 'locked'; }
+    else if (can && cc.xp > bal) { note = `You have ${bal} XP, which is ${cc.xp - bal} short.`; noteCls = 'warn'; }
+    else if (can) note = `You have ${bal} XP. Buying this leaves ${bal - cc.xp}.`;
+    else { note = `Locked. Buy ${viaText} first: ${via.length > 1 ? 'each has' : 'it has'} a line to this box.`; noteCls = 'locked'; }
+
+    const step = dir => {
+      const j = (i + dir + p.cells.length) % p.cells.length;
+      _fpSheet = { key, i: j };
+      drawFpSheet();
+      scrollClear(grid && grid.querySelector(`[data-fp-up="${j}"]`));
+    };
+    showSheet({
+      kicker: `${esc(p.name)} &middot; row ${cc.row + 1} &middot; ${cc.xp} XP`,
+      title: cc.name,
+      body: `<p>${sym(cc.text)}</p>`,
+      note, noteCls,
+      actions: [
+        { label: '&#8249;', aria: 'Previous upgrade', act: () => step(-1) },
+        { label: '&#8250;', aria: 'Next upgrade', act: () => step(1) },
+        has
+          ? { label: `Refund &middot; +${cc.xp} XP`, grow: true, disabled: !Engine.fpRefundSafe(state, key, i), act: () => toggleForceUpgrade(key, i) }
+          : { label: `Buy &middot; ${cc.xp} XP`, cls: 'btn-primary', grow: true, disabled: !can || cc.xp > bal, act: () => toggleForceUpgrade(key, i) },
+      ],
+      onClose: () => {
+        _fpSheet = null;
+        document.querySelectorAll('#step-content .fp-armed').forEach(n => n.classList.remove('fp-armed'));
+      },
+    });
   }
 
   // ── Step: Talents ─────────────────────────────────────────────────────────
@@ -7095,6 +7265,11 @@ const Wizard = (() => {
     // Bound once on the persistent header bars; renderHeaderCredits/Xp only
     // ever replace their innerHTML, so the delegated listener survives.
     initLedger();
+    let fpResize = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(fpResize);
+      fpResize = setTimeout(() => { if (document.querySelector('#step-content .fp-grid')) drawFpLinks(); }, 150);
+    });
     // Editable weapon nickname on the sheet (no re-render so focus is kept).
     $('#step-content').addEventListener('input', e => {
       const wpn = e.target.closest('[data-wpn-key]');
