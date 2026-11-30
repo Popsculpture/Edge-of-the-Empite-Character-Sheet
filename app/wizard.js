@@ -187,7 +187,7 @@ const Wizard = (() => {
     const target = STEPS.findIndex(s => s.id === PLAY_TAB_IDS[nextIdx]);
     if (target < 0) return;
     state.step = target;
-    saveState(); render();
+    persistState(); render();
     window.scrollTo(0, 0);
   }
   // The neighboring-tab step in the play order, dir away from the current one
@@ -404,6 +404,7 @@ const Wizard = (() => {
   function defaultState() {
     return {
       id: genId(),
+      rev: 0,               // when the character last really changed (ms); see saveState
       step: 0,
       // Marks a save made after cybernetics gained an Installed toggle. See
       // installOwnedCybernetics(); a save without it predates the toggle.
@@ -703,14 +704,28 @@ const Wizard = (() => {
     }
   }
 
-  function saveState() {
+  // Two ways to write the working character to this browser.
+  //   saveState     the character changed: stamp it (state.rev, the time of
+  //                 its last real change) and write it. The stamp is how two
+  //                 devices tell whose copy is newer (see app/sync.js).
+  //   persistState  write it as it is, with no new stamp: for opening the
+  //                 app and for changing tab, which alter nothing about the
+  //                 character itself.
+  function persistState() {
     try { localStorage.setItem('sw_char_v1', JSON.stringify(state)); } catch(e) {}
+  }
+  function saveState() {
+    state.rev = Date.now();
+    persistState();
   }
 
   function loadState() {
     try {
       const s = localStorage.getItem('sw_char_v1');
-      if (s) { const raw = JSON.parse(s); state = Object.assign(defaultState(), raw); repairState(state); installOwnedCybernetics(raw, state); migrateDetails(state); saveState(); }
+      if (s) { const raw = JSON.parse(s); state = Object.assign(defaultState(), raw); repairState(state); installOwnedCybernetics(raw, state); migrateDetails(state);
+        // A character saved before stamps existed gets one now, once, so it counts as a real copy.
+        if (!state.rev) state.rev = Date.now();
+        persistState(); }
     } catch(e) {}
   }
 
@@ -2017,7 +2032,7 @@ const Wizard = (() => {
   function goToStep(target) {
     const from = state.step;
     const apply = () => {
-      state.step = target; saveState(); render(); window.scrollTo(0, 0);
+      state.step = target; persistState(); render(); window.scrollTo(0, 0);
       droidSay(STEPS[target] && STEPS[target].id, 0.12);
     };
     const canWipe = transitionMode() === 'wipe' && typeof document.startViewTransition === 'function'
@@ -6240,7 +6255,7 @@ const Wizard = (() => {
   }
   function gotoMarketStep() {
     const ix = STEPS.findIndex(s => s.id === 'market');
-    if (ix >= 0) { state.step = ix; saveState(); render(); window.scrollTo(0, 0); }
+    if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); }
   }
   // Aim one Jury Rigged rank at an item, or take it back. Ranks are slots, so
   // applying claims the first free one and removing frees it for another item.
