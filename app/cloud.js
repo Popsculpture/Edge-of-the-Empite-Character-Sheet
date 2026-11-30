@@ -676,6 +676,9 @@ const Cloud = (() => {
     return {
       async readIndex() { const s = await mine.get(); return s.exists ? s.data() : {}; },
       async readChar(id) { const s = await chars.doc(id).get(); return s.exists ? s.data() : null; },
+      // The GM's prep (app/gm.js): one document, the whole of it as text.
+      async readGm() { const s = await mine.collection('gm').doc('main').get(); return s.exists ? s.data() : null; },
+      async writeGm(rev, json) { await mine.collection('gm').doc('main').set({ rev, data: json, updated: FV.serverTimestamp() }); },
       async writeChar(id, meta, json, prune) {
         const b = db.batch();
         b.set(chars.doc(id), Object.assign({}, meta, { data: json, updated: FV.serverTimestamp() }));
@@ -855,6 +858,30 @@ const Cloud = (() => {
     store.set(WANT_KEY, 'on');
     begin({ uid: u.uid, name: u.displayName || '', email: u.email || '' }, firebaseBackend(db, u.uid));
   }
+  // ── The GM's prep ─────────────────────────────────────────────────────
+  // One copy per person, stamped when it changes. Whichever of this
+  // device's and the cloud's is newer replaces the other; local.set keeps
+  // the copy it replaces once, in case the wrong one won.
+  //   local   get() -> {rev, json};  set(json, rev)
+  async function syncGmOnce(backend, local) {
+    const mine = local.get(), theirs = await backend.readGm();
+    const mr = +mine.rev || 0, tr = (theirs && +theirs.rev) || 0;
+    if (tr > mr && theirs && typeof theirs.data === 'string') { local.set(theirs.data, tr); return 'took'; }
+    if (mr > tr) { await backend.writeGm(mr, mine.json); return 'sent'; }
+    return 'same';
+  }
+  let gmBackend = null, gmTimer = 0, gmBusy = false;
+  function syncGm() {
+    if (!gmBackend || !hooks || !hooks.gm || gmBusy) return;
+    gmBusy = true;
+    syncGmOnce(gmBackend, hooks.gm).catch(() => {}).then(() => { gmBusy = false; });
+  }
+  function gmChanged() {
+    if (!gmBackend) return;
+    clearTimeout(gmTimer);
+    gmTimer = setTimeout(syncGm, 1500);
+  }
+
   // Someone is signed in (or nobody is): start, or stop, everything that
   // works for them. The backend is Firebase, except in tests.
   function begin(who, backend) {
@@ -863,7 +890,10 @@ const Cloud = (() => {
     clearTimeout(saveTimer); clearTimeout(passTimer);
     engine = null;
     user = who;
+    clearTimeout(gmTimer);
+    gmBackend = who ? backend : null;
     if (!who) { setStatus('out'); tableChanged(); return; }
+    syncGm();
     seat = createTable({
       backend, me: who,
       local: { card: hooks.card, has: hooks.hasChar, receive: hooks.receive,
@@ -1037,7 +1067,7 @@ const Cloud = (() => {
     return true;
   }
 
-  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend,
+  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce,
            createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 

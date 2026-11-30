@@ -2552,14 +2552,14 @@ const Sheet = (() => {
           <details class="cstat-kit" data-no-toggle data-kit-key="${esc(kitKey)}"${compKitOpen.has(kitKey) ? ' open' : ''}>
             <summary>Change equipment</summary>
             <div class="cstat-kit-body" data-kit-form>
-              <div class="cstat-lbl">From your gear</div>
+              ${opts.noGive ? '' : `<div class="cstat-lbl">From your gear</div>
               ${give.length ? `<div class="cstat-kit-row">
                 <select class="contact-input" data-kit-in="give" aria-label="Something you own">
                   ${['weapon', 'armor', 'gear'].map(cat => { const l = give.filter(g => g.cat === cat); return l.length ? `<optgroup label="${cat === 'weapon' ? 'Weapons' : cat === 'armor' ? 'Armor' : 'Gear'}">${l.map(g => `<option value="${esc(g.cat + ':' + g.key)}">${esc(g.label)}</option>`).join('')}</optgroup>` : ''; }).join('')}
                 </select>
                 <button type="button" class="btn btn-secondary btn-sm" data-comp-kit="give" ${ref}>Give</button></div>
               <div class="crit-note">It leaves your pack and comes back when you take it back or part with the companion. Armor adds its soak and defense.</div>`
-                : '<div class="crit-note">You own nothing to hand over yet.</div>'}
+                : '<div class="crit-note">You own nothing to hand over yet.</div>'}`}
               <div class="cstat-lbl">A custom weapon</div>
               <div class="cstat-kit-grid">
                 <input class="contact-input wide" data-kit-in="wname" maxlength="60" placeholder="Name" aria-label="Weapon name">
@@ -2660,7 +2660,8 @@ const Sheet = (() => {
           </div>
           <label class="cstat-in wide"><span>Skills</span><textarea class="contact-input" rows="2" data-cs-in="skills" placeholder="Computers 2, Mechanics 1">${esc(pairsText(base.skills))}</textarea></label>
           <label class="cstat-in wide"><span>Talents</span><textarea class="contact-input" rows="2" data-cs-in="talents" placeholder="Toughened 1">${esc(pairsText(base.talents))}</textarea></label>
-          <div class="crit-note">Separate entries with commas. A number after a name is its rank. Strain 0 means no strain threshold. Abilities, weapons and gear stay as the book has them; put changes to those in the notes.</div>
+          <label class="cstat-in wide"><span>Abilities (one per line, as Name: what it does)</span><textarea class="contact-input" rows="3" data-cs-in="abilities" placeholder="Droid: needs no air, food or water">${esc((base.abilities || []).map(a => a.name + (a.text ? ': ' + a.text : '')).join('\n'))}</textarea></label>
+          <div class="crit-note">Separate skills and talents with commas. A number after a name is its rank. Strain 0 means no strain threshold. Weapons and gear are changed under Change equipment.</div>
           <div class="cstat-acts">
             <button type="button" class="btn btn-primary btn-sm" data-comp-edit="save" ${ref}>${ask ? 'Send to the owner' : 'Save'}</button>
             <button type="button" class="btn btn-secondary btn-sm" data-comp-edit="cancel" ${ref}>Cancel</button>
@@ -2680,6 +2681,12 @@ const Sheet = (() => {
     if (out.silhouette === '') out.silhouette = null;
     out.skills = parsePairs(get('skills'), out.tier === 'minion');
     out.talents = parsePairs(get('talents'), false);
+    if (form.querySelector('[data-cs-in="abilities"]')) {
+      out.abilities = get('abilities').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const i = l.indexOf(':');
+        return i > 0 ? { name: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : { name: l, text: '' };
+      });
+    }
     return cleanCompStats(out);
   }
 
@@ -3306,5 +3313,5 @@ const Sheet = (() => {
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
-    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen };
+    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
 })();

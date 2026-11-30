@@ -44,6 +44,8 @@
         // characters
         async readIndex() { return copy(c.db.users[uid] || {}); },
         async readChar(id) { return copy((c.db.chars[uid] || {})[id] || null); },
+        async readGm() { return copy((c.db.gm || {})[uid] || null); },
+        async writeGm(rev, json) { need(typeof json === 'string' && json.length <= 1000000 && typeof rev === 'number'); (c.db.gm = c.db.gm || {})[uid] = { rev, data: json }; c.commit(); },
         async writeChar(id, meta, json, prune) {
           (c.db.chars[uid] = c.db.chars[uid] || {})[id] = Object.assign({}, meta, { data: json });
           const u = user();

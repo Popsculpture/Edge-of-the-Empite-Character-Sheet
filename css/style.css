@@ -6201,3 +6201,26 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .cstat-kit-grid .wide { grid-column: 1 / -1; }
 .cstat-kit-body .btn { align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .cstat-kit > summary::before { transition: none; } }
+
+/* ── Game Master mode (app/gm.js, wizard.js renderGmTable) ───────────────── */
+.tb-page-inner { max-width: 760px; }
+.tb-page-title { font: 700 1.05rem var(--font-display, inherit); color: var(--accent); margin: 0 0 10px; }
+.tb-page .tb-sheet-head { position: static; }
+.gm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.gm-bar > select { flex: 1 1 200px; min-width: 0; }
+.gm-bar-pair { display: flex; gap: 6px; flex: 1 1 280px; min-width: 0; }
+.gm-bar-pair > select { flex: 1; min-width: 0; }
+.gm-note { padding: 10px 12px; border: 1px dashed var(--border); color: var(--muted); font-size: 0.84rem; line-height: 1.45; margin: 8px 0; }
+.gm-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gm-kind { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+.gm-card .pf-card-bar { flex-wrap: nowrap; }
+.gm-card .pf-card-bar .pg-nickname { flex: 1 1 60px; min-width: 0; }
+.gm-card .pf-card-bar .btn { white-space: nowrap; }
+.gm-foe.down { opacity: 0.6; }
+.gm-foe-hp { font: 700 0.86rem var(--font-display, inherit); color: var(--text); white-space: nowrap; }
+.gm-foe-hp.out { color: #d6493a; }
+.gm-group { display: inline-flex; align-items: center; gap: 6px; }
+.gm-enc-name { width: 100%; box-sizing: border-box; font-weight: 700; margin-bottom: 8px; }
+.gm-notes, .gm-enc-notes { width: 100%; box-sizing: border-box; }
+.gm-enc-notes { margin-top: 12px; }
+.gm-enc-row { grid-template-columns: minmax(0, 1fr) auto; }

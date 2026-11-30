@@ -221,6 +221,25 @@ test('a shared companion: anyone marks its damage; new stats wait for the owner'
   assert.equal(gm.sh().requests.length, 0);
 });
 
+test('a GM\'s prep follows them between devices: the newest copy wins', async () => {
+  const cloud = new FakeCloud();
+  const device = (rev, json) => { const d = { rev, json, got: [] }; d.local = { get: () => ({ rev: d.rev, json: d.json }), set: (j, r) => { d.got.push(d.json); d.json = j; d.rev = r; } }; return d; };
+  const desk = device(100, '{"npcs":["Stormtrooper"]}'), phone = device(0, '{}');
+  assert.equal(await Cloud.syncGmOnce(cloud.as('gm'), desk.local), 'sent');
+  assert.equal(await Cloud.syncGmOnce(cloud.as('gm'), phone.local), 'took');
+  assert.equal(phone.json, desk.json);
+  assert.equal(phone.rev, 100);
+  // The phone edits later; the desk takes that and keeps what it had, once.
+  phone.rev = 200; phone.json = '{"npcs":["Stormtrooper","Hutt"]}';
+  assert.equal(await Cloud.syncGmOnce(cloud.as('gm'), phone.local), 'sent');
+  assert.equal(await Cloud.syncGmOnce(cloud.as('gm'), desk.local), 'took');
+  assert.equal(desk.json, phone.json);
+  assert.deepEqual(desk.got, ['{"npcs":["Stormtrooper"]}']);
+  assert.equal(await Cloud.syncGmOnce(cloud.as('gm'), desk.local), 'same');
+  // Nobody else can read it.
+  assert.equal(await cloud.as('bo').readGm(), null);
+});
+
 test('a player can only share as themself', async () => {
   const { cloud, code } = await table();
   await assert.rejects(cloud.as('bo').setShared(code, 'vehicles', 'ann_fake', { owner: 'ann', key: 'X' }, false), { code: 'permission-denied' });

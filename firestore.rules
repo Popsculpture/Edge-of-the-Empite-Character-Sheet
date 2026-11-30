@@ -6,6 +6,7 @@ rules_version = '2';
 // Each signed-in person has their own corner and nobody else's:
 //   users/{uid}                    their index of characters and tables
 //   users/{uid}/characters/{id}    one character each
+//   users/{uid}/gm/{doc}           their Game Master prep
 // A table is a GM and the players who joined with its code:
 //   tables/{code}                  the table itself: name and who the GM is
 //   tables/{code}/members/{uid}    what the whole table sees of a player
@@ -44,6 +45,16 @@ service cloud.firestore {
         // as text, with a ceiling on its size.
         allow create, update: if isOwner(uid)
           && request.resource.data.keys().hasOnly(['rev', 'name', 'species', 'line', 'data', 'updated'])
+          && request.resource.data.rev is number
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 1000000;
+      }
+
+      // A Game Master's own prep: adversaries, encounters and notes.
+      match /gm/{doc} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['rev', 'data', 'updated'])
           && request.resource.data.rev is number
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 1000000;

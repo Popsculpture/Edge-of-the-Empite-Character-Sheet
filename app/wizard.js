@@ -144,10 +144,19 @@ const Wizard = (() => {
   // not tied to any one character, so switching characters keeps it.
   const PLAY_KEY = 'sw_playmode';
   const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'social', 'market', 'crafting', 'reference'];
+  // Game Master mode is a third desk beside Creation and Play: its own tabs,
+  // about no character at all, sharing only the Holocron. Like Play it is a
+  // strip of tabs with no Back/Next, so the two share that machinery
+  // (stripIds); what they show is entirely separate.
+  const GM_TAB_IDS = ['gm-table', 'gm-encounter', 'gm-adversaries', 'gm-campaign', 'reference'];
   function getPlayMode() { return localStorage.getItem(PLAY_KEY) || 'creation'; }
+  const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : PLAY_TAB_IDS);
   function setPlayMode(mode) {
     localStorage.setItem(PLAY_KEY, mode);
-    if (mode === 'play') {
+    if (mode === 'gm') {
+      const ix = STEPS.findIndex(s => s.id === 'gm-table');
+      if (ix >= 0) state.step = ix;
+    } else if (mode === 'play') {
       const sheetIx = STEPS.findIndex(s => s.id === 'sheet');
       if (sheetIx >= 0) state.step = sheetIx;
     } else {
@@ -167,10 +176,16 @@ const Wizard = (() => {
   // outside that invariant, so re-check it wherever that happens too.
   function ensurePlayStepValid() {
     const step = STEPS[state.step];
+    if (getPlayMode() === 'gm') {
+      if (step && GM_TAB_IDS.includes(step.id)) return;
+      const ix = STEPS.findIndex(s => s.id === 'gm-table');
+      if (ix >= 0) state.step = ix;
+      return;
+    }
     if (getPlayMode() === 'play') {
       if (step && PLAY_TAB_IDS.includes(step.id)) return;
     } else {
-      if (step && step.mode !== 'play') return;
+      if (step && !step.mode) return;
     }
     const sheetIx = STEPS.findIndex(s => s.id === 'sheet');
     if (sheetIx >= 0) state.step = sheetIx;
@@ -180,11 +195,11 @@ const Wizard = (() => {
   // Clamped at either end rather than wrapping, matching the old Back/Next.
   function swipeChangeTab(dir) {
     const curId = STEPS[state.step] && STEPS[state.step].id;
-    const idx = PLAY_TAB_IDS.indexOf(curId);
+    const idx = stripIds().indexOf(curId);
     if (idx < 0) return;
     const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= PLAY_TAB_IDS.length) return;
-    const target = STEPS.findIndex(s => s.id === PLAY_TAB_IDS[nextIdx]);
+    if (nextIdx < 0 || nextIdx >= stripIds().length) return;
+    const target = STEPS.findIndex(s => s.id === stripIds()[nextIdx]);
     if (target < 0) return;
     state.step = target;
     persistState(); render();
@@ -195,11 +210,11 @@ const Wizard = (() => {
   // the pre-commit indicator with the tab actually being approached.
   function playNeighborStep(dir) {
     const curId = STEPS[state.step] && STEPS[state.step].id;
-    const idx = PLAY_TAB_IDS.indexOf(curId);
+    const idx = stripIds().indexOf(curId);
     if (idx < 0) return null;
     const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= PLAY_TAB_IDS.length) return null;
-    return STEPS.find(s => s.id === PLAY_TAB_IDS[nextIdx]) || null;
+    if (nextIdx < 0 || nextIdx >= stripIds().length) return null;
+    return STEPS.find(s => s.id === stripIds()[nextIdx]) || null;
   }
 
   // The floating pill that previews the neighboring tab mid-drag. A single
@@ -284,8 +299,9 @@ const Wizard = (() => {
         <div class="view-toggle" id="mode-toggle">
           <button class="view-mode-btn${playMode === 'creation' ? ' active' : ''}" data-mode="creation">Creation</button>
           <button class="view-mode-btn${playMode === 'play' ? ' active' : ''}" data-mode="play">Play</button>
+          <button class="view-mode-btn${playMode === 'gm' ? ' active' : ''}" data-mode="gm">Game Master</button>
         </div>
-        <div class="view-toggle-note">Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases.</div>
+        <div class="view-toggle-note">Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
         <div class="settings-section-label">Display</div>
         <div class="view-toggle" id="view-toggle">
           <button class="view-mode-btn${viewMode === 'auto' ? ' active' : ''}" data-view="auto">Auto</button>
@@ -1267,13 +1283,18 @@ const Wizard = (() => {
     { id: 'crafting',   label: 'Crafting',     tab: 'Craft',    valid: () => true, mode: 'play' },
     { id: 'force',      label: 'Force Powers', tab: 'Force',    valid: () => true },
     { id: 'social',     label: 'Dossier',      tab: 'Dossier',  valid: () => true, mode: 'play' },
+    // APPEND: Game Master mode's own tabs (see GM_TAB_IDS).
+    { id: 'gm-table',       label: 'Table',       tab: 'Table',       valid: () => true, mode: 'gm' },
+    { id: 'gm-encounter',   label: 'Encounter',   tab: 'Encounter',   valid: () => true, mode: 'gm' },
+    { id: 'gm-adversaries', label: 'Adversaries', tab: 'Adversaries', valid: () => true, mode: 'gm' },
+    { id: 'gm-campaign',    label: 'Campaign',    tab: 'Campaign',    valid: () => true, mode: 'gm' },
   ];
   // The creation wizard's steps, as STEPS indices in on-screen order. Not a
   // contiguous run: Force Powers is appended after the play-only tabs (see
   // the APPEND note above), so Next/Back and the step counter must walk this
   // list rather than doing arithmetic on the raw index.
   function creationOrder() {
-    return STEPS.map((_, i) => i).filter(i => STEPS[i].mode !== 'play');
+    return STEPS.map((_, i) => i).filter(i => !STEPS[i].mode);
   }
   // The last creation-mode step (nav and step counters never see play tabs).
   function lastCreationIx() {
@@ -1817,8 +1838,10 @@ const Wizard = (() => {
     document.body.classList.toggle('on-craft', STEPS[state.step].id === 'crafting');
     // A dice tray opened from the phone menu on another tab goes away on leaving it.
     if (_diceTrayStep !== state.step) { document.body.classList.remove('dc-anywhere'); _diceTrayStep = state.step; }
-    const inPlay = getPlayMode() === 'play';
-    document.body.classList.toggle('play-mode', inPlay);
+    const inPlay = getPlayMode() === 'play', inGm = getPlayMode() === 'gm';
+    // GM mode wears Play's chrome: a strip of tabs, no Back/Next, the phone menu.
+    document.body.classList.toggle('play-mode', inPlay || inGm);
+    document.body.classList.toggle('gm-mode', inGm);
     syncAutoTheme();
     applyCrystal();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
@@ -1832,6 +1855,11 @@ const Wizard = (() => {
         title.textContent = (state.name || '').trim() || 'Unnamed Character';
         subtitle.textContent = species ? species.name : '';
         specsLine.textContent = specNames.join(' / ');
+      } else if (inGm) {
+        const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+        title.textContent = 'GAME MASTER';
+        subtitle.textContent = tv && tv.table && tv.table.role === 'gm' ? tv.table.name : 'No table open';
+        specsLine.textContent = '';
       } else {
         title.textContent = 'STAR WARS RPG';
         subtitle.textContent = 'Character Creator';
@@ -1864,7 +1892,7 @@ const Wizard = (() => {
     // In Play mode the tab strip only ever renders the play tabs (Sheet, Talents,
     // Gear, Fleet, Reference), which are all valid()=>true already; skip the gate
     // walk so an incomplete build step hidden behind them can never lock one out.
-    if (getPlayMode() === 'play') return true;
+    if (getPlayMode() !== 'creation') return true;
     for (let k = state.step; k < target; k++) {
       if (!STEPS[k].valid()) return false;
     }
@@ -1873,13 +1901,13 @@ const Wizard = (() => {
 
   function renderProgress() {
     const container = $('#progress-steps');
-    const inPlay = getPlayMode() === 'play';
+    const inPlay = getPlayMode() !== 'creation';   // Play, or Game Master: a fixed strip
     // Play mode shows only the play tabs, in their own fixed order, rather than
     // every build step; "done" (an earlier-step checkmark) only means something
     // for the linear creation order, so Play mode marks just the active tab.
     const indices = inPlay
-      ? PLAY_TAB_IDS.map(id => STEPS.findIndex(s => s.id === id)).filter(i => i >= 0)
-      : STEPS.map((_, i) => i).filter(i => STEPS[i].mode !== 'play');
+      ? stripIds().map(id => STEPS.findIndex(s => s.id === id)).filter(i => i >= 0)
+      : STEPS.map((_, i) => i).filter(i => !STEPS[i].mode);
     container.innerHTML = indices.map(i => {
       const step = STEPS[i];
       // Require valid() too, not just position: Play mode's forced jump to Sheet
@@ -1917,6 +1945,10 @@ const Wizard = (() => {
     'market':     ['Market',     'Buy and sell'],
     'crafting':   ['Crafting',   'Build and modify'],
     'reference':  ['Holocron',   'Rules on hand'],
+    'gm-table':       ['Table',       'Your players'],
+    'gm-encounter':   ['Encounter',   'Run a fight'],
+    'gm-adversaries': ['Adversaries', 'Enemies and NPCs'],
+    'gm-campaign':    ['Campaign',    'Checks and notes'],
   };
   // Menu tile icons: simple original line drawings, one per section, drawn in
   // the tile's accent colour. Market reuses the credit sign and Settings the
@@ -1943,6 +1975,11 @@ const Wizard = (() => {
     // Crafting: a hydrospanner crossed with a driver.
     'crafting':   '<svg viewBox="10 9 44 44" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M19.94 12.68L19.83 12.62L19.56 12.50L19.44 12.45L19.17 12.35L19.04 12.31L18.76 12.24L18.63 12.22L18.34 12.17L18.22 12.16L17.92 12.15L17.79 12.15L17.50 12.16L17.37 12.17L17.08 12.22L16.96 12.24L16.67 12.31L16.55 12.35L16.27 12.45L16.15 12.50L15.89 12.62L15.78 12.68L15.52 12.83L15.42 12.91L15.18 13.08L15.08 13.16L14.86 13.36L14.82 13.40L13.40 14.82L13.36 14.86L13.16 15.08L13.08 15.18L12.91 15.42L12.83 15.52L12.68 15.78L12.62 15.89L12.50 16.15L12.45 16.27L12.35 16.55L12.31 16.67L12.24 16.96L12.22 17.08L12.17 17.37L12.16 17.50L12.15 17.79L12.15 17.92L12.16 18.22L12.17 18.34L12.22 18.63L12.24 18.76L12.31 19.04L12.35 19.17L12.45 19.44L12.50 19.56L12.62 19.83L12.68 19.94L12.83 20.19L12.91 20.30L13.08 20.54L13.16 20.63L13.36 20.85L13.40 20.90L24.15 31.65L25.99 29.81L15.26 19.08L15.13 18.94L15.03 18.80L14.95 18.66L14.87 18.51L14.82 18.35L14.78 18.19L14.75 18.02L14.75 17.86L14.75 17.69L14.78 17.53L14.82 17.36L14.87 17.21L14.95 17.06L15.03 16.91L15.13 16.78L15.26 16.63L16.63 15.26L16.78 15.13L16.91 15.03L17.06 14.95L17.21 14.87L17.36 14.82L17.53 14.78L17.69 14.75L17.86 14.75L18.02 14.75L18.19 14.78L18.35 14.82L18.51 14.87L18.66 14.95L18.80 15.03L18.94 15.13L19.08 15.26L29.81 25.99L30.53 25.26L30.51 25.20L30.49 25.11L30.42 24.82L30.40 24.74L30.34 24.45L30.32 24.36L30.26 24.07L30.25 23.98L30.21 23.69L30.19 23.60L30.16 23.30L30.15 23.21L30.13 22.92L30.12 22.83L30.11 22.62L20.90 13.40L20.85 13.36L20.63 13.16L20.54 13.08L20.30 12.91L20.19 12.83ZM15.20 42.76L15.03 42.99L14.96 43.10L14.80 43.35L14.74 43.47L14.62 43.73L14.57 43.85L14.47 44.13L14.43 44.25L14.36 44.53L14.34 44.66L14.29 44.95L14.28 45.08L14.27 45.37L14.27 45.50L14.28 45.79L14.29 45.92L14.34 46.21L14.36 46.34L14.43 46.62L14.47 46.74L14.57 47.02L14.62 47.14L14.74 47.41L14.80 47.52L14.96 47.77L15.03 47.88L15.20 48.11L15.28 48.21L15.48 48.43L15.57 48.52L15.79 48.72L15.89 48.80L16.12 48.97L16.23 49.04L16.48 49.20L16.59 49.26L16.86 49.38L16.98 49.43L17.26 49.53L17.38 49.57L17.66 49.64L17.79 49.66L18.08 49.71L18.21 49.72L18.50 49.73L18.63 49.73L18.92 49.72L19.05 49.71L19.34 49.66L19.47 49.64L19.75 49.57L19.87 49.53L20.15 49.43L20.27 49.38L20.53 49.26L20.65 49.20L20.90 49.04L21.01 48.97L21.24 48.80L21.34 48.72L21.56 48.52L21.61 48.48L38.32 31.76L38.57 31.85L38.61 31.86L38.89 31.95L38.93 31.96L39.21 32.04L39.25 32.05L39.54 32.13L39.58 32.14L39.87 32.20L39.91 32.21L40.20 32.26L40.24 32.27L40.53 32.31L40.58 32.31L40.87 32.35L40.91 32.35L41.20 32.38L41.25 32.38L41.54 32.39L41.58 32.40L41.88 32.40L41.92 32.40L42.22 32.40L42.26 32.39L42.55 32.38L42.59 32.38L42.89 32.35L42.93 32.35L43.22 32.31L43.26 32.31L43.56 32.27L43.60 32.26L43.89 32.21L43.93 32.20L44.22 32.14L44.26 32.13L44.54 32.05L44.59 32.04L44.87 31.96L44.91 31.95L45.19 31.86L45.23 31.85L45.51 31.75L45.55 31.73L45.82 31.62L45.86 31.61L46.13 31.49L46.17 31.47L46.44 31.35L46.47 31.33L46.74 31.19L46.77 31.17L47.03 31.03L47.07 31.01L47.32 30.86L47.36 30.84L47.60 30.68L47.64 30.65L47.88 30.49L47.92 30.46L48.15 30.28L48.19 30.26L48.42 30.08L48.45 30.05L48.67 29.86L48.71 29.83L48.92 29.63L48.96 29.60L49.17 29.40L49.20 29.37L49.40 29.16L49.43 29.13L49.63 28.91L49.66 28.88L49.85 28.65L49.87 28.62L50.06 28.39L50.08 28.35L50.26 28.12L50.28 28.08L50.45 27.84L50.48 27.81L50.63 27.56L50.66 27.52L50.81 27.27L50.83 27.23L50.97 26.97L50.99 26.94L51.13 26.68L51.15 26.64L51.27 26.37L51.29 26.33L51.41 26.06L51.42 26.02L51.53 25.75L51.55 25.71L51.65 25.43L51.66 25.39L51.75 25.11L51.76 25.07L51.84 24.79L51.85 24.75L51.93 24.46L51.94 24.42L52 24.13L52.01 24.09L52.06 23.80L52.07 23.76L52.11 23.47L52.11 23.42L52.15 23.13L52.15 23.09L52.18 22.80L52.18 22.75L52.19 22.46L52.19 22.42L52.20 22.12L52.20 22.08L52.19 21.78L52.19 21.74L52.18 21.45L52.18 21.41L52.15 21.11L52.15 21.07L52.11 20.78L52.11 20.74L52.07 20.44L52.06 20.40L52.01 20.11L52 20.07L51.94 19.78L51.93 19.74L51.85 19.46L51.84 19.41L51.76 19.13L51.75 19.09L51.66 18.81L51.65 18.77L51.55 18.49L51.53 18.45L51.45 18.24L51.39 18.12L51.33 18.01L51.25 17.90L51.17 17.81L51.07 17.72L50.97 17.64L50.86 17.57L50.75 17.52L50.63 17.47L50.50 17.44L50.37 17.42L50.25 17.41L50.12 17.42L49.99 17.44L49.86 17.47L49.74 17.51L49.63 17.56L49.52 17.63L49.41 17.71L49.32 17.79L45.08 22.03L41.97 18.92L46.21 14.68L46.29 14.59L46.37 14.48L46.44 14.37L46.49 14.26L46.53 14.14L46.56 14.01L46.58 13.88L46.59 13.75L46.58 13.63L46.56 13.50L46.53 13.37L46.48 13.25L46.43 13.14L46.36 13.03L46.28 12.93L46.19 12.83L46.10 12.75L45.99 12.67L45.88 12.61L45.76 12.55L45.55 12.47L45.51 12.45L45.23 12.35L45.19 12.34L44.91 12.25L44.87 12.24L44.59 12.16L44.54 12.15L44.26 12.07L44.22 12.06L43.93 12L43.89 11.99L43.60 11.94L43.56 11.93L43.26 11.89L43.22 11.89L42.93 11.85L42.89 11.85L42.59 11.82L42.55 11.82L42.26 11.81L42.22 11.81L41.92 11.80L41.88 11.80L41.58 11.81L41.54 11.81L41.25 11.82L41.20 11.82L40.91 11.85L40.87 11.85L40.58 11.89L40.53 11.89L40.24 11.93L40.20 11.94L39.91 11.99L39.87 12L39.58 12.06L39.54 12.07L39.25 12.15L39.21 12.16L38.93 12.24L38.89 12.25L38.61 12.34L38.57 12.35L38.29 12.45L38.25 12.47L37.98 12.58L37.94 12.59L37.67 12.71L37.63 12.73L37.36 12.85L37.32 12.87L37.06 13.01L37.03 13.03L36.77 13.17L36.73 13.19L36.48 13.34L36.44 13.37L36.19 13.52L36.16 13.55L35.92 13.72L35.88 13.74L35.65 13.92L35.61 13.94L35.38 14.13L35.35 14.15L35.12 14.34L35.09 14.37L34.87 14.57L34.84 14.60L34.63 14.80L34.60 14.83L34.40 15.04L34.37 15.08L34.17 15.29L34.14 15.33L33.95 15.55L33.92 15.58L33.74 15.81L33.72 15.85L33.54 16.08L33.51 16.12L33.35 16.36L33.32 16.40L33.16 16.64L33.14 16.68L32.99 16.93L32.97 16.97L32.83 17.23L32.81 17.26L32.67 17.53L32.65 17.56L32.53 17.83L32.51 17.87L32.39 18.14L32.38 18.18L32.27 18.45L32.25 18.49L32.15 18.77L32.14 18.81L32.05 19.09L32.04 19.13L31.96 19.41L31.95 19.46L31.87 19.74L31.86 19.78L31.80 20.07L31.79 20.11L31.74 20.40L31.73 20.44L31.69 20.74L31.69 20.78L31.65 21.07L31.65 21.11L31.62 21.41L31.62 21.45L31.61 21.74L31.60 21.78L31.60 22.08L31.60 22.12L31.60 22.42L31.61 22.46L31.62 22.75L31.62 22.80L31.65 23.09L31.65 23.13L31.69 23.42L31.69 23.47L31.73 23.76L31.74 23.80L31.79 24.09L31.80 24.13L31.86 24.42L31.87 24.46L31.95 24.75L31.96 24.79L32.04 25.07L32.05 25.11L32.14 25.39L32.15 25.43L32.24 25.68L15.52 42.39L15.48 42.44L15.28 42.66ZM34.87 26.69L34.93 26.58L34.99 26.46L35.03 26.33L35.06 26.20L35.08 26.07L35.08 25.94L35.07 25.80L35.04 25.67L35 25.55L34.95 25.42L34.89 25.28L34.79 25.05L34.69 24.81L34.61 24.58L34.53 24.34L34.46 24.09L34.40 23.85L34.35 23.60L34.30 23.35L34.27 23.11L34.24 22.86L34.22 22.60L34.20 22.35L34.20 22.10L34.20 21.85L34.22 21.60L34.24 21.35L34.27 21.10L34.30 20.85L34.35 20.60L34.40 20.35L34.46 20.11L34.53 19.87L34.61 19.63L34.69 19.39L34.79 19.15L34.89 18.92L34.99 18.69L35.11 18.47L35.23 18.25L35.36 18.03L35.50 17.82L35.64 17.62L35.79 17.41L35.95 17.22L36.11 17.02L36.28 16.84L36.45 16.66L36.64 16.48L36.82 16.31L37.01 16.15L37.21 15.99L37.41 15.84L37.62 15.70L37.83 15.56L38.05 15.43L38.27 15.31L38.49 15.19L38.72 15.09L38.95 14.99L39.19 14.89L39.42 14.81L39.66 14.73L39.91 14.66L40.15 14.60L40.40 14.55L40.65 14.50L40.89 14.47L41.14 14.44L41.40 14.42L41.65 14.40L41.90 14.40L42.15 14.40L42.40 14.42L42.65 14.44L42.76 14.45L39.21 18L39.13 18.09L39.05 18.20L38.99 18.31L38.93 18.42L38.89 18.54L38.86 18.66L38.84 18.79L38.83 18.92L38.84 19.05L38.86 19.17L38.89 19.30L38.93 19.42L38.99 19.53L39.05 19.64L39.13 19.74L39.21 19.84L44.16 24.79L44.26 24.87L44.36 24.95L44.47 25.01L44.58 25.07L44.70 25.11L44.83 25.14L44.95 25.16L45.08 25.17L45.21 25.16L45.34 25.14L45.46 25.11L45.58 25.07L45.69 25.01L45.80 24.95L45.91 24.87L46 24.79L49.55 21.24L49.56 21.35L49.58 21.60L49.60 21.85L49.60 22.10L49.60 22.35L49.58 22.60L49.56 22.86L49.53 23.11L49.50 23.35L49.45 23.60L49.40 23.85L49.34 24.09L49.27 24.34L49.19 24.58L49.11 24.81L49.01 25.05L48.91 25.28L48.81 25.51L48.69 25.73L48.57 25.95L48.44 26.17L48.30 26.38L48.16 26.59L48.01 26.79L47.85 26.99L47.69 27.18L47.52 27.36L47.34 27.55L47.16 27.72L46.98 27.89L46.78 28.05L46.59 28.21L46.38 28.36L46.18 28.50L45.97 28.64L45.75 28.77L45.53 28.89L45.31 29.01L45.08 29.11L44.85 29.21L44.61 29.31L44.37 29.39L44.13 29.47L43.89 29.54L43.65 29.60L43.40 29.65L43.15 29.70L42.90 29.73L42.65 29.76L42.40 29.78L42.15 29.80L41.90 29.80L41.65 29.80L41.40 29.78L41.14 29.76L40.89 29.73L40.65 29.70L40.40 29.65L40.15 29.60L39.91 29.54L39.66 29.47L39.42 29.39L39.19 29.31L38.95 29.21L38.72 29.11L38.58 29.05L38.46 29L38.35 28.96L38.23 28.94L38.11 28.92L37.98 28.92L37.86 28.93L37.74 28.95L37.62 28.98L37.51 29.03L37.40 29.08L37.29 29.15L37.19 29.22L37.10 29.30L19.79 46.61L19.64 46.75L19.51 46.85L19.37 46.93L19.21 47L19.06 47.06L18.90 47.10L18.73 47.13L18.56 47.13L18.40 47.13L18.23 47.10L18.07 47.06L17.92 47L17.76 46.93L17.62 46.85L17.49 46.75L17.36 46.64L17.25 46.51L17.15 46.38L17.07 46.24L17 46.08L16.94 45.93L16.90 45.77L16.87 45.60L16.87 45.44L16.87 45.27L16.90 45.10L16.94 44.94L17 44.79L17.07 44.63L17.15 44.49L17.25 44.36L17.39 44.21L34.70 26.90L34.79 26.80ZM26.01 39.79L26.08 39.68L26.13 39.57L26.17 39.45L26.20 39.32L26.22 39.20L26.23 39.07L26.22 38.94L26.20 38.82L26.17 38.69L26.13 38.57L26.08 38.46L26.01 38.35L25.93 38.25L25.85 38.15L25.75 38.07L25.65 37.99L25.54 37.92L25.43 37.87L25.31 37.83L25.18 37.80L25.06 37.78L24.93 37.77L24.80 37.78L24.68 37.80L24.55 37.83L24.43 37.87L24.32 37.92L24.21 37.99L24.10 38.07L24.01 38.15L18.35 43.81L18.27 43.90L18.19 44.01L18.13 44.12L18.07 44.23L18.03 44.35L18 44.47L17.98 44.60L17.97 44.73L17.98 44.86L18 44.98L18.03 45.11L18.07 45.23L18.13 45.34L18.19 45.45L18.27 45.55L18.35 45.65L18.45 45.73L18.55 45.81L18.66 45.87L18.77 45.93L18.89 45.97L19.02 46L19.14 46.02L19.27 46.03L19.40 46.02L19.53 46L19.65 45.97L19.77 45.93L19.88 45.87L19.99 45.81L20.10 45.73L20.19 45.65L25.85 39.99L25.93 39.90ZM42.61 47.24L42.73 47.30L48.39 50.13L48.51 50.19L48.63 50.23L48.76 50.25L48.89 50.27L49.02 50.27L49.15 50.26L49.27 50.23L49.40 50.20L49.52 50.15L49.63 50.09L49.74 50.02L49.84 49.93L49.93 49.84L50.02 49.74L50.09 49.63L50.15 49.52L50.20 49.40L50.23 49.27L50.26 49.15L50.27 49.02L50.27 48.89L50.25 48.76L50.23 48.63L50.19 48.51L50.13 48.39L47.30 42.73L47.24 42.61L47.15 42.50L47.06 42.39L38.43 33.77L36.60 35.61L45.07 44.08L46.06 46.06L44.08 45.07L35.61 36.60L33.77 38.43L42.39 47.06L42.50 47.15Z"/></svg>',
     // Holocron: a cube of stored knowledge.
+    // Game Master tabs: a round table, crossed blades, a masked face, a datapad.
+    'gm-table':       '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><ellipse cx="32" cy="34" rx="20" ry="9"/><circle cx="32" cy="12" r="5"/><circle cx="10" cy="50" r="5"/><circle cx="54" cy="50" r="5"/></g></svg>',
+    'gm-encounter':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M12 12l40 40M52 12L12 52"/><path d="M8 20l12-12M56 20L44 8"/></g></svg>',
+    'gm-adversaries': '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
+    'gm-campaign':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="8" width="36" height="48" rx="4"/><path d="M22 20h20M22 30h20M22 40h12"/></g></svg>',
     'reference':  '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 16 232 76V190L128 248 24 190V76Z M24 76 128 136 232 76 M128 136V248"/><path d="M128 35 214 84 M128 35 42 84 M128 16V35 M128 35 187 69 128 104 69 69Z"/><path d="M24 76H58L128 117 198 76H232 M128 117V136"/><ellipse cx="128" cy="69" rx="25" ry="15"/><path d="M40 101 111 142V220L40 180Z M145 142 216 101V180L145 220Z"/><path d="M40 140 73 121 111 182 78 201Z M145 182 183 121 216 140 178 201Z"/><ellipse cx="76" cy="162" rx="15" ry="24" transform="rotate(-30 76 162)"/><ellipse cx="180" cy="162" rx="15" ry="24" transform="rotate(30 180 162)"/></g></svg>',
     // Settings: the data port.
     'settings':   '<svg viewBox="-30 -30 613 613" aria-hidden="true" focusable="false"><circle cx="276.5" cy="276.5" r="294" fill="none" stroke="currentColor" stroke-width="16"/><use href="#port-art" fill="currentColor"/></svg>',
@@ -1955,10 +1992,10 @@ const Wizard = (() => {
   function renderMobileNav() {
     const nav = $('#mobile-nav');
     if (!nav) return;
-    if (getPlayMode() !== 'play') { nav.innerHTML = ''; setMobileNavOpen(false); return; }
+    if (getPlayMode() === 'creation') { nav.innerHTML = ''; setMobileNavOpen(false); return; }
     const cur = STEPS[state.step];
     const [curName, curSub] = mobileNavMeta(cur);
-    const tiles = PLAY_TAB_IDS.map(id => {
+    const tiles = stripIds().map(id => {
       const i = STEPS.findIndex(s => s.id === id);
       if (i < 0) return '';
       const [name, sub] = mobileNavMeta(STEPS[i]);
@@ -2031,8 +2068,8 @@ const Wizard = (() => {
     return 'edge';
   }
   function tabOrder() {
-    return getPlayMode() === 'play'
-      ? PLAY_TAB_IDS.map(id => STEPS.findIndex(s => s.id === id))
+    return getPlayMode() !== 'creation'
+      ? stripIds().map(id => STEPS.findIndex(s => s.id === id))
       : creationOrder();
   }
   let _wiping = false;
@@ -2080,7 +2117,7 @@ const Wizard = (() => {
   function renderHeaderXp() {
     const bar = $('#header-xp');
     const XP_STEPS = new Set(['oms', 'chars', 'talents', 'skills', 'force']);
-    if (!state.speciesKey || !XP_STEPS.has(STEPS[state.step].id)) { bar.classList.add('hidden'); return; }
+    if (getPlayMode() === 'gm' || !state.speciesKey || !XP_STEPS.has(STEPS[state.step].id)) { bar.classList.add('hidden'); return; }
     const d = Engine.derive(state);
     if (!d) return;
     bar.className = 'header-xp' + (d.xp_remaining < 0 ? ' xp-warn' : '');
@@ -2656,7 +2693,10 @@ const Wizard = (() => {
                   vehicle: renderVehicle, sheet: renderSheet, reference: renderReference,
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
-                  crafting: renderCrafting, force: renderForcePowers, social: renderSocial };
+                  crafting: renderCrafting, force: renderForcePowers, social: renderSocial,
+                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab };
+    // The sheet a GM was reading closes when they leave the Table tab.
+    if (STEPS[state.step].id !== 'gm-table' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
     fns[STEPS[state.step].id]();
   }
 
@@ -7231,7 +7271,8 @@ const Wizard = (() => {
   // Each player's device shows the table its character as it changes; the
   // GM's device shows every player, and any one sheet in full. The panel
   // opens from the header's table button and works in either mode.
-  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny']) };
+  let _tableClick = null, _tableKey = null;   // the table panel's handlers, shared with the Table page
+  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session']) };
   // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
   // skip: players the GM has left out of the next award
   const TABLE_INVITE_KEY = 'sw_table_invite';
@@ -7309,7 +7350,7 @@ const Wizard = (() => {
   // The GM's tools for what the table shares: the Destiny Pool, the
   // initiative order and the session check. Each folds away (remembered for
   // this visit) so the panel stays short.
-  function tableToolsHtml(v) {
+  function tableToolsHtml(v, only) {
     const fold = (key, title, sub, body) => `
       <details class="tb-tool" data-tool="${key}"${_tb.tools.has(key) ? ' open' : ''}>
         <summary><span>${title}</span><span class="tb-tool-sub">${sub}</span></summary>
@@ -7382,10 +7423,8 @@ const Wizard = (() => {
     const dSub = L + D ? `${L} light &middot; ${D} dark` : 'not rolled';
     const iSub = sorted.length ? `round ${it.round}, slot ${cur + 1} of ${sorted.length}` : 'no fight on';
     const sSub = roll ? `rolled ${roll}` : 'not rolled';
-    return `<div class="settings-section-label">Run the table</div>
-      ${fold('destiny', 'Destiny Pool', dSub, destiny)}
-      ${fold('init', 'Initiative', iSub, init)}
-      ${fold('session', word + ' check', sSub, session)}`;
+    const parts = { destiny: fold('destiny', 'Destiny Pool', dSub, destiny), init: fold('init', 'Initiative', iSub, init), session: fold('session', word + ' check', sSub, session) };
+    return (only || ['destiny', 'init', 'session']).map(k => parts[k]).join('');
   }
 
   // The GM's award form. With one player (the sheet view) it sends to them;
@@ -7428,9 +7467,13 @@ const Wizard = (() => {
         <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
       </div>`;
   }
-  function tablePanelHtml() {
+  // where: 'modal' (the pop-up) or 'page' (Game Master mode's Table tab).
+  // A GM runs the table from the page; the pop-up keeps only the code.
+  function tablePanelHtml(where) {
     const s = Cloud.status(), v = Cloud.table.view();
-    const head = title => `<div class="theme-modal-header"><h3>${title}</h3><button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button></div>`;
+    const page = where === 'page';
+    const shut = page ? '' : '<button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>';
+    const head = title => page ? `<div class="tb-page-title">${title}</div>` : `<div class="theme-modal-header"><h3>${title}</h3>${shut}</div>`;
     const err = _tb.err ? `<div class="tb-err" role="alert">${esc(_tb.err)}</div>` : '';
     const dis = _tb.busy ? ' disabled' : '';
     if (!s.user) {
@@ -7438,6 +7481,16 @@ const Wizard = (() => {
         <p class="cloud-note">A table links a GM and their players: the GM sees everyone's sheet as they play, and you see how the rest of the party is holding up.</p>
         <p class="cloud-note">${_tb.code ? `You were invited to table <b>${esc(Cloud.table.showCode(_tb.code))}</b>. ` : ''}Tables need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
         <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>`;
+    }
+    if (!v.table && page) {
+      return `${err}
+        <div class="settings-section-label">Start a table</div>
+        <div class="tb-row">
+          <input class="contact-input" data-table-in="name" maxlength="60" placeholder="A name for your game" aria-label="Table name" autocomplete="off">
+          <button class="btn btn-primary btn-sm" data-table-act="create"${dis}>Start as GM</button>
+        </div>
+        <p class="cloud-note">You get a code to hand to your players. They join from their own device and you see each sheet as they play. Your adversaries, encounters and notes work without a table.</p>
+        <p class="cloud-note">To join someone else's table as a player, use the Table button at the top in Play mode.</p>`;
     }
     if (!v.table) {
       const me = (state.name || '').trim() || 'your current character';
@@ -7463,13 +7516,25 @@ const Wizard = (() => {
         <p class="cloud-note">XP and credits the GM awards you land in your character's ledgers by themselves.</p>
         <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="leave"${dis}>Leave this table</button></div>`;
     }
+    if (!page) {
+      return `${head(esc(t.name))}${err}
+        <div class="tb-codebox">
+          <span class="tb-code-lbl">Table code</span>
+          <span class="tb-code-big">${esc(Cloud.table.showCode(t.id))}</span>
+          <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(Cloud.table.link(t.id))}">Copy join link</button>
+        </div>
+        <p class="cloud-note">You are the GM. Give players the code, or send them the link. Sheets, awards, Destiny and initiative are run from Game Master mode.</p>
+        <div class="tb-list">${v.members.map(m => Sheet.memberCard(m)).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-mode">Open Game Master mode</button>
+          <button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
+    }
     // The GM, reading one player's sheet.
     if (_tb.sheet) {
       const m = v.members.find(x => x.uid === _tb.sheet.uid);
       return `<div class="theme-modal-header tb-sheet-head">
           <button class="btn btn-secondary btn-sm" data-table-act="back">&#8592; Table</button>
           <h3>${esc(m ? m.charName : 'Player')}</h3>
-          <button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>
+          ${shut}
         </div>${err}
         ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${tableAwardHtml(v, m)}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the table.</p>'}
         <div class="tb-sheet" id="tb-sheet"></div>
@@ -7484,15 +7549,18 @@ const Wizard = (() => {
       </div>
       <p class="cloud-note">You are the GM. Give players the code, or send them the link. Tap a player to read their sheet as they play.</p>
       <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
-      ${tableToolsHtml(v)}
       ${tableAwardHtml(v)}
       ${tableWaitingHtml(v)}
       <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
   }
   function drawTable() {
     const modal = $('#table-modal');
-    if (!modal || modal.classList.contains('hidden')) return;
-    const inner = modal.querySelector('.theme-modal-inner');
+    if (modal && !modal.classList.contains('hidden')) drawTableInto(modal, 'modal');
+    const page = $('#gm-table-host');
+    if (page) drawTableInto(page, 'page');
+  }
+  function drawTableInto(modal, where) {
+    const inner = modal.querySelector('.tb-inner');
     const top = inner ? inner.scrollTop : 0;
     // Keep what is being typed across a redraw.
     const FIELDS = ['table-in', 'init-in', 'sess-in'];
@@ -7500,15 +7568,15 @@ const Wizard = (() => {
     const typed = {};
     modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { typed[keyOf(i)] = i.value; });
     const focus = document.activeElement && modal.contains(document.activeElement) ? keyOf(document.activeElement) : '';
-    modal.innerHTML = `<div class="theme-modal-inner tb-inner${_tb.sheet ? ' wide' : ''}">${tablePanelHtml()}</div>`;
+    modal.innerHTML = `<div class="${where === 'page' ? 'tb-inner tb-page-inner' : 'theme-modal-inner tb-inner'}${_tb.sheet ? ' wide' : ''}">${tablePanelHtml(where)}</div>`;
     modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { const t = typed[keyOf(i)]; if (t != null && t !== '' && t !== '0') i.value = t; });
     if (focus) { const [f, k] = focus.split('='); const el = modal.querySelector(`[data-${f}="${k}"]`); if (el) el.focus(); }
     modal.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
     }));
     drawTableSheet();
-    const now = modal.querySelector('.theme-modal-inner');
-    if (now) now.scrollTop = top;
+    const now = modal.querySelector('.tb-inner');
+    if (now && where !== 'page') now.scrollTop = top;
   }
   // The sheet the GM is reading: another character, drawn with this app's
   // own sheet, open and inert.
@@ -7566,9 +7634,10 @@ const Wizard = (() => {
       .then(() => { _tb.busy = false; drawTable(); });
   }
   function tableAct(b) {
-    const act = b.dataset.tableAct, modal = $('#table-modal');
+    const act = b.dataset.tableAct, modal = b.closest('#gm-table-host, #table-modal') || $('#table-modal');
     const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
     if (act === 'shut') closeTablePanel();
+    else if (act === 'gm-mode') { closeTablePanel(); setPlayMode('gm'); }
     else if (act === 'settings') { closeTablePanel(); openThemePanel(); }
     else if (act === 'join') { _tb.code = Cloud.tidyCode(val('code')); tableDo(() => Cloud.table.join(_tb.code).then(() => { _tb.code = ''; try { sessionStorage.removeItem(TABLE_INVITE_KEY); } catch (e) {} })); }
     else if (act === 'create') tableDo(() => Cloud.table.create(val('name')));
@@ -7605,7 +7674,7 @@ const Wizard = (() => {
     const btn = $('#btn-table'), modal = $('#table-modal');
     if (!btn || !modal) return;
     btn.addEventListener('click', openTablePanel);
-    modal.addEventListener('click', e => {
+    _tableClick = e => {
       const b = e.target.closest('[data-table-act]');
       if (b) { tableAct(b); return; }
       const dz = e.target.closest('[data-destiny]');
@@ -7631,14 +7700,17 @@ const Wizard = (() => {
         const mine = _tb.sheet;
         mine.stop = Cloud.table.openSheet(uid, json => { if (_tb.sheet !== mine) return; mine.json = json; drawTableSheet(); });
         drawTable();
-        const inner = modal.querySelector('.theme-modal-inner');
+        const inner = e.currentTarget.querySelector('.tb-inner');
         if (inner) inner.scrollTop = 0;
+        if (e.currentTarget !== modal) e.currentTarget.scrollIntoView({ block: 'start' });
         return;
       }
       if (e.target === modal) closeTablePanel();
-    });
-    modal.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { closeTablePanel(); return; }
+    };
+    modal.addEventListener('click', _tableClick);
+    _tableKey = e => {
+      const modal = e.currentTarget;
+      if (e.key === 'Escape') { if (modal.id === 'table-modal') closeTablePanel(); return; }
       if (e.key !== 'Enter') return;
       const m = e.target.closest('[data-table-sheet]');
       if (m) { m.click(); return; }
@@ -7649,7 +7721,8 @@ const Wizard = (() => {
         const go = modal.querySelector(`[data-table-act="${k === 'code' ? 'join' : k.startsWith('aw-') ? 'award' : 'create'}"]`);
         if (go) go.click();
       }
-    });
+    };
+    modal.addEventListener('keydown', _tableKey);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
     let seatWas = '';
@@ -7662,13 +7735,13 @@ const Wizard = (() => {
       const now = v.table ? v.table.id + v.table.role : '';
       const strip = $('#step-content [data-party-strip]');
       const applied = v.table ? applyTableSession(v) : false;
-      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && STEPS[state.step].id === 'sheet') render(); }
+      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && /^(sheet$|gm-)/.test(STEPS[state.step].id)) render(); }
       else {
         if (strip) strip.innerHTML = Sheet.partyStripHtml();
         redrawTablePanels();
         const tab = STEPS[state.step] && STEPS[state.step].id;
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
-        if ((tab === 'play-fleet' || tab === 'companions') && !typing) {
+        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-encounter' || tab === 'gm-campaign') && !typing) {
           const y = window.scrollY;
           render();
           window.scrollTo(0, y);
@@ -7683,7 +7756,7 @@ const Wizard = (() => {
       state.duty.value = Math.max(0, Math.min(100, Math.round(+f.value) || 0));
       saveState();
     });
-    Cloud.onStatus(() => { if (!modal.classList.contains('hidden')) drawTable(); });
+    Cloud.onStatus(() => drawTable());
     // Opened from a join link: the panel, with the code filled in. The code
     // is kept through a sign-in that reloads the page (the emailed link).
     let invite = Cloud.table.invited();
@@ -7975,7 +8048,8 @@ const Wizard = (() => {
     initTable();
     Cloud.start({ local: cloudLocal, card: tableCard, hasChar: tableHasChar, receive: tableReceive,
                   shares: tableShares, merge: tableMerge, apply: tableApply, ask: tableAsk,
-                  conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
+                  conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail,
+                  gm: { get: () => GM.exportForSync(), set: (json, rev) => GM.takeFromSync(json, rev) } });
   }
 
   // ── Character roster (multiple saved characters) ───────────────────────────
@@ -8138,10 +8212,50 @@ const Wizard = (() => {
     goToStep(prev);
   }
 
+  // ── Game Master mode's pages ──────────────────────────────────────────
+  // Table is the table panel, in the page. The rest are drawn by app/gm.js.
+  function renderGmTable() {
+    const c = $('#step-content');
+    c.innerHTML = `
+      <div class="step-header"><h2>Table</h2>
+        <p>Your players at a glance. Tap one to read their sheet as they play, and send XP and credits from here.</p></div>
+      <div id="gm-table-host" class="tb-page"></div>`;
+    const host = $('#gm-table-host');
+    if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); }
+    if (typeof Cloud === 'undefined' || !Cloud.table) { host.innerHTML = '<div class="cart-empty">Tables need the app\'s cloud support, which did not load.</div>'; return; }
+    drawTable();
+    Cloud.warm();
+  }
+  function renderGmTab() {
+    const c = $('#step-content');
+    GM.render(STEPS[state.step].id, c);
+    // The shared tools fold away, and stay as they were left.
+    c.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
+      if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
+    }));
+  }
+  function initGm() {
+    GM.init({
+      redraw: () => { if (getPlayMode() === 'gm') { const y = window.scrollY; render(); window.scrollTo(0, y); } },
+      changed: () => { if (typeof Cloud !== 'undefined' && Cloud.gmChanged) Cloud.gmChanged(); },
+      ask: askConfirm, notice: askNotice, genId,
+      table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
+      tools: (v, keys) => tableToolsHtml(v, keys),
+      goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
+    });
+    // Whose initiative roll is in the dice tray (an enemy's, from the Encounter tab).
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-dice-context="init"]');
+      if (b) _initName = b.dataset.initName || '';
+    }, true);
+  }
+  let _initName = '';
+
   // ── Companion stat blocks: damage, Critical Injuries and the editor ──
   // The companion a button is about: one of this character's (data-comp-id)
   // or one shared at the table (data-shared-comp), as an editable copy.
   function findComp(b) {
+    if ((b.dataset.gmNpc || b.dataset.gmFoe) && typeof GM !== 'undefined') return GM.find(b);
     const sid = b.dataset.sharedComp;
     if (sid) {
       const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
@@ -8229,10 +8343,12 @@ const Wizard = (() => {
       rec.kit.push({ id: genId(), src: 'custom', cat: 'gear', name: name.slice(0, 160) });
       Sound.play('ignite');
     } else return;
+    if (s.gm) { s.commit(); return; }
     pruneSellLocks();
     saveState(); render();
   }
   function commitComp(s) {
+    if (s.gm) { s.commit(); return; }
     if (!s.sid) { saveState(); render(); return; }
     const live = {};
     Cloud.COMP_LIVE.forEach(k => { live[k] = k in s.rec && s.rec[k] !== undefined ? s.rec[k] : null; });
@@ -8305,7 +8421,7 @@ const Wizard = (() => {
         delete s.rec.stats;
         Sheet.compEditing.delete(s.key);
         Sound.play('retract');
-        saveState(); render();
+        commitComp(s);
         return;
       }
       if (act !== 'save') return;
@@ -8328,6 +8444,7 @@ const Wizard = (() => {
         const list = l => (l || []).map(([n, r]) => r == null ? n : n + ' ' + r).join(', ') || 'none';
         if (list(was.skills) !== list(next.skills)) diffs.push('Skills: ' + list(next.skills));
         if (list(was.talents) !== list(next.talents)) diffs.push('Talents: ' + list(next.talents));
+        if (JSON.stringify(was.abilities || []) !== JSON.stringify(next.abilities || [])) diffs.push('Abilities changed');
         if (!diffs.length) { askNotice('Nothing has changed.'); return; }
         Cloud.table.ask('companion', s.sid, { stats: next }, `change ${name.slice(0, 30)}: ${diffs.join('; ')}`.slice(0, 120))
           .then(() => { Sheet.compEditing.delete(s.key); askNotice('Sent. It changes when the owner (or the GM) allows it.'); render(); })
@@ -8340,7 +8457,7 @@ const Wizard = (() => {
       else s.rec.stats = next;
       Sheet.compEditing.delete(s.key);
       Sound.play('ignite');
-      saveState(); render();
+      commitComp(s);
     });
   }
 
@@ -8564,6 +8681,7 @@ const Wizard = (() => {
     initShipShields();
     initShipCrits();
     initCompanionStats();
+    initGm();
     initMap();
     initJobs();
     initCloud();
@@ -8710,7 +8828,7 @@ const Wizard = (() => {
       // indicator, and body class with no cleanup and no commit - abandon
       // that gesture cleanly first.
       if (_axisLocked === 'swipe') settleSwipe(_shownDir || 1, false);
-      _touchActive = !_swipeAnimating && getPlayMode() === 'play' && e.touches.length === 1 &&
+      _touchActive = !_swipeAnimating && getPlayMode() !== 'creation' && e.touches.length === 1 &&
         !e.target.closest('input, textarea, select, .gmap');
       _axisLocked = null;
       _shownDir = 0;
@@ -9422,6 +9540,12 @@ const Wizard = (() => {
       const det = e.detail || {};
       if (det.kind === 'init') {
         const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+        if (getPlayMode() === 'gm') {
+          if (!tv || !tv.table || tv.table.role !== 'gm') { askNotice('Open a table on the Table tab to keep an initiative order with your players.'); return; }
+          Cloud.table.initAdd({ side: 'npc', label: (_initName || 'Enemy').slice(0, 30), s: Math.round(+det.s) || 0, a: Math.round(+det.a) || 0 })
+            .then(() => Sound.play('tab')).catch(err => askNotice(err.message));
+          return;
+        }
         if (tv && tv.table) {
           Cloud.table.initRoll(Math.round(+det.s) || 0, Math.round(+det.a) || 0, ((state.name || '').trim() || 'Player').slice(0, 30))
             .then(() => Sound.play('tab')).catch(err => askNotice(err.message));
