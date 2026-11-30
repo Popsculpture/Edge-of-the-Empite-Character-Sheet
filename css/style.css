@@ -4719,3 +4719,36 @@ html.vp-xnarrow .tx-chan { display: none; }
   .tx-static { display: none; }
 }
 @media print { .ask-backdrop { display: none; } }
+
+/* ── Start-up sequence ────────────────────────────────────────────────────
+   html.boot is set by the head script in index.html on a fresh launch, so
+   the app is hidden from its very first paint; runBoot() in wizard.js shows
+   the readout and then lifts the class, and the app fades in behind it. */
+html.boot #app, html.boot #mobile-nav { opacity: 0; }
+#app, #mobile-nav { transition: opacity 0.35s ease-out; }
+.boot-overlay {
+  position: fixed; inset: 0; z-index: 6000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 24px; background: radial-gradient(ellipse at 50% 45%, var(--surface) 0%, var(--bg) 70%);
+  color: var(--accent);
+  font: 600 0.82rem/1.5 var(--font-display, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.boot-overlay.boot-out { animation: boot-out 0.35s ease-in both; pointer-events: none; }
+.boot-port { width: 74px; height: 74px; filter: drop-shadow(0 0 10px var(--accent-bg)); animation: boot-spin 1.4s cubic-bezier(.5, 0, .3, 1) both; }
+.boot-lines { min-width: 250px; max-width: 100%; }
+.boot-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; color: var(--text); animation: boot-line 0.18s steps(2) calc(0.12s + var(--i) * 0.2s) both; }
+.boot-caret { color: var(--accent); }
+.boot-ready { color: var(--accent); text-shadow: 0 0 8px var(--accent-bg); }
+.boot-ready .boot-caret { animation: tx-blink 0.5s steps(1) 1.1s infinite; }
+.boot-bar { width: 250px; max-width: 100%; height: 6px; border: 1px solid var(--accent-border); padding: 1px; }
+.boot-bar span {
+  display: block; height: 100%; width: 0; background: var(--accent);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px);
+          mask: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 10px);
+  animation: boot-fill 1.15s cubic-bezier(.3, .1, .3, 1) 0.1s both;
+}
+@keyframes boot-line { from { opacity: 0; } to { opacity: 1; } }
+@keyframes boot-fill { from { width: 0; } to { width: 100%; } }
+@keyframes boot-spin { 0% { transform: rotate(-180deg) scale(0.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; } }
+@keyframes boot-out { to { opacity: 0; transform: scale(1.03); } }
+@media print { .boot-overlay { display: none; } html.boot #app { opacity: 1; } }

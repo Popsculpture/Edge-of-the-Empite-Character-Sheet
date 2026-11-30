@@ -76,6 +76,7 @@ const Wizard = (() => {
     hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
     sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser', offByDefault: true },
+    boot:  { key: 'sw_fx_boot',  label: 'Start-up sequence', note: 'A datapad boot readout when the app opens' },
   };
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
@@ -1484,7 +1485,11 @@ const Wizard = (() => {
     renderHeaderXp();
     renderHeaderCredits();
     // Arriving on a tab (not every re-render of it) plays the readout motion.
-    if (_readoutStep !== state.step) { _readoutStep = state.step; playReadout(); }
+    // (Behind the start-up sequence it waits, and plays as the app appears.)
+    if (_readoutStep !== state.step) {
+      _readoutStep = state.step;
+      if (!document.documentElement.classList.contains('boot')) playReadout();
+    }
   }
 
   // A step is reachable by clicking if it is the current/earlier step (going back
@@ -6632,6 +6637,45 @@ const Wizard = (() => {
       renderSheet();
     });
     render();
+    if (document.documentElement.classList.contains('boot')) runBoot();
+  }
+
+  // ── Start-up sequence ─────────────────────────────────────────────────
+  // Once per launch (see the head script in index.html), the datapad boots:
+  // the data port turns, a few status lines print one after another and a
+  // bar fills, then the readout fades and the app appears behind it. About a
+  // second and a half; a tap, click or key press skips it.
+  function runBoot() {
+    const root = document.documentElement;
+    const name = (state.name || '').trim();
+    const lines = [
+      'Datapad // cold start',
+      'Core systems ........ OK',
+      navigator.onLine === false ? 'HoloNet ........ offline, local archive' : 'HoloNet link ........ OK',
+      name ? 'Profile: ' + name : 'Profile: new record',
+      'Ready',
+    ];
+    const ov = document.createElement('div');
+    ov.className = 'boot-overlay';
+    ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML = `
+      <svg class="boot-port" viewBox="-30 -30 613 613"><circle cx="276.5" cy="276.5" r="294" fill="none" stroke="currentColor" stroke-width="16"/><use href="#port-art" fill="currentColor"/></svg>
+      <div class="boot-lines">${lines.map((l, i) =>
+        `<div class="boot-line${i === lines.length - 1 ? ' boot-ready' : ''}" style="--i:${i}"><span class="boot-caret">&gt;</span> ${esc(l)}</div>`).join('')}</div>
+      <div class="boot-bar"><span></span></div>`;
+    document.body.appendChild(ov);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      ['pointerdown', 'keydown'].forEach(ev => window.removeEventListener(ev, finish, true));
+      root.classList.remove('boot');
+      playReadout();
+      ov.classList.add('boot-out');
+      setTimeout(() => ov.remove(), 400);
+    };
+    ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, finish, true));
+    setTimeout(finish, 1500);
   }
 
   return { init };
