@@ -89,6 +89,16 @@ const Wizard = (() => {
     localStorage.setItem(FX[name].key, on ? 'on' : 'off');
     applyFx();
   }
+  // An Effects switch, drawn as a lightsaber: the blade ignites when it is on
+  // and retracts when it is off, in the theme's accent colour (see
+  // "Lightsaber switches" in style.css). A real switch to screen readers.
+  function saberSwitch(name, label, on) {
+    return `<button type="button" class="saber" role="switch" aria-checked="${on}" aria-label="${label}" data-fx="${name}">
+      <span class="saber-state" aria-hidden="true">${on ? 'On' : 'Off'}</span>
+      <span class="saber-hilt" aria-hidden="true"><i class="saber-stud"></i></span>
+      <span class="saber-blade" aria-hidden="true"></span>
+    </button>`;
+  }
   function applyFx() {
     const sheet = document.getElementById('fx-holo-css');
     if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
@@ -281,10 +291,7 @@ const Wizard = (() => {
         ${Object.entries(FX).map(([name, f]) => `
         <div class="fx-row">
           <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
-          <div class="view-toggle" data-fx-group="${name}">
-            <button class="view-mode-btn${fxOn(name) ? ' active' : ''}" data-fx="${name}" data-on="1">On</button>
-            <button class="view-mode-btn${fxOn(name) ? '' : ' active'}" data-fx="${name}" data-on="0">Off</button>
-          </div>
+          ${saberSwitch(name, f.label, fxOn(name))}
         </div>`).join('')}
         <div class="fx-row">
           <div class="fx-row-text"><span class="fx-row-name">Tab change</span><span class="fx-row-note">Panels power on, or a screen wipe like the films</span></div>
@@ -321,10 +328,15 @@ const Wizard = (() => {
       }
       const fx = e.target.closest('[data-fx]');
       if (fx) {
-        setFx(fx.dataset.fx, fx.dataset.on === '1');
-        Sound.play('toggle');
-        modal.querySelectorAll(`[data-fx="${fx.dataset.fx}"]`).forEach(el =>
-          el.classList.toggle('active', el.dataset.on === fx.dataset.on));
+        const on = !fxOn(fx.dataset.fx);
+        // The sound switch can only be heard igniting once it is on, and
+        // retracting while it still is.
+        if (!on) Sound.play('retract');
+        setFx(fx.dataset.fx, on);
+        if (on) Sound.play('ignite');
+        fx.setAttribute('aria-checked', String(on));
+        const st = fx.querySelector('.saber-state');
+        if (st) st.textContent = on ? 'On' : 'Off';
         return;
       }
       const vb = e.target.closest('[data-view]');

@@ -187,6 +187,17 @@ const Sound = (() => {
       noise({ f: 900, f2: 3200, q: 0.9, dur: 0.5, vol: 0.28, attack: 0.12 });
       tone({ type: 'triangle', f: 520, f2: 780, at: 0.05, dur: 0.3, vol: 0.03 });
     },
+    // A lightsaber switch ignites: a rising buzz settling into a hum.
+    ignite() {
+      tone({ type: 'sawtooth', f: 55, f2: 118, dur: 0.5, vol: 0.12, attack: 0.02, filter: { type: 'lowpass', f: 650 } });
+      noise({ f: 280, f2: 950, q: 2, dur: 0.32, vol: 0.14, attack: 0.02 });
+      tone({ f: 112, at: 0.18, dur: 0.6, vol: 0.09, attack: 0.08 });
+    },
+    // ...and retracts: the buzz falling away.
+    retract() {
+      tone({ type: 'sawtooth', f: 120, f2: 44, dur: 0.38, vol: 0.11, filter: { type: 'lowpass', f: 520 } });
+      noise({ f: 900, f2: 240, q: 2, dur: 0.3, vol: 0.12 });
+    },
     // A switch in Settings.
     toggle() {
       tone({ type: 'square', f: 1000, dur: 0.03, vol: 0.06 });
