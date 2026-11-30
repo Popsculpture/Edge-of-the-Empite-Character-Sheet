@@ -7186,6 +7186,63 @@ const Wizard = (() => {
     });
   }
 
+  // The damage report on a ship card: roll or enter a Critical Hit, set the
+  // weapon's extra, and mark one repaired. Crew names are saved as they are
+  // typed (no redraw, so the field keeps focus).
+  function initShipCrits() {
+    const shipOf = b => {
+      const id = b.dataset.fleetId || null;
+      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
+      const v = entry && Engine.getVehicle(entry.key);
+      return v ? { entry, v } : null;
+    };
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-ship-crit]');
+      if (!b) return;
+      const s = shipOf(b);
+      if (!s) return;
+      const en = s.entry;
+      if (!Array.isArray(en.crits)) en.crits = [];
+      const act = b.dataset.shipCrit;
+      const row = roll => (SW.criticalHits || []).find(r => roll >= r.min && roll <= r.max);
+      if (act === 'roll' || act === 'add') {
+        let roll;
+        if (act === 'add') {
+          const inp = b.parentElement.querySelector('[data-ship-crit-in]');
+          roll = Math.round(+(inp && inp.value));
+          if (!(roll >= 1 && roll <= 300)) { askNotice('Enter the rolled result, a number from 1 to 300.'); return; }
+        } else {
+          roll = 1 + Math.floor(Math.random() * 100) + en.crits.length * 10 + Math.max(0, Math.min(100, Number(en.critMod) || 0));
+        }
+        if (en.crits.length >= 30) { askNotice('A ship can hold up to 30 Critical Hits here.'); return; }
+        en.crits.push({ id: genId(), roll });
+        const r = row(roll);
+        Sound.play(r && r.sev >= 3 ? 'alarm' : 'hit');
+      } else if (act === 'mod') {
+        en.critMod = Math.max(0, Math.min(100, (Number(en.critMod) || 0) + (+b.dataset.d || 0)));
+        Sound.play('toggle');
+      } else if (act === 'fix') {
+        en.crits = en.crits.filter(c => c.id !== b.dataset.id);
+        Sound.play('heal');
+      } else return;
+      saveState();
+      render();
+    });
+    document.addEventListener('input', e => {
+      const f = e.target.closest && e.target.closest('[data-crew]');
+      if (!f) return;
+      const s = shipOf(f);
+      if (!s) return;
+      if (!s.entry.crew || typeof s.entry.crew !== 'object') s.entry.crew = {};
+      const who = f.value.slice(0, 40);
+      if (who.trim()) s.entry.crew[f.dataset.crew] = who; else delete s.entry.crew[f.dataset.crew];
+      const me = (state.name || '').trim().toLowerCase();
+      const st = f.closest('.crew-st');
+      if (st) st.classList.toggle('you', !!me && who.trim().toLowerCase() === me);
+      saveState();
+    });
+  }
+
   function initVehicleChoices() {
     // The Dossier's holo portrait: a picture picked from the device.
     document.addEventListener('change', e => {
@@ -7221,6 +7278,7 @@ const Wizard = (() => {
     initVehicleChoices();
     initShipDamage();
     initShipShields();
+    initShipCrits();
     initJumpPlan();
     initDiceApply();
     loadRouting();   // before loadState, so the first render already has it

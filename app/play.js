@@ -388,6 +388,7 @@ const Play = (() => {
             ${action}
           </div>
           ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d, {
+            ...Sheet.crewNames(state),
             // The notes box opens and closes with the rest of the ship card.
             notesHtml: `<textarea class="veh-notes pf-notes" placeholder="Ship name, backstory, modifications..." rows="2"
               data-pf-notes ${ref}>${esc(entry.notes || '')}</textarea>`,

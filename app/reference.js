@@ -720,7 +720,13 @@ const Reference = (() => {
           '<strong>Hull trauma over the threshold:</strong> the ship takes a Critical Hit and is crippled: powerless and adrift. (Minor ships with nobody important aboard are simply destroyed.)',
           '<strong>System strain over the threshold:</strong> systems shut down. Speed drops to 0, shields fall and weapons go quiet until strain is brought back down.',
         ])}
-        ${app('Each ship card in the Hangar tracks hull trauma and system strain, and shows a breach or systems-down alert when one goes over its threshold. Its shield display can be angled (see ' + see('deflectors', 'Deflector Shields') + ').')}` },
+        ${sub('Critical Hits')}
+        ${ul([
+          'Rolled on d100 when an attack pays the weapon\'s Crit rating, +10 for each Critical Hit the ship already has.',
+          'The ship suffers it until it is repaired, even when the effect itself only lasted a round.',
+          'Repair it with Damage Control: a Mechanics check at the difficulty the result lists. A failed repair can be tried again.',
+        ])}
+        ${app('Each ship card in the Hangar tracks hull trauma and system strain, and shows a breach or systems-down alert when one goes over its threshold. Open a card for its damage report, where Critical Hits are rolled and repaired, and its crew stations. Its shield display can be angled (see ' + see('deflectors', 'Deflector Shields') + ').')}` },
 
     // ── Running the Game ────────────────────────────────────────────────
     { id: 'adversaries', group: 'gm', title: 'Adversary Types', tags: 'minion rival nemesis adversary enemy npc group',

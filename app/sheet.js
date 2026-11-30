@@ -1601,6 +1601,21 @@ const Sheet = (() => {
       const desc     = t.description
         ? `<div class="talent-desc">${esc(t.description)}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
+      // Dedication: each rank's characteristic and the tree it was bought in.
+      let ded = '';
+      if (t.name === 'Dedication') {
+        const picks = (state && state.dedicationChoices) || {};
+        const rows = ((d && d.dedication_ids) || []).map(did => {
+          const ck = picks[did];
+          const specKey = did.startsWith('species:') ? '' : did.slice(0, did.lastIndexOf(':'));
+          const from = specKey ? ((Engine.getSpec(specKey) || {}).name || specKey) : 'Species';
+          return `<div class="talent-ded-row">
+              <span class="talent-ded-stat${ck ? '' : ' unset'}">${ck ? '+1 ' + esc(ck.charAt(0).toUpperCase() + ck.slice(1)) : 'Not chosen yet'}</span>
+              <span class="talent-ded-from">${esc(from)}</span>
+            </div>`;
+        }).join('');
+        if (rows) ded = `<div class="talent-ded"><div class="talent-ded-h"><span>Characteristic</span><span>Specialization</span></div>${rows}</div>`;
+      }
       const id = 'talent:' + t.name;
       const tg = cardToggle(id);
       // Collapsed, every card is the same two lines: the name with its rank,
@@ -1612,6 +1627,7 @@ const Sheet = (() => {
           <div class="talent-name"><span title="${esc(t.name)}">${esc(t.name)}</span>${rankTag}${CHEVRON}</div>
           <div class="talent-chips">${typeTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}</div>
           ${desc}
+          ${ded}
           <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
         </div>`;
     }).join('');
@@ -2084,6 +2100,81 @@ const Sheet = (() => {
                 ${sh.angled ? `<button type="button" class="btn btn-sm ship-shield-reset" data-ship-shield-reset ${ref}>Reset shields</button>` : ''}
               </div>` : '';
 
+      // Damage report: the Critical Hits the ship is suffering (entry.crits,
+      // [{id, roll}]), with what each does and the Mechanics check that
+      // repairs it. Each one held adds +10 to the next roll, as does any extra
+      // set for a weapon (entry.critMod). Their names also show on the closed
+      // card, under the damage meters.
+      const hits = (Array.isArray(entry.crits) ? entry.crits : []).filter(c => c && c.id && c.roll > 0);
+      const hitRow = c => (SW.criticalHits || []).find(r => c.roll >= r.min && c.roll <= r.max) || { name: 'Unknown result', effect: '', sev: 1 };
+      const SEV = ['None', 'Easy', 'Average', 'Hard', 'Daunting'];
+      const hitMod = Math.max(0, Math.min(100, Number(entry.critMod) || 0));
+      const hitBonus = hits.length * 10 + hitMod;
+      const hitList = hits.slice().reverse().map(c => {
+        const r = hitRow(c);
+        return `
+            <div class="crit-item sev-${r.sev}">
+              <div class="crit-head">
+                <span class="crit-roll" title="Roll result">${c.roll}</span>
+                <span class="crit-name">${esc(r.name)}</span>
+                ${r.sev ? `<span class="crit-sev" title="Repair: ${SEV[r.sev]} Mechanics check">${'<i class="crit-die"></i>'.repeat(r.sev)}<span class="crit-sev-name">${SEV[r.sev]}</span></span>` : ''}
+              </div>
+              <div class="crit-effect">${esc(r.effect)}</div>
+              <div class="crit-foot"><span class="crit-heal-note">${r.sev ? `Repairs with ${r.sev <= 2 ? 'an' : 'a'} ${SEV[r.sev]} Mechanics check` : 'Nothing left to repair'}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-ship-crit="fix" data-id="${esc(c.id)}" ${ref}>${r.sev ? 'Repaired' : 'Remove'}</button></div>
+            </div>`;
+      }).join('');
+      const hitNames = hits.map(c => hitRow(c).name);
+      const hitsBrief = hits.length ? `
+          <div class="ship-hits-brief" role="status"><b>${hits.length} Critical Hit${hits.length === 1 ? '' : 's'}</b> ${esc(hitNames.join(', '))}</div>` : '';
+      const reportHtml = `
+          <div class="sveh-sec ship-report">
+            <div class="sveh-weapons-title">Damage report ${rl('shipcombat')}</div>
+            ${hitList ? `<div class="crit-list">${hitList}</div>` : '<div class="ship-report-ok">All systems nominal. No Critical Hits.</div>'}
+            <div class="crit-ctl">
+              <button type="button" class="btn btn-primary btn-sm" data-ship-crit="roll" ${ref}>Roll Critical Hit <span class="crit-plus">d100 +${hitBonus}</span></button>
+              <span class="crit-mod"><span class="crit-mod-lbl">Extra</span>
+                <button type="button" class="track-btn" data-ship-crit="mod" data-d="-10" ${ref} aria-label="less extra">&minus;</button>
+                <span class="crit-mod-val">+${hitMod}</span>
+                <button type="button" class="track-btn" data-ship-crit="mod" data-d="10" ${ref} aria-label="more extra">+</button></span>
+              <span class="crit-manual"><input type="number" class="contact-input crit-input" min="1" max="300" inputmode="numeric" placeholder="Result" aria-label="Enter a rolled result" data-ship-crit-in>
+                <button type="button" class="btn btn-secondary btn-sm" data-ship-crit="add" ${ref}>Add</button></span>
+            </div>
+            <div class="crit-note">Each Critical Hit still held adds +10 to the next roll. Use Extra for a weapon's bonus. Effects are not applied to the stats above: adjust shields, speed or strain as the result says.</div>
+          </div>`;
+
+      // Crew stations: who sits where (entry.crew, names keyed by station).
+      // A gunner seat for each weapon mounted, shield controls when there is
+      // defense to move, a navigator when there is a hyperdrive.
+      const crew = (entry.crew && typeof entry.crew === 'object') ? entry.crew : {};
+      const me = String((opts && opts.me) || '').trim().toLowerCase();
+      const stations = [['pilot', 'Pilot']];
+      if (!v.singlePilot) stations.push(['copilot', 'Co-pilot']);
+      // Two seats on the same weapon (a freighter's dorsal and ventral
+      // turrets) are told apart by where each is mounted.
+      const mounts = Engine.activeVehicleMounts(v, entry);
+      const gunName = w => (vwMap[w.key] && vwMap[w.key].name) || w.key;
+      mounts.forEach(({ mount: w, index }) => {
+        const twin = mounts.filter(m => gunName(m.mount) === gunName(w)).length > 1 && w.location && w.location !== 'Unspecified';
+        stations.push(['gun' + index, 'Gunner &middot; ' + (twin ? esc(w.location) + ' ' : '') + esc(gunName(w)) + (w.count > 1 ? ` &times;${w.count}` : '')]);
+      });
+      if (shipShields(v, entry).total > 0) stations.push(['shields', 'Shield controls']);
+      if (v.hyperdrivePrimary > 0) stations.push(['nav', 'Navigator']);
+      stations.push(['engineer', 'Engineer']);
+      const listId = 'crew-names-' + String(entry.id || entry.key).replace(/[^A-Za-z0-9_-]/g, '');
+      const names = [...new Set([(opts && opts.me) || '', ...((opts && opts.names) || [])].map(n => String(n || '').trim()).filter(Boolean))];
+      const crewHtml = `
+          <div class="sveh-sec ship-crew">
+            <div class="sveh-weapons-title">Crew stations</div>
+            <div class="crew-grid">${stations.map(([k, label]) => {
+              const who = typeof crew[k] === 'string' ? crew[k] : '';
+              return `<label class="crew-st${k.startsWith('gun') ? ' gun' : ''}${who && who.trim().toLowerCase() === me ? ' you' : ''}"><span class="crew-role">${label}</span>
+                <input class="contact-input crew-in" data-crew="${k}" ${ref} list="${listId}" maxlength="40" placeholder="Empty" value="${esc(who)}" autocomplete="off"></label>`;
+            }).join('')}</div>
+            <datalist id="${listId}">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+            <div class="crit-note">Who mans each station. Everyone aboard takes their own turn: the pilot flies, each gunner fires the weapon at their seat, the engineer handles damage control.</div>
+          </div>`;
+
       return `
         <div class="sveh-card${tg.cls}${dmgCls}${htOut ? ' ht-out' : ''}${ssOut ? ' ss-out' : ''}"${tg.attrs}>
           <div class="sveh-card-head">
@@ -2105,7 +2196,9 @@ const Sheet = (() => {
             <div class="sveh-stat"><span>SS</span><strong>${v.systemStrain ?? '—'}</strong></div>
           </div>
           ${damageHtml}
+          ${hitsBrief}
           <div class="card-detail">
+          ${reportHtml}
           <div class="sveh-lower">
             <div class="sveh-arc" data-no-toggle>${shipSchematic(v, entry, ref)}${shieldCtl}</div>
             <div class="sveh-details">
@@ -2120,6 +2213,7 @@ const Sheet = (() => {
               <div class="sveh-detail-row"><span>Price</span><strong>${typeof v.price === 'number' ? CREDIT_ICON : ''}${cr(v.price)}</strong></div>
             </div>
           </div>
+          ${crewHtml}
           ${(v.baseMods || []).length
             ? `<div class="sveh-mods"><div class="sveh-weapons-title">Special Features</div>
                ${v.baseMods.map(m => `<p>${esc(m)}</p>`).join('')}</div>`
@@ -2130,6 +2224,13 @@ const Sheet = (() => {
         </div>`;
   }
 
+  // Names to offer for crew stations: the character, then companions and
+  // contacts.
+  function crewNames(state) {
+    const comp = (state.companions || []).map(r => r.nickname || ((Engine.getGear(r.itemKey) || {}).name) || '');
+    const cont = (state.contacts || []).map(c => c.name || '');
+    return { me: (state.name || '').trim(), names: comp.concat(cont) };
+  }
   function vehicleBlock(state, derived) {
     // The sheet shows the merged fleet: creation ships still held plus ships
     // bought during play (those are always owned outright, never "borrowed").
@@ -2137,9 +2238,10 @@ const Sheet = (() => {
     if (!fleet.length) return '';
     const chars = (derived && derived.characteristics) || state.characteristics || {};
     const ranks = (derived && derived.skill_ranks) || {};
+    const crewOpts = crewNames(state);
     const cards = fleet.map(entry => {
       const v = Engine.getVehicle(entry.key);
-      return v ? vehicleCardHtml(entry, v, chars, ranks, derived) : '';
+      return v ? vehicleCardHtml(entry, v, chars, ranks, derived, crewOpts) : '';
     }).join('');
 
     return `
@@ -2196,5 +2298,5 @@ const Sheet = (() => {
   }
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
-           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields };
+           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields, crewNames };
 })();

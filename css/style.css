@@ -5673,3 +5673,32 @@ body.play-mode .sheet-root > .char-strip .strip-cell-abbr { display: none; }
 body.play-mode .sheet-root > .char-strip .strip-cell { padding: 6px 2px 7px; }
 body.play-mode .sheet-root > .char-strip .strip-cell-char { font-size: 1.35rem; margin: 0 0 3px; }
 body.play-mode .sheet-root > .char-strip .strip-cell-name { font-size: 0.6rem; letter-spacing: 0.02em; }
+
+/* ── Dedication on the talent card (sheet.js talentsBlock) ───────────────── */
+.talent-ded { margin-top: 8px; border: 1px solid var(--border); background: var(--surface2); border-radius: var(--ctl-radius, 2px); font-size: 0.78rem; }
+.talent-ded-h, .talent-ded-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; padding: 5px 10px; }
+.talent-ded-h { font: 600 0.56rem var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+.talent-ded-row + .talent-ded-row { border-top: 1px solid var(--border); }
+.talent-ded-stat { font-weight: 700; color: var(--success); }
+.talent-ded-stat.unset { color: #e0a93a; font-weight: 600; }
+.talent-ded-from { color: var(--text); overflow-wrap: anywhere; }
+.talent-card[data-talent-toggle]:not(.open) .talent-ded { display: none; }
+
+/* ── Ship cards: damage report and crew stations ─────────────────────────── */
+.sveh-sec { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.ship-report .crit-list { display: grid; gap: 8px; margin-bottom: 4px; }
+.ship-report .crit-ctl { margin-top: 8px; }
+.ship-report-ok { font-size: 0.8rem; color: var(--success); }
+.ship-hits-brief { padding: 6px 12px; font-size: 0.78rem; color: #ff8f8f; border-bottom: 1px solid var(--border); background: rgba(214, 73, 58, 0.08); }
+.ship-hits-brief b { color: #ff6a70; margin-right: 6px; }
+.sveh-card.open .ship-hits-brief { display: none; }
+.crew-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
+.crew-st { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.crew-role { font: 600 0.58rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crew-in { width: 100%; min-width: 0; }
+.crew-st.you .crew-role { color: var(--accent); }
+.crew-st.you .crew-in { border-color: var(--accent-border); background: var(--accent-bg); }
+html.vp-mobile .crew-grid { grid-template-columns: 1fr 1fr; }
+/* A gunner seat names its weapon, too long for half a phone's width. */
+html.vp-mobile .crew-st.gun { grid-column: 1 / -1; }
+html.vp-mobile .crew-in { min-height: 40px; }
