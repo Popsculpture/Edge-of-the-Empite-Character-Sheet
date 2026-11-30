@@ -125,6 +125,7 @@ const Sheet = (() => {
       hurt ? critBlock(state) : '',
       destinyBlock(state),
       weaponBlock(state, derived),
+      forcePowersBlock(state, derived),
       skillsBlock(derived, chars),
       talentsBlock(derived, species, state),
       medbayBlock(state, derived),
@@ -1579,6 +1580,63 @@ const Sheet = (() => {
     _talentTab = tab === 'passive' ? 'passive' : 'active';
     try { localStorage.setItem(TAB_KEY, _talentTab); } catch (e) { /* storage blocked: keep it for this visit */ }
     return _talentTab;
+  }
+
+  // ── Force Powers (HUD, Play mode) ──────────────────────────────────────
+  // The powers the character owns, ready to use: each card rolls the free
+  // Force dice for that power (the dice tray reads the light and dark side),
+  // and opens to the basic power and the upgrades owned, in the plain words
+  // of data/force-powers-plain.js. Buying and refunding stay on the Force tab.
+  // A character with no Force rating gets no panel.
+  function forcePowersBlock(state, d) {
+    if (!document.body.classList.contains('play-mode') || !d || !d.force_sensitive) return '';
+    const rating = d.force_rating || 0;
+    const free = d.force_available != null ? d.force_available : rating;
+    const held = rating - free;
+    const symText = s => {
+      const safe = esc(s || '');
+      return (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(safe) : safe;
+    };
+    const owned = Engine.forcePowerList().filter(p => Engine.fpBaseOwned(state, p.key));
+    const cards = owned.map(p => {
+      // Owned upgrades, grouped by name: "Range x2", with each distinct text.
+      const groups = new Map();
+      p.cells.forEach((c, i) => {
+        if (!Engine.fpUpgradeOwned(state, p.key, i)) return;
+        const g = groups.get(c.name) || { n: 0, texts: [] };
+        g.n++;
+        if (c.text && !g.texts.includes(c.text)) g.texts.push(c.text);
+        groups.set(c.name, g);
+      });
+      const ups = [...groups].map(([name, g]) => `
+            <li><span class="fph-up-name">${esc(name)}${g.n > 1 ? ` <b>&times;${g.n}</b>` : ''}</span>
+              ${g.texts.map(t => `<span class="fph-up-text">${symText(t)}</span>`).join('')}</li>`).join('');
+      const id = 'fp:' + p.key;
+      const tg = cardToggle(id);
+      return `
+        <div class="talent-card fph-card${tg.cls}"${tg.attrs}>
+          <div class="talent-name"><span title="${esc(p.name)}">${esc(p.name)}</span>
+            <button type="button" class="btn btn-primary btn-sm fph-roll" data-dice-force="${free}" data-dice-context="force"
+              data-dice-label="${esc(p.name)} (Force power)" title="Send ${free} Force ${free === 1 ? 'die' : 'dice'} to the dice pool"${free ? '' : ' disabled'}>${FORCE_ICON}<span>Roll ${free}</span></button>
+            ${CHEVRON}</div>
+          <div class="fph-sum">${esc(p.summary || '')}</div>
+          <div class="talent-desc fph-body">
+            <div class="fph-h">Basic power</div>
+            <p class="fph-base">${symText(p.baseText)}</p>
+            <div class="fph-h">Upgrades owned <span>${groups.size ? [...groups.values()].reduce((n, g) => n + g.n, 0) + ' of ' + p.cells.length : 'none yet'}</span></div>
+            ${ups ? `<ul class="fph-ups">${ups}</ul>` : '<p class="fph-none">Buy upgrades on the Force tab.</p>'}
+          </div>
+        </div>`;
+    }).join('');
+    const status = `${free} of ${rating} free${held ? ` &middot; ${held} held` : ''}`;
+    return `
+      <div class="sheet-panel fph-panel" style="grid-column:1/-1">
+        <div class="sheet-panel-title fph-title"><span>Force Powers</span>${rl('forcepower')}<span class="fph-status">${status}</span></div>
+        ${cards
+          ? `<div class="talent-cards">${cards}</div>
+             <div class="crit-note">Roll sends your free Force dice to the tray. Each light side result is a Force point to spend on the power and its upgrades.${held ? ' Dice committed to ongoing effects are not rolled.' : ''}</div>`
+          : '<div class="fph-empty">No Force powers yet. Buy them on the Force tab.</div>'}
+      </div>`;
   }
 
   function talentsBlock(d, species, state) {

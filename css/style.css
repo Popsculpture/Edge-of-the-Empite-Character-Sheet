@@ -5702,3 +5702,23 @@ html.vp-mobile .crew-grid { grid-template-columns: 1fr 1fr; }
 /* A gunner seat names its weapon, too long for half a phone's width. */
 html.vp-mobile .crew-st.gun { grid-column: 1 / -1; }
 html.vp-mobile .crew-in { min-height: 40px; }
+
+/* ── Force Powers on the HUD (sheet.js forcePowersBlock) ──────────────────── */
+.fph-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fph-status { flex: 1 1 0; min-width: 0; text-align: right; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fph-card .talent-name { margin-bottom: 4px; }
+.fph-roll { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; min-height: 30px; font-size: 0.72rem; }
+.fph-roll .roll-icon { width: 15px; height: 15px; }
+.fph-sum { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.fph-card:not(.open) .fph-sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fph-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.fph-h { font: 700 0.58rem var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 2px 0 5px; }
+.fph-h span { color: var(--muted); font-weight: 600; letter-spacing: 0.06em; margin-left: 6px; }
+.fph-base { margin: 0 0 10px; font-size: 0.8rem; color: var(--text); line-height: 1.45; }
+.fph-ups { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.fph-ups li { display: grid; gap: 2px; font-size: 0.78rem; line-height: 1.4; }
+.fph-up-name { font-weight: 700; color: var(--text); }
+.fph-up-name b { color: var(--accent); font-weight: 700; }
+.fph-up-text { color: var(--muted); }
+.fph-none, .fph-empty { font-size: 0.8rem; color: var(--muted); margin: 0; }
+.fph-panel .crit-note { margin-top: 10px; }
