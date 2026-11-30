@@ -4425,36 +4425,42 @@ html.vp-xnarrow {
   /* Once every 10 to 15 jumps the ship overshoots lightspeed and goes to plaid:
      a square tunnel whose four walls carry a plaid of orange, red and blue
      bands, rushing past toward a white flare at the vanishing point. wizard.js
-     decides when (see plaidDue) and builds the walls. */
+     decides when (see plaidDue) and builds the walls.
+     The tunnel is built on a square stage as wide as the screen's longer side
+     and centred on it, with every size in vmax, so it has the same square
+     shape and band spacing on a tall phone as on a wide monitor; each screen
+     just crops a different slice of it. (Sized to the screen itself, a phone
+     got a tall thin corridor packed with hairlines.) */
   .hyper-streak.plaid {
     inset: 0; mix-blend-mode: normal; -webkit-mask: none; mask: none; overflow: hidden;
-    background: rgba(3, 3, 8, 0.92); perspective: 420px;
+    background: rgba(3, 3, 8, 0.92); perspective: 42vmax;
     animation: plaid-fade 1.6s linear both;
   }
   .plaid-tunnel {
-    position: absolute; inset: 0; transform-style: preserve-3d;
+    position: absolute; left: 50%; top: 50%; width: 100vmax; height: 100vmax; margin: -50vmax 0 0 -50vmax;
+    transform-style: preserve-3d;
     animation: plaid-rush 1.6s cubic-bezier(.4, 0, .85, .45) both;
   }
   .plaid-wall {
     position: absolute;
     background-image:
       repeating-linear-gradient(0deg,
-        transparent 0 40px, rgba(255, 150, 20, 0.95) 40px 48px, transparent 48px 62px,
-        rgba(232, 40, 30, 0.9) 62px 66px, transparent 66px 104px,
-        rgba(255, 190, 60, 0.9) 104px 108px, transparent 108px 122px,
-        rgba(70, 115, 255, 0.9) 122px 128px, transparent 128px 170px),
+        transparent 0 4vmax, rgba(255, 150, 20, 0.95) 4vmax 4.8vmax, transparent 4.8vmax 6.2vmax,
+        rgba(232, 40, 30, 0.9) 6.2vmax 6.6vmax, transparent 6.6vmax 10.4vmax,
+        rgba(255, 190, 60, 0.9) 10.4vmax 10.8vmax, transparent 10.8vmax 12.2vmax,
+        rgba(70, 115, 255, 0.9) 12.2vmax 12.8vmax, transparent 12.8vmax 17vmax),
       repeating-linear-gradient(90deg,
-        transparent 0 40px, rgba(255, 150, 20, 0.95) 40px 48px, transparent 48px 62px,
-        rgba(232, 40, 30, 0.9) 62px 66px, transparent 66px 104px,
-        rgba(255, 190, 60, 0.9) 104px 108px, transparent 108px 122px,
-        rgba(70, 115, 255, 0.9) 122px 128px, transparent 128px 170px);
+        transparent 0 4vmax, rgba(255, 150, 20, 0.95) 4vmax 4.8vmax, transparent 4.8vmax 6.2vmax,
+        rgba(232, 40, 30, 0.9) 6.2vmax 6.6vmax, transparent 6.6vmax 10.4vmax,
+        rgba(255, 190, 60, 0.9) 10.4vmax 10.8vmax, transparent 10.8vmax 12.2vmax,
+        rgba(70, 115, 255, 0.9) 12.2vmax 12.8vmax, transparent 12.8vmax 17vmax);
   }
-  .plaid-wall.pw-f { left: 0; right: 0; bottom: 0; height: 3400px; transform-origin: 50% 100%; transform: rotateX(90deg); }
-  .plaid-wall.pw-c { left: 0; right: 0; top: 0; height: 3400px; transform-origin: 50% 0; transform: rotateX(-90deg); }
-  .plaid-wall.pw-l { top: 0; bottom: 0; left: 0; width: 3400px; transform-origin: 0 50%; transform: rotateY(90deg); }
-  .plaid-wall.pw-r { top: 0; bottom: 0; right: 0; width: 3400px; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+  .plaid-wall.pw-f { left: 0; right: 0; bottom: 0; height: 340vmax; transform-origin: 50% 100%; transform: rotateX(90deg); }
+  .plaid-wall.pw-c { left: 0; right: 0; top: 0; height: 340vmax; transform-origin: 50% 0; transform: rotateX(-90deg); }
+  .plaid-wall.pw-l { top: 0; bottom: 0; left: 0; width: 340vmax; transform-origin: 0 50%; transform: rotateY(90deg); }
+  .plaid-wall.pw-r { top: 0; bottom: 0; right: 0; width: 340vmax; transform-origin: 100% 50%; transform: rotateY(-90deg); }
   .plaid-flare {
-    position: absolute; left: 50%; top: 50%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin;
+    position: absolute; left: 50%; top: 50%; width: 52vmax; height: 52vmax; margin: -26vmax 0 0 -26vmax;
     background: radial-gradient(circle, #fff 0, #fff 4%, rgba(255, 214, 120, 0.9) 10%, rgba(255, 130, 20, 0.4) 26%, transparent 62%);
     z-index: 2; mix-blend-mode: screen; animation: plaid-flare 1.6s ease-in both;   /* z-index: glow over the walls too */
   }
@@ -4466,7 +4472,7 @@ html.vp-xnarrow {
   }
   @keyframes plaid-rush {
     from { transform: translateZ(0); }
-    to   { transform: translateZ(1700px); }
+    to   { transform: translateZ(170vmax); }
   }
   @keyframes plaid-flare {
     from { transform: scale(0.35); }
