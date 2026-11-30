@@ -5162,3 +5162,91 @@ html.vp-mobile .rule-pop { max-height: 88vh; }
 @media print { .rule-backdrop, .rule-link, .ref-search-row { display: none; } }
 .ref-cell-note { display: block; font-weight: 400; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
 .ref-sec { scroll-margin-top: 110px; }
+
+/* ── Details sheet ────────────────────────────────────────────────────────
+   wizard.js showSheet(): one thing's details and its buttons. Slides up from
+   the bottom on a phone, sits centred on a wide screen. */
+.dsheet-backdrop {
+  position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.5);
+}
+.dsheet {
+  display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(80vh, 700px);
+  background: var(--surface); border: 1px solid var(--accent-border);
+  box-shadow: 0 0 26px var(--accent-bg), 0 -8px 40px rgba(0, 0, 0, 0.6);
+  animation: dsheet-in 0.22s cubic-bezier(.2, .8, .3, 1) both;
+}
+.dsheet-again .dsheet { animation: none; }
+@keyframes dsheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.dsheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px 8px; }
+.dsheet-kicker { display: block; font: 700 0.62rem/1.2 var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.dsheet-head h3 { margin: 3px 0 0; font: 800 1.1rem/1.2 var(--font-display, inherit); color: var(--accent); }
+.dsheet-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; }
+.dsheet-tag-active { color: #ff8f8f; border-color: rgba(229, 115, 115, 0.6); }
+.dsheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 14px 10px; font-size: 0.92rem; line-height: 1.55; color: var(--text); }
+.dsheet-body p { margin: 0 0 8px; }
+.dsheet-ref { color: var(--muted); font-style: italic; }
+.dsheet-note { margin: 0 14px 10px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-bg); font-size: 0.82rem; line-height: 1.45; color: var(--text); }
+.dsheet-note.warn { border-left-color: #ff6a70; background: rgba(255, 106, 112, 0.1); }
+.dsheet-note.locked { border-left-color: var(--muted); background: var(--surface2); }
+.dsheet-acts { display: flex; gap: 8px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
+.dsheet-acts .btn { min-height: 44px; min-width: 48px; font-size: 0.95rem; }
+.dsheet-grow { flex: 1 1 auto; }
+html.vp-mobile .dsheet-backdrop { padding: 0; align-items: flex-end; background: rgba(0, 0, 0, 0.35); }
+html.vp-mobile .dsheet { width: 100%; max-height: 62vh; border-width: 1px 0 0; border-radius: 14px 14px 0 0; animation-name: dsheet-up; }
+@keyframes dsheet-up { from { transform: translateY(100%); } to { transform: none; } }
+/* While the sheet is up, the page can scroll far enough to bring its last
+   rows above it. */
+html.vp-mobile body.dsheet-open #step-content { padding-bottom: 66vh; }
+@media (prefers-reduced-motion: reduce) { .dsheet { animation: none; } }
+@media print { .dsheet-backdrop { display: none; } }
+
+/* ── Talent trees: summary strip, legend, tools ───────────────────────── */
+.tt-how { font-size: 0.85rem; color: var(--muted); }
+.tt-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 10px; }
+.tt-sum-cell { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border); min-width: 0; }
+.tt-sum-val { font: 800 1.25rem/1 var(--font-display, inherit); color: var(--accent); }
+.tt-sum-val small { font-size: 0.7em; font-weight: 600; color: var(--muted); }
+.tt-sum-cell.warn .tt-sum-val { color: #ff6a70; }
+.tt-sum-lbl { font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tt-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; font-size: 0.72rem; color: var(--muted); }
+.tt-lg { display: inline-flex; align-items: center; gap: 6px; }
+.tt-lg::before { content: ''; width: 12px; height: 12px; border: 2px solid var(--border); background: var(--surface); flex: none; }
+.tt-lg-owned::before { border-color: var(--accent); background: var(--accent-bg); }
+.tt-lg-can::before { border-color: var(--text); }
+.tt-lg-locked::before { opacity: 0.5; }
+.tt-lg-active::before { width: 7px; height: 7px; border: none; border-radius: 50%; background: #e57373; margin: 0 2px; }
+/* Buyable, but it costs more XP than there is to spend: the cost in amber. */
+.tt-node.tt-poor .tt-cost { color: #e0a93a; font-weight: 700; }
+.tt-lg-poor::before { border: none; width: auto; height: auto; content: 'XP'; background: none; color: #e0a93a; font-weight: 700; font-size: 0.66rem; }
+.tt-node { scroll-margin-top: 130px; }
+.tt-tools { margin-top: 12px; padding: 8px 12px; border: 1px dashed var(--border); font-size: 0.82rem; color: var(--muted); }
+.tt-tools summary { cursor: pointer; font: 700 0.72rem/1.4 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; }
+.tt-tools p { margin: 8px 0; }
+
+/* On a phone the whole tree fits the screen: four slim columns, the name and
+   the cost in each box, a dot for an Active talent, and the tick in the
+   corner. Everything else about a talent is in its details sheet. */
+html.vp-mobile .talent-tree-wrap { overflow-x: visible; padding-bottom: 0; }
+html.vp-mobile .tt-grid {
+  grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr) 8px minmax(0, 1fr) 8px minmax(0, 1fr);
+  grid-template-rows: auto 14px auto 14px auto 14px auto 14px auto;
+  min-width: 0;
+}
+html.vp-mobile .tt-node { padding: 9px 3px 6px; min-height: 66px; gap: 3px; border-width: 1.5px; min-width: 0; }
+html.vp-mobile .tt-name { font-size: 0.66rem; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+html.vp-mobile .tt-meta { font-size: 0.58rem; letter-spacing: 0; }
+html.vp-mobile .tt-kind, html.vp-mobile .tt-dot { display: none; }
+html.vp-mobile .tt-node.tt-active .tt-meta, html.vp-mobile .tt-node.tt-purchased.tt-active .tt-meta { color: var(--muted); }
+.tt-node.tt-active::before { content: ''; position: absolute; top: 5px; left: 5px; width: 6px; height: 6px; border-radius: 50%; background: #e57373; }
+html.vp-mobile .tt-node.tt-active::before { top: 4px; left: 4px; }
+html.vp-mobile .tt-check { position: absolute; top: 1px; right: 4px; font-size: 0.64rem; }
+html.vp-mobile .tt-node.tt-armed { outline-width: 3px; box-shadow: 0 0 12px var(--accent-bg); }
+html.vp-mobile .tt-sum { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+html.vp-mobile .tt-sum-cell { padding: 7px 6px; }
+html.vp-mobile .tt-sum-val { font-size: 1.05rem; }
+html.vp-mobile .tt-sum-lbl { font-size: 0.56rem; letter-spacing: 0.02em; }
+/* The trees you own, on one line you can slide sideways. */
+html.vp-mobile .tt-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+html.vp-mobile .tt-tabs::-webkit-scrollbar { display: none; }
+html.vp-mobile .tt-tabs .equip-tab { flex: none; white-space: nowrap; }

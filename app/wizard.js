@@ -3652,6 +3652,7 @@ const Wizard = (() => {
   let _ttPicker = false;
   let _ttQuery = '';
   let _ttEdit = false;          // routing editor open on the current tree
+  let _ttSheet = null;          // { spec, idx }: the talent the phone's details sheet is showing
 
   // ── Talent tree routing editor ────────────────────────────────────────────
   // Seventeen official trees shipped without their printed connector layout,
@@ -3965,12 +3966,14 @@ const Wizard = (() => {
           if (fInert && !fOrphan) cls += ' tt-force-locked';
           if (fOrphan)            cls += ' tt-force-orphan';
           if (isActive)     cls += ' tt-active';
+          // Can be bought, but costs more XP than there is to spend.
+          if (buyable && d && COSTS[r] > d.xp_remaining) cls += ' tt-poor';
           cells += `<div class="${cls}" data-r="${r}" data-c="${col}"
             ${fInert ? `title="Force talent. ${fOrphan ? 'Does nothing' : 'Will do nothing'} until you have a Force rating of 1 or higher."` : ''}
             data-tip-type="talent" data-tip-name="${name.replace(/"/g,'&quot;')}"
             style="grid-row:${gRow};grid-column:${gCol}">
             <div class="tt-name">${name}</div>
-            <div class="tt-meta">${isActive?'Active':'Passive'} &bull; ${auto ? 'free' : COSTS[r] + ' XP'}</div>
+            <div class="tt-meta"><span class="tt-kind">${isActive?'Active':'Passive'}</span><span class="tt-dot"> &bull; </span><span class="tt-cost">${auto ? 'free' : COSTS[r] + ' XP'}</span></div>
             ${bought || auto ? '<div class="tt-check">&#10003;</div>' : ''}
           </div>`;
 
@@ -4168,7 +4171,7 @@ const Wizard = (() => {
     const tabs = owned.map(k => {
       const sp = Engine.getSpec(k);
       return `<button class="equip-tab${k === specKey ? ' active' : ''}" data-tt-spec="${esc(k)}">
-        ${esc(sp ? sp.name : k)}<span class="equip-tab-count">${treeXp(k)}</span>
+        ${esc(sp ? sp.name : k)}<span class="equip-tab-count">${treeXp(k)} XP</span>
       </button>`;
     }).join('') +
       `<button class="equip-tab tt-add-tab" data-tt-spec="__add" title="Buy another specialization">+ Specialization</button>`;
@@ -4181,16 +4184,32 @@ const Wizard = (() => {
     c.innerHTML = `
       <div class="step-header">
         <h2>${esc(spec.name)} ${Reference.link('talents')}</h2>
-        ${getPlayMode() === 'play'
-          ? `<p>Spend the XP you earn at the table to push deeper into your trees. Adjacent connected
-             talents unlock the rows below; refunds stay available so long as nothing you own
-             depends on the node. <strong class="tt-xp-spent">${talentXp} XP</strong> in this tree,
-             ${d ? d.talent_xp : 0} across all of them.</p>`
-          : `<p>Click a talent to purchase it. You must own an adjacent connected talent to unlock lower rows.
-           Talents can be refunded as long as no other purchased talent depends on them as its only path.
-           <strong class="tt-xp-spent">${talentXp} XP</strong> spent in this tree.</p>`}
+        <p class="tt-how">Any talent in the top row can be bought. Below that, you need a line to one you
+          already own. ${isPhone() ? 'Tap a talent to read it and to buy or refund it.' : 'Click a talent to read it; click it again to buy or refund it.'}</p>
       </div>
       <div class="equip-tabs tt-tabs">${tabs}</div>
+      ${(() => {
+        // Where the XP stands, for this tree and for all of them.
+        const filled = names.filter(Boolean).length;
+        const have = names.filter((n, i) => n && ownedAt(i)).length;
+        const bal = d ? d.xp_remaining : 0;
+        let canNow = 0, poor = 0;
+        for (let i = 0; i < 20; i++) if (canBuy(i >> 2, i & 3)) { canNow++; if (COSTS[i >> 2] > bal) poor++; }
+        return `
+      <div class="tt-sum">
+        <div class="tt-sum-cell${bal < 0 ? ' warn' : ''}"><span class="tt-sum-val">${bal}</span><span class="tt-sum-lbl">XP to spend</span></div>
+        <div class="tt-sum-cell"><span class="tt-sum-val tt-xp-spent">${talentXp}</span><span class="tt-sum-lbl">XP in this tree</span></div>
+        <div class="tt-sum-cell"><span class="tt-sum-val">${have}<small>/${filled}</small></span><span class="tt-sum-lbl">talents owned</span></div>
+        <div class="tt-sum-cell"><span class="tt-sum-val">${d ? d.talent_xp : 0}</span><span class="tt-sum-lbl">XP in all trees</span></div>
+      </div>
+      <div class="tt-legend">
+        <span class="tt-lg tt-lg-owned">Owned</span>
+        <span class="tt-lg tt-lg-can">Can buy now (${canNow})</span>
+        <span class="tt-lg tt-lg-locked">Locked</span>
+        <span class="tt-lg tt-lg-active">Active talent</span>
+        ${poor ? '<span class="tt-lg tt-lg-poor">costs more than you have</span>' : ''}
+      </div>`;
+      })()}
       <div class="tt-treebar">
         <span class="pf-tag">${statusLabel}</span>
         ${isExtra ? `<button class="btn btn-secondary btn-sm" data-drop-spec="${esc(specKey)}"
@@ -4203,8 +4222,6 @@ const Wizard = (() => {
             ${esc(ch.type)} career skill
             <select data-spec-skill-choice="${esc(specKey)}">${`<option value="">Choose a ${esc(ch.type)} skill&hellip;</option>` + ch.options.map(k => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(skillName(k))}</option>`).join('')}</select></label>`;
         })()}
-        <button class="btn btn-secondary btn-sm tt-edit-btn${editing ? ' active' : ''}" data-tt-edit="toggle"
-          title="Draw which boxes this tree links together">${editing ? 'Stop editing' : 'Edit routing'}</button>
         ${!editing && edited ? '<span class="pf-tag tt-edited-tag">Routing edited</span>' : ''}
       </div>
       ${(() => {
@@ -4239,7 +4256,7 @@ const Wizard = (() => {
         The printed layout of which boxes link to which never made it into the data set for
         ${esc(spec.name)}, so no connectors are drawn and prerequisites are not enforced here.
         Buy from the printed tree in your book and the costs, XP, and talent effects all still apply.
-        Draw it once with <em>Edit routing</em> and it sticks.
+        Draw it once with <em>Edit routing</em> (under Tree tools, below the tree) and it sticks.
       </div>`}
       ${editing ? `<div class="tt-editbar">
         <div class="tt-editbar-head">
@@ -4274,6 +4291,13 @@ const Wizard = (() => {
       <div class="talent-tree-wrap">
         <div class="tt-grid${editing ? ' tt-grid-editing' : ''}" id="talent-tree-grid">${cells}</div>
       </div>
+      <details class="tt-tools"${editing ? ' open' : ''}>
+        <summary>Tree tools</summary>
+        <p>If this tree's lines do not match your book, you can redraw which boxes link together.
+          The fix applies to every character on this device.</p>
+        <button class="btn btn-secondary btn-sm tt-edit-btn${editing ? ' active' : ''}" data-tt-edit="toggle"
+          title="Draw which boxes this tree links together">${editing ? 'Stop editing' : 'Edit routing'}</button>
+      </details>
       ${sigSection}
       ${dedSection}
       ${skillPickSection}
@@ -4396,6 +4420,16 @@ const Wizard = (() => {
       const node = e.target.closest('.tt-node');
       if (!node) { hideTooltip(); armed = null; return; }
       const r = +node.dataset.r, col = +node.dataset.c, idx = r*4+col;
+      if (isPhone()) {
+        hideTooltip();
+        if (names[idx]) {
+          _ttSheet = { spec: specKey, idx };
+          drawTalentSheet();
+          // Bring the box clear of the sheet if it would sit underneath it.
+          if (node.getBoundingClientRect().bottom > window.innerHeight * 0.36) scrollClear(node);
+        }
+        return;
+      }
       if (node.dataset.tipName && armed !== idx) {
         armed = idx;
         grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
@@ -4411,6 +4445,90 @@ const Wizard = (() => {
         if (canBuy(r,col))  { purchases[idx]=true;  saveState(); renderTalents(); renderHeaderXp(); }
       }
     });
+
+    // The phone's details sheet for one talent: what it does, where it sits,
+    // why it can or cannot be bought, and the Buy or Refund button. The arrows
+    // step through the tree box by box. Redrawn after every purchase, since
+    // the purchase redraws the tree (and this closure) with it.
+    function drawTalentSheet() {
+      const idx = _ttSheet.idx, r = idx >> 2, col = idx & 3;
+      const name = names[idx];
+      const tal = Engine.getTalent(name);
+      const bought = !!purchases[idx], auto = autoFlags[idx];
+      const buyable = canBuy(r, col);
+      const cost = COSTS[r];
+      const bal = d ? d.xp_remaining : 0;
+      grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
+      const node = grid.querySelector(`.tt-node[data-r="${r}"][data-c="${col}"]`);
+      if (node) node.classList.add('tt-armed');
+
+      const desc = tal ? (tal.description || '') : '';
+      const isRef = desc.toLowerCase().startsWith('please see page');
+      const rank = tal && tal.ranked ? (((d && d.talents) || []).find(t => t.name === name) || {}).rank || 0 : 0;
+      const tags = [
+        `<span class="pf-tag">Row ${r + 1}</span>`,
+        tal && tal.activation ? `<span class="pf-tag${/passive/i.test(tal.activation) ? '' : ' dsheet-tag-active'}">${esc(tal.activation)}</span>` : '',
+        tal ? `<span class="pf-tag">${tal.ranked ? 'Ranked' + (rank ? ': you have rank ' + rank : '') : 'Not ranked'}</span>` : '',
+        Engine.isForceTalent(name) ? '<span class="pf-tag">Force talent</span>' : '',
+      ].join('');
+
+      // The boxes this one links to, for "how do I reach it".
+      const links = [[r - 1, col], [r + 1, col], [r, col - 1], [r, col + 1]]
+        .filter(([nr, nc]) => nr >= 0 && nr < 5 && nc >= 0 && nc < 4 && names[nr * 4 + nc] && linked(r, col, nr, nc))
+        .map(([nr, nc]) => names[nr * 4 + nc]);
+      let note = '', noteCls = '';
+      if (auto) note = 'Yours already: you bought it in another tree, so it is free here and its lines count.';
+      else if (bought && !canSell(r, col)) note = 'Owned. It cannot be refunded yet, because another talent you own is only reached through it.';
+      else if (bought) note = `Owned. Refunding it gives back ${cost} XP.`;
+      else if (buyable && cost > bal) { note = `You have ${bal} XP. Buying this would take your balance to ${bal - cost}.`; noteCls = 'warn'; }
+      else if (buyable) note = `You have ${bal} XP. Buying this leaves ${bal - cost}.`;
+      else if (!routed) note = '';
+      else { note = links.length
+          ? `Locked. Buy ${links.length === 1 ? '' : 'one of '}${links.map(n => '<strong>' + esc(n) + '</strong>').join(links.length === 2 ? ' or ' : ', ')} first: it has a line to this box.`
+          : 'Locked. No line reaches this box in this tree.'; noteCls = 'locked'; }
+      if (forceInert(r, col)) note += (note ? ' ' : '') + 'This is a Force talent: it does nothing until you have a Force rating.';
+
+      const step = dir => {
+        let j = idx;
+        for (let k = 0; k < 20; k++) { j = (j + dir + 20) % 20; if (names[j]) break; }
+        _ttSheet = { spec: specKey, idx: j };
+        drawTalentSheet();
+        const n2 = grid.querySelector(`.tt-node[data-r="${j >> 2}"][data-c="${j & 3}"]`);
+        scrollClear(n2);
+      };
+      const act = bought
+        ? { label: `Refund &middot; +${cost} XP`, cls: 'btn-secondary', grow: true, disabled: !canSell(r, col),
+            act: () => { purchases[idx] = false; Sound.play('toggle'); saveState(); renderTalents(); renderHeaderXp(); } }
+        : auto ? { label: 'Owned (free here)', cls: 'btn-secondary', grow: true, disabled: true }
+        : { label: `Buy &middot; ${cost} XP`, cls: 'btn-primary', grow: true, disabled: !buyable,
+            act: () => { purchases[idx] = true; Sound.play('heal'); saveState(); renderTalents(); renderHeaderXp(); } };
+      showSheet({
+        kicker: `${esc(spec.name)} &middot; ${cost} XP`,
+        title: name,
+        tags,
+        body: desc ? `<p class="${isRef ? 'dsheet-ref' : ''}">${sym(desc)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>',
+        note, noteCls,
+        keepScroll: true,
+        actions: [
+          { label: '&#8249;', aria: 'Previous talent', act: () => step(-1) },
+          { label: '&#8250;', aria: 'Next talent', act: () => step(1) },
+          act,
+        ],
+        onClose: () => {
+          _ttSheet = null;
+          const g = $('#talent-tree-grid');
+          if (g) g.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
+        },
+      });
+    }
+    // A purchase made from the sheet redrew the tree: put the sheet back.
+    if (_ttSheet) {
+      if (_ttSheet.spec === specKey && isPhone() && !editing && names[_ttSheet.idx]) drawTalentSheet();
+      else closeSheet();
+    }
+    // Keep the open tree's tab in view in the phone's one-line tab strip.
+    const curTab = c.querySelector('.tt-tabs .equip-tab.active');
+    if (curTab && isPhone()) curTab.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   // ── Step: Equipment ───────────────────────────────────────────────────────
@@ -7039,6 +7157,75 @@ const Wizard = (() => {
     initRuleLinks();
     render();
     if (document.documentElement.classList.contains('boot')) runBoot();
+  }
+
+  // ── Details sheet ─────────────────────────────────────────────────────
+  // A panel that slides up from the bottom of a phone (a centred box on a
+  // wide screen) with one thing's full details and the buttons that act on
+  // it: a talent with Buy or Refund, a Force upgrade, and so on. Tapping a
+  // small box on a phone opens this instead of acting at once, so nothing is
+  // bought by a stray tap and the text is readable. showSheet() draws or
+  // redraws it; whoever opened it redraws it after the action.
+  const isPhone = () => document.documentElement.classList.contains('vp-mobile');
+  // Scroll an element to just under the pinned header and XP or credit bar.
+  function scrollClear(el) {
+    if (!el) return;
+    let head = 0;
+    ['#site-header', '#header-xp', '#header-credits'].forEach(sel => {
+      const h = $(sel);
+      if (!h || h.classList.contains('hidden')) return;
+      const r = h.getBoundingClientRect();
+      if (r.height && r.top < 220) head = Math.max(head, r.bottom);
+    });
+    window.scrollBy({ top: el.getBoundingClientRect().top - head - 12, behavior: 'smooth' });
+  }
+  let _sheetOnClose = null;
+  function sheetKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); closeSheet(); }
+  }
+  function closeSheet() {
+    const w = document.querySelector('.dsheet-backdrop');
+    if (w) w.remove();
+    document.body.classList.remove('dsheet-open');
+    document.removeEventListener('keydown', sheetKey, true);
+    const f = _sheetOnClose;
+    _sheetOnClose = null;
+    if (f) f();
+  }
+  // o: { kicker, title, tags (html), body (html), note (html), noteCls,
+  //      actions: [{ label (html), cls, disabled, grow, aria, act }], onClose }
+  function showSheet(o) {
+    let wrap = document.querySelector('.dsheet-backdrop');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'dsheet-backdrop';
+      document.body.appendChild(wrap);
+      wrap.addEventListener('click', e => { if (e.target === wrap) closeSheet(); });
+      document.addEventListener('keydown', sheetKey, true);
+      // Room to scroll whatever was tapped clear of the sheet (see style.css).
+      document.body.classList.add('dsheet-open');
+    } else wrap.classList.add('dsheet-again');   // a redraw: no slide-in
+    _sheetOnClose = o.onClose || null;
+    const keep = wrap.querySelector('.dsheet-body');
+    const scroll = keep && o.keepScroll ? keep.scrollTop : 0;
+    wrap.innerHTML = `
+      <div class="dsheet" role="dialog" aria-modal="true" aria-label="${esc(o.title)}">
+        <div class="dsheet-head">
+          <div class="dsheet-heading">${o.kicker ? `<span class="dsheet-kicker">${o.kicker}</span>` : ''}<h3>${esc(o.title)}</h3></div>
+          <button type="button" class="theme-close-btn" data-sheet="close" aria-label="Close">&#x2715;</button>
+        </div>
+        ${o.tags ? `<div class="dsheet-tags">${o.tags}</div>` : ''}
+        <div class="dsheet-body">${o.body || ''}</div>
+        ${o.note ? `<div class="dsheet-note${o.noteCls ? ' ' + o.noteCls : ''}">${o.note}</div>` : ''}
+        <div class="dsheet-acts">${(o.actions || []).map((a, i) =>
+          `<button type="button" class="btn ${a.cls || 'btn-secondary'} btn-sm${a.grow ? ' dsheet-grow' : ''}" data-sheet-act="${i}"${a.disabled ? ' disabled' : ''}${a.aria ? ` aria-label="${esc(a.aria)}"` : ''}>${a.label}</button>`).join('')}</div>
+      </div>`;
+    if (scroll) wrap.querySelector('.dsheet-body').scrollTop = scroll;
+    wrap.querySelector('[data-sheet="close"]').addEventListener('click', closeSheet);
+    wrap.querySelectorAll('[data-sheet-act]').forEach(b => b.addEventListener('click', () => {
+      const a = (o.actions || [])[+b.dataset.sheetAct];
+      if (a && a.act) a.act();
+    }));
   }
 
   // ── Rules pop-up ──────────────────────────────────────────────────────
