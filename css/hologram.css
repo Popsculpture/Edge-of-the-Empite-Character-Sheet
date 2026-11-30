@@ -49,6 +49,9 @@
   :is(.sveh-card, .pf-card, .comp-card, .holo) :is(.sveh-card-type, .sveh-stat span, .comp-model, .sheet-eq-meta) { color: rgba(var(--holo-rgb), 0.72); }
   :is(.pf-card, .comp-card) .pg-nickname { color: var(--holo); border-color: rgba(var(--holo-rgb), 0.45); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.45); }
   :is(.sveh-card, .pf-card) .sveh-stat { border-color: rgba(var(--holo-rgb), 0.28); }
+  /* The defense schematic is part of the projection too: shields and ship in blue. */
+  :is(.sveh-card, .pf-card) .ship-schematic { --accent: var(--holo); filter: drop-shadow(0 0 4px rgba(var(--holo-rgb), 0.45)); }
+  :is(.sveh-card, .pf-card) .ship-art { color: var(--holo); }
 
   /* The name bar in Play mode. */
   body.play-mode #site-header {

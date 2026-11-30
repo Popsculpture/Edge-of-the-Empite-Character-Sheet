@@ -3614,30 +3614,18 @@ body.on-craft #app { padding-bottom: 200px; }
   border-bottom: 1px solid var(--border);
 }
 .sveh-arc {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-template-rows: auto auto auto;
-  gap: 2px;
-  padding: 8px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 6px 10px;
   border-right: 1px solid var(--border);
-  align-content: center;
 }
-.sveh-arc-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px 5px;
-  border-radius: 3px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-}
-.sveh-arc-val { font-size: 0.85rem; font-weight: 800; color: var(--accent); }
-.sveh-arc-lbl { font-size: 0.5rem; text-transform: uppercase; color: var(--muted); }
-.sveh-arc-ship { grid-column:2; grid-row:2; display:flex; align-items:center; justify-content:center; font-size:1rem; }
-.sveh-arc-cell.arc-fore { grid-column:2; grid-row:1; }
-.sveh-arc-cell.arc-port { grid-column:1; grid-row:2; }
-.sveh-arc-cell.arc-stbd { grid-column:3; grid-row:2; }
-.sveh-arc-cell.arc-aft  { grid-column:2; grid-row:3; }
+/* The defense schematic (shipSchematic in sheet.js). */
+.ship-schematic { width: 150px; height: 150px; display: block; overflow: visible; }
+.ship-ring { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 4; }
+.ship-arc, .ship-arc-glow { fill: none; stroke: var(--accent); stroke-linecap: round; }
+.ship-arc-none { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.55; }
+.ship-art { color: var(--text); opacity: 0.85; }
+.ship-arc-val { fill: var(--accent); font: 800 13px var(--font-display, inherit); text-anchor: middle; }
+.ship-arc-lbl { fill: var(--muted); font: 600 7px var(--font-display, inherit); text-anchor: middle; text-transform: uppercase; letter-spacing: 0.08em; }
 
 .sveh-details { padding: 4px 12px; display: flex; flex-direction: column; gap: 0; }
 .sveh-detail-row {
@@ -4451,3 +4439,72 @@ html.vp-xnarrow {
   }
   @media (prefers-reduced-motion: reduce) { .hyper-streak { display: none; } }
 }
+
+/* ── Destiny pool (Play mode HUD) ─────────────────────────────────────── */
+.destiny-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.destiny-count { margin-left: auto; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); }
+.destiny-count b { font-weight: 800; }
+.destiny-count .dl { color: #e9f1ff; }
+.destiny-count .dd { color: #ff5a62; }
+.destiny-tokens { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 0 4px; min-height: 40px; align-items: center; }
+.destiny-empty { font-size: 0.82rem; color: var(--muted); font-style: italic; }
+.destiny-token {
+  width: 38px; height: 38px; border-radius: 50%; padding: 0; cursor: pointer;
+  display: grid; place-items: center; position: relative;
+  transition: box-shadow 0.2s;
+}
+.destiny-token.light {
+  background: radial-gradient(circle at 38% 32%, #ffffff 0%, #e6eefa 45%, #a7bad6 100%);
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 12px rgba(205, 228, 255, 0.75), inset 0 -2px 4px rgba(60, 90, 140, 0.35);
+}
+.destiny-token.dark {
+  background: radial-gradient(circle at 38% 32%, #3c3d47 0%, #15161b 55%, #000 100%);
+  border: 1px solid #c3262f;
+  box-shadow: 0 0 12px rgba(210, 30, 42, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.12);
+}
+.destiny-token span { width: 14px; height: 14px; border-radius: 50%; display: block; }
+.destiny-token.light span { border: 2px solid #6f88ad; }
+.destiny-token.dark span { background: #e0323b; box-shadow: 0 0 6px rgba(255, 60, 70, 0.8); }
+.destiny-token:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.destiny-token.flip { animation: destiny-flip 0.38s ease-out; }
+.destiny-token.roll-in { animation: destiny-in 0.42s cubic-bezier(.2, .9, .3, 1.3) calc(var(--d, 0) * 70ms) both; }
+@keyframes destiny-flip { 0% { transform: scaleX(0.06); filter: brightness(1.8); } 100% { transform: scaleX(1); filter: none; } }
+@keyframes destiny-in { 0% { transform: scale(0.2) rotate(-90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .destiny-token.flip, .destiny-token.roll-in { animation: none; } }
+.destiny-hint { font-size: 0.72rem; color: var(--muted); margin: 2px 0 8px; }
+.destiny-ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border); }
+.destiny-roll, .destiny-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.destiny-players { font-size: 0.8rem; min-width: 64px; text-align: center; color: var(--text); }
+html.vp-mobile .destiny-token { width: 42px; height: 42px; }
+
+/* ── Opening crawl (Dossier) ──────────────────────────────────────────── */
+.crawl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+.crawl-summary { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crawl-ep { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.crawl-name { font-weight: 800; letter-spacing: 0.06em; color: #ffe81f; text-shadow: 0 0 10px rgba(255, 232, 31, 0.35); }
+.crawl-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+.crawl-label .crawl-input, .crawl-label .crawl-text { text-transform: none; letter-spacing: normal; font-size: 0.9rem; color: var(--text); }
+.crawl-input { width: 100%; box-sizing: border-box; }
+.crawl-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.crawl-note { font-size: 0.72rem; color: var(--muted); flex: 1 1 220px; }
+.crawl-overlay {
+  position: fixed; inset: 0; z-index: 5000; background: #000;
+  animation: crawl-in 0.5s ease-out both;
+}
+.crawl-overlay.closing { animation: crawl-out 0.4s ease-in both; }
+.crawl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.crawl-skip {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 1;
+  background: rgba(0, 0, 0, 0.55); color: #c9d3e0; border: 1px solid rgba(201, 211, 224, 0.4);
+  font: 600 0.8rem/1 var(--font-display, sans-serif); letter-spacing: 0.08em; padding: 9px 12px; cursor: pointer;
+}
+.crawl-skip:hover, .crawl-skip:focus-visible { color: #fff; border-color: #fff; }
+/* Screen readers get the words; with reduced motion everyone does, standing still. */
+.crawl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.crawl-overlay.still .crawl-sr {
+  position: absolute; inset: 0; width: auto; height: auto; clip-path: none; white-space: normal; overflow: auto;
+  padding: 72px max(24px, calc(50% - 320px)) 40px; color: #ffe81f; font: 700 1.15rem/1.6 Arial, sans-serif; text-align: justify;
+}
+@keyframes crawl-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes crawl-out { from { opacity: 1; } to { opacity: 0; } }

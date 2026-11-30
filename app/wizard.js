@@ -391,6 +391,9 @@ const Wizard = (() => {
       xpAdjustment:       0,   // net XP awarded during play, on top of the starting allotment
       notes:              '', // freeform session notes (Play mode)
       contacts:           [], // [{id, name, note}] (Play mode)
+      destiny:            [], // Destiny pool tokens, 'L' or 'D' (Play mode HUD)
+      destinyPlayers:     4,  // how many Force dice Roll pool throws
+      crawl:              { title: '', text: '' }, // the Dossier's opening crawl; empty = use the draft
     };
   }
 
@@ -430,6 +433,10 @@ const Wizard = (() => {
     }
     Engine.setCustomItems(s.customItems);
     Engine.setJuryRig(s);
+    if (!Array.isArray(s.destiny)) s.destiny = [];
+    s.destiny = s.destiny.filter(t => t === 'L' || t === 'D').slice(0, 20);
+    if (!(s.destinyPlayers >= 1 && s.destinyPlayers <= 8)) s.destinyPlayers = 4;
+    if (!s.crawl || typeof s.crawl !== 'object') s.crawl = { title: '', text: '' };
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
     if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
     // An extra specialization must be real, and must not restate the starting
@@ -1653,6 +1660,191 @@ const Wizard = (() => {
   // Play mode's Contacts list on the sheet. Add/remove change the row count,
   // so they re-render; typing a name/note is handled by the delegated input
   // listener below (no re-render, so focus is kept while typing).
+  // ── Destiny pool ──────────────────────────────────────────────────────
+  // Roll pool throws one Force die per player and adds a token per pip: on
+  // the die's twelve faces, six show one dark pip, one shows two, two show
+  // one light pip and three show two (the same faces as the dice tray's).
+  const FORCE_PIPS = ['D', 'D', 'D', 'D', 'D', 'D', 'DD', 'L', 'L', 'LL', 'LL', 'LL'];
+  function destinyAct(btn) {
+    if (!Array.isArray(state.destiny)) state.destiny = [];
+    const pool = state.destiny;
+    const act = btn.dataset.destiny;
+    let flipped = -1, rolled = false;
+    if (act === 'flip') {
+      const i = +btn.dataset.i;
+      if (!(i >= 0 && i < pool.length)) return;
+      pool[i] = pool[i] === 'D' ? 'L' : 'D';
+      flipped = i;
+    } else if (act === 'add') {
+      if (pool.length >= 20) return;
+      pool.push(btn.dataset.side === 'D' ? 'D' : 'L');
+      flipped = pool.length - 1;
+    } else if (act === 'clear') {
+      pool.length = 0;
+    } else if (act === 'players') {
+      state.destinyPlayers = Math.max(1, Math.min(8, (state.destinyPlayers || 4) + (+btn.dataset.d || 0)));
+    } else if (act === 'roll') {
+      const out = [];
+      for (let p = 0; p < (state.destinyPlayers || 4); p++)
+        out.push(...FORCE_PIPS[Math.floor(Math.random() * FORCE_PIPS.length)].split(''));
+      out.sort((a, b) => (a === 'D') - (b === 'D'));   // light side first
+      state.destiny = out.slice(0, 20);
+      rolled = true;
+    } else return;
+    saveState();
+    renderSheet();
+    const tokens = [...document.querySelectorAll('#step-content .destiny-token')];
+    if (flipped >= 0 && tokens[flipped]) tokens[flipped].classList.add('flip');
+    if (rolled) tokens.forEach((t, j) => { t.style.setProperty('--d', j); t.classList.add('roll-in'); });
+  }
+
+  // ── Opening crawl player ──────────────────────────────────────────────
+  // A full-screen canvas: a blue line of introduction, then the episode,
+  // title and story in yellow, tilted back and drifting up into the stars.
+  // Drawn line by line with the perspective worked out here (each line is
+  // shrunk and raised by its distance), so it looks the same in every
+  // browser. Tap Skip or press Escape to leave; reduced-motion users get the
+  // text standing still.
+  function playCrawl(content) {
+    if (document.querySelector('.crawl-overlay')) return;
+    const ov = document.createElement('div');
+    ov.className = 'crawl-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'Opening crawl');
+    const paras = String(content.text || '').split(/\n\s*\n/).map(p => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ov.innerHTML = `<canvas class="crawl-canvas" aria-hidden="true"></canvas>
+      <div class="crawl-sr">${esc(content.intro)} Episode ${esc(content.episode)}. ${esc(content.title)}. ${paras.map(esc).join(' ')}</div>
+      <button class="crawl-skip" type="button">Skip &#10005;</button>`;
+    document.body.appendChild(ov);
+    let done = false, raf = 0;
+    const close = () => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey, true);
+      ov.classList.add('closing');
+      setTimeout(() => ov.remove(), 400);
+    };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.querySelector('.crawl-skip').addEventListener('click', close);
+    ov.querySelector('.crawl-skip').focus();
+    if (still) { ov.classList.add('still'); return; }
+
+    const canvas = ov.querySelector('.crawl-canvas');
+    const ctx = canvas.getContext('2d');
+    const BODY = '700 {px}px "Franklin Gothic Medium", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+    let w = 0, h = 0, dpr = 1, stars = [], lines = [], lineH = 0, colW = 0, base = 0, blockH = 0;
+    const layout = () => {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = canvas.width = Math.round(ov.clientWidth * dpr);
+      h = canvas.height = Math.round(ov.clientHeight * dpr);
+      stars = Array.from({ length: 260 }, () => [Math.random() * w, Math.random() * h, Math.random() < 0.15 ? 1.6 : 0.9, 0.35 + Math.random() * 0.65]);
+      colW = Math.min(w * 0.9, h * 0.95, 820 * dpr);
+      base = colW / 16.5;
+      lineH = base * 1.36;
+      // Lines: [text, x offsets per word or null, font scale, centred]
+      lines = [];
+      const push = (text, scale, centred) => lines.push({ text, scale, centred, words: null });
+      push('Episode ' + content.episode, 0.95, true);
+      push('', 1, true);
+      push(String(content.title || '').toUpperCase(), 1.5, true);
+      push('', 1, true);
+      ctx.font = BODY.replace('{px}', base);
+      const space = ctx.measureText(' ').width;
+      paras.forEach((p, pi) => {
+        const words = p.split(' ');
+        let row = [];
+        let rowW = 0;
+        const flush = last => {
+          if (!row.length) return;
+          const ws = row.map(t => ctx.measureText(t).width);
+          const used = ws.reduce((a, b) => a + b, 0);
+          const gap = last || row.length < 2 ? space : (colW - used) / (row.length - 1);
+          let x = -colW / 2;
+          const pos = ws.map(wd => { const at = x; x += wd + gap; return at; });
+          lines.push({ text: row.join(' '), scale: 1, centred: false, words: row.slice(), pos });
+          row = []; rowW = 0;
+        };
+        for (const word of words) {
+          const ww = ctx.measureText(word).width;
+          if (row.length && rowW + space + ww > colW) flush(false);
+          rowW += (row.length ? space : 0) + ww;
+          row.push(word);
+        }
+        flush(true);
+        if (pi < paras.length - 1) push('', 1, true);
+      });
+      blockH = lines.length * lineH;
+    };
+    layout();
+    const onResize = () => { if (!done) layout(); };
+    window.addEventListener('resize', onResize);
+
+    const INTRO_MS = 3600, GAP_MS = 900, FADE_END = 0.24;
+    const t0 = performance.now();
+    const frame = now => {
+      if (done) { window.removeEventListener('resize', onResize); return; }
+      const ms = now - t0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      for (const [x, y, r, a] of stars) {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x, y, r * dpr, r * dpr);
+      }
+      ctx.globalAlpha = 1;
+      if (ms < INTRO_MS) {
+        // The blue line of introduction fades in, holds and fades out.
+        const a = Math.min(1, ms / 700, (INTRO_MS - ms) / 700);
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.fillStyle = '#4bd5ee';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = BODY.replace('{px}', Math.round(Math.min(w, h) * 0.042)).replace('700', '400');
+        const words = String(content.intro).split(' ');
+        const half = Math.ceil(words.length / 2);
+        const fs = Math.min(w, h) * 0.042;
+        ctx.fillText(words.slice(0, half).join(' '), w / 2, h / 2 - fs * 0.7);
+        ctx.fillText(words.slice(half).join(' '), w / 2, h / 2 + fs * 0.7);
+        ctx.globalAlpha = 1;
+      } else if (ms > INTRO_MS + GAP_MS) {
+        // The crawl: a tilted plane running from the bottom of the screen to
+        // a horizon near the top. A line `d` up the plane is drawn at scale
+        // k = E / (E + d), so it shrinks and rises as it drifts away.
+        const E = h * 0.6, horizon = h * 0.14, bottom = h * 1.02;
+        const travel = (ms - INTRO_MS - GAP_MS) / 1000 * lineH * 1.45;
+        ctx.fillStyle = '#ffe81f';
+        ctx.textBaseline = 'alphabetic';
+        lines.forEach((ln, i) => {
+          const d = travel - i * lineH;   // the episode line enters first and leads the way
+          if (d < 0 || !ln.text) return;
+          const k = E / (E + d);
+          if (k < FADE_END - 0.04) return;
+          const y = horizon + (bottom - horizon) * k;
+          ctx.globalAlpha = Math.max(0, Math.min(1, (k - (FADE_END - 0.04)) / 0.12));
+          const px = base * ln.scale * k;
+          ctx.font = BODY.replace('{px}', px.toFixed(2));
+          if (ln.centred || !ln.words) {
+            ctx.textAlign = 'center';
+            ctx.fillText(ln.text, w / 2, y);
+          } else {
+            ctx.textAlign = 'left';
+            ln.words.forEach((wd, j) => ctx.fillText(wd, w / 2 + ln.pos[j] * k, y));
+          }
+        });
+        ctx.globalAlpha = 1;
+        // Once the last line has faded out at the horizon, the crawl is over.
+        const lastD = travel - (lines.length - 1) * lineH;
+        if (lastD > 0 && E / (E + lastD) < FADE_END - 0.04) { close(); return; }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
   function addContact() {
     if (!state.contacts) state.contacts = [];
     const id = genId();
@@ -6118,6 +6310,16 @@ const Wizard = (() => {
         if (prev) prev.innerHTML = Sheet.notesPreview(oms.value, 'No description yet');
         return;
       }
+      // The opening crawl's title and story. The summary line follows the title.
+      const cw = e.target.closest('[data-crawl-field]');
+      if (cw) {
+        if (!state.crawl || typeof state.crawl !== 'object') state.crawl = { title: '', text: '' };
+        state.crawl[cw.dataset.crawlField === 'title' ? 'title' : 'text'] = cw.value;
+        saveState();
+        const nm = cw.closest('.crawl-panel') && cw.closest('.crawl-panel').querySelector('.crawl-name');
+        if (nm) nm.textContent = Sheet.crawlContent(state).title;
+        return;
+      }
       // Play mode's Notes textarea.
       const notes = e.target.closest('[data-notes]');
       if (notes) {
@@ -6217,7 +6419,21 @@ const Wizard = (() => {
       if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea, label, [data-no-toggle]')) {
         flipTalentCard(talentCard); return;
       }
+      // The Dossier's opening crawl. Its panel opens and closes like a card,
+      // so its buttons are handled here, ahead of the card's own early return.
+      if (e.target.closest('[data-act="play-crawl"]')) { playCrawl(Sheet.crawlContent(state)); return; }
+      if (e.target.closest('[data-act="crawl-draft"]')) {
+        const box = $('#step-content .crawl-text');
+        const draft = Sheet.crawlDraft(state);
+        state.crawl = { title: (state.crawl && state.crawl.title) || '', text: draft.text };
+        saveState();
+        if (box) box.value = draft.text;
+        return;
+      }
       if (talentCard) return;
+      // The Destiny pool on the HUD.
+      const dz = e.target.closest('[data-destiny]');
+      if (dz) { destinyAct(dz); return; }
       // Play mode's Contacts list: add a row, or remove one by id.
       if (e.target.closest('[data-act="add-contact"]')) { addContact(); return; }
       const rm = e.target.closest('[data-act="remove-contact"]');

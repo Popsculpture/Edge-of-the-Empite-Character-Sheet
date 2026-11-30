@@ -22,6 +22,45 @@ const Sheet = (() => {
     + '<path fill="currentColor" d="M0 115H504L199 569H59L280 240H0ZM42 0H79V350H42ZM136 0H173V350H136Z"/>'
     + '</svg>';
 
+  // The freighter from the Hangar menu tile, seen from above (256-unit box).
+  // Drawn at the heart of each ship's defense schematic.
+  const SHIP_ART = '<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M106 14H95L50 99C30 116 22 137 22 158C22 201 59 233 104 236V242H137V236C171 231 200 207 207 175L215 163V131L228 126V102C228 89 219 79 208 79C198 79 190 86 187 96L145 14H134V57H106Z"/><path d="M50 99C64 85 82 78 106 77 M134 77C154 79 174 86 187 96 M106 14V116 M134 14V116 M106 57H134"/><circle cx="120" cy="145" r="27"/><circle cx="120" cy="145" r="16"/><path d="M22 137H93 M23 162H94 M34 138V160 M147 136 195 125H214 M147 155 195 163H215 M195 125V163"/><path d="M61 92 101 125 M35 187 99 161 M145 163 187 195 M120 172V187"/><path d="M187 96H227 M208 80V96 M188 97V127 M215 97V124"/><circle cx="92" cy="60" r="6"/><circle cx="149" cy="60" r="6"/><circle cx="79" cy="198" r="7"/><circle cx="103" cy="210" r="7"/><circle cx="133" cy="210" r="7"/><circle cx="157" cy="198" r="7"/><path d="M85 231V236H104 M137 236H155V228"/></g>';
+
+  // A ship's four defense zones as a schematic: the freighter in the middle,
+  // a shield arc on each side that glows brighter the higher its rating, and
+  // the number and zone name beside each arc. An unshielded zone is a faint
+  // dashed outline.
+  function shipSchematic(v) {
+    const zones = [
+      ['Fore', v.defFore, -90], ['Stbd', v.defStarboard, 0],
+      ['Aft', v.defAft, 90], ['Port', v.defPort, 180],
+    ];
+    const C = 90, R = 62, HALF = 34;   // centre, arc radius, half the arc's sweep (degrees)
+    const at = (deg, r) => {
+      const a = deg * Math.PI / 180;
+      return [(C + r * Math.cos(a)).toFixed(1), (C + r * Math.sin(a)).toFixed(1)];
+    };
+    const arcs = zones.map(([label, val, mid]) => {
+      const n = Math.max(0, Math.min(4, Number(val) || 0));
+      const [x1, y1] = at(mid - HALF, R), [x2, y2] = at(mid + HALF, R);
+      const path = `M${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}`;
+      const [tx, ty] = at(mid, R + 17);
+      const shield = n
+        ? `<path class="ship-arc-glow" d="${path}" style="stroke-width:${6 + n * 3};opacity:${0.12 + n * 0.08}"/>`
+          + `<path class="ship-arc" d="${path}" style="stroke-width:${2 + n};opacity:${0.5 + n * 0.125}"/>`
+        : `<path class="ship-arc ship-arc-none" d="${path}"/>`;
+      return shield
+        + `<text class="ship-arc-val" x="${tx}" y="${(+ty + 1).toFixed(1)}">${n}</text>`
+        + `<text class="ship-arc-lbl" x="${tx}" y="${(+ty + 11).toFixed(1)}">${label}</text>`;
+    }).join('');
+    const said = zones.map(([label, val]) => `${label === 'Stbd' ? 'starboard' : label.toLowerCase()} ${Number(val) || 0}`).join(', ');
+    return `<svg class="ship-schematic" viewBox="0 0 180 180" role="img" aria-label="Defense: ${said}">`
+      + `<circle class="ship-ring" cx="${C}" cy="${C}" r="${R}"/>`
+      + arcs
+      + `<g class="ship-art" transform="translate(${C - 36} ${C - 36}) scale(${(72 / 256).toFixed(4)})">${SHIP_ART}</g>`
+      + `</svg>`;
+  }
+
   const GAME_NAMES = {
     eote: 'Edge of the Empire',
     aor:  'Age of Rebellion',
@@ -41,6 +80,7 @@ const Sheet = (() => {
         ${headerBlock(state, species, career, spec)}
         ${charsBlock(chars, derived)}
         ${derivedBlock(derived, state)}
+        ${destinyBlock(state)}
         ${skillsBlock(derived, chars)}
         ${talentsBlock(derived, species, state)}
         ${backgroundBlock(state)}
@@ -58,7 +98,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -246,6 +286,131 @@ const Sheet = (() => {
       <div class="sheet-panel derived-strip" style="grid-column:1/-1;--cells:${cells.length}">
         <div class="derived-strip-label"><span>Derived Stats</span></div>
         ${cells.join('')}
+      </div>`;
+  }
+
+  // The Destiny pool (Play mode): the group's light and dark side tokens. Tap
+  // a token to flip it when someone spends it; Roll makes a fresh pool the
+  // way the rules do (one Force die per player, a token per pip).
+  function destinyBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const pool = Array.isArray(state.destiny) ? state.destiny : [];
+    const light = pool.filter(t => t !== 'D').length, dark = pool.length - light;
+    const players = state.destinyPlayers || 4;
+    const tokens = pool.map((t, i) => {
+      const side = t === 'D' ? 'dark' : 'light';
+      return `<button class="destiny-token ${side}" data-destiny="flip" data-i="${i}"
+        aria-label="${side === 'dark' ? 'Dark' : 'Light'} side token. Tap to flip it."><span></span></button>`;
+    }).join('');
+    return `
+      <div class="sheet-panel destiny-panel" style="grid-column:1/-1">
+        <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>
+          <span class="destiny-count">${pool.length ? `<b class="dl">${light}</b> light &middot; <b class="dd">${dark}</b> dark` : ''}</span></div>
+        <div class="destiny-tokens">${tokens || '<span class="destiny-empty">No tokens yet. Roll the pool at the start of the session.</span>'}</div>
+        ${pool.length ? '<div class="destiny-hint">Tap a token to flip it. Players spend light side tokens; the GM spends dark side.</div>' : ''}
+        <div class="destiny-ctl">
+          <div class="destiny-roll">
+            <button class="track-btn" data-destiny="players" data-d="-1" aria-label="fewer players">&minus;</button>
+            <span class="destiny-players">${players} ${players === 1 ? 'player' : 'players'}</span>
+            <button class="track-btn" data-destiny="players" data-d="1" aria-label="more players">+</button>
+            <button class="btn btn-primary btn-sm" data-destiny="roll">Roll pool</button>
+          </div>
+          <div class="destiny-edit">
+            <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="L">+ Light</button>
+            <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="D">+ Dark</button>
+            ${pool.length ? '<button class="btn btn-secondary btn-sm" data-destiny="clear">Clear</button>' : ''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Opening crawl ──────────────────────────────────────────────────────
+  // The character's story told the way the films open. crawlContent() gives
+  // what plays: the player's own title and text when they have written them,
+  // otherwise a draft built from the character (crawlDraft). The episode
+  // number grows with the XP earned in play, one episode per 50.
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  function crawlEpisode(state) {
+    const n = 1 + Math.floor(Math.max(0, state.xpAdjustment || 0) / 50);
+    return ROMAN[Math.min(ROMAN.length, n) - 1];
+  }
+  const article = w => /^[aeiou]/i.test(w || '') ? 'an' : 'a';
+  function crawlDraft(state) {
+    const species = (Engine.getSpecies(state.speciesKey) || {}).name || '';
+    const career  = (Engine.getCareer(state.careerKey) || {}).name || '';
+    const spec    = (Engine.getSpec(state.specKey) || {}).name || '';
+    const name    = (state.name || '').trim() || 'a stranger';
+    const first   = (state.name || '').trim().split(/\s+/)[0] || 'the stranger';
+    const game    = state.game || 'eote';
+    const who = [species, career].filter(Boolean).join(' ');
+    const intro = who ? `${name}, ${article(who)} ${who}${spec && spec !== career ? ` trained as ${article(spec)} ${spec}` : ''}` : name;
+    const OPEN = {
+      eote: `Times are hard on the galaxy's lawless edge. Far from the Empire's watchful eye, smugglers, bounty hunters and drifters scrape out a living one risky job at a time. Among them is ${intro}.`,
+      aor:  `Civil war rages across the galaxy. Against the might of the Empire stands a scattered Rebellion, fighting for freedom one desperate mission at a time. Among its agents is ${intro}.`,
+      fad:  `The Jedi are gone, hunted to the edge of memory, yet the Force endures. In the shadow of an uncaring Empire a few still feel its call. One of them is ${intro}.`,
+    };
+    const CLOSE = {
+      eote: `Now, with an empty hold and a new job on the comm, ${first} sets a course for trouble....`,
+      aor:  `Now, with fresh orders from Alliance Command, ${first} slips behind enemy lines, where a single mistake could cost everything....`,
+      fad:  `Now, guided by a whisper in the Force, ${first} sets out to find the answers the Empire has tried to bury....`,
+    };
+    // What drives them, and what holds them: Obligation, Duty or Morality.
+    const motive = ((SW.motivations || []).find(m => m.key === state.motivationType) || {}).name || '';
+    const detail = ((SW.specificMotivations || []).find(m => m.key === state.motivationSpecific) || {}).name || '';
+    const MOTIVE = {
+      Ambition: d => `ambition${d && !/\s/.test(d) ? ` and a hunger for ${d.toLowerCase()}` : ''}`,
+      Cause: () => 'a cause worth fighting for',
+      Relationship: () => 'loyalty to the people who matter most',
+      Belief: () => 'a belief that will not bend',
+    };
+    const drive = motive ? (MOTIVE[motive] ? MOTIVE[motive](detail) : motive.toLowerCase()) : '';
+    const mech = Engine.activeMechanic(state);
+    let bond = '';
+    if (mech === 'obligation' && state.obligation && state.obligation.type)
+      bond = `carries an Obligation of ${state.obligation.type.toLowerCase()}, and someone always comes to collect`;
+    else if (mech === 'duty' && state.duty && state.duty.type)
+      bond = `serves the cause through ${state.duty.type.toLowerCase()}, and the Alliance is counting on every victory`;
+    else if (mech === 'morality' && state.morality && (state.morality.strength || state.morality.weakness))
+      bond = `walks a narrow line between ${(state.morality.strength || 'hope').toLowerCase()} and ${(state.morality.weakness || 'fear').toLowerCase()}`;
+    let middle = '';
+    if (drive && bond) middle = `Driven by ${drive}, ${first} ${bond}.`;
+    else if (drive) middle = `${first} is driven by ${drive}.`;
+    else if (bond) middle = `${first} ${bond}.`;
+    const title = 'THE ' + (spec || career || 'Drifter').toUpperCase();
+    return { title, text: [OPEN[game] || OPEN.eote, middle, CLOSE[game] || CLOSE.eote].filter(Boolean).join('\n\n') };
+  }
+  function crawlContent(state) {
+    const draft = crawlDraft(state);
+    const own = state.crawl || {};
+    return {
+      episode: crawlEpisode(state),
+      title: (own.title || '').trim() || draft.title,
+      text: (own.text || '').trim() || draft.text,
+      intro: `Recorded in the datapad of ${(state.name || '').trim() || 'an unknown traveller'}....`,
+    };
+  }
+  function crawlBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const c = crawlContent(state);
+    const own = state.crawl || {};
+    const tg = cardToggle('crawl', { inner: true });
+    return `
+      <div class="sheet-panel notes-panel crawl-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title notes-title"><span>Opening Crawl</span>${tg.chev}</div>
+        <div class="crawl-head">
+          <div class="crawl-summary"><span class="crawl-ep">Episode ${c.episode}</span><span class="crawl-name">${esc(c.title)}</span></div>
+          <button class="btn btn-primary btn-sm crawl-play" data-act="play-crawl">&#9654; Play crawl</button>
+        </div>
+        <div class="card-detail">
+          <label class="crawl-label">Title
+            <input class="contact-input crawl-input" data-crawl-field="title" maxlength="40" value="${esc(own.title || '')}" placeholder="${esc(crawlDraft(state).title)}"></label>
+          <label class="crawl-label">Story
+            <textarea class="blurb-textarea crawl-text" data-crawl-field="text" rows="9" placeholder="Leave empty to use the draft.">${esc(own.text || c.text)}</textarea></label>
+          <div class="crawl-foot">
+            <span class="crawl-note">Blank lines start a new paragraph. The episode number goes up with every 50 XP earned in play.</span>
+            <button class="btn btn-secondary btn-sm" data-act="crawl-draft">Write a fresh draft</button>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -1070,8 +1235,6 @@ const Sheet = (() => {
     const vwMap = (SW.vehicleWeapons || []).reduce((m, w) => { m[w.key] = w; return m; }, {});
     const ARC_LABELS = { fore: 'Fore', aft: 'Aft', port: 'Port', starboard: 'Starboard', dorsal: 'Dorsal', ventral: 'Ventral' };
       const displayName = entry.nickname && entry.nickname !== v.name ? entry.nickname : v.name;
-      const arcVal = (val, lbl, cls) =>
-        `<div class="sveh-arc-cell ${cls}"><div class="sveh-arc-val">${val ?? 0}</div><div class="sveh-arc-lbl">${lbl}</div></div>`;
 
       // Vehicle weapons render as full cards (read-only) with a Gunnery attack button.
       // Alternative weapons show only the one this ship is fitted with, plus a
@@ -1152,13 +1315,7 @@ const Sheet = (() => {
           </div>
           <div class="card-detail">
           <div class="sveh-lower">
-            <div class="sveh-arc">
-              ${arcVal(v.defFore, 'Fore', 'arc-fore')}
-              ${arcVal(v.defPort, 'Port', 'arc-port')}
-              <div class="sveh-arc-ship">&#128640;</div>
-              ${arcVal(v.defStarboard, 'Stbd', 'arc-stbd')}
-              ${arcVal(v.defAft, 'Aft', 'arc-aft')}
-            </div>
+            <div class="sveh-arc">${shipSchematic(v)}</div>
             <div class="sveh-details">
               ${v.hyperdrivePrimary ? `<div class="sveh-detail-row"><span>Hyperdrive</span><strong>${esc(hyper)}</strong></div>` : ''}
               ${v.navicomputer ? '<div class="sveh-detail-row"><span>NaviComp</span><strong>Yes</strong></div>' : ''}
@@ -1246,5 +1403,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, CREDIT_ICON, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();
