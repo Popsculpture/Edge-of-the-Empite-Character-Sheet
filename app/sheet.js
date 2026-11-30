@@ -58,6 +58,7 @@ const Sheet = (() => {
       + `<circle class="ship-ring" cx="${C}" cy="${C}" r="${R}"/>`
       + arcs
       + `<g class="ship-art" transform="translate(${C - 36} ${C - 36}) scale(${(72 / 256).toFixed(4)})">${SHIP_ART}</g>`
+      + `<g class="ship-sparks"><circle cx="72" cy="78" r="2.2"/><circle cx="108" cy="96" r="1.8"/><circle cx="86" cy="112" r="2"/><circle cx="102" cy="70" r="1.6"/></g>`
       + `</svg>`;
   }
 
@@ -80,6 +81,8 @@ const Sheet = (() => {
         ${headerBlock(state, species, career, spec)}
         ${charsBlock(chars, derived)}
         ${derivedBlock(derived, state)}
+        ${alertBlock(state, derived)}
+        ${critBlock(state)}
         ${destinyBlock(state)}
         ${skillsBlock(derived, chars)}
         ${talentsBlock(derived, species, state)}
@@ -98,7 +101,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -227,11 +230,12 @@ const Sheet = (() => {
     // Wounds / Strain trackers; the max (threshold) is the talent-enhanced part.
     // The meter shows what is left: it starts full and loses a cell per point.
     const tracker = (cur, max, color, key, bonus) => {
-      const c = Math.max(0, Math.min(max, cur));
+      const c = Math.max(0, Math.min(max * 2, cur));
       const name = key === 'woundCur' ? 'wounds' : 'strain';
+      const over = c > max;
       return `
-        <div class="derived-cell-val">${c} <span class="track-max">/ ${enh(max, bonus)}</span></div>
-        ${segMeter(max - c, max, color, `${c} of ${max} ${name} taken`, '', true)}
+        <div class="derived-cell-val${over ? ' over' : ''}">${c} <span class="track-max">/ ${enh(max, bonus)}</span></div>
+        ${segMeter(Math.max(0, max - c), max, color, `${c} of ${max} ${name} taken${over ? ', threshold exceeded' : ''}`, '', true)}
         <div class="track-row">
           <button class="track-btn" data-track="${key}" data-d="-1" aria-label="${key} down">&minus;</button>
           <button class="track-btn" data-track="${key}" data-d="1" aria-label="${key} up">+</button>
@@ -352,6 +356,93 @@ const Sheet = (() => {
             ${src ? '<button class="btn btn-secondary btn-sm" data-act="portrait-remove">Remove</button>' : ''}
             <p class="portrait-note">The picture is shrunk and kept on this device with the character, so it travels with Save and Export. A face near the top of the picture works best.</p>
           </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Red alerts (HUD, Play mode) ───────────────────────────────────────
+  // Wounds past the threshold put the character down and bring a Critical
+  // Injury; strain past it knocks them out. Either shows a banner here (and
+  // wizard.js frames the whole screen in the alert's colour).
+  function alertBlock(state, d) {
+    if (!document.body.classList.contains('play-mode') || !d) return '';
+    const out = [];
+    if ((state.woundCur || 0) > d.wound_threshold) out.push(`
+      <div class="sheet-panel alert-panel alert-wounds" style="grid-column:1/-1" role="alert">
+        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Incapacitated</div>
+        <p>Wounds exceed your threshold of ${d.wound_threshold}. You are down until your wounds are healed back below it, and you suffer a Critical Injury.</p>
+        <button class="btn btn-primary btn-sm" data-crit="roll">Roll Critical Injury</button>
+      </div>`);
+    if ((state.strainCur || 0) > d.strain_threshold) out.push(`
+      <div class="sheet-panel alert-panel alert-strain" style="grid-column:1/-1" role="alert">
+        <div class="alert-head"><span class="alert-icon" aria-hidden="true"></span>Knocked out</div>
+        <p>Strain exceeds your threshold of ${d.strain_threshold}. You are out of action until it drops back to it.</p>
+      </div>`);
+    return out.join('');
+  }
+
+  // ── Critical Injuries (HUD, Play mode) ────────────────────────────────
+  // A medical droid's readout of the character's injuries: each one's roll,
+  // name, healing difficulty and effect, newest first, with Healed to clear
+  // it. Roll injury rolls d100 plus 10 per injury already held plus any
+  // weapon bonus (Extra); a result rolled at the table can be entered too.
+  const CRIT_SEV = ['', 'Easy', 'Average', 'Hard', 'Daunting'];
+  function critLookup(roll) {
+    return (SW.criticalInjuries || []).find(c => roll >= c.min && roll <= c.max) || null;
+  }
+  function critBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const crits = Array.isArray(state.crits) ? state.crits : [];
+    const extra = state.critMod || 0;
+    const bonus = crits.length * 10 + extra;
+    const items = crits.slice().reverse().map(c => {
+      const row = critLookup(c.roll) || { name: 'Unknown result', effect: '', sev: 1 };
+      const stat = row.stat && c.d10 ? `<span class="crit-stat">Characteristic: ${esc(SW.criticalInjuryStat(c.d10))} (d10 rolled ${c.d10})</span>` : '';
+      return `
+        <div class="crit-item sev-${row.sev}" data-crit-id="${esc(c.id)}">
+          <div class="crit-head">
+            <span class="crit-roll" title="Roll result">${c.roll}</span>
+            <span class="crit-name">${esc(row.name)}</span>
+            <span class="crit-sev" title="Healing: ${CRIT_SEV[row.sev]} Medicine check">${'<i class="crit-die"></i>'.repeat(row.sev)}<span class="crit-sev-name">${CRIT_SEV[row.sev]}</span></span>
+          </div>
+          <div class="crit-effect">${esc(row.effect)}${stat}</div>
+          <div class="crit-foot"><span class="crit-heal-note">Heals with ${row.sev <= 2 ? 'an' : 'a'} ${CRIT_SEV[row.sev]} Medicine check</span>
+            <button class="btn btn-secondary btn-sm crit-heal" data-crit="heal" data-id="${esc(c.id)}">Healed</button></div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="sheet-panel crit-panel${crits.length ? ' has-crits' : ''}" style="grid-column:1/-1">
+        <div class="sheet-panel-title crit-title"><span>Critical Injuries</span>
+          <span class="crit-status">${crits.length ? `${crits.length} active` : 'None'}</span></div>
+        <div class="medscan" aria-hidden="true">
+          <svg class="ecg" viewBox="0 0 240 28" preserveAspectRatio="none"><path d="M0 14H84l6-10 6 20 6-10h30l4-5 4 10 4-5h96"/></svg>
+          <span class="medscan-txt">${crits.length ? 'Medical scan: injuries detected' : 'Medical scan: vital signs normal'}</span>
+        </div>
+        <div class="crit-list">${items}</div>
+        <div class="crit-ctl">
+          <button class="btn btn-primary btn-sm" data-crit="roll">Roll injury <span class="crit-plus">d100 +${bonus}</span></button>
+          <span class="crit-mod"><span class="crit-mod-lbl">Extra</span>
+            <button class="track-btn" data-crit="mod" data-d="-10" aria-label="less extra">&minus;</button>
+            <span class="crit-mod-val">+${extra}</span>
+            <button class="track-btn" data-crit="mod" data-d="10" aria-label="more extra">+</button></span>
+          <span class="crit-manual"><input type="number" class="contact-input crit-input" min="1" max="300" inputmode="numeric" placeholder="Result" aria-label="Enter a rolled result" data-crit-input>
+            <button class="btn btn-secondary btn-sm" data-crit="add">Add</button></span>
+        </div>
+        <div class="crit-note">Each injury held adds +10 to the next roll. Use Extra for a weapon's bonus, such as Vicious (+10 a rank).</div>
+      </div>`;
+  }
+
+  // ── ID card (Dossier, Play mode) ──────────────────────────────────────
+  const ID_DOC = { eote: 'an Imperial identity chit', aor: 'an Alliance personnel file', fad: 'a Jedi archive record' };
+  function idCardBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const who = (state.name || '').trim() || 'your character';
+    return `
+      <div class="sheet-panel idcard-panel" style="grid-column:1/-1">
+        <div class="sheet-panel-title">ID Card</div>
+        <div class="idcard-row">
+          <p>Turn ${esc(who)} into ${ID_DOC[state.game] || ID_DOC.eote}, a picture you can save or send to your group.</p>
+          <button class="btn btn-primary btn-sm" data-act="id-card">Make ID card</button>
         </div>
       </div>`;
   }
@@ -1325,8 +1416,35 @@ const Sheet = (() => {
         ? `Class ${v.hyperdrivePrimary}${v.hyperdriveBackup ? '/Backup ' + v.hyperdriveBackup : ''}`
         : 'None';
 
+      // Damage control: hull trauma and system strain taken, each with a meter
+      // of what is left. Damage dims and flickers the shields on the
+      // schematic and sets it sparking; past either threshold an alarm says
+      // what that means. (A ship can go one point past; that is all the rules
+      // need to know.)
+      const HT = Number(v.hullTrauma) || 0, SS = Number(v.systemStrain) || 0;
+      const ht = Math.max(0, Math.min(HT + 1, entry.htCur || 0));
+      const ss = Math.max(0, Math.min(SS + 1, entry.ssCur || 0));
+      const htOut = HT > 0 && ht > HT, ssOut = SS > 0 && ss > SS;
+      const worst = Math.max(HT ? ht / HT : 0, SS ? ss / SS : 0);
+      const dmgCls = (htOut || ssOut) ? ' dmg-3' : worst >= 0.5 ? ' dmg-2' : (ht || ss) ? ' dmg-1' : '';
+      const dmgRow = (key, label, cur, max, color) => max ? `
+            <div class="ship-dmg-row">
+              <span class="ship-dmg-lbl">${label}</span>
+              <button class="track-btn" data-ship-dmg="${key}" data-d="-1" ${ref} aria-label="repair ${label.toLowerCase()}">&minus;</button>
+              <span class="ship-dmg-val${cur > max ? ' over' : ''}">${cur}<span class="track-max"> / ${max}</span></span>
+              <button class="track-btn" data-ship-dmg="${key}" data-d="1" ${ref} aria-label="take ${label.toLowerCase()}">+</button>
+              <div class="track-bar track-segs${max > 24 ? ' dense' : ''}" style="--n:${max};--seg:${color}" role="img" aria-label="${cur} of ${max} ${label.toLowerCase()} taken"><div class="track-fill" style="width:${Math.max(0, max - cur) / max * 100}%"></div></div>
+            </div>` : '';
+      const damageHtml = (HT || SS) ? `
+          <div class="ship-dmg">
+            ${dmgRow('ht', 'Hull trauma', ht, HT, '#d6493a')}
+            ${dmgRow('ss', 'System strain', ss, SS, '#e0a93a')}
+            ${htOut ? '<div class="ship-alert breach" role="alert"><b>Hull breach</b> Hull trauma is past the threshold: the ship is crippled and the crew should get clear.</div>' : ''}
+            ${ssOut ? '<div class="ship-alert systems" role="alert"><b>Systems failing</b> System strain is past the threshold: speed drops to 0 and most systems go dark until repaired.</div>' : ''}
+          </div>` : '';
+
       return `
-        <div class="sveh-card${tg.cls}"${tg.attrs}>
+        <div class="sveh-card${tg.cls}${dmgCls}${htOut ? ' ht-out' : ''}${ssOut ? ' ss-out' : ''}"${tg.attrs}>
           <div class="sveh-card-head">
             <div>
               <span class="sveh-card-name">${esc(displayName)}</span>
@@ -1345,6 +1463,7 @@ const Sheet = (() => {
             <div class="sveh-stat"><span>HT</span><strong>${v.hullTrauma ?? '—'}</strong></div>
             <div class="sveh-stat"><span>SS</span><strong>${v.systemStrain ?? '—'}</strong></div>
           </div>
+          ${damageHtml}
           <div class="card-detail">
           <div class="sveh-lower">
             <div class="sveh-arc">${shipSchematic(v)}</div>
@@ -1435,5 +1554,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();

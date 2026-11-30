@@ -432,6 +432,8 @@ const Wizard = (() => {
       destinyPlayers:     4,  // how many Force dice Roll pool throws
       crawl:              { title: '', text: '' }, // the Dossier's opening crawl; empty = use the draft
       portrait:           '', // the holo portrait, a small JPEG data URL ('' = none)
+      crits:              [], // Critical Injuries held: [{id, roll, d10?}] (Play mode HUD)
+      critMod:            0,  // Extra added to the next Critical Injury roll (Vicious and the like)
     };
   }
 
@@ -475,6 +477,9 @@ const Wizard = (() => {
     s.destiny = s.destiny.filter(t => t === 'L' || t === 'D').slice(0, 20);
     if (!(s.destinyPlayers >= 1 && s.destinyPlayers <= 8)) s.destinyPlayers = 4;
     if (!s.crawl || typeof s.crawl !== 'object') s.crawl = { title: '', text: '' };
+    if (!Array.isArray(s.crits)) s.crits = [];
+    s.crits = s.crits.filter(c => c && c.id && c.roll >= 1).slice(0, 30);
+    if (!(s.critMod >= 0 && s.critMod <= 100)) s.critMod = 0;
     if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
     if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
@@ -1406,6 +1411,258 @@ const Wizard = (() => {
   }
 
   let _diceTrayStep = null;   // the step body.dc-anywhere was last checked against
+  // Red alerts: in Play mode, wounds past the threshold frame the whole
+  // screen in pulsing red, strain past it in amber (see "Red alerts" in
+  // style.css; the HUD shows what it means).
+  function syncAlerts(inPlay) {
+    const d = inPlay ? Engine.derive(state) : null;
+    const wounds = !!d && (state.woundCur || 0) > d.wound_threshold;
+    const strain = !!d && (state.strainCur || 0) > d.strain_threshold;
+    document.body.classList.toggle('alert-wounds', wounds);
+    document.body.classList.toggle('alert-strain', strain && !wounds);
+    let frame = document.getElementById('alert-frame');
+    if ((wounds || strain) && !frame) {
+      frame = document.createElement('div');
+      frame.id = 'alert-frame';
+      frame.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(frame);
+    } else if (!wounds && !strain && frame) frame.remove();
+  }
+
+  // ── Critical Injuries ─────────────────────────────────────────────────
+  let _critNew = null;
+  function critAct(btn) {
+    if (!Array.isArray(state.crits)) state.crits = [];
+    const act = btn.dataset.crit;
+    const addRoll = (roll, d100) => {
+      const row = Sheet.critLookup(roll);
+      const rec = { id: genId(), roll };
+      if (d100) rec.d100 = d100;
+      if (row && row.stat) rec.d10 = 1 + Math.floor(Math.random() * 10);
+      state.crits.push(rec);
+      state.critMod = 0;
+      _critNew = rec.id;
+      Sound.play(row && row.sev >= 4 ? 'alarm' : row && row.sev >= 3 ? 'despair' : 'hit');
+    };
+    if (act === 'roll') {
+      const d100 = 1 + Math.floor(Math.random() * 100);
+      addRoll(d100 + state.crits.length * 10 + (state.critMod || 0), d100);
+    } else if (act === 'add') {
+      const box = $('#step-content [data-crit-input]');
+      const n = Math.round(Number(box && box.value));
+      if (!(n >= 1 && n <= 300)) { askNotice('Enter the rolled result, a number from 1 to 300.'); return; }
+      addRoll(n);
+    } else if (act === 'mod') {
+      state.critMod = Math.max(0, Math.min(100, (state.critMod || 0) + (+btn.dataset.d || 0)));
+      Sound.play('toggle');
+    } else if (act === 'heal') {
+      const id = btn.dataset.id;
+      const rec = state.crits.find(c => c.id === id);
+      const row = rec && Sheet.critLookup(rec.roll);
+      if (!rec) return;
+      askConfirm(`Mark ${row ? row.name : 'this injury'} as healed?`, () => {
+        state.crits = state.crits.filter(c => c.id !== id);
+        Sound.play('heal');
+        saveState(); renderSheet();
+      });
+      return;
+    } else return;
+    saveState();
+    // The alert's roll button lives on the HUD too; either way, show the
+    // new injury where it landed.
+    if (STEPS[state.step] && STEPS[state.step].id === 'sheet') renderSheet(); else render();
+    if (_critNew) {
+      const el = document.querySelector(`#step-content [data-crit-id="${_critNew}"]`);
+      _critNew = null;
+      if (el) {
+        el.classList.add('new');
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+  }
+
+  // ── ID card ───────────────────────────────────────────────────────────
+  // The character as an in-universe document, drawn on a canvas and offered
+  // as a picture to save or share: an Imperial identity chit (Edge of the
+  // Empire), an Alliance personnel file (Age of Rebellion) or a Jedi archive
+  // record (Force and Destiny). Original designs; no real emblems.
+  const ID_STYLES = {
+    eote: { org: 'Galactic Empire', doc: 'Identity Chit', bg: ['#22252b', '#0c0d10'], accent: '#e2e5ea', band: '#c8202e', text: '#eef0f3', muted: '#8d939c',
+            foot: 'Carry at all times. Tampering with this chit is an offence.' },
+    aor:  { org: 'Alliance to Restore the Republic', doc: 'Personnel File', bg: ['#232a33', '#0f1318'], accent: '#ff8a2a', band: '#ff8a2a', text: '#f4f1ea', muted: '#9aa7b5',
+            foot: 'Field operative. Destroy this file if capture is likely.' },
+    fad:  { org: 'Jedi Archives', doc: 'Record of the Order', bg: ['#14203d', '#070b16'], accent: '#dcb764', band: '#dcb764', text: '#efe9dc', muted: '#8f9cc0',
+            foot: 'Keep this record within the Order.' },
+  };
+  function idHash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h >>> 0;
+  }
+  async function drawIdCard() {
+    const S = ID_STYLES[state.game] || ID_STYLES.eote;
+    const W = 1200, H = 760;
+    try { await Promise.all(['800 60px Oxanium', '600 24px Oxanium', '28px "Aurebesh AF"'].map(f => document.fonts.load(f))); } catch (e) {}
+    const DISPLAY = 'Oxanium, "Segoe UI", Arial, sans-serif';
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const text = (str, x, y, font, color, align, spacing) => {
+      g.font = font; g.fillStyle = color; g.textAlign = align || 'left';
+      if ('letterSpacing' in g) g.letterSpacing = (spacing || 0) + 'px';
+      g.fillText(str, x, y);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+    };
+    const fit = (str, max, weight, size) => { let s = size; g.font = `${weight} ${s}px ${DISPLAY}`; while (s > 18 && g.measureText(str).width > max) { s -= 2; g.font = `${weight} ${s}px ${DISPLAY}`; } return s; };
+    // Card body.
+    rr(0, 0, W, H, 38); g.save(); g.clip();
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, S.bg[0]); bg.addColorStop(1, S.bg[1]);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H); g.stroke(); }
+    for (let y = 0; y < H; y += 40) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(W, y + 0.5); g.stroke(); }
+    // Header band.
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, W, 104);
+    g.fillStyle = S.band; g.fillRect(0, 104, W, 6);
+    text(S.org.toUpperCase(), 48, 46, `600 22px ${DISPLAY}`, S.muted, 'left', 4);
+    text(S.doc.toUpperCase(), 48, 86, `800 34px ${DISPLAY}`, S.accent, 'left', 3);
+    text(S.doc.toLowerCase(), W - 150, 86, '22px "Aurebesh AF"', S.muted, 'right', 2);
+    // An original emblem: a ring with eight spokes.
+    g.save(); g.translate(W - 82, 55); g.strokeStyle = S.accent; g.globalAlpha = 0.75; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 30, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.stroke();
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); g.lineTo(Math.cos(a) * 26, Math.sin(a) * 26); g.stroke(); }
+    g.restore();
+    // Portrait.
+    const PX = 48, PY = 144, PW = 300, PH = 380;
+    g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(PX, PY, PW, PH);
+    let drew = false;
+    if (state.portrait) {
+      const img = new Image();
+      await new Promise(res => { img.onload = res; img.onerror = res; img.src = state.portrait; });
+      if (img.naturalWidth) {
+        const sc = Math.max(PW / img.naturalWidth, PH / img.naturalHeight);
+        const w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+        g.save(); g.beginPath(); g.rect(PX, PY, PW, PH); g.clip();
+        if ('filter' in g) g.filter = 'grayscale(1) contrast(1.15)';
+        g.drawImage(img, PX + (PW - w) / 2, PY + (PH - h) * 0.2, w, h);
+        if ('filter' in g) g.filter = 'none';
+        g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.35; g.fillStyle = S.accent; g.fillRect(PX, PY, PW, PH);
+        g.restore();
+        drew = true;
+      }
+    }
+    if (!drew) {
+      g.fillStyle = S.muted; g.globalAlpha = 0.5;
+      g.beginPath(); g.arc(PX + PW / 2, PY + 150, 62, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(PX + PW / 2, PY + PH + 40, 130, 170, 0, Math.PI, 0); g.fill();
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = 'rgba(0,0,0,0.18)';
+    for (let y = PY; y < PY + PH; y += 4) g.fillRect(PX, y, PW, 1);
+    g.strokeStyle = S.accent; g.lineWidth = 3; g.globalAlpha = 0.8;
+    [[PX, PY, 1, 1], [PX + PW, PY, -1, 1], [PX, PY + PH, 1, -1], [PX + PW, PY + PH, -1, -1]].forEach(([x, y, sx, sy]) => {
+      g.beginPath(); g.moveTo(x, y + sy * 34); g.lineTo(x, y); g.lineTo(x + sx * 34, y); g.stroke();
+    });
+    g.globalAlpha = 1;
+    // Name and particulars.
+    const d = Engine.derive(state) || {};
+    const chars = d.characteristics || state.characteristics || {};
+    const species = (Engine.getSpecies(state.speciesKey) || {}).name || '';
+    const career = (Engine.getCareer(state.careerKey) || {}).name || '';
+    const specs = Engine.ownedSpecKeys(state).map(k => (Engine.getSpec(k) || {}).name).filter(Boolean).join(' / ');
+    const name = ((state.name || '').trim() || 'Unknown').toUpperCase();
+    const X = 392, RW = W - X - 48;
+    const ns = fit(name, RW, 800, 60);
+    text(name, X, 196, `800 ${ns}px ${DISPLAY}`, S.text, 'left', 2);
+    text([species, career].filter(Boolean).join('  ·  ').toUpperCase(), X, 238, `600 24px ${DISPLAY}`, S.accent, 'left', 3);
+    const ss = fit(specs, RW, 400, 22);
+    text(specs, X, 274, `400 ${ss}px ${DISPLAY}`, S.muted, 'left', 1);
+    // Characteristics.
+    const stats = [['BR', 'brawn'], ['AG', 'agility'], ['INT', 'intellect'], ['CUN', 'cunning'], ['WIL', 'willpower'], ['PR', 'presence']];
+    const bw = (RW - 5 * 12) / 6;
+    stats.forEach(([ab, k], i) => {
+      const x = X + i * (bw + 12), y = 304;
+      g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x, y, bw, 100);
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5; g.strokeRect(x + 0.5, y + 0.5, bw - 1, 99);
+      text(ab, x + bw / 2, y + 30, `600 18px ${DISPLAY}`, S.muted, 'center', 2);
+      text(String(chars[k] ?? '-'), x + bw / 2, y + 82, `800 48px ${DISPLAY}`, S.accent, 'center');
+    });
+    // Thresholds and the character's bond.
+    const facts = [['Wound thr', d.wound_threshold], ['Strain thr', d.strain_threshold], ['Soak', d.soak], ['Defense', d.defense_melee != null ? `${d.defense_melee}/${d.defense_ranged}` : null]]
+      .filter(([, v]) => v != null);
+    facts.forEach(([lbl, v], i) => {
+      const x = X + i * (RW / facts.length);
+      text(lbl.toUpperCase(), x, 448, `600 16px ${DISPLAY}`, S.muted, 'left', 2);
+      text(String(v), x, 480, `800 28px ${DISPLAY}`, S.text, 'left');
+    });
+    const mech = Engine.activeMechanic(state);
+    let bond = '';
+    if (mech === 'obligation' && state.obligation && state.obligation.type) bond = `Obligation: ${state.obligation.type} (${state.obligation.magnitude || 10})`;
+    else if (mech === 'duty' && state.duty && state.duty.type) bond = `Duty: ${state.duty.type}`;
+    else if (mech === 'morality' && state.morality && (state.morality.strength || state.morality.weakness)) bond = `Morality ${state.morality.score}: ${state.morality.strength || '?'} / ${state.morality.weakness || '?'}`;
+    if (bond) text(bond.toUpperCase(), X, 520, `600 20px ${DISPLAY}`, S.accent, 'left', 2);
+    // Footer: the record number, a code strip and the name in Aurebesh.
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(0, 570, W, H - 570);
+    g.fillStyle = S.band; g.fillRect(0, 570, W, 3);
+    const h1 = idHash(state.id || name), h2 = idHash(name + (state.speciesKey || ''));
+    const hex = (h1.toString(16) + h2.toString(16)).toUpperCase().padStart(16, '0');
+    const idNo = hex.slice(0, 4) + '-' + hex.slice(4, 8) + '-' + hex.slice(8, 12);
+    text('RECORD NO.', 48, 614, `600 16px ${DISPLAY}`, S.muted, 'left', 3);
+    text(idNo, 48, 652, `800 34px ${DISPLAY}`, S.text, 'left', 4);
+    text(name.toLowerCase(), 48, 700, '28px "Aurebesh AF"', S.muted, 'left', 2);
+    text(S.foot, 48, 735, `400 16px ${DISPLAY}`, S.muted, 'left', 1);
+    // Code strip from the record number's bits.
+    let bx = W - 470;
+    const bits = (h1 ^ (h2 << 1)) >>> 0;
+    for (let i = 0; i < 64 && bx < W - 48; i++) {
+      const wide = ((bits >>> (i % 32)) & 1) ? 6 : 3;
+      if (i % 2 === 0) { g.fillStyle = S.text; g.fillRect(bx, 600, wide, 110); }
+      bx += wide + 3;
+    }
+    g.restore();
+    // Rim.
+    rr(1.5, 1.5, W - 3, H - 3, 37); g.strokeStyle = 'rgba(255,255,255,0.2)'; g.lineWidth = 3; g.stroke();
+    return c;
+  }
+  async function makeIdCard() {
+    if (document.querySelector('.idcard-overlay')) return;
+    let canvas;
+    try { canvas = await drawIdCard(); } catch (e) { askNotice('The ID card could not be made on this device.'); return; }
+    const url = canvas.toDataURL('image/png');
+    const fileName = (((state.name || '').trim() || 'character').replace(/[^\w]+/g, '_') || 'character') + '_ID.png';
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const file = blob ? new File([blob], fileName, { type: 'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    const ov = document.createElement('div');
+    ov.className = 'idcard-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', 'ID card');
+    ov.innerHTML = `
+      <div class="idcard-box">
+        <img class="idcard-img" src="${url}" alt="ID card for ${esc((state.name || '').trim() || 'the character')}">
+        <div class="idcard-acts">
+          ${canShare ? '<button class="btn btn-primary btn-sm" data-idc="share">Share</button>' : ''}
+          <a class="btn ${canShare ? 'btn-secondary' : 'btn-primary'} btn-sm" href="${url}" download="${esc(fileName)}" data-idc="save">Save image</a>
+          <button class="btn btn-secondary btn-sm" data-idc="close">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    Sound.play('comm');
+    const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('click', e => {
+      if (e.target === ov || e.target.closest('[data-idc="close"]')) { close(); return; }
+      if (e.target.closest('[data-idc="share"]')) {
+        navigator.share({ files: [file], title: ((state.name || '').trim() || 'Character') + ' ID' }).catch(() => {});
+      }
+    });
+    (ov.querySelector('[data-idc="share"]') || ov.querySelector('[data-idc="save"]')).focus();
+  }
+
   // The Play-mode top bar carries the holo portrait, small, beside the name.
   function syncTopPortrait(inPlay) {
     const head = $('#site-header');
@@ -1479,6 +1736,7 @@ const Wizard = (() => {
       }
     }
     syncTopPortrait(inPlay);
+    syncAlerts(inPlay);
     renderProgress();
     renderStep();
     renderNav();
@@ -5997,6 +6255,9 @@ const Wizard = (() => {
     // Attach to the freshly rendered .sheet-root so listeners do not accumulate.
     const root = c.querySelector('.sheet-root');
     if (root) initTipListeners(root);
+    // The wound and strain buttons redraw only the sheet, so keep the red
+    // alert's screen frame in step here too.
+    syncAlerts(getPlayMode() === 'play');
   }
 
   // Play mode's Social tab: Obligation (or Duty, or Morality), contacts and
@@ -6190,6 +6451,26 @@ const Wizard = (() => {
 
   // ── Init ──────────────────────────────────────────────────────────────────
   // Refit a ship's alternative weapon from its fleet card (Sheet or My Fleet).
+  function initShipDamage() {
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-ship-dmg]');
+      if (!b) return;
+      const id = b.dataset.fleetId || null;
+      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
+      const v = entry && Engine.getVehicle(entry.key);
+      if (!v) return;
+      const key = b.dataset.shipDmg === 'ss' ? 'ssCur' : 'htCur';
+      const max = Number(key === 'ssCur' ? v.systemStrain : v.hullTrauma) || 0;
+      const cur = Math.max(0, Math.min(max + 1, entry[key] || 0));
+      const next = Math.max(0, Math.min(max + 1, cur + (+b.dataset.d || 0)));
+      if (next === cur) return;
+      entry[key] = next;
+      Sound.play(cur <= max && next > max ? 'alarm' : next > cur ? 'hit' : 'heal');
+      saveState();
+      render();
+    });
+  }
+
   function initVehicleChoices() {
     // The Dossier's holo portrait: a picture picked from the device.
     document.addEventListener('change', e => {
@@ -6223,6 +6504,7 @@ const Wizard = (() => {
     initViewMode();
     initTooltipDismiss();
     initVehicleChoices();
+    initShipDamage();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
     // The mode preference (device-level) and the autosaved step (character-
@@ -6609,6 +6891,10 @@ const Wizard = (() => {
       // The Destiny pool on the HUD.
       const dz = e.target.closest('[data-destiny]');
       if (dz) { destinyAct(dz); return; }
+      // Critical Injuries on the HUD (and the red alert's roll button).
+      const cz = e.target.closest('[data-crit]');
+      if (cz) { critAct(cz); return; }
+      if (e.target.closest('[data-act="id-card"]')) { makeIdCard(); return; }
       if (e.target.closest('[data-act="portrait-remove"]')) {
         askConfirm('Remove the holo portrait? The picture is not kept anywhere else in the app.', () => {
           state.portrait = ''; saveState(); render();
@@ -6626,13 +6912,19 @@ const Wizard = (() => {
       // Each tracker has its own ceiling. A lookup rather than a ternary, so a
       // new tracker cannot silently inherit the wrong one.
       const CEIL = { woundCur: 'wound_threshold', strainCur: 'strain_threshold', forceCommitted: 'force_rating' };
-      const max = (d && CEIL[key]) ? (d[CEIL[key]] || 0) : 0;
+      const limit = (d && CEIL[key]) ? (d[CEIL[key]] || 0) : 0;
+      // Wounds and strain can go past the threshold (to twice it, as the
+      // rules track); that is what puts a character down.
+      const max = key === 'forceCommitted' ? limit : limit * 2;
       // Seed from the clamped value, not the raw one: a rating that has since
       // dropped would otherwise leave the minus button dead for several clicks
       // while it worked an invisible surplus back down.
       const cur = Math.max(0, Math.min(max, state[key] || 0));
       state[key] = Math.max(0, Math.min(max, cur + (+t.dataset.d)));
-      if (state[key] !== cur) Sound.play(key === 'forceCommitted' ? 'force' : +t.dataset.d > 0 ? 'hit' : 'heal');
+      if (state[key] !== cur) {
+        if (key !== 'forceCommitted' && cur <= limit && state[key] > limit) Sound.play('alarm');
+        else Sound.play(key === 'forceCommitted' ? 'force' : +t.dataset.d > 0 ? 'hit' : 'heal');
+      }
       saveState();
       renderSheet();
     });

@@ -4752,3 +4752,102 @@ html.boot #app, html.boot #mobile-nav { opacity: 0; }
 @keyframes boot-spin { 0% { transform: rotate(-180deg) scale(0.7); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; } }
 @keyframes boot-out { to { opacity: 0; transform: scale(1.03); } }
 @media print { .boot-overlay { display: none; } html.boot #app { opacity: 1; } }
+
+/* ── Red alerts ─────────────────────────────────────────────────────────
+   syncAlerts() in wizard.js: wounds past the threshold frame the screen in
+   pulsing red, strain past it in amber; alertBlock() in sheet.js says why. */
+#alert-frame { position: fixed; inset: 0; z-index: 55; pointer-events: none; animation: alert-pulse 1.6s ease-in-out infinite; }
+body.alert-wounds #alert-frame { --alert: 214, 40, 48; }
+body.alert-strain #alert-frame { --alert: 236, 170, 40; }
+#alert-frame { box-shadow: inset 0 0 0 3px rgba(var(--alert, 214, 40, 48), 0.9), inset 0 0 70px rgba(var(--alert, 214, 40, 48), 0.45); }
+@keyframes alert-pulse { 50% { box-shadow: inset 0 0 0 2px rgba(var(--alert, 214, 40, 48), 0.5), inset 0 0 36px rgba(var(--alert, 214, 40, 48), 0.2); } }
+.alert-panel { border-color: rgba(214, 40, 48, 0.85); background: linear-gradient(180deg, rgba(214, 40, 48, 0.18), rgba(214, 40, 48, 0.05)) var(--surface); }
+.alert-panel.alert-strain { border-color: rgba(236, 170, 40, 0.85); background: linear-gradient(180deg, rgba(236, 170, 40, 0.16), rgba(236, 170, 40, 0.04)) var(--surface); }
+.alert-head { display: flex; align-items: center; gap: 10px; font: 800 1.05rem/1.2 var(--font-display, inherit); letter-spacing: 0.16em; text-transform: uppercase; color: #ff5a62; }
+.alert-strain .alert-head { color: #f2b84b; }
+.alert-icon { width: 14px; height: 14px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: tx-blink 0.8s steps(1) infinite; }
+.alert-panel p { margin: 8px 0 12px; font-size: 0.86rem; line-height: 1.5; color: var(--text); }
+.derived-cell-val.over { color: #ff5a62; }
+@media (prefers-reduced-motion: reduce) { #alert-frame, .alert-icon { animation: none; } }
+@media print { #alert-frame { display: none; } }
+
+/* ── Critical Injuries (HUD) ───────────────────────────────────────────── */
+.crit-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.crit-status { margin-left: auto; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: none; color: var(--muted); }
+.crit-panel.has-crits .crit-status { color: #ff6a70; }
+.medscan { display: flex; align-items: center; gap: 12px; padding: 6px 0 10px; }
+.ecg { width: 120px; height: 22px; flex: none; overflow: visible; }
+.ecg path { fill: none; stroke: #4bd5a0; stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 300; animation: ecg-trace 2.2s linear infinite; filter: drop-shadow(0 0 3px rgba(75, 213, 160, 0.7)); }
+.has-crits .ecg path { stroke: #ff6a70; filter: drop-shadow(0 0 3px rgba(255, 106, 112, 0.7)); animation-duration: 1.1s; }
+@keyframes ecg-trace { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+.medscan-txt { font: 600 0.72rem/1.3 var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: #4bd5a0; }
+.has-crits .medscan-txt { color: #ff6a70; }
+.crit-list { display: flex; flex-direction: column; gap: 8px; }
+.crit-item { border: 1px solid var(--border); border-left: 3px solid #e0a93a; background: var(--surface2); padding: 8px 10px; }
+.crit-item.sev-2 { border-left-color: #f07d2a; }
+.crit-item.sev-3 { border-left-color: #e0443c; }
+.crit-item.sev-4 { border-left-color: #b01822; box-shadow: inset 0 0 18px rgba(176, 24, 34, 0.25); }
+.crit-item.new { animation: crit-in 0.6s ease-out; }
+@keyframes crit-in { 0% { opacity: 0; transform: translateY(-6px); filter: brightness(2); } 100% { opacity: 1; transform: none; filter: none; } }
+.crit-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.crit-roll { font: 800 0.95rem/1 var(--font-display, inherit); color: var(--muted); min-width: 30px; }
+.crit-name { font: 700 0.95rem/1.2 var(--font-display, inherit); color: var(--text); flex: 1 1 auto; }
+.crit-sev { display: inline-flex; align-items: center; gap: 3px; }
+.crit-die { width: 9px; height: 9px; background: #7b3fbf; transform: rotate(45deg); border: 1px solid rgba(0, 0, 0, 0.5); }
+.crit-sev-name { margin-left: 5px; font-size: 0.7rem; color: var(--muted); }
+.crit-effect { margin-top: 6px; font-size: 0.82rem; line-height: 1.45; color: var(--text); }
+.crit-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.crit-heal-note { font-size: 0.72rem; color: var(--muted); }
+.crit-stat { display: block; margin-top: 4px; color: var(--accent); font-size: 0.78rem; }
+.crit-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.crit-plus { opacity: 0.75; font-weight: 600; margin-left: 4px; }
+.crit-mod, .crit-manual { display: inline-flex; align-items: center; gap: 6px; }
+.crit-mod-lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.crit-mod-val { min-width: 32px; text-align: center; font-size: 0.85rem; }
+.crit-input { width: 84px; }
+.crit-note { margin-top: 8px; font-size: 0.72rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ecg path, .crit-item.new { animation: none; } }
+
+/* ── Ship damage control ───────────────────────────────────────────────── */
+.ship-dmg { padding: 8px 12px 10px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; }
+.ship-dmg-row { display: grid; grid-template-columns: 104px auto 64px auto 1fr; align-items: center; gap: 8px; }
+.ship-dmg-lbl { font: 600 0.66rem/1.2 var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.ship-dmg-val { text-align: center; font: 800 0.95rem/1 var(--font-display, inherit); color: var(--text); }
+.ship-dmg-val.over { color: #ff5a62; }
+.ship-dmg-row .track-bar { margin: 0; }
+html.vp-mobile .ship-dmg-row { grid-template-columns: 1fr auto 56px auto; }
+html.vp-mobile .ship-dmg-row .track-bar { grid-column: 1 / -1; }
+.ship-alert { padding: 8px 10px; font-size: 0.8rem; line-height: 1.45; border: 1px solid; animation: ship-alarm 1.2s ease-in-out infinite; }
+.ship-alert b { display: block; font: 800 0.8rem/1.3 var(--font-display, inherit); letter-spacing: 0.16em; text-transform: uppercase; }
+.ship-alert.breach { color: #ffd6d8; border-color: #e0323b; background: rgba(224, 50, 59, 0.16); }
+.ship-alert.breach b { color: #ff5a62; }
+.ship-alert.systems { color: #fbe7c3; border-color: #e0a93a; background: rgba(224, 169, 58, 0.14); }
+.ship-alert.systems b { color: #f2b84b; }
+@keyframes ship-alarm { 50% { background-color: rgba(224, 50, 59, 0.04); } }
+.sveh-card.dmg-3 { border-color: rgba(224, 50, 59, 0.85); }
+/* The schematic: shields flicker as damage builds, fail when systems go. */
+.ship-sparks { display: none; }
+.sveh-card:is(.dmg-2, .dmg-3) .ship-arc, .sveh-card:is(.dmg-2, .dmg-3) .ship-arc-glow { animation: shield-flicker 1.3s steps(1) infinite; }
+.sveh-card.ss-out .ship-arc, .sveh-card.ss-out .ship-arc-glow { animation: none; opacity: 0.12 !important; stroke-dasharray: 2 5; }
+.sveh-card:is(.dmg-2, .dmg-3) .ship-sparks { display: inline; fill: #ffd27a; }
+.ship-sparks circle { opacity: 0; animation: spark 1.1s steps(1) infinite; }
+.ship-sparks circle:nth-child(2) { animation-delay: 0.3s; }
+.ship-sparks circle:nth-child(3) { animation-delay: 0.65s; }
+.ship-sparks circle:nth-child(4) { animation-delay: 0.85s; }
+.sveh-card.ht-out .ship-art { color: #ff5a62 !important; }
+@keyframes shield-flicker { 0%, 100% { opacity: 1; } 12% { opacity: 0.35; } 18% { opacity: 1; } 61% { opacity: 0.5; } 66% { opacity: 1; } }
+@keyframes spark { 0%, 100% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ship-alert, .ship-sparks circle, .sveh-card .ship-arc, .sveh-card .ship-arc-glow { animation: none !important; } }
+
+/* ── ID card ───────────────────────────────────────────────────────────── */
+.idcard-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.idcard-row p { margin: 0; flex: 1 1 220px; font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+.idcard-overlay {
+  position: fixed; inset: 0; z-index: 1500; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.72); animation: tx-dim 0.2s ease-out both;
+}
+.idcard-box { max-width: 760px; width: 100%; display: flex; flex-direction: column; gap: 14px; animation: tx-open 0.28s cubic-bezier(.2, .8, .3, 1) both; }
+.idcard-img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.idcard-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.idcard-acts a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .idcard-overlay, .idcard-box { animation: none; } }

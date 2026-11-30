@@ -182,6 +182,13 @@ const Sound = (() => {
         tone({ f, dur: 4.2, vol, attack: 1.6 }));
       noise({ type: 'lowpass', f: 320, dur: 4.2, vol: 0.06, attack: 1.6 });
     },
+    // An alarm: a two-tone klaxon, three times.
+    alarm() {
+      for (let i = 0; i < 3; i++) {
+        tone({ type: 'square', f: 700, at: i * 0.32, dur: 0.15, vol: 0.06, filter: { type: 'lowpass', f: 1800 } });
+        tone({ type: 'square', f: 520, at: i * 0.32 + 0.16, dur: 0.15, vol: 0.06, filter: { type: 'lowpass', f: 1800 } });
+      }
+    },
     // A screen wipe: a soft swish across the speakers' width.
     wipe() {
       noise({ f: 900, f2: 3200, q: 0.9, dur: 0.5, vol: 0.28, attack: 0.12 });
