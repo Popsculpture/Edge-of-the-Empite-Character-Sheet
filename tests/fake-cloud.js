@@ -162,6 +162,40 @@
           if (c.db.awards[id]) delete c.db.awards[id][aid];
           c.commit();
         },
+        // HoloNet messages, under the same rules as firestore.rules: sent as
+        // yourself, to the table or to one person at it; read only by those
+        // named (or by all, for the table's channel); deleted by the GM.
+        watchMessages(id, cb) {
+          let last = null;
+          return c.watch(() => {
+            if (!(isGm(id) || isMember(id))) return;
+            const docs = (c.db.messages && c.db.messages[id]) || {};
+            const list = Object.keys(docs).sort().filter(k => docs[k].who.includes('all') || docs[k].who.includes(uid))
+              .map(k => Object.assign({ id: k }, copy(docs[k])));
+            const now = JSON.stringify(list);
+            if (now === last) return;
+            last = now;
+            cb(list);
+          });
+        },
+        async sendMessage(id, mid, msg) {
+          need(!!tbl(id) && (isGm(id) || isMember(id)));
+          const who = msg.who;
+          const seated = u => !!(c.db.members[id] || {})[u] || tbl(id).gm === u;
+          need(Object.keys(msg).every(k => ['from', 'fromName', 'who', 'text', 'at'].includes(k)) && msg.from === uid
+            && typeof msg.fromName === 'string' && msg.fromName.length <= 80
+            && typeof msg.text === 'string' && msg.text.length > 0 && msg.text.length <= 500 && Number.isInteger(msg.at)
+            && Array.isArray(who) && ((who.length === 1 && who[0] === 'all') || (who.length === 2 && who[0] === uid && who[1] !== uid && seated(who[1]))));
+          const store = ((c.db.messages = c.db.messages || {})[id] = c.db.messages[id] || {});
+          need(!store[mid]);   // never changed once sent
+          store[mid] = copy(msg);
+          c.commit();
+        },
+        async dropMessages(id) {
+          need(isGm(id));
+          if (c.db.messages) delete c.db.messages[id];
+          c.commit();
+        },
         // What a table shares, under the same rules as firestore.rules.
         watchShared(id, col, cb) {
           let last = null;

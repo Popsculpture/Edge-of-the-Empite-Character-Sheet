@@ -6307,3 +6307,32 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .job-gm-line span { display: block; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .job-gm-line p { margin: 2px 0 0; font-size: 0.84rem; line-height: 1.4; white-space: pre-wrap; }
 .job-past-h .tb-tag { margin-left: 8px; }
+
+/* ── HoloNet: messages at a table (app/holonet.js) ───────────────────────── */
+.header-mid { display: flex; align-items: center; gap: 8px; }
+.btn-holonet { position: relative; }
+.btn-holonet.hidden, .hn-count.hidden, .hn-err.hidden { display: none; }
+.hn-count {
+  position: absolute; top: -2px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  display: grid; place-items: center; background: var(--accent); color: #0a0d13; font: 800 0.62rem/1 var(--font-display, inherit);
+}
+.theme-modal-inner.hn-inner { display: flex; flex-direction: column; width: 560px; height: min(640px, 90vh); max-height: 92vh; overflow: hidden; }
+.hn-threads { flex: none; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.hn-thread {
+  flex: none; display: flex; align-items: center; gap: 6px; max-width: 180px; padding: 6px 10px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  font: 700 0.74rem var(--font-display, inherit); border-radius: var(--ctl-radius, 2px);
+}
+.hn-thread.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.hn-thread.gone { opacity: 0.6; }
+.hn-new { padding: 1px 5px; border-radius: 8px; background: var(--accent); color: #0a0d13; font-size: 0.62rem; }
+.hn-about { flex: none; margin: 6px 0; }
+.hn-log { flex: 1 1 auto; min-height: 80px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; border: 1px solid var(--border); background: rgba(0, 0, 0, 0.2); }
+.hn-msg { align-self: flex-start; max-width: 85%; padding: 6px 10px; border: 1px solid var(--border); background: var(--surface2); border-radius: var(--card-radius, 0); }
+.hn-msg.mine { align-self: flex-end; border-color: var(--accent-border); background: var(--accent-bg); }
+.hn-who { display: flex; justify-content: space-between; gap: 12px; font: 700 0.62rem var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.hn-who time { font-weight: 400; }
+.hn-text { margin-top: 2px; font-size: 0.86rem; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.hn-inner .hn-err { flex: none; margin: 8px 0 0; }
+.hn-send { flex: none; display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.hn-send textarea { flex: 1 1 auto; min-width: 0; resize: none; }

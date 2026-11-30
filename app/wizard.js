@@ -7766,6 +7766,15 @@ const Wizard = (() => {
       }
     };
     Cloud.table.onChange(follow);
+    if (typeof Holonet !== 'undefined') {
+      Holonet.init({
+        view: () => Cloud.table.view(),
+        send: (to, text) => Cloud.table.sendMessage(to, text),
+        sound: () => Sound.play('comm'),
+        alert: holonetAlert,
+      });
+      Cloud.table.onChange(Holonet.update);
+    }
     document.addEventListener('change', e => {
       const f = e.target.closest && e.target.closest('[data-duty-val]');
       if (!f) return;
@@ -7782,6 +7791,20 @@ const Wizard = (() => {
       else invite = sessionStorage.getItem(TABLE_INVITE_KEY) || '';
     } catch (e) {}
     if (invite) { _tb.code = invite; setTimeout(openTablePanel, 600); }
+  }
+
+  // A private message from the GM interrupts, once.
+  function holonetAlert(title, text, open) {
+    const wrap = transmission(title, text, `
+          <button class="btn btn-secondary btn-sm" data-ask="later">Later</button>
+          <button class="btn btn-primary btn-sm" data-ask="open">Open HoloNet</button>`);
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', e => {
+      if (e.target.closest('[data-ask="open"]')) { close(); open(); }
+      else if (e.target === wrap || e.target.closest('[data-ask="later"]')) close();
+    });
   }
 
   // ── Sharing ships and companions with the table ───────────────────────

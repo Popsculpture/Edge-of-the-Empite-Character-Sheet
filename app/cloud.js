@@ -283,14 +283,15 @@ const Cloud = (() => {
   //   ui        changed() when the view changes, note(text)
   //   remember  get() / set({id, role} | null): the table to return to
   const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests', 'jobs'];
+  const MESSAGES = 100;           // how many HoloNet messages a device keeps to hand
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   // ...and on a shared companion: its wounds, strain and Critical Injuries.
   const COMP_LIVE = ['wCur', 'sCur', 'crits', 'critMod'];
   function createTable({ backend, me, local, ui, remember, rand }) {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName}
-    let members = [], awards = [];
-    let unwatch = null, unwatchAwards = null, sent = '', sentFace = null;
+    let members = [], awards = [], messages = [];
+    let unwatch = null, unwatchAwards = null, unwatchMessages = null, sent = '', sentFace = null;
     const claiming = new Set();
     let shared = blankShared(), unwatchShared = [];
     let sentShares = {};            // doc id -> the JSON last sent, for this player's shared things
@@ -301,11 +302,12 @@ const Cloud = (() => {
     function stop() {
       if (unwatch) { unwatch(); unwatch = null; }
       if (unwatchAwards) { unwatchAwards(); unwatchAwards = null; }
+      if (unwatchMessages) { unwatchMessages(); unwatchMessages = null; }
       unwatchShared.forEach(f => f()); unwatchShared = [];
     }
     function drop(why) {
       stop();
-      table = null; members = []; awards = []; sent = ''; sentFace = null;
+      table = null; members = []; awards = []; messages = []; sent = ''; sentFace = null;
       shared = blankShared(); sentShares = {}; asked.clear(); applying.clear();
       remember.set(null);
       ui.changed();
@@ -330,6 +332,13 @@ const Cloud = (() => {
         awards = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
         if (table.role === 'gm') { ui.changed(); return; }
         awards.forEach(a => collect(at, a));
+      });
+      // Messages this person may read: the table's channel and their own.
+      messages = [];
+      unwatchMessages = backend.watchMessages(at, list => {
+        if (!table || table.id !== at) return;
+        messages = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-MESSAGES);
+        ui.changed();
       });
       // Everything the table shares.
       unwatchShared = SHARED.map(col => backend.watchShared(at, col, list => {
@@ -390,7 +399,7 @@ const Cloud = (() => {
       }
     }
     function sit(t, role) {
-      table = { id: t.id, name: t.name || 'Table', role, gmName: t.gmName || 'the GM' };
+      table = { id: t.id, name: t.name || 'Table', role, gmName: t.gmName || 'the GM', gm: role === 'gm' ? me.uid : t.gm || '' };
       remember.set({ id: t.id, role });
       watch();
       ui.changed();
@@ -502,8 +511,31 @@ const Cloud = (() => {
         else shared[col].forEach(d => extra.push([col, d.id]));
       });
       stop();
+      // Messages go first, while the rules can still tell who the GM is. The
+      // GM cannot read what players send each other, so each message leaves a
+      // bare marker to delete it by.
+      await backend.dropMessages(id);
       await backend.closeTable(id, who, waiting, extra);
       drop();
+    }
+
+    // ── HoloNet messages ──
+    // to: 'all' for the whole table, or one person at it.
+    async function sendMessage(to, text) {
+      if (!table) throw new Error('You are not at a table.');
+      const words = String(text || '').trim().slice(0, 500);
+      if (!words) throw new Error('Type a message first.');
+      if (to !== 'all' && (to === me.uid || !(to === table.gm || members.some(m => m.uid === to)))) throw new Error('They are no longer at the table.');
+      let name = 'GM';
+      if (!isGm()) {
+        const seat = members.find(m => m.uid === me.uid);
+        name = (seat && seat.charName) || me.name || 'Player';
+      }
+      const at = Date.now();
+      // Ids run backwards in time, so the newest come first when the cloud
+      // hands over only so many.
+      const id = String(1e13 - at).padStart(13, '0') + Math.floor((rand || Math.random)() * 1e9).toString(36);
+      await backend.sendMessage(table.id, id, { from: me.uid, fromName: String(name).slice(0, 80), who: to === 'all' ? ['all'] : [me.uid, to], text: words, at });
     }
 
     // ── The Destiny Pool ──
@@ -671,8 +703,8 @@ const Cloud = (() => {
     return {
       create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd,
-      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob,
-      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared }),
+      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage,
+      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared, messages }),
     };
   }
 
@@ -799,6 +831,37 @@ const Cloud = (() => {
         });
       },
       async cancelAward(id, aid) { await tables.doc(id).collection('awards').doc(aid).delete(); },
+
+      // HoloNet messages. Two queries, because the rules only allow asking
+      // for what this person may read: their own, and the table's.
+      watchMessages(id, cb) {
+        const parts = {};
+        const stops = [uid, 'all'].map(key => tables.doc(id).collection('messages').where('who', 'array-contains', key).limit(MESSAGES)
+          .onSnapshot(s => {
+            parts[key] = s.docs.map(d => Object.assign({ id: d.id }, d.data()));
+            cb(Object.values(parts).flat());
+          }, () => {}));
+        return () => stops.forEach(f => f());
+      },
+      async sendMessage(id, mid, msg) {
+        const b = db.batch();
+        b.set(tables.doc(id).collection('messages').doc(mid), msg);
+        b.set(tables.doc(id).collection('msgids').doc(mid), { at: msg.at });
+        await b.commit();
+      },
+      // The GM, closing the table: delete every message by its marker. A
+      // batch holds 500 writes, so a few at a time.
+      async dropMessages(id) {
+        const marks = (await tables.doc(id).collection('msgids').get()).docs.map(d => d.id);
+        for (let i = 0; i < marks.length; i += 200) {
+          const b = db.batch();
+          marks.slice(i, i + 200).forEach(m => {
+            b.delete(tables.doc(id).collection('messages').doc(m));
+            b.delete(tables.doc(id).collection('msgids').doc(m));
+          });
+          await b.commit();
+        }
+      },
 
       // What the table shares (see SHARED): one listener per collection.
       watchShared(id, col, cb) {
@@ -1065,6 +1128,7 @@ const Cloud = (() => {
     initEnd: act(t => t.initEnd()),
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     sessionEnd: act(t => t.sessionEnd()),
+    sendMessage: act((t, to, text) => t.sendMessage(to, text)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
     compLive: act((t, id, p) => t.compLive(id, p)),
     putJob: act((t, id, d) => t.putJob(id, d)),

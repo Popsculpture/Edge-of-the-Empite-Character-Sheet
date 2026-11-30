@@ -184,6 +184,37 @@ service cloud.firestore {
           && request.resource.data.pay is int && request.resource.data.pay >= 0 && request.resource.data.pay <= 99999999;
         allow delete: if isGm();
       }
+      // HoloNet messages. 'who' is ['all'] for the table's channel, or the
+      // sender and one recipient. Nobody else reads a private one, the GM
+      // included. They are never changed; the GM deletes them on closing.
+      match /messages/{mid} {
+        function seated(u) {
+          return exists(/databases/$(database)/documents/tables/$(code)/members/$(u))
+            || get(/databases/$(database)/documents/tables/$(code)).data.gm == u;
+        }
+        allow read: if (isMember() || isGm())
+          && ('all' in resource.data.who || request.auth.uid in resource.data.who);
+        allow create: if (isMember() || isGm())
+          && request.resource.data.keys().hasOnly(['from', 'fromName', 'who', 'text', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 80
+          && request.resource.data.text is string && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.at is int
+          && request.resource.data.who is list
+          && (request.resource.data.who == ['all']
+            || (request.resource.data.who.size() == 2
+              && request.resource.data.who[0] == request.auth.uid
+              && request.resource.data.who[1] != request.auth.uid
+              && seated(request.resource.data.who[1])));
+        allow delete: if isGm();
+      }
+      // A bare marker per message (its id and time), so the GM can delete
+      // messages without being able to read them.
+      match /msgids/{mid} {
+        allow create: if (isMember() || isGm()) && request.resource.data.keys().hasOnly(['at']);
+        allow read, delete: if isGm();
+      }
       // Asking an owner for a change. The asker writes it; the owner or the
       // GM may mark it approved; the owner, the asker or the GM may delete it.
       match /requests/{rid} {
