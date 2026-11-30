@@ -5250,3 +5250,73 @@ html.vp-mobile .tt-sum-lbl { font-size: 0.56rem; letter-spacing: 0.02em; }
 html.vp-mobile .tt-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
 html.vp-mobile .tt-tabs::-webkit-scrollbar { display: none; }
 html.vp-mobile .tt-tabs .equip-tab { flex: none; white-space: nowrap; }
+
+/* ── XP and credit bars: the balance opens the ledger ─────────────────── */
+.hdr-ledger {
+  display: flex; align-items: center; gap: 22px; padding: 3px 8px; cursor: pointer;
+  background: none; border: 1px solid transparent; border-radius: 4px; color: inherit; font: inherit;
+}
+.hdr-ledger:hover { border-color: var(--accent-border); background: var(--accent-bg); }
+.hdr-ledger:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.header-xp .hdr-ledger-go, .header-credits .hdr-ledger-go { color: var(--accent); letter-spacing: 0.06em; }
+html.vp-mobile .hdr-ledger { gap: 12px; padding: 4px 6px; }
+html.vp-mobile .header-xp, html.vp-mobile .header-credits { flex-wrap: nowrap; gap: 8px; justify-content: space-between; }
+html.vp-mobile .hdr-ledger { min-width: 0; flex: 1 1 auto; justify-content: flex-start; }
+html.vp-mobile .hdr-ledger span { white-space: nowrap; }
+.hdr-ledger-go i { font-style: normal; }
+html.vp-xnarrow .hdr-ledger-go i { display: none; }
+html.vp-mobile .hdr-adjust-btn { min-height: 36px; padding: 6px 12px; }
+
+/* ── The ledger pop-up (wizard.js openLedger) ─────────────────────────── */
+.ledger-backdrop {
+  position: fixed; inset: 0; z-index: 1350; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.65); animation: tx-dim 0.18s ease-out both;
+}
+.ledger-pop {
+  display: flex; flex-direction: column; width: min(620px, 100%); max-height: min(88vh, 820px);
+  background: var(--surface); border: 1px solid var(--accent-border);
+  box-shadow: 0 0 26px var(--accent-bg), 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: tx-open 0.22s cubic-bezier(.2, .8, .3, 1) both;
+}
+.ledger-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px; }
+.ledger-body .ref-sub { margin-top: 18px; }
+.lg-balance { display: flex; align-items: baseline; gap: 10px; }
+.lg-balance-val { font: 800 2rem/1 var(--font-display, inherit); color: var(--accent); }
+.lg-balance.neg .lg-balance-val { color: #ff6a70; }
+.lg-balance-val svg { width: 0.7em; height: 0.7em; }
+.lg-balance-lbl { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.lg-sum { margin-top: 12px; border: 1px solid var(--border); background: var(--surface2); }
+.lg-sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; font-size: 0.86rem; color: var(--text); border-bottom: 1px solid var(--border); }
+.lg-sum-row:last-child { border-bottom: none; }
+.lg-sum-row.neg span:last-child { color: #ff8f8f; }
+.lg-sum-row.adj span:last-child { color: #4bd5a0; }
+.lg-sum-row.total { font-weight: 800; background: var(--accent-bg); }
+.lg-sum-row.total span:last-child { color: var(--accent); }
+.lg-sum-row.total.neg span:last-child { color: #ff6a70; }
+.lg-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lg-in-amt { flex: 0 0 96px; width: 96px; }
+.lg-in-note { flex: 1 1 180px; min-width: 0; }
+.lg-cat { margin-bottom: 9px; }
+.lg-cat-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; color: var(--text); }
+.lg-cat-row span:last-child { font-weight: 700; }
+.lg-bar { height: 6px; margin-top: 4px; background: var(--surface2); border: 1px solid var(--border); }
+.lg-bar i { display: block; height: 100%; background: var(--accent); }
+.lg-cat-sub { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 0 14px; font-size: 0.78rem; color: var(--muted); }
+.lg-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.84rem; }
+.lg-row:last-child { border-bottom: none; }
+.lg-when { flex: 0 0 48px; font-size: 0.7rem; color: var(--muted); }
+.lg-what { flex: 1 1 auto; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.lg-note { display: block; font-size: 0.76rem; color: var(--muted); font-style: italic; }
+.lg-amt { flex: none; font-weight: 700; white-space: nowrap; color: var(--muted); }
+.lg-amt.neg { color: #ff8f8f; }
+.lg-amt.pos { color: #4bd5a0; }
+.lg-more { margin-top: 10px; }
+.lg-empty, .lg-foot { font-size: 0.8rem; color: var(--muted); font-style: italic; margin: 6px 0; }
+.lg-rule { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); }
+.ledger-full { margin-top: 8px; }
+html.vp-mobile .ledger-backdrop { padding: 8px; align-items: flex-end; }
+html.vp-mobile .ledger-pop { max-height: 90vh; }
+html.vp-mobile .lg-in-note { flex-basis: 100%; order: 2; }
+html.vp-mobile .lg-form .btn { flex: 1 1 0; order: 3; min-height: 42px; }
+@media (prefers-reduced-motion: reduce) { .ledger-backdrop, .ledger-pop { animation: none; } }
+@media print { .ledger-backdrop { display: none; } }

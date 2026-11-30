@@ -1443,6 +1443,7 @@ const Engine = (() => {
     // half), so play quantity deltas must never be re-priced here.
     const eq = state.equipment || {};
     let creditsSpent = 0;
+    const creditsByCat = { weapon: 0, armor: 0, gear: 0, vehicle: 0 };
     for (const cat of ['weapon', 'armor', 'gear']) {
       const bag = eq[cat] || {};
       for (const key of Object.keys(bag)) {
@@ -1451,7 +1452,7 @@ const Engine = (() => {
         const item = getItem(cat, key);
         if (!item) continue;
         const price = typeof item.price === 'number' ? item.price : 0;
-        if (!line.free) creditsSpent += price * line.qty;
+        if (!line.free) { creditsSpent += price * line.qty; creditsByCat[cat] += price * line.qty; }
       }
     }
     // Stats walk the MERGED inventory: what the character owns and carries
@@ -1569,7 +1570,7 @@ const Engine = (() => {
     for (const entry of (state.vehicles || [])) {
       if (!entry.purchased) continue;
       const vd = getVehicle(entry.key);
-      if (vd && typeof vd.price === 'number') creditsSpent += vd.price;
+      if (vd && typeof vd.price === 'number') { creditsSpent += vd.price; creditsByCat.vehicle += vd.price; }
     }
     // Play mode's deposit/withdraw control adjusts this on top of the starting
     // allotment, so looted or spent credits actually change what you can afford.
@@ -1830,6 +1831,7 @@ const Engine = (() => {
       soak_brawn:       (effChars.brawn || 1),
       starting_xp:      startingXp,
       xp_spent:         xpSpent,
+      char_xp:          totalCharXp(species, chars),
       xp_remaining:     xpRemaining,
       talent_xp:        talentXp,
       skill_xp:         skillXp,
@@ -1841,6 +1843,7 @@ const Engine = (() => {
       dedication_ids:   dedIds,
       starting_credits:  startingCredits,
       credits_spent:     creditsSpent,
+      credits_by_cat:    creditsByCat,
       credits_remaining: creditsRemaining,
       encumbrance:           encumbrance,
       encumbrance_threshold: (effChars.brawn || 0) + 5 + encThresholdBonus,

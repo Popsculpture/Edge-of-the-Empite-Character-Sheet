@@ -2038,19 +2038,21 @@ const Wizard = (() => {
       // Play mode drops the starting/breakdown framing: just the spendable
       // balance, lifetime spend, and a spot to bank a session's XP award.
       bar.innerHTML = `
-        <span class="xp-remain">Balance <strong>${d.xp_remaining}</strong></span>
-        <span>Spent <strong>${d.xp_spent}</strong></span>
-        <span class="hdr-adjust">
-          <input type="number" id="xp-adjust-amt" class="hdr-adjust-amt" placeholder="Amount" inputmode="numeric">
-          <button class="hdr-adjust-btn" data-xp-act="add">+ Add XP</button>
-          <button class="hdr-adjust-btn" data-xp-act="remove">&minus; Remove XP</button>
-        </span>`;
+        <button type="button" class="hdr-ledger" data-ledger="xp" aria-label="Open the XP ledger">
+          <span class="xp-remain">XP to spend <strong>${d.xp_remaining}</strong></span>
+          <span>Spent <strong>${d.xp_spent}</strong></span>
+          <span class="hdr-ledger-go"><i>Ledger</i> &rsaquo;</span>
+        </button>
+        <button type="button" class="hdr-adjust-btn" data-ledger="xp" data-ledger-add>+ Add XP</button>`;
       return;
     }
     bar.innerHTML = `
-      <span>Starting XP <strong>${d.starting_xp}</strong></span>
-      <span>Spent <strong>${d.xp_spent}</strong></span>
-      <span class="xp-remain">Remaining <strong>${d.xp_remaining}</strong></span>`;
+      <button type="button" class="hdr-ledger" data-ledger="xp" aria-label="Open the XP ledger">
+        <span>Starting XP <strong>${d.starting_xp}</strong></span>
+        <span>Spent <strong>${d.xp_spent}</strong></span>
+        <span class="xp-remain">Remaining <strong>${d.xp_remaining}</strong></span>
+        <span class="hdr-ledger-go"><i>Details</i> &rsaquo;</span>
+      </button>`;
   }
 
   function renderHeaderCredits() {
@@ -2070,24 +2072,26 @@ const Wizard = (() => {
       // Play mode drops the starting/breakdown framing: just the spendable
       // balance and a spot to deposit loot or withdraw for an off-sheet spend.
       bar.innerHTML = `
-        <span class="cr-remain">Balance <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>
-        <span class="hdr-adjust">
-          <input type="number" id="credits-adjust-amt" class="hdr-adjust-amt" placeholder="Amount" inputmode="numeric">
-          <button class="hdr-adjust-btn" data-credits-act="deposit">+ Deposit</button>
-          <button class="hdr-adjust-btn" data-credits-act="withdraw">&minus; Withdraw</button>
-        </span>`;
+        <button type="button" class="hdr-ledger" data-ledger="credits" aria-label="Open the credit ledger">
+          <span class="cr-remain">Credits <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>
+          <span class="hdr-ledger-go"><i>Ledger</i> &rsaquo;</span>
+        </button>
+        <button type="button" class="hdr-adjust-btn" data-ledger="credits" data-ledger-add>+ Deposit</button>`;
       return;
     }
     bar.innerHTML = `
-      <span>Starting Credits <strong>${Sheet.CREDIT_ICON}${fmtCr(d.starting_credits)}</strong></span>
-      <span>Spent <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_spent)}</strong></span>
-      <span class="cr-remain">Remaining <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>`;
+      <button type="button" class="hdr-ledger" data-ledger="credits" aria-label="Open the credit ledger">
+        <span>Starting Credits <strong>${Sheet.CREDIT_ICON}${fmtCr(d.starting_credits)}</strong></span>
+        <span>Spent <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_spent)}</strong></span>
+        <span class="cr-remain">Remaining <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>
+        <span class="hdr-ledger-go"><i>Details</i> &rsaquo;</span>
+      </button>`;
   }
 
   // Play mode: bank a session's credits or XP against the running balance.
   // The amount input is cleared for free by the header re-render that follows.
-  function applyCreditsAdjust(sign) {
-    const input = $('#credits-adjust-amt');
+  function applyCreditsAdjust(sign, note) {
+    const input = $('#ledger-amt');
     let amt = Math.abs(Math.round(parseFloat(input && input.value) || 0));
     if (!amt) return;
     // Real currency: a withdrawal can only take out what is actually there.
@@ -2099,18 +2103,192 @@ const Wizard = (() => {
       if (!amt) return;
     }
     state.creditsAdjustment = (state.creditsAdjustment || 0) + sign * amt;
-    postLedger(sign > 0 ? 'deposit' : 'withdraw', sign > 0 ? 'Deposit' : 'Withdrawal', sign * amt);
+    postLedger(sign > 0 ? 'deposit' : 'withdraw', sign > 0 ? 'Deposit' : 'Withdrawal', sign * amt, note);
     saveState(); render();
   }
-  function applyXpAdjust(sign) {
-    const input = $('#xp-adjust-amt');
+  function applyXpAdjust(sign, note) {
+    const input = $('#ledger-amt');
     const amt = Math.abs(Math.round(parseFloat(input && input.value) || 0));
     if (!amt) return;
     // Unlike credits, a negative XP balance is a normal, expected state here
     // (it already happens from overspending on talents), so no floor at 0.
     state.xpAdjustment = (state.xpAdjustment || 0) + sign * amt;
-    postLedger('xp', sign > 0 ? 'XP awarded' : 'XP removed', sign * amt);
+    postLedger('xp', sign > 0 ? 'XP awarded' : 'XP removed', sign * amt, note);
     saveState(); render();
+  }
+
+  // ── The ledger ────────────────────────────────────────────────────────
+  // Tapping the XP or credit bar opens this: the sum that makes the balance
+  // (what you started with, what play added, what was spent), where the
+  // spending went, a form to add or remove some with a note, and the history
+  // of every award, purchase and sale made in Play mode.
+  let _ledgerKind = '', _ledgerAll = false;
+  function closeLedger() {
+    const w = document.querySelector('.ledger-backdrop');
+    if (w) w.remove();
+    document.removeEventListener('keydown', ledgerKey, true);
+    _ledgerKind = '';
+  }
+  function ledgerKey(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); closeLedger(); }
+  }
+  function ledgerHtml(kind) {
+    const d = Engine.derive(state);
+    if (!d) return '<p class="ref-p">No character yet.</p>';
+    const xp = kind === 'xp';
+    const play = getPlayMode() === 'play';
+    const cr = n => `${Sheet.CREDIT_ICON}${fmtCr(Math.abs(n))}`;
+    const amt = n => xp ? `${n}` : cr(n);
+    const signed = n => (n > 0 ? '+' : n < 0 ? '&minus;' : '') + (xp ? Math.abs(n) : cr(n));
+    const log = (state.ledger || []).filter(e => xp ? e.kind === 'xp' : e.kind !== 'xp');
+
+    // The sum behind the balance.
+    const balance = xp ? d.xp_remaining : d.credits_remaining;
+    const start = xp ? d.starting_xp : d.starting_credits;
+    const spent = xp ? d.xp_spent : d.credits_spent;
+    const adj = (xp ? state.xpAdjustment : state.creditsAdjustment) || 0;
+    const sumRows = [[xp ? 'Starting XP' : 'Starting credits', start, '']];
+    if (xp) {
+      if (adj) sumRows.push(['Awarded in play', adj, 'adj']);
+      sumRows.push(['Spent', -spent, 'neg']);
+    } else {
+      if (spent) sumRows.push(['Spent at creation', -spent, 'neg']);
+      // Play's net change, split by what the history can still account for.
+      const sum = k => log.filter(e => e.kind === k).reduce((n, e) => n + (e.amount || 0), 0);
+      const parts = [['Deposits', sum('deposit')], ['Withdrawals', sum('withdraw')], ['Bought in play', sum('buy')], ['Sold in play', sum('sell')]];
+      let seen = 0;
+      for (const [label, v] of parts) { if (v) { sumRows.push([label, v, v < 0 ? 'neg' : 'adj']); seen += v; } }
+      if (adj - seen) sumRows.push(['Earlier activity, not itemised', adj - seen, adj - seen < 0 ? 'neg' : 'adj']);
+    }
+    const sumHtml = sumRows.map(([label, v, cls], i) =>
+      `<div class="lg-sum-row ${cls}"><span>${label}</span><span>${i ? signed(v) : amt(v)}</span></div>`).join('') +
+      `<div class="lg-sum-row total${balance < 0 ? ' neg' : ''}"><span>${xp ? 'XP to spend' : 'Credits'}</span><span>${balance < 0 ? '&minus;' : ''}${amt(Math.abs(balance))}</span></div>`;
+
+    // Where it went.
+    let cats;
+    if (xp) {
+      const trees = Engine.ownedSpecKeys(state).map(k => [(Engine.getSpec(k) || {}).name || k, treeXp(k)]).filter(t => t[1]);
+      cats = [
+        ['Characteristics', d.char_xp || 0],
+        ['Skills', d.skill_xp || 0],
+        ['Talents', d.talent_xp || 0, trees],
+        ['Specializations', d.spec_xp || 0],
+        ['Signature abilities', d.signature_xp || 0],
+        ['Force powers', d.force_power_xp || 0],
+      ];
+    } else {
+      const by = d.credits_by_cat || {};
+      const bought = -log.filter(e => e.kind === 'buy').reduce((n, e) => n + (e.amount || 0), 0);
+      cats = [
+        ['Weapons (creation)', by.weapon || 0],
+        ['Armour (creation)', by.armor || 0],
+        ['Gear (creation)', by.gear || 0],
+        ['Ships and vehicles (creation)', by.vehicle || 0],
+        ['Bought in play', bought],
+      ];
+    }
+    cats = cats.filter(c => c[1] > 0);
+    const top = Math.max(1, ...cats.map(c => c[1]));
+    const catHtml = cats.length ? cats.map(([label, v, subs]) => `
+      <div class="lg-cat">
+        <div class="lg-cat-row"><span>${label}</span><span>${amt(v)}</span></div>
+        <div class="lg-bar"><i style="width:${Math.max(2, v / top * 100)}%"></i></div>
+        ${(subs || []).map(([n, sv]) => `<div class="lg-cat-sub"><span>${esc(n)}</span><span>${amt(sv)}</span></div>`).join('')}
+      </div>`).join('') : `<p class="lg-empty">Nothing spent yet.</p>`;
+
+    // History, newest first.
+    const rows = log.slice().reverse();
+    const shown = _ledgerAll ? rows : rows.slice(0, 25);
+    const histHtml = rows.length ? shown.map(e => {
+      const when = new Date(e.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      return `<div class="lg-row">
+        <span class="lg-when">${when}</span>
+        <span class="lg-what">${esc(e.label)}${e.note ? `<span class="lg-note">${esc(e.note)}</span>` : ''}</span>
+        <span class="lg-amt${e.amount < 0 ? ' neg' : e.amount > 0 ? ' pos' : ''}">${e.amount ? signed(e.amount) : '&ndash;'}</span>
+      </div>`;
+    }).join('') + (rows.length > shown.length ? `<button type="button" class="btn btn-secondary btn-sm lg-more" data-ledger-act="more">Show all ${rows.length}</button>` : '')
+      : `<p class="lg-empty">${play ? 'Nothing recorded yet. Awards, purchases and sales made in Play mode appear here.' : 'History is kept in Play mode: awards, purchases and sales appear here once the character is in play.'}</p>`;
+
+    const form = play ? `
+      <div class="ref-sub">${xp ? 'Add or remove XP' : 'Deposit or withdraw'}</div>
+      <div class="lg-form">
+        <input type="number" id="ledger-amt" class="contact-input lg-in-amt" inputmode="numeric" min="0" placeholder="Amount" aria-label="Amount">
+        <input type="text" id="ledger-note" class="contact-input lg-in-note" maxlength="80" placeholder="${xp ? 'What for? e.g. Session 12' : 'What for? e.g. Bounty payout'}" aria-label="Note">
+        <button type="button" class="btn btn-primary btn-sm" data-ledger-act="add">${xp ? '+ Add XP' : '+ Deposit'}</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-ledger-act="remove">${xp ? '&minus; Remove' : '&minus; Withdraw'}</button>
+      </div>` : '';
+
+    return `
+      <div class="lg-balance${balance < 0 ? ' neg' : ''}"><span class="lg-balance-val">${balance < 0 ? '&minus;' : ''}${amt(Math.abs(balance))}</span><span class="lg-balance-lbl">${xp ? 'XP to spend' : 'credits on hand'}</span></div>
+      <div class="lg-sum">${sumHtml}</div>
+      ${form}
+      <div class="ref-sub">Where it went</div>
+      ${catHtml}
+      <div class="ref-sub">History</div>
+      <div class="lg-hist">${histHtml}</div>
+      ${rows.length ? '<p class="lg-foot">History covers changes made in Play mode. Anything bought while creating the character is in the totals above.</p>' : ''}`;
+  }
+  function openLedger(kind, focusAmount) {
+    if (kind !== 'xp' && kind !== 'credits') return;
+    let wrap = document.querySelector('.ledger-backdrop');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'ledger-backdrop';
+      wrap.innerHTML = `
+        <div class="ledger-pop" role="dialog" aria-modal="true" aria-labelledby="ledger-title">
+          <div class="rule-pop-head">
+            <div><span class="rule-pop-group"></span><h3 id="ledger-title"></h3></div>
+            <button type="button" class="theme-close-btn" data-ledger-act="close" aria-label="Close">&#x2715;</button>
+          </div>
+          <div class="ledger-body"></div>
+          <div class="rule-pop-foot">
+            <span class="lg-rule"></span>
+            <button type="button" class="btn btn-primary btn-sm" data-ledger-act="close">Done</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.addEventListener('click', e => {
+        if (e.target === wrap) { closeLedger(); return; }
+        const b = e.target.closest('[data-ledger-act]');
+        if (!b) return;
+        const act = b.dataset.ledgerAct;
+        if (act === 'close') { closeLedger(); return; }
+        if (act === 'more') { _ledgerAll = true; openLedger(_ledgerKind); return; }
+        const note = (($('#ledger-note') || {}).value || '').trim().slice(0, 80);
+        const amtBox = $('#ledger-amt');
+        if (!amtBox || !(Math.abs(parseFloat(amtBox.value)) > 0)) { if (amtBox) amtBox.focus(); return; }
+        const sign = act === 'remove' ? -1 : 1;
+        const k = _ledgerKind;
+        if (k === 'xp') applyXpAdjust(sign, note); else applyCreditsAdjust(sign, note);
+        openLedger(k);
+      });
+      wrap.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.matches && e.target.matches('#ledger-amt, #ledger-note')) {
+          e.preventDefault();
+          const b = wrap.querySelector('[data-ledger-act="add"]');
+          if (b) b.click();
+        }
+      });
+      document.addEventListener('keydown', ledgerKey, true);
+      _ledgerAll = false;
+      Sound.play('tab');
+    }
+    if (_ledgerKind !== kind) _ledgerAll = false;
+    _ledgerKind = kind;
+    wrap.querySelector('.rule-pop-group').textContent = (state.name || '').trim() || 'This character';
+    wrap.querySelector('#ledger-title').textContent = kind === 'xp' ? 'XP ledger' : 'Credit ledger';
+    wrap.querySelector('.lg-rule').innerHTML = Reference.link(kind === 'xp' ? 'xp' : 'gear') + ' Rules';
+    const body = wrap.querySelector('.ledger-body');
+    const top = body.scrollTop;
+    body.innerHTML = ledgerHtml(kind);
+    body.scrollTop = top;
+    if (focusAmount) { const a = $('#ledger-amt'); if (a) a.focus(); }
+  }
+  function initLedger() {
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-ledger]');
+      if (b) openLedger(b.dataset.ledger, b.hasAttribute('data-ledger-add'));
+    });
   }
 
   // Play mode's Contacts list on the sheet. Add/remove change the row count,
@@ -2822,14 +3000,19 @@ const Wizard = (() => {
     const paid = Engine.skillPaidList(state, key).slice();
     paid.push(cost);                       // the price is fixed now, not re-reckoned later
     state.skillPurchases[key] = paid;
+    if (getPlayMode() === 'play') {
+      const rank = ((Engine.derive(state) || {}).skill_ranks || {})[key];
+      postLedger('xp', `Skill: ${skillName(key)}${rank ? ' to rank ' + rank : ''}`, -cost);
+    }
     saveState(); renderSkills(); renderHeaderXp(); renderNav();
   }
   function refundSkillRank(key) {
     const paid = Engine.skillPaidList(state, key).slice();
     if (!paid.length) return;
-    paid.pop();                            // give back exactly what that rank cost
+    const back = paid.pop();               // give back exactly what that rank cost
     if (paid.length) state.skillPurchases[key] = paid;
     else delete state.skillPurchases[key];
+    if (getPlayMode() === 'play') postLedger('xp', `Refunded skill rank: ${skillName(key)}`, back);
     saveState(); renderSkills(); renderHeaderXp(); renderNav();
   }
 
@@ -4440,11 +4623,17 @@ const Wizard = (() => {
       armed = null;
       hideTooltip();
       if (purchases[idx]) {
-        if (canSell(r,col)) { purchases[idx]=false; saveState(); renderTalents(); renderHeaderXp(); }
+        if (canSell(r,col)) { purchases[idx]=false; logTalent(idx, false); saveState(); renderTalents(); renderHeaderXp(); }
       } else {
-        if (canBuy(r,col))  { purchases[idx]=true;  saveState(); renderTalents(); renderHeaderXp(); }
+        if (canBuy(r,col))  { purchases[idx]=true;  logTalent(idx, true);  saveState(); renderTalents(); renderHeaderXp(); }
       }
     });
+    // A talent bought or refunded in play goes in the XP history.
+    function logTalent(idx, bought) {
+      const cost = COSTS[idx >> 2];
+      if (getPlayMode() === 'play') postLedger('xp', `${bought ? 'Talent' : 'Refunded talent'}: ${names[idx]} (${spec.name})`, bought ? -cost : cost);
+      else Sound.play(bought ? 'heal' : 'toggle');
+    }
 
     // The phone's details sheet for one talent: what it does, where it sits,
     // why it can or cannot be bought, and the Buy or Refund button. The arrows
@@ -4498,10 +4687,10 @@ const Wizard = (() => {
       };
       const act = bought
         ? { label: `Refund &middot; +${cost} XP`, cls: 'btn-secondary', grow: true, disabled: !canSell(r, col),
-            act: () => { purchases[idx] = false; Sound.play('toggle'); saveState(); renderTalents(); renderHeaderXp(); } }
+            act: () => { purchases[idx] = false; logTalent(idx, false); saveState(); renderTalents(); renderHeaderXp(); } }
         : auto ? { label: 'Owned (free here)', cls: 'btn-secondary', grow: true, disabled: true }
         : { label: `Buy &middot; ${cost} XP`, cls: 'btn-primary', grow: true, disabled: !buyable,
-            act: () => { purchases[idx] = true; Sound.play('heal'); saveState(); renderTalents(); renderHeaderXp(); } };
+            act: () => { purchases[idx] = true; logTalent(idx, true); saveState(); renderTalents(); renderHeaderXp(); } };
       showSheet({
         kicker: `${esc(spec.name)} &middot; ${cost} XP`,
         title: name,
@@ -5545,11 +5734,13 @@ const Wizard = (() => {
   // Play-mode money and XP moves leave a paper trail (shown in the Market).
   // Purely informational: balances derive from the adjustments and the
   // inventory layers, never from replaying this log.
-  function postLedger(kind, label, amount) {
+  function postLedger(kind, label, amount, note) {
     Sound.play(kind === 'xp' ? 'heal' : 'credits');
     if (!Array.isArray(state.ledger)) state.ledger = [];
-    state.ledger.push({ ts: Date.now(), kind, label, amount });
-    while (state.ledger.length > 200) state.ledger.shift();
+    const entry = { ts: Date.now(), kind, label, amount };
+    if (note) entry.note = String(note).slice(0, 80);
+    state.ledger.push(entry);
+    while (state.ledger.length > 500) state.ledger.shift();
   }
   function ledgerInner() {
     const entries = (state.ledger || []).slice(-12).reverse();
@@ -5566,7 +5757,8 @@ const Wizard = (() => {
         <span class="ledger-amt${e.amount < 0 ? ' ledger-neg' : e.amount > 0 ? ' ledger-pos' : ''}">${amt}</span>
       </div>`;
     }).join('');
-    return `<details class="ledger"><summary>Recent activity</summary><div class="ledger-rows">${rows}</div></details>`;
+    return `<details class="ledger"><summary>Recent activity</summary><div class="ledger-rows">${rows}</div>
+      <button type="button" class="btn btn-secondary btn-sm ledger-full" data-ledger="credits">Open the full ledger</button></details>`;
   }
   function refreshLedger() {
     const el = $('#mk-ledger');
@@ -6902,18 +7094,7 @@ const Wizard = (() => {
     // Play mode's deposit/withdraw (credits) and add/remove (XP) controls.
     // Bound once on the persistent header bars; renderHeaderCredits/Xp only
     // ever replace their innerHTML, so the delegated listener survives.
-    $('#header-credits').addEventListener('click', e => {
-      const btn = e.target.closest('[data-credits-act]');
-      if (!btn) return;
-      applyCreditsAdjust(btn.dataset.creditsAct === 'withdraw' ? -1 : 1);
-    });
-    // No Enter-key shortcut on either bar: both credits and XP can now go
-    // either way, and there is no safe default direction to guess at on Enter.
-    $('#header-xp').addEventListener('click', e => {
-      const btn = e.target.closest('[data-xp-act]');
-      if (!btn) return;
-      applyXpAdjust(btn.dataset.xpAct === 'remove' ? -1 : 1);
-    });
+    initLedger();
     // Editable weapon nickname on the sheet (no re-render so focus is kept).
     $('#step-content').addEventListener('input', e => {
       const wpn = e.target.closest('[data-wpn-key]');
