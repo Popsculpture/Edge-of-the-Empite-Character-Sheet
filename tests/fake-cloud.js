@@ -191,6 +191,8 @@
             else if (old.owner === uid) need(next.owner === uid);
             else need(col === 'vehicles' ? only(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew'])
               : only(['wCur', 'sCur', 'crits', 'critMod']));
+          } else if (col === 'jobs') {
+            need(gm && Object.keys(next).every(k => ['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at'].includes(k)));
           } else if (col === 'requests') {
             if (!old) need(next.from === uid && next.status === 'pending' && next.owner !== uid);
             else need((old.owner === uid || gm) && only(['status']) && next.status === 'approved');
@@ -203,7 +205,7 @@
           const old = store[d];
           if (!old) return;
           const gm = isGm(id);
-          if (col === 'state') need(gm);
+          if (col === 'state' || col === 'jobs') need(gm);
           else if (col === 'initiative') need(gm || d === uid);
           else if (col === 'vehicles' || col === 'companions') need(gm || old.owner === uid);
           else if (col === 'requests') need(gm || old.owner === uid || old.from === uid);

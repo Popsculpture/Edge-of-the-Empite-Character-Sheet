@@ -6274,3 +6274,34 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
   .gm-foe .pf-card-bar .pf-tag { display: none; }
   .gm-tier-fact { display: inline; font-weight: 700; color: var(--text); }
 }
+
+/* ── The GM's job board (app/gmjobs.js) and posted jobs (sheet.js) ───────── */
+.jb-gen { padding: 8px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.jb-gen.locked { border-left: 2px solid var(--accent); padding-left: 8px; }
+.jb-gen-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 700 0.82rem var(--font-display, inherit); }
+.jb-who { font-style: normal; font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.jb-who.secret { color: #e0a93a; }
+.jb-gen > select, .jb-f .contact-input { width: 100%; box-sizing: border-box; }
+.jb-gen-text { font-size: 0.82rem; line-height: 1.4; color: var(--text); }
+.jb-gen-acts { display: flex; gap: 6px; }
+.jb-lock.on { border-color: var(--accent); color: var(--accent); }
+.jb-pay-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.jb-pay-row select { flex: 2 1 220px; min-width: 0; }
+.jb-pay-row input { flex: 1 1 100px; min-width: 0; }
+.jb-f { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+.jb-credits { font: 700 0.84rem var(--font-display, inherit); white-space: nowrap; }
+.jb-up { color: var(--accent); }
+.jb-job.st-failed { opacity: 0.7; }
+.jb-pay { border: 1px solid var(--accent); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.jb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.jb-chip { padding: 4px 10px; min-height: 30px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.jb-chip.on { border-color: var(--accent); color: var(--accent); }
+.jb-chip:disabled { opacity: 0.6; cursor: default; }
+.jb-pay-nums { display: flex; flex-wrap: wrap; gap: 8px; }
+.jb-pay-nums label { flex: 1 1 140px; display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+.jb-each { font-size: 0.82rem; }
+.job-gm { border-left: 2px solid var(--accent); }
+.job-gm-line { margin: 6px 0; }
+.job-gm-line span { display: block; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.job-gm-line p { margin: 2px 0 0; font-size: 0.84rem; line-height: 1.4; white-space: pre-wrap; }
+.job-past-h .tb-tag { margin-left: 8px; }

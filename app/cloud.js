@@ -282,7 +282,7 @@ const Cloud = (() => {
   //             put a new request to the owner
   //   ui        changed() when the view changes, note(text)
   //   remember  get() / set({id, role} | null): the table to return to
-  const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests'];
+  const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests', 'jobs'];
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   // ...and on a shared companion: its wounds, strain and Critical Injuries.
@@ -295,7 +295,7 @@ const Cloud = (() => {
     let shared = blankShared(), unwatchShared = [];
     let sentShares = {};            // doc id -> the JSON last sent, for this player's shared things
     const asked = new Set(), applying = new Set();
-    function blankShared() { return { state: {}, initiative: [], vehicles: [], companions: [], requests: [] }; }
+    function blankShared() { return { state: {}, initiative: [], vehicles: [], companions: [], requests: [], jobs: [] }; }
     const GONE = 'You are no longer at that table: the GM removed you or closed it.';
     const byName = (a, b) => String(a.charName || '').localeCompare(String(b.charName || ''));
     function stop() {
@@ -550,6 +550,23 @@ const Cloud = (() => {
       await backend.setShared(table.id, 'state', 'session', { roll: r, at: Date.now() }, false);
     }
 
+    // ── Posted jobs ──
+    // The GM's copy for the crew: only what the players are meant to read.
+    async function putJob(id, doc) {
+      if (!isGm()) throw new Error('Only the GM posts jobs.');
+      const d = {};
+      [['title', 60], ['client', 160], ['job', 200], ['site', 200], ['brief', 600], ['paidNote', 120]]
+        .forEach(([k, n]) => { d[k] = String(doc[k] || '').slice(0, n); });
+      d.pay = Math.max(0, Math.min(99999999, Math.round(+doc.pay) || 0));
+      d.status = ['open', 'done', 'paid', 'failed'].includes(doc.status) ? doc.status : 'open';
+      d.at = Math.round(+doc.at) || Date.now();
+      await backend.setShared(table.id, 'jobs', String(id), d, false);
+    }
+    async function dropJob(id) {
+      if (!isGm()) throw new Error('Only the GM takes jobs down.');
+      await backend.deleteShared(table.id, 'jobs', String(id));
+    }
+
     // ── Shared ships and companions ──
     // Anyone at the table may hurt, shield or crit a shared ship at once.
     async function shipLive(id, patchLive) {
@@ -645,7 +662,7 @@ const Cloud = (() => {
     return {
       create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll,
-      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares,
+      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob,
       view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared }),
     };
   }
@@ -1040,6 +1057,8 @@ const Cloud = (() => {
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
     compLive: act((t, id, p) => t.compLive(id, p)),
+    putJob: act((t, id, d) => t.putJob(id, d)),
+    dropJob: act((t, id) => t.dropJob(id)),
     seat: act((t, id, station, who) => t.seat(id, station, who)),
     ask: act((t, kind, id, change, label) => t.ask(kind, id, change, label)),
     decide: act((t, rid, allow) => t.decide(rid, allow)),

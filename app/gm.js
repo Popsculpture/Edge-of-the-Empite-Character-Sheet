@@ -28,7 +28,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { rev: 0, npcs: [], encounters: [], active: '', notes: '' }; }
+  function blank() { return { rev: 0, npcs: [], encounters: [], active: '', notes: '', jobs: [], draft: null }; }
   function tidyRec(r) {
     if (!r || typeof r !== 'object' || !r.id) return null;
     return {
@@ -62,6 +62,10 @@ const GM = (() => {
     }));
     out.active = out.encounters.some(e => e.id === d.active) ? d.active : (out.encounters[0] ? out.encounters[0].id : '');
     out.notes = str(d.notes, 20000);
+    // The Jobs tab's own (app/gmjobs.js), which knows their shape.
+    const jobs = typeof GMJobs !== 'undefined' ? GMJobs : null;
+    out.jobs = jobs ? jobs.tidy(d.jobs) : (Array.isArray(d.jobs) ? d.jobs : []);
+    out.draft = jobs ? jobs.tidyDraft(d.draft) : d.draft || null;
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -79,7 +83,7 @@ const GM = (() => {
     let theirs = null;
     try { theirs = JSON.parse(json); } catch (e) { return; }
     const mine = get();
-    if (mine.npcs.length || mine.encounters.length || mine.notes) { try { localStorage.setItem(BACKUP, JSON.stringify(mine)); } catch (e) {} }
+    if (mine.npcs.length || mine.encounters.length || mine.notes || (mine.jobs || []).length) { try { localStorage.setItem(BACKUP, JSON.stringify(mine)); } catch (e) {} }
     data = tidy(theirs);
     data.rev = +rev || data.rev;
     write();
@@ -518,6 +522,31 @@ const GM = (() => {
     return true;
   }
 
+  // A fight built from a list of rulebook adversaries ({name, size, count}),
+  // for a job's opposition. Returns the new encounter's id.
+  function buildEncounter(name, list) {
+    const d = get();
+    if (d.encounters.length >= 60) { hooks.notice('Up to 60 encounters can be kept.'); return ''; }
+    const enc = { id: hooks.genId(), name: str(name, 60), notes: '', foes: [], round: 1, seen: 0 };
+    (list || []).forEach(want => {
+      const adv = (SW.adversaries || []).find(a => a.name === want.name);
+      if (!adv) return;
+      for (let i = 0; i < Math.max(1, want.count || 1) && enc.foes.length < 40; i++) {
+        addFoe(enc, newNpc(adv.key));
+        if (want.size) enc.foes[enc.foes.length - 1].size = want.size;
+      }
+    });
+    d.encounters.push(enc); d.active = enc.id;
+    save();
+    return enc.id;
+  }
+  function openEncounter(id) {
+    if (!get().encounters.some(e => e.id === id)) return false;
+    get().active = id;
+    save();
+    return true;
+  }
+
   // ── Campaign ───────────────────────────────────────────────────────────
   function campaignHtml() {
     const d = get(), T = hooks.table && hooks.table();
@@ -671,7 +700,7 @@ const GM = (() => {
   }
 
   function init(h) { hooks = h || {}; }
-  return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy,
+  return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy, buildEncounter, openEncounter,
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 

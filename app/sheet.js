@@ -2138,12 +2138,37 @@ const Sheet = (() => {
     const offer = live.reduce((n, j) => n + (Math.round(+j.pay) || 0), 0);
     const earned = past.filter(j => j.status === 'paid').reduce((n, j) => n + (Math.round(+j.pay) || 0), 0);
     const clients = [...new Set((state.contacts || []).map(c => (c.name || '').trim()).filter(Boolean))];
+    // Jobs the GM posted at the table: read here, run and paid by the GM.
+    const T = tableNow();
+    const posted = T && T.table.role === 'player' ? (T.shared.jobs || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0)) : [];
+    const gmCard = j => {
+      const st = JOB_STATUS[j.status] ? j.status : 'open';
+      const tg = cardToggle('tjob:' + j.id, { inner: true });
+      const line = (label, text) => (text ? `<div class="job-gm-line"><span>${label}</span><p>${esc(String(text).slice(0, 600))}</p></div>` : '');
+      return `
+        <div class="job-card st-${st} job-gm${tg.cls}"${tg.attrs}>
+          <div class="job-head">
+            <span class="job-title">${esc(String(j.title || 'Untitled job').slice(0, 60))}</span>
+            <span class="job-pay">${num0(j.pay) ? CREDIT_ICON + cr(j.pay) : ''}</span>
+            <span class="job-status">${JOB_STATUS[st]}</span>
+            ${tg.chev}
+          </div>
+          <div class="card-summary job-sum">${esc(String(j.client || j.job || 'From your GM').slice(0, 160))}</div>
+          <div class="card-detail">
+            ${line('Client', j.client)}${line('Job', j.job)}${line('Where', j.site)}${line('Briefing', j.brief)}
+            ${num0(j.pay) ? line('Pays', cr(j.pay) + ' credits for the crew') : ''}
+            <div class="crit-note">${j.paidNote ? esc(String(j.paidNote).slice(0, 120)) + '. It is in your ledger.' : 'Your GM keeps this up to date and pays it out.'}</div>
+          </div>
+        </div>`;
+    };
     return `
       <div class="sheet-panel job-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title contacts-title-row"><span>Job Board</span><button class="contacts-add-btn" data-job-act="add">+ Add</button></div>
         <div class="job-tally">${live.length
-          ? `<b>${live.length}</b> ${live.length === 1 ? 'job' : 'jobs'} on the board${offer ? ` &middot; <b>${CREDIT_ICON}${cr(offer)}</b> on offer` : ''}`
-          : 'Nothing on the board.'}${earned ? ` &middot; ${CREDIT_ICON}${cr(earned)} earned so far` : ''}</div>
+          ? `<b>${live.length}</b> ${live.length === 1 ? 'job' : 'jobs'} ${posted.length ? 'of your own' : 'on the board'}${offer ? ` &middot; <b>${CREDIT_ICON}${cr(offer)}</b> on offer` : ''}`
+          : posted.length ? `<b>${posted.filter(j => j.status !== 'paid' && j.status !== 'failed').length}</b> open from your GM` : 'Nothing on the board.'}${earned ? ` &middot; ${CREDIT_ICON}${cr(earned)} earned so far` : ''}</div>
+        ${posted.length ? `<div class="job-past-h">From your GM<span class="tb-tag">Table</span></div><div class="job-list">${posted.map(gmCard).join('')}</div>
+        <div class="job-past-h">Your own</div>` : ''}
         <div class="job-list">${live.map(card).join('') || '<div class="contacts-empty">No jobs yet. Add a contract, a bounty or a run you have taken on.</div>'}</div>
         ${past.length ? `<div class="job-past-h">Finished</div><div class="job-list past">${past.slice().reverse().map(card).join('')}</div>` : ''}
         <datalist id="job-clients">${clients.map(n => `<option value="${esc(n)}">`).join('')}</datalist>

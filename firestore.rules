@@ -17,6 +17,7 @@ rules_version = '2';
 //   tables/{code}/vehicles/{id}    a ship a player shares, and its crew seats
 //   tables/{code}/companions/{id}  a droid or beast a player shares, and its damage
 //   tables/{code}/requests/{id}    asking an owner to change a shared ship or companion
+//   tables/{code}/jobs/{id}        a job the GM has posted to the crew
 // Everything not named here is refused, signed in or not.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -167,6 +168,21 @@ service cloud.firestore {
           || ((isMember() || isGm())
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wCur', 'sCur', 'crits', 'critMod']));
         allow delete: if isGm() || (isMember() && resource.data.owner == request.auth.uid);
+      }
+      // Jobs the GM posts: everyone at the table reads them, the GM alone
+      // writes, and only what the players are meant to see.
+      match /jobs/{jid} {
+        allow read: if isMember() || isGm();
+        allow create, update: if isGm()
+          && request.resource.data.keys().hasOnly(['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at'])
+          && request.resource.data.title is string && request.resource.data.title.size() <= 60
+          && request.resource.data.client is string && request.resource.data.client.size() <= 160
+          && request.resource.data.job is string && request.resource.data.job.size() <= 200
+          && request.resource.data.site is string && request.resource.data.site.size() <= 200
+          && request.resource.data.brief is string && request.resource.data.brief.size() <= 600
+          && request.resource.data.paidNote is string && request.resource.data.paidNote.size() <= 120
+          && request.resource.data.pay is int && request.resource.data.pay >= 0 && request.resource.data.pay <= 99999999;
+        allow delete: if isGm();
       }
       // Asking an owner for a change. The asker writes it; the owner or the
       // GM may mark it approved; the owner, the asker or the GM may delete it.

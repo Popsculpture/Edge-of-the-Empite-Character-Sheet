@@ -148,7 +148,7 @@ const Wizard = (() => {
   // about no character at all, sharing only the Holocron. Like Play it is a
   // strip of tabs with no Back/Next, so the two share that machinery
   // (stripIds); what they show is entirely separate.
-  const GM_TAB_IDS = ['gm-table', 'gm-encounter', 'gm-adversaries', 'gm-campaign', 'reference'];
+  const GM_TAB_IDS = ['gm-table', 'gm-encounter', 'gm-jobs', 'gm-adversaries', 'gm-campaign', 'reference'];
   function getPlayMode() { return localStorage.getItem(PLAY_KEY) || 'creation'; }
   const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : PLAY_TAB_IDS);
   function setPlayMode(mode) {
@@ -1288,6 +1288,7 @@ const Wizard = (() => {
     { id: 'gm-encounter',   label: 'Encounter',   tab: 'Encounter',   valid: () => true, mode: 'gm' },
     { id: 'gm-adversaries', label: 'Adversaries', tab: 'Adversaries', valid: () => true, mode: 'gm' },
     { id: 'gm-campaign',    label: 'Campaign',    tab: 'Campaign',    valid: () => true, mode: 'gm' },
+    { id: 'gm-jobs',        label: 'Jobs',        tab: 'Jobs',        valid: () => true, mode: 'gm' },
   ];
   // The creation wizard's steps, as STEPS indices in on-screen order. Not a
   // contiguous run: Force Powers is appended after the play-only tabs (see
@@ -1947,6 +1948,7 @@ const Wizard = (() => {
     'reference':  ['Holocron',   'Rules on hand'],
     'gm-table':       ['Table',       'Your players'],
     'gm-encounter':   ['Encounter',   'Run a fight'],
+    'gm-jobs':        ['Jobs',        'Work for the crew'],
     'gm-adversaries': ['Adversaries', 'Enemies and NPCs'],
     'gm-campaign':    ['Campaign',    'Checks and notes'],
   };
@@ -1978,6 +1980,7 @@ const Wizard = (() => {
     // Game Master tabs: a round table, crossed blades, a masked face, a datapad.
     'gm-table':       '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><ellipse cx="32" cy="34" rx="20" ry="9"/><circle cx="32" cy="12" r="5"/><circle cx="10" cy="50" r="5"/><circle cx="54" cy="50" r="5"/></g></svg>',
     'gm-encounter':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M12 12l40 40M52 12L12 52"/><path d="M8 20l12-12M56 20L44 8"/></g></svg>',
+    'gm-jobs':        '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="34" rx="4"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6M10 34h44M32 30v9"/></g></svg>',
     'gm-adversaries': '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
     'gm-campaign':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="8" width="36" height="48" rx="4"/><path d="M22 20h20M22 30h20M22 40h12"/></g></svg>',
     'reference':  '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 16 232 76V190L128 248 24 190V76Z M24 76 128 136 232 76 M128 136V248"/><path d="M128 35 214 84 M128 35 42 84 M128 16V35 M128 35 187 69 128 104 69 69Z"/><path d="M24 76H58L128 117 198 76H232 M128 117V136"/><ellipse cx="128" cy="69" rx="25" ry="15"/><path d="M40 101 111 142V220L40 180Z M145 142 216 101V180L145 220Z"/><path d="M40 140 73 121 111 182 78 201Z M145 182 183 121 216 140 178 201Z"/><ellipse cx="76" cy="162" rx="15" ry="24" transform="rotate(-30 76 162)"/><ellipse cx="180" cy="162" rx="15" ry="24" transform="rotate(30 180 162)"/></g></svg>',
@@ -2694,7 +2697,7 @@ const Wizard = (() => {
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
                   crafting: renderCrafting, force: renderForcePowers, social: renderSocial,
-                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab };
+                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab, 'gm-jobs': renderGmTab };
     // The sheet a GM was reading closes when they leave the Table tab.
     if (STEPS[state.step].id !== 'gm-table' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
     fns[STEPS[state.step].id]();
@@ -7725,7 +7728,7 @@ const Wizard = (() => {
     modal.addEventListener('keydown', _tableKey);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
-    let seatWas = '';
+    let seatWas = '', jobsWas = '';
     const follow = () => {
       const v = Cloud.table.view();
       btn.dataset.table = v.table ? v.table.role : '';
@@ -7735,13 +7738,16 @@ const Wizard = (() => {
       const now = v.table ? v.table.id + v.table.role : '';
       const strip = $('#step-content [data-party-strip]');
       const applied = v.table ? applyTableSession(v) : false;
-      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && /^(sheet$|gm-)/.test(STEPS[state.step].id)) render(); }
+      const jobsNow = v.table ? JSON.stringify((v.shared && v.shared.jobs) || []) : '';
+      const jobsMoved = jobsNow !== jobsWas;
+      jobsWas = jobsNow;
+      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && /^(sheet$|social$|gm-)/.test(STEPS[state.step].id)) render(); }
       else {
         if (strip) strip.innerHTML = Sheet.partyStripHtml();
         redrawTablePanels();
         const tab = STEPS[state.step] && STEPS[state.step].id;
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
-        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-encounter' || tab === 'gm-campaign') && !typing) {
+        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-encounter' || tab === 'gm-campaign' || tab === 'gm-jobs' || (tab === 'social' && jobsMoved)) && !typing) {
           const y = window.scrollY;
           render();
           window.scrollTo(0, y);
@@ -8228,7 +8234,8 @@ const Wizard = (() => {
   }
   function renderGmTab() {
     const c = $('#step-content');
-    GM.render(STEPS[state.step].id, c);
+    if (STEPS[state.step].id === 'gm-jobs') GMJobs.render(c);
+    else GM.render(STEPS[state.step].id, c);
     // The shared tools fold away, and stay as they were left.
     c.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
@@ -8253,6 +8260,15 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
+    });
+    GMJobs.init({
+      redraw: () => { if (getPlayMode() === 'gm') { const y = window.scrollY; render(); window.scrollTo(0, y); } },
+      ask: askConfirm, notice: askNotice, genId,
+      table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
+      goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
+      putJob: (id, doc) => Cloud.table.putJob(id, doc),
+      dropJob: id => Cloud.table.dropJob(id),
+      award: (uids, xp, credits, note) => Cloud.table.award(uids, xp, credits, note).then(n => { Sound.play('credits'); return n; }),
     });
     // Whose initiative roll is in the dice tray (an enemy's, from the Encounter tab).
     document.addEventListener('click', e => {
