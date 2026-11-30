@@ -114,6 +114,7 @@ const Sheet = (() => {
         ${derivedBlock(derived, state)}
         ${alertBlock(state, derived)}
         ${critBlock(state)}
+        ${medbayBlock(state, derived)}
         ${destinyBlock(state)}
         ${sessionBlock(state)}
         ${skillsBlock(derived, chars)}
@@ -432,6 +433,82 @@ const Sheet = (() => {
   function critLookup(roll) {
     return (SW.criticalInjuries || []).find(c => roll >= c.min && roll <= c.max) || null;
   }
+  // ── Medbay (HUD, Play mode) ───────────────────────────────────────────
+  // Healing by the rules, with the counting done for you:
+  //   stimpacks  5 wounds, then one less for each more used that day; the
+  //              sixth does nothing. state.stims counts today's.
+  //   droids     use emergency repair patches: 3 wounds each, five a day.
+  //   strain     a Simple Cool or Discipline check after an encounter, 1
+  //              strain back per success (the buttons seed the dice tray).
+  //   rest       a night heals 1 wound, clears strain and resets the count.
+  //   bacta      1 wound per 2 hours, per 6 while over the wound threshold
+  //              (a droid's oil bath: 1 an hour).
+  // wizard.js medAct() does the work; state.medLast is what it last did and
+  // state.medUndo what to put back if that was a slip.
+  const STIM_HEAL = [5, 4, 3, 2, 1];
+  function medbayBlock(state, d) {
+    if (!document.body.classList.contains('play-mode') || !d) return '';
+    const droid = state.speciesKey === 'droid';
+    const word = droid ? 'repair patch' : 'stimpack', words = droid ? 'repair patches' : 'stimpacks';
+    const used = Math.max(0, Math.min(5, state.stims | 0));
+    const line = Engine.mergedLine(state, 'gear', droid ? 'ERP' : 'STIMPACK');
+    const carried = (line && line.qty) || 0;
+    const counts = Engine.purchasedTalentCounts ? Engine.purchasedTalentCounts(state) : {};
+    const spec = droid ? 0 : ((counts && (counts.get ? counts.get('Stimpack Specialization') : counts['Stimpack Specialization'])) || 0);
+    const next = used >= 5 ? 0 : droid ? 3 : STIM_HEAL[used];
+    const wounds = Math.max(0, state.woundCur || 0), strain = Math.max(0, state.strainCur || 0);
+    const thr = d.wound_threshold || 0;
+    const tg = cardToggle('medbay', { inner: true });
+    const vials = STIM_HEAL.map((h, i) => `
+          <span class="stim${i < used ? ' used' : i === used ? ' next' : ''}"><i aria-hidden="true"></i><b>${droid ? 3 : h}</b></span>`).join('');
+    const chars = d.characteristics || state.characteristics || {};
+    const recover = ['COOL', 'DISC'].map(k => {
+      const sk = Engine.getSkill(k);
+      if (!sk) return '';
+      const useChar = (d.skill_char_overrides || {})[k] || sk.characteristic.toLowerCase();
+      const c = Math.max(0, chars[useChar] || 0), r = Math.max(0, (d.skill_ranks || {})[k] || 0);
+      const prof = Math.min(c, r), abil = Math.max(c, r) - prof;
+      const boost = (d.skill_boost_added || {})[k] || 0;
+      return `<button type="button" class="btn btn-secondary btn-sm" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-label="Recover strain (${esc(sk.name)})" data-dice-context="recover" data-dice-skill="${esc(sk.name)}" title="Send ${abil} ability + ${prof} proficiency to the dice tray">Roll ${esc(sk.name)} <span class="med-dice">${abil + prof} ${abil + prof === 1 ? 'die' : 'dice'}</span></button>`;
+    }).join('');
+    const check = droid ? 'Mechanics' : 'Medicine';
+    const treat = !wounds ? `No wounds to treat.`
+      : `A ${check} check on you now is <b>${wounds > thr ? 'Hard' : wounds > thr / 2 ? 'Average' : 'Easy'}</b>: each success heals 1 wound, once per encounter.`;
+    const status = `${used} of 5 used &middot; ${carried} carried`;
+    return `
+      <div class="sheet-panel med-panel hud-fold${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title med-title"><span>Medbay</span>${rl('healing')}
+          <span class="crit-status">${status}</span>${tg.chev}</div>
+        <div class="card-detail">
+          <div class="med-sec">
+            <div class="med-h">${droid ? 'Repair patches' : 'Stimpacks'} today</div>
+            <div class="stim-row" role="img" aria-label="${used} of 5 used today">${vials}</div>
+            <div class="med-acts">
+              ${used >= 5 ? `<span class="med-spent">No effect until you rest: five used today.</span>` : `
+              ${carried ? `<button type="button" class="btn btn-primary btn-sm" data-med="stim">Use mine <span class="med-dice">heals ${next + spec} &middot; ${carried} left</span></button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" data-med="stim-ally">From an ally <span class="med-dice">heals ${next}</span></button>`}
+            </div>
+            <div class="crit-note">${droid ? 'Each patch mends 3 wounds, five times a day.' : 'The number under each injector is what it heals: one less each time, until you rest.'}${carried ? '' : ` You carry no ${words}.`}${spec ? ` Stimpack Specialization adds ${spec} to your own.` : ''} Using one takes a maneuver.</div>
+          </div>
+          <div class="med-sec">
+            <div class="med-h">After an encounter</div>
+            <div class="med-acts">${recover}</div>
+            <div class="crit-note">Roll one of these with no difficulty dice. Each success takes 1 strain off${strain ? ` (you have ${strain})` : ''}.</div>
+          </div>
+          <div class="med-sec">
+            <div class="med-h">Rest</div>
+            <div class="med-acts">
+              <button type="button" class="btn btn-secondary btn-sm" data-med="rest">A night's rest</button>
+              <span class="crit-manual"><input type="number" class="contact-input crit-input med-hours" data-med-in="hours" min="1" max="720" inputmode="numeric" value="6" aria-label="Hours in the ${droid ? 'oil bath' : 'bacta tank'}">
+                <button type="button" class="btn btn-secondary btn-sm" data-med="bacta">Hours in ${droid ? 'an oil bath' : 'bacta'}</button></span>
+            </div>
+            <div class="crit-note">A night heals 1 wound, clears all strain and restores your ${words}. ${droid ? 'An oil bath mends 1 wound an hour.' : 'Bacta heals 1 wound every 2 hours, or every 6 while you are past your wound threshold.'} ${treat}</div>
+          </div>
+          ${state.medLast ? `<div class="med-last"><span>${esc(state.medLast)}</span>${state.medUndo ? '<button type="button" class="btn btn-secondary btn-sm" data-med="undo">Undo</button>' : ''}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
   function critBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
     const crits = Array.isArray(state.crits) ? state.crits : [];

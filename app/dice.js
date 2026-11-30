@@ -179,6 +179,7 @@ const Dice = (() => {
             <span class="dc-diff-lab"><button type="button" class="dc-diff-rule" data-rule="difficulty" aria-label="Rules: Difficulty" title="Rules: Difficulty">Difficulty</button></span>
             ${DIFFS.map((d, i) => `<button data-dc-diff="${i}">${d}</button>`).join('')}
           </div>
+          <div class="dc-odds" id="dc-odds" hidden></div>
           <div class="dc-actions">
             <button class="dc-btn" data-dc="clear">Clear</button>
             <button class="dc-btn dc-roll" data-dc="roll">ROLL</button>
@@ -216,6 +217,80 @@ const Dice = (() => {
     if (lbl) lbl.textContent = labelText;
     const gn = document.getElementById('dc-gear-note');
     if (gn) { gn.textContent = gearNote ? 'From gear: ' + gearNote : ''; gn.style.display = gearNote ? '' : 'none'; }
+    renderOdds();
+  }
+
+  // "Never tell me the odds." The chances for the pool as it stands, worked
+  // out exactly: every face of every die is combined, not sampled. Success
+  // and advantage are tallied apart (each die's faces as a spread of net
+  // successes, and of net advantage); a Triumph counts as a success and a
+  // Despair as a failure, as they do in a roll. Force dice make no successes,
+  // so they are counted only for the chance of a Force point. The player can
+  // switch the readout off from the tray itself (remembered on the device).
+  function oddsOn() {
+    try { return localStorage.getItem('sw_dice_odds') !== 'off'; } catch (e) { return true; }
+  }
+  function poolOdds() {
+    const conv = (dist, step) => {
+      const out = new Map();
+      for (const [v, p] of dist) for (const [dv, dp] of step) out.set(v + dv, (out.get(v + dv) || 0) + p * dp);
+      return out;
+    };
+    let S = new Map([[0, 1]]), A = new Map([[autoAdv, 1]]);
+    let noTr = 1, noDe = 1, noLt = 1, n = 0, nForce = 0;
+    ORDER.forEach(d => {
+      if (!pool[d]) return;
+      const faces = DICE[d].faces, w = 1 / faces.length;
+      const sStep = new Map(), aStep = new Map();
+      let tr = 0, de = 0, lt = 0;
+      faces.forEach(f => {
+        const ds = (f.s || 0) + (f.tr || 0) - (f.f || 0) - (f.de || 0), da = (f.a || 0) - (f.h || 0);
+        sStep.set(ds, (sStep.get(ds) || 0) + w);
+        aStep.set(da, (aStep.get(da) || 0) + w);
+        if (f.tr) tr += w;
+        if (f.de) de += w;
+        if (f.lt) lt += w;
+      });
+      for (let i = 0; i < pool[d]; i++) {
+        if (d === 'force') { noLt *= 1 - lt; nForce++; continue; }
+        S = conv(S, sStep); A = conv(A, aStep);
+        noTr *= 1 - tr; noDe *= 1 - de; n++;
+      }
+    });
+    const sum = (m, keep) => { let p = 0; for (const [v, q] of m) if (keep(v)) p += q; return p; };
+    return {
+      n, nForce,
+      success: sum(S, v => v > 0), advantage: sum(A, v => v > 0), threat: sum(A, v => v < 0),
+      triumph: 1 - noTr, despair: 1 - noDe, force: 1 - noLt,
+    };
+  }
+  function renderOdds() {
+    const el = document.getElementById('dc-odds');
+    if (!el) return;
+    const o = poolOdds();
+    if (!o.n && !o.nForce) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    if (!oddsOn()) {
+      el.className = 'dc-odds off';
+      el.innerHTML = '<button type="button" class="dc-odds-btn" data-dc="odds">Tell me the odds</button>';
+      return;
+    }
+    const pct = p => p <= 0 ? '0%' : p >= 1 ? '100%' : p < 0.005 ? '&lt;1%' : p > 0.995 ? '&gt;99%' : Math.round(p * 100) + '%';
+    const main = o.n ? o.success : o.force;
+    const subs = [];
+    if (o.n) {
+      subs.push(`Advantage ${pct(o.advantage)}`, `Threat ${pct(o.threat)}`);
+      if (o.triumph > 0) subs.push(`Triumph ${pct(o.triumph)}`);
+      if (o.despair > 0) subs.push(`Despair ${pct(o.despair)}`);
+      if (o.nForce) subs.push(`Force point ${pct(o.force)}`);
+    }
+    const open = o.n && !pool.difficulty && !pool.challenge && ctxType !== 'recover';
+    el.className = 'dc-odds';
+    el.innerHTML = `
+      <div class="dc-odds-main"><b>${pct(main)}</b> ${o.n ? 'chance of success' : 'chance of a Force point'}${open ? ' <span class="dc-odds-open">before any difficulty</span>' : ''}</div>
+      <div class="dc-odds-bar" role="img" aria-label="${Math.round(main * 100)} percent"><i style="width:${(main * 100).toFixed(1)}%"></i></div>
+      <div class="dc-odds-foot">${subs.length ? `<span class="dc-odds-sub">${subs.join(' &middot; ')}</span>` : '<span></span>'}
+        <button type="button" class="dc-odds-btn" data-dc="odds" title="Hide the odds">Never tell me the odds</button></div>`;
   }
 
   function setPoolFromUpgrade(label, ability, prof, difficulty, context, skill, boost, force, adv, note) {
@@ -226,7 +301,7 @@ const Dice = (() => {
     // spend options. A hand-built pool (no seeding button) stays generic.
     ctxCraft = '';
     if (context && context.slice(0, 6) === 'craft:') { ctxType = 'craft'; ctxCraft = context.slice(6); }
-    else ctxType = context === 'combat' || context === 'skill' || context === 'force' ? context : 'generic';
+    else ctxType = context === 'combat' || context === 'skill' || context === 'force' || context === 'recover' ? context : 'generic';
     ctxSkill = skill || '';
     // Start a clean check: this skill/weapon's Ability + Proficiency, no leftover
     // context dice from a previous roll. The player then adds difficulty/boost/etc.
@@ -399,9 +474,21 @@ const Dice = (() => {
     return `<div class="dc-tips"><div class="dc-tip-sec"><div class="dc-tip-h">Force</div><ul class="dc-tip-list">${rows.join('')}</ul></div></div>`;
   }
 
+  // The end-of-encounter check to recover strain (the Medbay's Cool and
+  // Discipline buttons): each net success is 1 strain back, and the button
+  // hands that number to the sheet (wizard.js listens for sw:dice-apply).
+  function recoverTipsHtml(t) {
+    const n = Math.max(0, t.s + t.tr - t.f - t.de);
+    return `<div class="dc-tips"><div class="dc-tip-sec"><div class="dc-tip-h">Recover strain</div>
+      ${n ? `<button type="button" class="dc-btn dc-apply" data-dc-apply="strain" data-n="${n}">Recover ${n} strain</button>`
+          : '<div class="dc-tip-note">No successes, so no strain comes back this time.</div>'}
+      <div class="dc-tip-note">Each success recovers 1 strain. One check after each encounter.</div></div></div>`;
+  }
+
   function tipsHtml(t, netA) {
     if (ctxType === 'craft') return craftTipsHtml(t, netA);
     if (ctxType === 'force') return forceTipsHtml(t);
+    if (ctxType === 'recover') return recoverTipsHtml(t);
     const lib = ctxType === 'combat' ? SPEND.combat : SPEND.generic;
     const skill = ctxType === 'skill' ? SPEND.skills[ctxSkill] : null;
     const netH = -netA;
@@ -509,8 +596,22 @@ const Dice = (() => {
                            roller.dataset.diceNote || '');
         return;
       }
+      // A result the sheet can take in one tap (strain recovered).
+      const ap = e.target.closest('[data-dc-apply]');
+      if (ap) {
+        if (ap.disabled) return;
+        document.dispatchEvent(new CustomEvent('sw:dice-apply', { detail: { kind: ap.dataset.dcApply, n: +ap.dataset.n || 0 } }));
+        ap.disabled = true;
+        ap.textContent = 'Recovered';
+        return;
+      }
       const t = e.target.closest('[data-dc],[data-dc-die],[data-dc-diff]');
       if (!t) return;
+      if (t.dataset.dc === 'odds') {
+        try { localStorage.setItem('sw_dice_odds', oddsOn() ? 'off' : 'on'); } catch (err) { /* private mode: the readout stays as it is */ }
+        renderOdds();
+        return;
+      }
       if (t.dataset.dc === 'roll') roll();
       else if (t.dataset.dc === 'clear') clearPool();
       else if (t.dataset.dc === 'toggle') {

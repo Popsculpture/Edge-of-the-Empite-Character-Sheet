@@ -383,8 +383,10 @@ const Reference = (() => {
           '<strong>Droids</strong> are repaired with Mechanics instead of Medicine, at the same difficulties. A droid repairing itself is only one step harder.',
         ])}
         ${sub('Stimpacks')}
-        ${p('A maneuver to use. Each one used in the same day heals less. The count resets after a night\'s rest. Droids use emergency repair patches the same way.')}
-        ${tbl(['Stimpack today', '1st', '2nd', '3rd', '4th', '5th', '6th+'], [['Wounds healed', '5', '4', '3', '2', '1', '0']])}` },
+        ${p('A maneuver to use. Each one used in the same day heals less. The count resets after a night\'s rest or 24 hours.')}
+        ${tbl(['Stimpack today', '1st', '2nd', '3rd', '4th', '5th', '6th+'], [['Wounds healed', '5', '4', '3', '2', '1', '0']])}
+        ${p('<strong>Droids</strong> use emergency repair patches instead: each mends 3 wounds, up to five a day, and the sixth does nothing. An oil bath mends 1 wound an hour.')}
+        ${app('The HUD\'s Medbay counts your stimpacks for the day and takes them from your gear, sends the strain-recovery check to the dice tray, and works out a night\'s rest or hours in bacta. The odds shown in the dice tray are exact for the pool as it stands.')}` },
     { id: 'conditions', group: 'combat', title: 'Conditions', tags: 'staggered immobilized disoriented prone condition status',
       body: `
         ${tbl(['Condition', 'Effect'], [

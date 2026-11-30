@@ -434,6 +434,9 @@ const Wizard = (() => {
       forcePowers:        {}, // power key -> { base, upgrades[] }
       juryRigged:         [], // [{cat, key, effect}] one owned item tuned per rank of Jury Rigged
       woundCur:           0,
+      stims:              0, // stimpacks (a droid's repair patches) used today, 0 to 5
+      medLast:            '', // what the Medbay last did, in words
+      medUndo:            null, // what to put back if that was a slip
       forceCommitted:     0, // Force dice tied up in ongoing effects
       strainCur:          0,
       beginnings:         '',
@@ -516,6 +519,9 @@ const Wizard = (() => {
     if (!Array.isArray(s.crits)) s.crits = [];
     s.crits = s.crits.filter(c => c && c.id && c.roll >= 1).slice(0, 30);
     if (!(s.critMod >= 0 && s.critMod <= 100)) s.critMod = 0;
+    s.stims = Math.max(0, Math.min(5, Math.round(+s.stims) || 0));
+    s.medLast = typeof s.medLast === 'string' ? s.medLast.slice(0, 200) : '';
+    if (!s.medUndo || typeof s.medUndo !== 'object') s.medUndo = null;
     if (!Array.isArray(s.journal)) s.journal = [];
     s.journal = s.journal.filter(j => j && j.id && typeof j.planet === 'string' && j.planet.trim())
       .map(j => ({ id: String(j.id), planet: j.planet.trim().slice(0, 40), note: typeof j.note === 'string' ? j.note.slice(0, 160) : '', t: +j.t || 0,
@@ -7216,6 +7222,7 @@ const Wizard = (() => {
     initShipDamage();
     initShipShields();
     initJumpPlan();
+    initDiceApply();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
     // The mode preference (device-level) and the autosaved step (character-
@@ -7646,6 +7653,8 @@ const Wizard = (() => {
       if (dz) { destinyAct(dz); return; }
       const cz = e.target.closest('[data-crit]');
       if (cz) { critAct(cz); return; }
+      const mz = e.target.closest('[data-med]');
+      if (mz) { medAct(mz); return; }
       if (talentCard) return;
       if (e.target.closest('[data-act="id-card"]')) { makeIdCard(); return; }
       if (e.target.closest('[data-act="portrait-remove"]')) {
@@ -7919,6 +7928,102 @@ const Wizard = (() => {
     } else return;
     saveState();
     renderSheet();
+  }
+
+  // ── Medbay (HUD) ──────────────────────────────────────────────────────
+  // See medbayBlock in sheet.js for the rules. Every action leaves a line
+  // saying what it did (state.medLast) and what to put back if it was a slip
+  // (state.medUndo: wounds, strain, the day's count and any item used).
+  function medAct(btn) {
+    const act = btn.dataset.med;
+    const d = Engine.derive(state);
+    if (!d) return;
+    const droid = state.speciesKey === 'droid';
+    const key = droid ? 'ERP' : 'STIMPACK';
+    const words = droid ? 'repair patches' : 'stimpacks';
+    const before = Math.max(0, state.woundCur || 0), strain = Math.max(0, state.strainCur || 0);
+    const used = Math.max(0, Math.min(5, state.stims | 0));
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const snap = extra => ({ woundCur: before, strainCur: strain, stims: used, ...extra });
+    if (act === 'undo') {
+      const u = state.medUndo;
+      if (!u) return;
+      state.woundCur = u.woundCur; state.strainCur = u.strainCur; state.stims = u.stims;
+      if (u.item) {
+        const bag = playBag('gear');
+        const own = bag[u.item] || (bag[u.item] = { qty: 0 });
+        own.qty = (own.qty || 0) + 1;
+        tidyPlayLine('gear', u.item);
+      }
+      state.medUndo = null;
+      state.medLast = 'Undone.';
+      Sound.play('toggle');
+    } else if (act === 'stim' || act === 'stim-ally') {
+      if (used >= 5) return;
+      let item = '', bonus = 0;
+      if (act === 'stim') {
+        const line = Engine.mergedLine(state, 'gear', key);
+        if (!line || line.qty < 1) return;
+        const bag = playBag('gear');
+        const own = bag[key] || (bag[key] = { qty: 0 });
+        own.qty = (own.qty || 0) - 1;
+        tidyPlayLine('gear', key);
+        item = key;
+        const counts = Engine.purchasedTalentCounts(state) || {};
+        bonus = droid ? 0 : ((counts.get ? counts.get('Stimpack Specialization') : counts['Stimpack Specialization']) || 0);
+      }
+      const heal = (droid ? 3 : 5 - used) + bonus;
+      state.medUndo = snap({ item });
+      state.woundCur = Math.max(0, before - heal);
+      state.stims = used + 1;
+      const got = before - state.woundCur;
+      state.medLast = `${droid ? 'Repair patch' : 'Stimpack'} ${used + 1} of 5${act === 'stim' ? '' : ', from an ally'}: `
+        + (got ? `${plural(got, 'wound')} healed.` : 'no wounds to heal, but it still counts for today.');
+      Sound.play('heal');
+    } else if (act === 'rest') {
+      state.medUndo = snap({});
+      state.woundCur = Math.max(0, before - 1);
+      state.strainCur = 0;
+      state.stims = 0;
+      state.medLast = `A night's rest: ${before ? '1 wound healed' : 'no wounds to heal'}, ${strain ? plural(strain, 'strain').replace('strains', 'strain') + ' cleared' : 'no strain to clear'}, ${words} back to full strength.`;
+      Sound.play('heal');
+    } else if (act === 'bacta') {
+      const el = $('#step-content [data-med-in="hours"]');
+      const hours = Math.max(0, Math.min(720, Math.round(+(el && el.value) || 0)));
+      if (!hours) { askNotice('Enter how many hours of treatment.'); return; }
+      const thr = d.wound_threshold || 0;
+      let w = before, left = hours;
+      while (w > 0) {
+        const rate = droid ? 1 : (w > thr ? 6 : 2);   // slower while past the threshold
+        if (left < rate) break;
+        left -= rate; w--;
+      }
+      state.medUndo = snap({});
+      state.woundCur = w;
+      if (hours >= 24) state.stims = 0;
+      state.medLast = `${plural(hours, 'hour')} in ${droid ? 'an oil bath' : 'bacta'}: ${before - w ? plural(before - w, 'wound') + ' healed' : 'no wounds healed'}.`
+        + (hours >= 24 ? ` ${words[0].toUpperCase() + words.slice(1)} back to full strength.` : '')
+        + (!droid && hours >= 24 && (state.crits || []).length ? ' A full day also allows one Resilience check against a Critical Injury.' : '');
+      Sound.play('heal');
+    } else return;
+    saveState();
+    renderSheet();
+  }
+  // The dice tray hands a result to the sheet: strain recovered after an
+  // encounter (the Medbay's Cool and Discipline checks).
+  function initDiceApply() {
+    document.addEventListener('sw:dice-apply', e => {
+      const det = e.detail || {};
+      if (det.kind !== 'strain' || !(det.n > 0)) return;
+      const strain = Math.max(0, state.strainCur || 0);
+      state.medUndo = { woundCur: Math.max(0, state.woundCur || 0), strainCur: strain, stims: Math.max(0, Math.min(5, state.stims | 0)) };
+      state.strainCur = Math.max(0, strain - det.n);
+      const got = strain - state.strainCur;
+      state.medLast = got ? `Caught your breath: ${got} strain recovered.` : 'Caught your breath: no strain to recover.';
+      Sound.play('heal');
+      saveState();
+      render();
+    });
   }
 
   // ── Galaxy map journal (Dossier) ──────────────────────────────────────

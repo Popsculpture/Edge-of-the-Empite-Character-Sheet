@@ -5613,3 +5613,53 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
   html[data-skin="jedi"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.26em; font-weight: 400; }
   html[data-skin="imperial"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.3em; }
 }
+
+/* ── The odds (dice.js renderOdds) ───────────────────────────────────────── */
+.dc-odds { order: 1; flex: 1 0 100%; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dc-odds[hidden] { display: none; }
+.dc-odds-main { font-size: 0.78rem; color: var(--muted); }
+.dc-odds-main b { font: 800 1.05rem var(--font-display, inherit); color: var(--text); margin-right: 2px; }
+.dc-odds-open { font-size: 0.7rem; font-style: italic; opacity: 0.85; }
+.dc-odds-bar { height: 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--ctl-radius, 2px); overflow: hidden; }
+.dc-odds-bar i { display: block; height: 100%; background: var(--success, #4bd5a0); transition: width 0.25s ease-out; }
+.dc-odds-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.dc-odds-sub { font-size: 0.68rem; color: var(--muted); }
+.dc-odds .dc-odds-btn {
+  margin-left: auto; padding: 0; border: 0; background: none; cursor: pointer; min-height: 0;
+  font: 600 0.64rem var(--font-display, inherit); letter-spacing: 0.04em; color: var(--muted);
+  text-decoration: underline dotted var(--muted); text-underline-offset: 3px;
+}
+.dc-odds .dc-odds-btn:hover { color: var(--text); }
+.dc-odds.off { align-items: flex-end; }
+html.vp-mobile .dc-odds { order: 0; }
+.dc-console.min .dc-odds { display: none; }
+@media (prefers-reduced-motion: reduce) { .dc-odds-bar i { transition: none; } }
+.dc-tips .dc-apply { margin: 2px 0 6px; border-color: var(--success, #4bd5a0); color: var(--success, #4bd5a0); }
+.dc-tips .dc-apply:disabled { opacity: 0.5; cursor: default; }
+
+/* ── Medbay (sheet.js medbayBlock) ───────────────────────────────────────── */
+/* The status takes what room the title row has left, so the chevron never wraps. */
+.med-title .crit-status { flex: 1 1 0; min-width: 0; margin-left: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+.med-sec { padding: 10px 0; border-top: 1px solid var(--border); }
+.med-sec:first-child { border-top: 0; padding-top: 2px; }
+.med-h { font: 700 0.62rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.med-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.med-dice { font-weight: 400; font-size: 0.72em; opacity: 0.8; margin-left: 4px; white-space: nowrap; }
+.med-spent { font-size: 0.8rem; color: #ff8f8f; }
+.med-hours { width: 64px; text-align: center; }
+/* Five injectors: full, the one you would use next, and spent. */
+.stim-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.stim { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.stim i {
+  display: block; width: 16px; height: 40px; border: 1px solid #4bd5a0; border-radius: 5px 5px 2px 2px; position: relative;
+  background: linear-gradient(0deg, rgba(75, 213, 160, 0.85) 0 70%, rgba(75, 213, 160, 0.12) 70%);
+}
+.stim i::before { content: ''; position: absolute; left: 50%; top: -6px; width: 6px; height: 5px; margin-left: -3px; background: #4bd5a0; border-radius: 1px 1px 0 0; }
+.stim i::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 1px; height: 6px; background: #4bd5a0; }
+.stim b { font: 700 0.72rem var(--font-display, inherit); color: var(--text); }
+.stim.next i { box-shadow: 0 0 10px rgba(75, 213, 160, 0.6); }
+.stim.used i { border-color: var(--muted); background: none; opacity: 0.5; }
+.stim.used i::before, .stim.used i::after { background: var(--muted); }
+.stim.used b { color: var(--muted); text-decoration: line-through; }
+.med-last { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid #4bd5a0; background: var(--surface2); font-size: 0.82rem; color: var(--text); border-radius: var(--card-radius, 0); }
+.med-last .btn { flex: none; }
