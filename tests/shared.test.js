@@ -107,6 +107,11 @@ test('the GM rolls the session check for the table', async () => {
   await gm.seat.sessionRoll(37);
   await tick();
   assert.equal(ann.sh().state.session.roll, 37);
+  // The GM ends the session, for everyone; a player cannot.
+  await assert.rejects(ann.seat.sessionEnd(), /Only the GM/);
+  await gm.seat.sessionEnd();
+  await tick();
+  assert.equal(ann.sh().state.session.roll, 0);
 });
 
 test('a shared ship: everyone sees it; damage and seats are free, refits wait for the owner', async () => {

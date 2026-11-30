@@ -723,6 +723,7 @@ const Sheet = (() => {
         <button class="btn btn-primary btn-sm" data-sess="troll">Roll d100 for the table</button>
         <span class="crit-manual"><input type="number" class="contact-input crit-input" data-sess-in="gm" min="1" max="100" inputmode="numeric" placeholder="Your roll" aria-label="Your roll">
           <button class="btn btn-secondary btn-sm" data-sess="tenter">Use</button></span>
+        ${roll ? '<button class="btn btn-secondary btn-sm" data-sess="tend">End session</button>' : ''}
       </div>` : ''}
       ${roll ? `
         <div class="sess-result${hit ? (duty ? ' good' : ' hit') : ''}">
@@ -2123,7 +2124,7 @@ const Sheet = (() => {
               <label class="job-f job-f-wide"><span>Notes</span>
                 <textarea class="contact-input" data-job-field="note" rows="3" maxlength="400" placeholder="Target, terms, deadline, complications">${esc(j.note || '')}</textarea></label>
             </div>
-            ${st === 'paid' ? `<div class="crit-note">Paid ${cr(j.pay)} credits${j.paidT ? ' on ' + day(j.paidT) : ''}. The credits are in your ledger.</div>` : ''}
+            ${st === 'paid' ? `<div class="crit-note">Paid ${cr(j.pay)} credit${+j.pay === 1 ? '' : 's'}${j.paidT ? ' on ' + day(j.paidT) : ''}. The payment is in your ledger.</div>` : ''}
             <div class="job-acts">
               ${st === 'open' ? '<button type="button" class="btn btn-secondary btn-sm" data-job-act="done">Mark done</button>' : ''}
               ${live ? `<button type="button" class="btn btn-primary btn-sm" data-job-act="pay"${j.pay ? '' : ' disabled'}>${j.pay ? `Collect ${cr(j.pay)} credits` : 'Collect pay'}</button>` : ''}

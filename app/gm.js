@@ -686,6 +686,9 @@ const GM = (() => {
     const search = e => {
       const el = e.target.closest('[data-gm-find]');
       if (!el) return;
+      // A text box fires "change" as it loses focus, in the middle of the click
+      // on a result: redrawing then would swallow that click.
+      if (e.type === 'change' && el.tagName !== 'SELECT') return;
       _find[el.dataset.gmFind] = el.value;
       const box = root.querySelector('[data-gm-results]');
       if (box) box.innerHTML = catalogueResults();

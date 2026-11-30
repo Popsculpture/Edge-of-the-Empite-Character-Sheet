@@ -552,6 +552,12 @@ const Cloud = (() => {
       if (!(r >= 1 && r <= 100)) throw new Error('A roll from 1 to 100.');
       await backend.setShared(table.id, 'state', 'session', { roll: r, at: Date.now() }, false);
     }
+    // The session is over. A roll of 0 says so (rather than removing it), so a
+    // player's app can tell "ended" from "not loaded yet".
+    async function sessionEnd() {
+      if (!isGm()) throw new Error('Only the GM ends the session.');
+      await backend.setShared(table.id, 'state', 'session', { roll: 0, at: Date.now() }, false);
+    }
 
     // ── Posted jobs ──
     // The GM's copy for the crew: only what the players are meant to read.
@@ -664,7 +670,7 @@ const Cloud = (() => {
     }
     return {
       create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
-      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll,
+      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob,
       view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared }),
     };
@@ -1058,6 +1064,7 @@ const Cloud = (() => {
     initTurn: act((t, round, cur) => t.initTurn(round, cur)),
     initEnd: act(t => t.initEnd()),
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
+    sessionEnd: act(t => t.sessionEnd()),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
     compLive: act((t, id, p) => t.compLive(id, p)),
     putJob: act((t, id, d) => t.putJob(id, d)),

@@ -6018,7 +6018,9 @@ html.vp-mobile .cloud-mailrow .cloud-email { min-height: 40px; }
 .tb-sheet-head { gap: 10px; }
 .tb-sheet-head h3 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-sheet { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
-.sheet-view .derived-strip { position: static; box-shadow: none; }
+/* Relative, not static: its cut-corner line must anchor to the strip, or it
+   lands at the page's edge and the page scrolls sideways. */
+.sheet-view .derived-strip { position: relative; top: auto; box-shadow: none; }
 .sheet-view .sheet-header { display: flex !important; }
 .sheet-view .talent-tabs, .sheet-view .talent-tab-empty, .sheet-view .card-chev, .sheet-view .talent-chevron, .sheet-view .rule-link { display: none !important; }
 .sheet-view .talent-panel .talent-card { display: block !important; }

@@ -2686,6 +2686,7 @@ const Wizard = (() => {
     const s = Math.abs(Math.round(n)).toLocaleString('en-US');
     return (neg ? '-' : '') + s;
   }
+  const crWords = n => `${fmtCr(n)} credit${Math.round(n) === 1 ? '' : 's'}`;
 
   function renderStep() {
     const content = $('#step-content');
@@ -7235,9 +7236,18 @@ const Wizard = (() => {
   function applyTableSession(v) {
     const ses = v.shared.state.session;
     const mech = Engine.activeMechanic(state);
-    if (!ses || !(+ses.roll) || (mech !== 'obligation' && mech !== 'duty')) return false;
+    if (!ses || (mech !== 'obligation' && mech !== 'duty')) return false;
     if (!state.sess || typeof state.sess !== 'object') state.sess = {};
     if (state.sess.tableAt === ses.at) return false;
+    if (!(+ses.roll)) {
+      // The GM ended the session: take back what the table's roll applied.
+      if (!state.sess.tableAt) return false;
+      ['roll', 'triggered', 'mine', 'doubles'].forEach(k => delete state.sess[k]);
+      state.sess.tableAt = ses.at;
+      state.sessMod = {};
+      saveState();
+      return true;
+    }
     const duty = mech === 'duty', roll = +ses.roll;
     const chart = Sheet.tableChart(v, mech);
     const me = chart.rows.find(r => r.uid === v.me);
@@ -7331,7 +7341,7 @@ const Wizard = (() => {
       Sound.play(xp ? 'heal' : 'credits');
       Cloud.syncNow();
     }
-    const what = [xp && `${xp} XP`, cr && `${fmtCr(cr)} credits`].filter(Boolean).join(' and ');
+    const what = [xp && `${xp} XP`, cr && crWords(cr)].filter(Boolean).join(' and ');
     askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\nIt is in the ledger${xp && cr ? 's' : ''}.`);
   }
 
@@ -7419,6 +7429,7 @@ const Wizard = (() => {
           <button class="btn btn-primary btn-sm" data-sess="troll">Roll d100</button>
           <span class="crit-manual"><input type="number" class="contact-input crit-input" data-sess-in="gm" min="1" max="100" inputmode="numeric" placeholder="Your roll" aria-label="Your roll">
             <button class="btn btn-secondary btn-sm" data-sess="tenter">Use</button></span>
+          ${roll ? '<button class="btn btn-secondary btn-sm" data-sess="tend">End session</button>' : ''}
         </div>
         ${roll ? `<div class="sess-result${hit ? (mech === 'duty' ? ' good' : ' hit') : ''}"><span class="sess-roll">${roll}</span>
           <div><b>${hit ? `${esc(hit.charName)}'s ${word} is triggered${roll === 100 || roll % 11 === 0 ? ', on doubles' : ''}` : `${word} not triggered`}</b>
@@ -7464,7 +7475,7 @@ const Wizard = (() => {
         <div class="settings-section-label">Waiting to be collected</div>
         ${list.map(a => `
           <div class="tb-wait-row">
-            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${[a.xp && `${a.xp} XP`, a.credits && `${fmtCr(a.credits)} credits`].filter(Boolean).join(', ')}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
+            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${[a.xp && `${a.xp} XP`, a.credits && crWords(a.credits)].filter(Boolean).join(', ')}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
             <button class="btn btn-secondary btn-sm" data-table-act="award-cancel" data-id="${esc(a.id)}">Take back</button>
           </div>`).join('')}
         <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
@@ -7654,7 +7665,7 @@ const Wizard = (() => {
       _tb.flash = '';
       tableDo(() => Cloud.table.award(to, xp, cr, note).then(n => {
         modal.querySelectorAll('[data-table-in^="aw-"]').forEach(i => { i.value = ''; });
-        const what = [+xp && `${+xp} XP`, +cr && `${fmtCr(+cr)} credits`].filter(Boolean).join(' and ');
+        const what = [+xp && `${+xp} XP`, +cr && crWords(+cr)].filter(Boolean).join(' and ');
         _tb.flash = `Sent ${what} to ${n === 1 ? (v.members.find(m => m.uid === to[0]) || {}).charName || '1 player' : n + ' players'}.`;
         Sound.play('credits');
       }));
@@ -9362,6 +9373,13 @@ const Wizard = (() => {
       }
       Sound.play('dice', { n: 2 });
       Cloud.table.sessionRoll(roll).catch(err => askNotice(err.message));
+      return;
+    }
+    if (act === 'tend') {
+      askConfirm('End the session for the table? Every character\'s threshold goes back to normal.', () => {
+        Sound.play('toggle');
+        Cloud.table.sessionEnd().catch(err => askNotice(err.message));
+      });
       return;
     }
     if (!state.sess || typeof state.sess !== 'object') state.sess = {};

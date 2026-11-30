@@ -78,12 +78,14 @@ const GMJobs = (() => {
       opposition: o ? o.text : '', complication: x ? x.text : '', notes: '', foes: o ? o.foes : [],
     });
   }
+  const crWord = n => (n === 1 ? 'credit' : 'credits');
+  const crWords = n => `${fmt(n)} ${crWord(n)}`;
   // What the crew is told.
   function publicDoc(job) {
     const out = { status: job.status, pay: money(job.pay), at: job.t || Date.now() };
     ['title', 'client', 'job', 'site', 'brief'].forEach(k => { out[k] = str(job[k], LIMITS[k]); });
     out.paidNote = job.paid && (job.paid.each || job.paid.xp)
-      ? `Paid out: ${[job.paid.each && fmt(job.paid.each) + ' credits', job.paid.xp && job.paid.xp + ' XP'].filter(Boolean).join(' and ')} each` : '';
+      ? `Paid out: ${[job.paid.each && crWords(job.paid.each), job.paid.xp && job.paid.xp + ' XP'].filter(Boolean).join(' and ')} each` : '';
     return out;
   }
   // An even split; what does not divide stays with the GM.
@@ -150,7 +152,7 @@ const GMJobs = (() => {
           const got = job.paidTo.includes(m.uid);
           return `<button type="button" class="jb-chip${!_pay.skip.has(m.uid) ? ' on' : ''}" data-jb-act="pay-who" data-uid="${esc(m.uid)}" aria-pressed="${!_pay.skip.has(m.uid)}"${got ? ' disabled' : ''}>${esc(str(m.charName || 'Player', 40))}${got ? ' &#10003; paid' : ''}</button>`;
         }).join('') || '<span class="gm-note">Nobody has joined the table yet.</span>'}</div>
-        ${started ? `<div class="crit-note">Finishing a payment: ${fmt(sh.each)} credits and ${sh.xp} XP each.</div>` : `
+        ${started ? `<div class="crit-note">Finishing a payment: ${crWords(sh.each)} and ${sh.xp} XP each.</div>` : `
         <div class="jb-pay-nums">
           <label><span>Credits for the crew</span><input class="contact-input" type="number" min="0" max="99999999" inputmode="numeric" data-jb-pay="credits" value="${_pay.credits}"></label>
           <label><span>XP each</span><input class="contact-input" type="number" min="0" max="1000" inputmode="numeric" data-jb-pay="xp" value="${_pay.xp}"></label>
@@ -164,7 +166,8 @@ const GMJobs = (() => {
   }
   function eachText(n, left) {
     if (!n) return 'Choose who shares in it.';
-    return `Each of ${n} gets <b>${fmt(split(_pay.credits, n).each)}</b> credits${_pay.xp ? ` and <b>${_pay.xp}</b> XP` : ''}.${left ? ` ${fmt(left)} left over.` : ''}`;
+    const each = split(_pay.credits, n).each;
+    return `Each of ${n} gets <b>${fmt(each)}</b> ${crWord(each)}${_pay.xp ? ` and <b>${_pay.xp}</b> XP` : ''}.${left ? ` ${fmt(left)} left over.` : ''}`;
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────
@@ -217,7 +220,7 @@ const GMJobs = (() => {
           : `<input class="contact-input" maxlength="${LIMITS[k]}" data-jb-field="${k}" ${id} value="${esc(job[k])}">`}</label>`;
     const live = job.status === 'open' || job.status === 'done';
     const hasEnc = job.encId && GM.get().encounters.some(e => e.id === job.encId);
-    const paidLine = job.paid ? `Paid ${job.paid.n || 'the crew'}${job.paid.n ? (job.paid.n === 1 ? ' player' : ' players') : ''}${job.paid.each || job.paid.xp ? `: ${fmt(job.paid.each)} credits and ${job.paid.xp} XP each` : ''}.` : '';
+    const paidLine = job.paid ? `Paid ${job.paid.n || 'the crew'}${job.paid.n ? (job.paid.n === 1 ? ' player' : ' players') : ''}${job.paid.each || job.paid.xp ? `: ${crWords(job.paid.each)} and ${job.paid.xp} XP each` : ''}.` : '';
     return `
       <div class="comp-card gm-card jb-job st-${job.status}${tg.cls}"${tg.attrs}>
         <div class="pf-card-bar">
@@ -348,7 +351,7 @@ const GMJobs = (() => {
         return;
       }
       const who = on.map(m => m.charName || 'a player').join(', ');
-      hooks.ask(`Send ${fmt(share.each)} credits and ${share.xp} XP each to ${who}?`, () => {
+      hooks.ask(`Send ${crWords(share.each)} and ${share.xp} XP each to ${who}?`, () => {
         if (job.status === 'paid' || _busy) return;
         job.share = share; GM.save();
         payOut(job, on.map(m => m.uid));
