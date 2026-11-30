@@ -35,7 +35,7 @@ const Sound = (() => {
     return ctx;
   }
 
-  const unlock = () => { touched = true; if (enabled()) engine(); };
+  const unlock = () => { touched = true; if (enabled()) engine(); syncHum(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev =>
     window.addEventListener(ev, unlock, { capture: true, passive: true }));
 
@@ -205,6 +205,18 @@ const Sound = (() => {
       tone({ type: 'sawtooth', f: 120, f2: 44, dur: 0.38, vol: 0.11, filter: { type: 'lowpass', f: 520 } });
       noise({ f: 900, f2: 240, q: 2, dur: 0.3, vol: 0.12 });
     },
+    // An astromech piping up: a run of chirps and whistles, sometimes a warble.
+    droid() {
+      let at = 0;
+      const n = 5 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) {
+        const f = rand(900, 3300), d = rand(0.035, 0.11), sq = Math.random() < 0.25;
+        tone({ type: sq ? 'square' : 'sine', f, f2: f * rand(0.55, 1.7), at, dur: d, vol: sq ? 0.03 : 0.08, filter: sq ? { type: 'lowpass', f: 2600 } : undefined });
+        at += d + rand(0.01, 0.05);
+      }
+      if (Math.random() < 0.5)
+        for (let j = 0; j < 6; j++) tone({ f: j % 2 ? 2500 : 1850, at: at + j * 0.032, dur: 0.03, vol: 0.06 });
+    },
     // A switch in Settings.
     toggle() {
       tone({ type: 'square', f: 1000, dur: 0.03, vol: 0.06 });
@@ -223,5 +235,49 @@ const Sound = (() => {
     try { SOUNDS[name](opts || {}); } catch (e) { /* a sound is never worth an error */ }
   }
 
-  return { play, enabled };
+  // The background hum (Settings > Effects, off by default; needs Sound on):
+  // a low engine drone of two slightly detuned tones and rumbling noise,
+  // with a slow swell, faded in and out, and silent while the page is hidden.
+  let humWant = false, humNodes = null;
+  function syncHum() {
+    const want = humWant && enabled() && touched && !document.hidden;
+    if (want && !humNodes) {
+      if (!engine()) return;
+      const t = ctx.currentTime;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 2.5);
+      g.connect(out);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = 0.7;
+      lp.connect(g);
+      const srcs = [];
+      [[46, 'sawtooth', 0.09], [46.4, 'sine', 0.3], [92.6, 'sine', 0.07]].forEach(([f, type, v]) => {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = type; o.frequency.value = f; og.gain.value = v;
+        o.connect(og); og.connect(lp); o.start(); srcs.push(o);
+      });
+      const nz = ctx.createBufferSource();
+      nz.buffer = noiseBuf; nz.loop = true;
+      const ng = ctx.createGain(); ng.gain.value = 0.12;
+      nz.connect(ng); ng.connect(lp); nz.start(); srcs.push(nz);
+      // A slow swell in the filter, like an engine breathing.
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 0.07; lg.gain.value = 45;
+      lfo.connect(lg); lg.connect(lp.frequency); lfo.start(); srcs.push(lfo);
+      humNodes = { g, srcs };
+    } else if (!want && humNodes) {
+      const { g, srcs } = humNodes;
+      humNodes = null;
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.6);
+      setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); g.disconnect(); }, 700);
+    }
+  }
+  document.addEventListener('visibilitychange', syncHum);
+  function hum(on) { humWant = !!on; syncHum(); }
+
+  return { play, enabled, hum };
 })();

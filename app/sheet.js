@@ -84,6 +84,7 @@ const Sheet = (() => {
         ${alertBlock(state, derived)}
         ${critBlock(state)}
         ${destinyBlock(state)}
+        ${sessionBlock(state)}
         ${skillsBlock(derived, chars)}
         ${talentsBlock(derived, species, state)}
         ${backgroundBlock(state)}
@@ -101,7 +102,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + journalBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -260,8 +261,8 @@ const Sheet = (() => {
 
     const cells = [
       cell('Soak',   bigVal(enh(d.soak, soakEnh)), sub(soakParts.join(' + '))),
-      cell('Wounds', tracker((state && state.woundCur) || 0, d.wound_threshold, '#d6493a', 'woundCur', tb.wound), note(tb.wound)),
-      cell('Strain', tracker((state && state.strainCur) || 0, d.strain_threshold, '#e0a93a', 'strainCur', tb.strain), note(tb.strain)),
+      cell('Wounds', tracker((state && state.woundCur) || 0, d.wound_threshold, '#d6493a', 'woundCur', tb.wound), note(tb.wound) + sessNote(state, 'wound')),
+      cell('Strain', tracker((state && state.strainCur) || 0, d.strain_threshold, '#e0a93a', 'strainCur', tb.strain), note(tb.strain) + sessNote(state, 'strain')),
       cell('Defense', bigVal(enh(`${d.defense_melee} / ${d.defense_ranged}`, defBonus)), sub('melee / ranged') + (defParts.length ? sub(defParts.join(' + ')) : '')),
     ];
     // Force Pool shows what is actually rollable: the rating less anything
@@ -295,21 +296,27 @@ const Sheet = (() => {
 
   // The Destiny pool (Play mode): the group's light and dark side tokens. Tap
   // a token to flip it when someone spends it; Roll makes a fresh pool the
-  // way the rules do (one Force die per player, a token per pip).
+  // way the rules do (one Force die per player, a token per pip). The panel
+  // opens and closes like a card; closed, small tokens beside the title can
+  // still be flipped.
   function destinyBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
     const pool = Array.isArray(state.destiny) ? state.destiny : [];
     const light = pool.filter(t => t !== 'D').length, dark = pool.length - light;
     const players = state.destinyPlayers || 4;
-    const tokens = pool.map((t, i) => {
+    const token = mini => (t, i) => {
       const side = t === 'D' ? 'dark' : 'light';
-      return `<button class="destiny-token ${side}" data-destiny="flip" data-i="${i}"
+      return `<button class="destiny-token ${side}${mini ? ' mini' : ''}" data-destiny="flip" data-i="${i}"
         aria-label="${side === 'dark' ? 'Dark' : 'Light'} side token. Tap to flip it."><span></span></button>`;
-    }).join('');
+    };
+    const tokens = pool.map(token(false)).join('');
+    const tg = cardToggle('destiny', { inner: true });
     return `
-      <div class="sheet-panel destiny-panel" style="grid-column:1/-1">
+      <div class="sheet-panel destiny-panel hud-fold${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
         <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>
-          <span class="destiny-count">${pool.length ? `<b class="dl">${light}</b> light &middot; <b class="dd">${dark}</b> dark` : ''}</span></div>
+          <span class="card-summary destiny-mini">${pool.map(token(true)).join('') || '<span class="destiny-mini-empty">Not rolled</span>'}</span>
+          <span class="destiny-count">${pool.length ? `<b class="dl">${light}</b> light &middot; <b class="dd">${dark}</b> dark` : ''}</span>${tg.chev}</div>
+        <div class="card-detail">
         <div class="destiny-tokens">${tokens || '<span class="destiny-empty">No tokens yet. Roll the pool at the start of the session.</span>'}</div>
         ${pool.length ? '<div class="destiny-hint">Tap a token to flip it. Players spend light side tokens; the GM spends dark side.</div>' : ''}
         <div class="destiny-ctl">
@@ -324,6 +331,7 @@ const Sheet = (() => {
             <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="D">+ Dark</button>
             ${pool.length ? '<button class="btn btn-secondary btn-sm" data-destiny="clear">Clear</button>' : ''}
           </div>
+        </div>
         </div>
       </div>`;
   }
@@ -410,12 +418,18 @@ const Sheet = (() => {
             <button class="btn btn-secondary btn-sm crit-heal" data-crit="heal" data-id="${esc(c.id)}">Healed</button></div>
         </div>`;
     }).join('');
+    // Opens and closes like a card; closed, a small scan trace sits beside
+    // the title (and the full readout returns when it opens).
+    const tg = cardToggle('crit', { inner: true });
+    const ecg = '<svg class="ecg" viewBox="0 0 240 28" preserveAspectRatio="none"><path d="M0 14H84l6-10 6 20 6-10h30l4-5 4 10 4-5h96"/></svg>';
     return `
-      <div class="sheet-panel crit-panel${crits.length ? ' has-crits' : ''}" style="grid-column:1/-1">
+      <div class="sheet-panel crit-panel hud-fold${crits.length ? ' has-crits' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
         <div class="sheet-panel-title crit-title"><span>Critical Injuries</span>
-          <span class="crit-status">${crits.length ? `${crits.length} active` : 'None'}</span></div>
+          <span class="card-summary medscan-mini" aria-hidden="true">${ecg}</span>
+          <span class="crit-status">${crits.length ? `${crits.length} active` : 'None'}</span>${tg.chev}</div>
+        <div class="card-detail">
         <div class="medscan" aria-hidden="true">
-          <svg class="ecg" viewBox="0 0 240 28" preserveAspectRatio="none"><path d="M0 14H84l6-10 6 20 6-10h30l4-5 4 10 4-5h96"/></svg>
+          ${ecg}
           <span class="medscan-txt">${crits.length ? 'Medical scan: injuries detected' : 'Medical scan: vital signs normal'}</span>
         </div>
         <div class="crit-list">${items}</div>
@@ -429,6 +443,262 @@ const Sheet = (() => {
             <button class="btn btn-secondary btn-sm" data-crit="add">Add</button></span>
         </div>
         <div class="crit-note">Each injury held adds +10 to the next roll. Use Extra for a weapon's bonus, such as Vicious (+10 a rank).</div>
+        </div>
+      </div>`;
+  }
+
+  // ── Session check (HUD, Play mode) ────────────────────────────────────
+  // Obligation (Edge of the Empire) and Duty (Age of Rebellion) are checked
+  // before each session: d100 against the group's total. At or under it, every
+  // character's strain threshold drops by 1 (Obligation) or wound threshold
+  // rises by 1 (Duty); the character whose range the roll lands in gets 2
+  // instead, and doubles double it all. The effect is applied to the HUD until
+  // End session. Morality (Force and Destiny) is checked after the session:
+  // d10 less the Conflict earned, added to Morality (doubled if the character's
+  // triggered Morality was engaged).
+  function sessNote(state, k) {
+    const v = state && state.sessMod && state.sessMod[k];
+    return v ? `<div class="derived-cell-sub sess-note">${v > 0 ? '+' : '&minus;'}${Math.abs(v)} this session</div>` : '';
+  }
+  function sessionBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const mech = Engine.activeMechanic(state);
+    const tg = cardToggle('session', { inner: true });
+    const wrap = (cls, title, status, body) => `
+      <div class="sheet-panel sess-panel hud-fold ${cls}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title sess-title"><span>${title}</span><span class="sess-status">${status}</span>${tg.chev}</div>
+        <div class="card-detail">${body}</div>
+      </div>`;
+    if (mech === 'morality' && state.morality) {
+      const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+      const conflict = state.conflict || 0;
+      const engaged = !!state.moralityEngaged;
+      const last = state.sess && state.sess.morality;
+      const zone = score >= 70 ? 'Light side paragon' : score <= 30 ? 'Fallen to the dark side' : 'Balanced';
+      const res = last ? `
+        <div class="sess-result${last.change < 0 ? ' hit' : last.change > 0 ? ' good' : ''}">
+          <span class="sess-roll">${last.roll}</span>
+          <div><b>Morality ${last.change > 0 ? 'rises' : last.change < 0 ? 'falls' : 'holds'}${last.change ? ' by ' + Math.abs(last.change) : ''}, to ${last.score}</b>
+            <p>d10 rolled ${last.roll}, less ${last.conflict} Conflict${last.engaged ? ', doubled for engaging a triggered Morality' : ''}.</p></div>
+        </div>` : '';
+      return wrap('sess-morality', 'Morality', `${score} &middot; Conflict ${conflict}`, `
+        <div class="moral-bar" role="img" aria-label="Morality ${score} of 100: ${zone}">
+          <span class="moral-dark">Dark side</span><span class="moral-light">Paragon</span>
+          <span class="moral-mark" style="left:${score}%"></span>
+        </div>
+        <div class="moral-zone">${score} &middot; ${zone}</div>
+        <div class="sess-ctl">
+          <span class="crit-mod"><span class="crit-mod-lbl">Conflict</span>
+            <button class="track-btn" data-sess="conflict" data-d="-1" aria-label="less Conflict">&minus;</button>
+            <span class="crit-mod-val">${conflict}</span>
+            <button class="track-btn" data-sess="conflict" data-d="1" aria-label="more Conflict">+</button></span>
+          <button class="btn btn-secondary btn-sm sess-engaged${engaged ? ' on' : ''}" data-sess="engaged" aria-pressed="${engaged}">Triggered &amp; engaged</button>
+          <button class="btn btn-primary btn-sm" data-sess="morality">End session: roll d10</button>
+        </div>
+        ${res}
+        <div class="crit-note">Conflict comes from dark side results used for Force points (1 each), and from acts the GM rules against your code. At the end of the session roll d10 and subtract it: what is left raises Morality, a shortfall lowers it.</div>`);
+    }
+    if (mech !== 'obligation' && mech !== 'duty') return '';
+    const duty = mech === 'duty';
+    const word = duty ? 'Duty' : 'Obligation';
+    const own = duty ? 0 : ((state.obligation && state.obligation.magnitude) || 10);
+    const s = state.sess || {};
+    const group = s.group != null ? s.group : own;
+    const from = s.from || 1;
+    const to = s.to != null ? s.to : from + own - 1;
+    const mod = state.sessMod || {};
+    const eff = duty ? mod.wound : mod.strain;
+    const status = s.roll
+      ? (s.triggered ? `${s.roll}: ${duty ? '+' : '&minus;'}${Math.abs(eff || 0)} ${duty ? 'wound' : 'strain'} threshold` : `${s.roll}: not triggered`)
+      : 'Not rolled';
+    let res = '';
+    if (s.roll) {
+      const head = !s.triggered ? `${word} not triggered`
+        : s.mine ? `Your ${word} is triggered${s.doubles ? ', on doubles' : ''}`
+        : `Another character's ${word} is triggered${s.doubles ? ', on doubles' : ''}`;
+      const body = !s.triggered ? 'No effect this session.'
+        : duty ? `Your wound threshold is ${eff} higher until the session ends.`
+        : `Your strain threshold is ${Math.abs(eff)} lower until the session ends.`;
+      res = `
+        <div class="sess-result${s.triggered ? (duty ? ' good' : ' hit') : ''}">
+          <span class="sess-roll">${s.roll}</span>
+          <div><b>${head}</b><p>${body}</p></div>
+        </div>`;
+    }
+    return wrap('sess-' + mech, word + ' Check', status, `
+      <p class="sess-lead">Before each session the GM rolls d100 against the group's total ${word}. Fill in the group's chart, then roll here or enter the GM's roll.</p>
+      <div class="sess-grid">
+        <label class="sess-field">Group total <input type="number" class="contact-input sess-in" data-sess-in="group" min="0" max="300" inputmode="numeric" value="${group}"></label>
+        <label class="sess-field">Your range <span class="sess-range"><input type="number" class="contact-input sess-in" data-sess-in="from" min="1" max="300" inputmode="numeric" value="${from}" aria-label="Range from">
+          &ndash; <input type="number" class="contact-input sess-in" data-sess-in="to" min="0" max="300" inputmode="numeric" value="${to}" aria-label="Range to"></span></label>
+      </div>
+      <div class="sess-ctl">
+        <button class="btn btn-primary btn-sm" data-sess="roll">Roll d100</button>
+        <span class="crit-manual"><input type="number" class="contact-input crit-input" data-sess-in="gm" min="1" max="100" inputmode="numeric" placeholder="GM's roll" aria-label="The GM's roll">
+          <button class="btn btn-secondary btn-sm" data-sess="enter">Use</button></span>
+        ${s.roll ? '<button class="btn btn-secondary btn-sm" data-sess="clear">End session</button>' : ''}
+      </div>
+      ${res}
+      <div class="crit-note">${duty
+        ? 'Triggered: every character\'s wound threshold rises by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'
+        : 'Triggered: every character\'s strain threshold drops by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'}</div>`);
+  }
+
+  // ── Kyber crystals ─────────────────────────────────────────────────────
+  // The character's lightsaber colour: it lights the blades on lightsaber
+  // weapon cards and the lightsaber switches in Settings (wizard.js sets
+  // --crystal on the page). '' follows the faction skin's accent.
+  const CRYSTALS = [
+    ['',       'Match the skin', 'var(--accent)'],
+    ['blue',   'Blue',   '#3f9cff'],
+    ['green',  'Green',  '#3ee06e'],
+    ['purple', 'Purple', '#b065ff'],
+    ['yellow', 'Yellow', '#ffd23f'],
+    ['orange', 'Orange', '#ff8c2a'],
+    ['white',  'White',  '#eef3ff'],
+    ['red',    'Red',    '#ff3030'],
+  ];
+  function crystalPicker(state, labelled) {
+    const cur = state.crystal || '';
+    return `<div class="crystal-row">${labelled ? '<span class="crystal-lbl">Kyber crystal</span>' : ''}${CRYSTALS.map(([k, n, c]) =>
+      `<button type="button" class="crystal${cur === k ? ' on' : ''}${k ? '' : ' skin'}" data-crystal="${k}" style="--c:${c}" aria-pressed="${cur === k}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div>`;
+  }
+
+  // ── Galaxy map journal (Dossier, Play mode) ───────────────────────────
+  // Every world the group jumps to, in order, with a line on what happened
+  // there, plotted on a galaxy map with the route between them.
+  function gridXY(grid) {
+    const m = /^([A-U])-(\d{1,2})$/.exec(grid || '');
+    return m ? [(m[1].charCodeAt(0) - 65) * 10 + 5, (+m[2] - 1) * 10 + 5] : null;
+  }
+  function strHash(str) {
+    let h = 7;
+    for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return h >>> 0;
+  }
+  const GM_CX = 118, GM_CY = 98;   // the Deep Core
+  function planetXY(name) {
+    const key = String(name || '').toLowerCase();
+    const p = (SW.planets || []).find(q => q.name.toLowerCase() === key);
+    const h = strHash(key);
+    if (p) {
+      const xy = gridXY(p.grid);
+      return { x: xy[0] + (h % 7) - 3, y: xy[1] + ((h >> 3) % 7) - 3, p };
+    }
+    // Uncharted: somewhere out past the Rim, the same place every time.
+    const a = (h % 360) * Math.PI / 180, r = 80 + (h >> 9) % 18;
+    return { x: Math.max(6, Math.min(204, GM_CX + Math.cos(a) * r)), y: Math.max(6, Math.min(204, GM_CY + Math.sin(a) * r)), p: null };
+  }
+  function galaxyMap(state) {
+    const log = Array.isArray(state.journal) ? state.journal : [];
+    const n1 = v => Math.round(v * 10) / 10;
+    // The same scatter of stars every time (a small seeded generator).
+    let seed = 1977, stars = '';
+    const rnd = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < 110; i++) stars += `<circle cx="${n1(rnd() * 210)}" cy="${n1(rnd() * 210)}" r="${rnd() < 0.2 ? 0.6 : 0.35}"/>`;
+    const grid = [];
+    for (let i = 1; i < 21; i++) grid.push(`M${i * 10} 0V210M0 ${i * 10}H210`);
+    const cols = [...'ABCDEFGHIJKLMNOPQRSTU'].map((c, i) => `<text x="${i * 10 + 5}" y="4.2">${c}</text>`).join('');
+    const rows = Array.from({ length: 21 }, (_, i) => `<text x="1.4" y="${i * 10 + 6.6}" text-anchor="start">${i + 1}</text>`).join('');
+    const rings = [[13, 'Deep Core'], [26, 'Core'], [44, ''], [66, 'Mid Rim'], [100, 'Outer Rim']]
+      .map(([r, l]) => `<circle class="gm-ring" cx="${GM_CX}" cy="${GM_CY}" r="${r}"/>${l ? `<text class="gm-ring-lbl" x="${GM_CX}" y="${GM_CY - r + 4}">${l}</text>` : ''}`).join('');
+    // Two spiral arms (and two fainter ones) winding out from the Deep Core.
+    const arms = [0, Math.PI, Math.PI / 2, Math.PI * 1.5].map((off, k) => {
+      let d = '';
+      for (let i = 0; i <= 64; i++) {
+        const t = i / 64 * 3.2 * Math.PI, r = 6 * Math.exp(0.28 * t);
+        d += (i ? 'L' : 'M') + n1(GM_CX + Math.cos(t + off) * r) + ' ' + n1(GM_CY + Math.sin(t + off) * r * 0.92);
+      }
+      return `<path class="${k < 2 ? 'gm-arm' : 'gm-arm faint'}" d="${d}"/>`;
+    }).join('');
+    const visited = new Set(log.map(j => j.planet.toLowerCase()));
+    const known = (SW.planets || []).filter(p => !visited.has(p.name.toLowerCase())).map(p => {
+      const q = planetXY(p.name);
+      return `<g class="gm-planet" data-planet="${esc(p.name)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/><circle cx="${n1(q.x)}" cy="${n1(q.y)}" r="1.3"/><title>${esc(p.name)} (${p.grid}, ${p.region})</title></g>`;
+    }).join('');
+    const pts = log.map(j => planetXY(j.planet));
+    const route = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => n1(q.x) + ',' + n1(q.y)).join(' ')}"/>` : '';
+    const seen = new Set();
+    const marks = log.map((j, i) => ({ j, q: pts[i] })).reverse().filter(({ j }) => {
+      const k = j.planet.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).map(({ j, q }) => {
+      const left = q.x > 170;
+      return `<g class="gm-visit" data-planet="${esc(j.planet)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/><circle cx="${n1(q.x)}" cy="${n1(q.y)}" r="2.2"/>
+        <text x="${n1(q.x + (left ? -3.6 : 3.6))}" y="${n1(q.y + 1.8)}" text-anchor="${left ? 'end' : 'start'}">${esc(j.planet)}</text></g>`;
+    }).join('');
+    const here = pts.length ? `<circle class="gm-here" cx="${n1(pts[pts.length - 1].x)}" cy="${n1(pts[pts.length - 1].y)}" r="4"/>` : '';
+    return `
+      <svg class="gmap" viewBox="0 0 210 210" role="img" aria-label="Galaxy map, ${log.length} jumps logged">
+        <defs>
+          <radialGradient id="gm-glow" cx="${(GM_CX / 210 * 100).toFixed(1)}%" cy="${(GM_CY / 210 * 100).toFixed(1)}%" r="52%">
+            <stop offset="0" stop-color="#fff6dc" stop-opacity="0.95"/>
+            <stop offset="0.07" stop-color="#ffd9a0" stop-opacity="0.55"/>
+            <stop offset="0.3" stop-color="#7fa6ff" stop-opacity="0.2"/>
+            <stop offset="1" stop-color="#7fa6ff" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="gm-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.6"/></filter>
+          <linearGradient id="gm-unk" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0.55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect class="gm-bg" width="210" height="210"/>
+        <g class="gm-stars">${stars}</g>
+        <circle cx="${GM_CX}" cy="${GM_CY}" r="110" fill="url(#gm-glow)"/>
+        <g class="gm-arms" filter="url(#gm-blur)">${arms}</g>
+        <rect width="58" height="210" fill="url(#gm-unk)"/>
+        <text class="gm-unk-lbl" transform="translate(9 105) rotate(-90)">Unknown Regions</text>
+        <path class="gm-grid" d="${grid.join('')}"/>
+        <g class="gm-rings">${rings}</g>
+        <g class="gm-axis">${cols}${rows}</g>
+        <g class="gm-known">${known}</g>
+        ${route}
+        ${here}
+        <g class="gm-visited">${marks}</g>
+      </svg>`;
+  }
+  function journalBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const log = Array.isArray(state.journal) ? state.journal : [];
+    const tg = cardToggle('journal', { inner: true });
+    const last = log[log.length - 1];
+    const worlds = new Set(log.map(j => j.planet.toLowerCase())).size;
+    const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const items = log.map((j, i) => {
+      const p = planetXY(j.planet).p;
+      return `
+        <li class="journal-item">
+          <span class="ji-n">${i + 1}</span>
+          <div class="ji-body">
+            <div class="ji-head"><span class="ji-planet">${esc(j.planet)}</span><span class="ji-grid">${p ? `${p.grid} &middot; ${esc(p.region)}` : 'Uncharted'}</span></div>
+            ${j.note ? `<div class="ji-note">${esc(j.note)}</div>` : ''}
+            <div class="ji-date">${fmtDate(j.t)}</div>
+          </div>
+          <button class="contact-del ji-del" data-journal-act="del" data-id="${esc(j.id)}" aria-label="Remove this jump">&times;</button>
+        </li>`;
+    }).reverse().join('');
+    return `
+      <div class="sheet-panel notes-panel journal-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title notes-title"><span>Galaxy Map</span>${tg.chev}</div>
+        <div class="card-summary journal-summary">${log.length
+          ? `${log.length} ${log.length === 1 ? 'jump' : 'jumps'}, ${worlds} ${worlds === 1 ? 'world' : 'worlds'} &middot; now at <b>${esc(last.planet)}</b>`
+          : 'No jumps logged yet. Open to start the journal.'}</div>
+        <div class="card-detail">
+          <div class="gmap-wrap" data-no-toggle>${galaxyMap(state)}</div>
+          <div class="journal-add">
+            <input class="contact-input ji-in-planet" list="sw-planets" data-journal="planet" maxlength="40" placeholder="Planet" aria-label="Planet" autocomplete="off">
+            <datalist id="sw-planets">${(SW.planets || []).map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
+            <input class="contact-input ji-in-note" data-journal="note" maxlength="160" placeholder="What happened there (optional)" aria-label="What happened there">
+            <button class="btn btn-primary btn-sm" data-journal-act="log">Log jump</button>
+          </div>
+          <div class="crit-note">Tap a world on the map to pick it. Worlds not on the chart are logged as uncharted, out past the Rim.</div>
+          ${items ? `<ol class="journal-list">${items}</ol>` : ''}
+        </div>
       </div>`;
   }
 
@@ -1225,6 +1495,7 @@ const Sheet = (() => {
       const note = sk ? gearRollNote(derived, sk.key, sk.characteristic.toLowerCase()) : '';
       const quals = qualChips(w.qualities);
       const renamed = nick !== w.name ? `<span class="wpn-realname">${esc(w.name)}</span>` : '';
+      const saber = !!(sk && sk.key === 'LTSABER');
       // Collapsed: the name box, the attack button and one summary line.
       // Opening the card (chevron, or a tap on its empty space) shows the
       // full stat grid and the weapon's description.
@@ -1237,8 +1508,10 @@ const Sheet = (() => {
             ${tg.chev}
           </div>
           ${renamed}
+          ${saber ? '<span class="wpn-blade" aria-hidden="true"></span>' : ''}
           <div class="card-summary wpn-summary">${esc(w.skill || '—')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '—'} &middot; ${esc(w.range || '—')}${(w.qualities || []).length ? `<div class="wpn-quals">${quals}</div>` : ''}</div>
           <div class="card-detail">
+            ${saber ? crystalPicker(state, true) : ''}
             <div class="wpn-grid">
               <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(w.skill || '—')}</div></div>
               <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
@@ -1554,5 +1827,5 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
 })();

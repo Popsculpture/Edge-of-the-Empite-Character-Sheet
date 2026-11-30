@@ -4851,3 +4851,189 @@ html.vp-mobile .ship-dmg-row .track-bar { grid-column: 1 / -1; }
 .idcard-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .idcard-acts a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { .idcard-overlay, .idcard-box { animation: none; } }
+
+/* ── HUD panels that fold (Destiny Pool, Critical Injuries) ──────────────
+   They open and close like cards (closed by default). Closed, the title row
+   keeps a glance of what is inside: small tokens that can still be flipped,
+   or the scan trace. */
+.hud-fold { cursor: pointer; }
+.hud-fold .card-detail { cursor: default; }
+.hud-fold:not(.open) > .sheet-panel-title { margin-bottom: 0; }
+.hud-fold > .sheet-panel-title { align-items: center; }
+.hud-fold > .sheet-panel-title .card-chev { margin-left: 2px; }
+.destiny-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-left: 4px; }
+.destiny-panel:not(.open) .destiny-count { display: none; }
+.destiny-panel:not(.open) > .sheet-panel-title .card-chev { margin-left: auto; }
+.destiny-panel.open .destiny-count { margin-left: auto; }
+.destiny-token.mini { width: 22px; height: 22px; }
+.destiny-token.mini span { width: 8px; height: 8px; }
+.destiny-token.mini.light { box-shadow: 0 0 6px rgba(205, 228, 255, 0.7), inset 0 -1px 2px rgba(60, 90, 140, 0.35); }
+.destiny-token.mini.light span { border-width: 1.5px; }
+.destiny-token.mini.dark { box-shadow: 0 0 6px rgba(210, 30, 42, 0.6); }
+.destiny-token.mini.dark span { box-shadow: 0 0 4px rgba(255, 60, 70, 0.8); }
+html.vp-mobile .destiny-token.mini { width: 26px; height: 26px; }
+.destiny-mini-empty { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); font-style: italic; }
+/* Sized from a small basis and grown, so the trace never pushes the status
+   or chevron onto a line of their own on a phone. */
+.medscan-mini { display: flex; align-items: center; flex: 1 1 32px; max-width: 96px; overflow: hidden; }
+.medscan-mini .ecg { width: 100%; height: 20px; }
+.crit-panel:not(.open) .crit-status { margin-left: auto; }
+.crit-status { white-space: nowrap; }
+html.vp-mobile .hud-fold > .sheet-panel-title { gap: 8px; }
+
+/* ── Session checks (HUD): Obligation, Duty, Morality ──────────────────── */
+.sess-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Takes whatever room is left on the title row (so the chevron never wraps
+   to a line of its own), right-aligned, cut short with an ellipsis. */
+.sess-status { flex: 1 1 0; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); white-space: nowrap; }
+.sess-lead { font-size: 0.8rem; color: var(--muted); margin: 2px 0 10px; }
+.sess-grid { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 10px; }
+.sess-field { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); }
+.sess-range { display: inline-flex; align-items: center; gap: 6px; }
+.sess-in { width: 64px; text-align: center; }
+.sess-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+.sess-result { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--muted); background: var(--surface2); animation: crit-in 0.5s ease-out; }
+.sess-result.hit { border-left-color: #ff6a70; }
+.sess-result.good { border-left-color: #4bd5a0; }
+.sess-result b { font: 700 0.9rem/1.25 var(--font-display, inherit); color: var(--text); }
+.sess-result p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+.sess-roll { font: 800 1.5rem/1 var(--font-display, inherit); color: var(--accent); min-width: 44px; text-align: center; }
+.sess-result.hit .sess-roll { color: #ff6a70; }
+.sess-result.good .sess-roll { color: #4bd5a0; }
+.sess-note { color: var(--accent); font-weight: 700; }
+.sess-engaged.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.moral-bar {
+  position: relative; height: 14px; margin: 18px 0 6px; border: 1px solid var(--border);
+  background: linear-gradient(90deg, #5a0d14 0%, #b01822 22%, #3a3d48 30%, #3a3d48 70%, #7fb6ff 78%, #e9f1ff 100%);
+}
+.moral-bar::before, .moral-bar::after { content: ''; position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: 0.6; }
+.moral-bar::before { left: 30%; }
+.moral-bar::after { left: 70%; }
+.moral-dark, .moral-light { position: absolute; top: -16px; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.moral-dark { left: 0; color: #ff6a70; }
+.moral-light { right: 0; color: #cfe3ff; }
+.moral-mark { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px #fff, 0 0 12px var(--accent); }
+.moral-zone { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+
+/* ── Kyber crystals ───────────────────────────────────────────────────────
+   --crystal is the character's lightsaber colour (wizard.js applyCrystal);
+   unset, blades and switches use the skin's accent. */
+.saber { --saber: var(--crystal, var(--accent)); }
+.crystal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.crystal-lbl { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.crystal {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: transparent; border: 1px solid transparent;
+}
+.crystal i {
+  width: 16px; height: 20px; display: block;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(135deg, #fff 0%, var(--c) 38%, var(--c) 62%, rgba(0, 0, 0, 0.55) 100%);
+}
+.crystal.skin i { background: linear-gradient(135deg, #fff 0%, var(--accent) 45%, rgba(0, 0, 0, 0.55) 100%); opacity: 0.8; }
+.crystal:hover i { filter: brightness(1.25); }
+.crystal.on { border-color: var(--c); box-shadow: 0 0 8px var(--c), inset 0 0 6px var(--c); }
+.crystal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fx-row-crystal { flex-wrap: wrap; }
+.fx-row-crystal .crystal-row { margin: 6px 0 0; }
+.wpn-blade {
+  --blade: var(--crystal, var(--accent));
+  position: relative; display: block; height: 4px; margin: 8px 6px 4px 30px; border-radius: 0 3px 3px 0;
+  background: #fff; box-shadow: 0 0 2px #fff, 0 0 5px var(--blade), 0 0 10px var(--blade), 0 0 16px var(--blade);
+  animation: saber-hum 2.4s ease-in-out infinite;
+}
+.wpn-blade::before {   /* the hilt */
+  content: ''; position: absolute; right: 100%; top: -3px; width: 24px; height: 10px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #8a8f99 0 3px, #3b3e45 3px 5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.wpn-blade { --saber: var(--blade); }
+@media (prefers-reduced-motion: reduce) { .wpn-blade { animation: none; } }
+
+/* ── Galaxy map journal (Dossier) ─────────────────────────────────────── */
+.journal-summary { font-size: 0.82rem; color: var(--muted); }
+.journal-summary b { color: var(--accent); }
+.gmap-wrap { max-width: 460px; margin: 4px auto 12px; cursor: default; }
+.gmap { display: block; width: 100%; height: auto; border: 1px solid var(--border); background: #03050b; }
+.gm-bg { fill: #04060d; }
+.gm-stars circle { fill: #cfe0ff; opacity: 0.55; }
+.gm-arm { fill: none; stroke: #a9c0ff; stroke-width: 9; stroke-linecap: round; opacity: 0.16; }
+.gm-arm.faint { stroke-width: 6; opacity: 0.08; }
+.gm-grid { stroke: var(--accent); stroke-width: 0.15; opacity: 0.25; fill: none; }
+.gm-ring { fill: none; stroke: #9fb8ff; stroke-width: 0.25; stroke-dasharray: 1 1.4; opacity: 0.4; }
+.gm-ring-lbl, .gm-unk-lbl { fill: #9fb8ff; opacity: 0.5; font: 600 3.2px/1 var(--font-display, sans-serif); letter-spacing: 0.3px; text-anchor: middle; text-transform: uppercase; }
+.gm-axis text { fill: var(--muted); font: 600 3px/1 var(--font-display, sans-serif); text-anchor: middle; opacity: 0.8; }
+.gm-planet { cursor: pointer; }
+.gm-planet circle:not(.gm-hit) { fill: #9fb8ff; opacity: 0.55; }
+.gm-planet:hover circle:not(.gm-hit) { fill: #fff; opacity: 1; }
+.gm-hit { fill: transparent; }
+.gm-visit { cursor: pointer; }
+.gm-visit circle:not(.gm-hit) { fill: var(--accent); filter: drop-shadow(0 0 1.5px var(--accent)); }
+.gm-visit text { fill: var(--text); font: 700 4.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1.2px; }
+.gm-route { fill: none; stroke: var(--accent); stroke-width: 0.7; stroke-dasharray: 2.2 1.4; opacity: 0.85; animation: gm-route 2.5s linear infinite; }
+@keyframes gm-route { to { stroke-dashoffset: -7.2; } }
+.gm-here { fill: none; stroke: var(--accent); stroke-width: 0.6; transform-box: fill-box; transform-origin: center; animation: gm-here 1.8s ease-out infinite; }
+@keyframes gm-here { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+.gmap.jumped { animation: gm-jump 0.7s ease-out; }
+@keyframes gm-jump { 0% { filter: brightness(2.4) blur(1px); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .gm-route, .gm-here, .gmap.jumped { animation: none; } }
+.journal-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ji-in-planet { flex: 0 1 170px; min-width: 120px; }
+.ji-in-note { flex: 1 1 220px; min-width: 0; }
+.journal-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.journal-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); background: var(--surface2); }
+.ji-n { font: 800 0.8rem/1.5 var(--font-display, inherit); color: var(--muted); min-width: 20px; }
+.ji-body { flex: 1 1 auto; min-width: 0; }
+.ji-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ji-planet { font: 700 0.9rem/1.3 var(--font-display, inherit); color: var(--text); }
+.ji-grid { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; }
+.ji-note { font-size: 0.82rem; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
+.ji-date { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+.ji-del { flex: none; }
+
+/* ── Aurebesh decoder (Holocron) ──────────────────────────────────────── */
+.aure-io { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.aure-in { width: 100%; font-size: 1rem; letter-spacing: 0.06em; }
+.aure-out {
+  min-height: 46px; padding: 10px 12px; border: 1px solid var(--accent-border); background: var(--surface2);
+  font: 400 1.5rem/1.3 'Aurebesh AF', var(--font-display); letter-spacing: 0.12em; color: var(--accent);
+  text-shadow: 0 0 8px var(--accent-bg); overflow-wrap: anywhere;
+}
+.aure-out:empty::before { content: 'aurebesh'; opacity: 0.25; }
+.aure-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+.aure-key {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 5px; cursor: pointer;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text); font: inherit;
+}
+.aure-key:hover { border-color: var(--accent-border); }
+.aure-key:active { background: var(--accent-bg); }
+.aure-glyph { font: 400 1.3rem/1 'Aurebesh AF', var(--font-display); color: var(--accent); }
+.aure-name { font-size: 0.64rem; color: var(--muted); }
+.aure-lat { font: 700 0.7rem/1 var(--font-display, inherit); }
+.aure-wide { grid-column: span 2; justify-content: center; font-size: 0.8rem; }
+
+/* ── Droid chatter ─────────────────────────────────────────────────────── */
+.droid-bubble {
+  position: fixed; right: 16px; z-index: 1200; max-width: min(340px, calc(100vw - 32px));
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px 10px 10px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--accent-border); border-radius: 18px 18px 4px 18px;
+  box-shadow: 0 0 18px var(--accent-bg), 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: droid-in 0.35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.droid-bubble.out { animation: droid-out 0.28s ease-in both; }
+.droid-dome {
+  position: relative; flex: none; width: 30px; height: 30px; margin-top: 2px;
+  border-radius: 15px 15px 4px 4px; background: linear-gradient(180deg, #e8edf5, #9aa3b2);
+  box-shadow: inset 0 -3px 0 #4b5a78;
+}
+.droid-dome::before { content: ''; position: absolute; left: 6px; right: 6px; top: 9px; height: 5px; background: #3d6fd0; border-radius: 1px; }
+.droid-dome i { position: absolute; left: 13px; top: 4px; width: 5px; height: 5px; border-radius: 50%; background: #ff4a52; box-shadow: 0 0 5px #ff4a52; animation: tx-blink 0.7s steps(1) infinite; }
+.droid-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.droid-beeps { font: 700 0.7rem/1.2 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.droid-tr { font-size: 0.84rem; line-height: 1.35; color: var(--text); }
+.droid-tag { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+@keyframes droid-in { from { opacity: 0; transform: translateX(30px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes droid-out { to { opacity: 0; transform: translateX(24px); } }
+@media (prefers-reduced-motion: reduce) { .droid-bubble, .droid-bubble.out, .droid-dome i { animation: none; } }
+@media print { .droid-bubble { display: none; } }
+html.vp-mobile .ji-in-planet { flex: 1 1 100%; }
+.wpn-card .crystal-lbl { flex: 0 0 100%; }

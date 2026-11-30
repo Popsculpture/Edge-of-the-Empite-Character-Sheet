@@ -171,6 +171,10 @@ const Reference = (() => {
     return `<div class="ref-item">${glyph}
       <div><div class="ref-item-name">${name}</div><div class="ref-item-desc">${desc}</div></div></div>`;
   }
+  const AUREK = [['a', 'Aurek'], ['b', 'Besh'], ['c', 'Cresh'], ['d', 'Dorn'], ['e', 'Esk'], ['f', 'Forn'], ['g', 'Grek'],
+    ['h', 'Herf'], ['i', 'Isk'], ['j', 'Jenth'], ['k', 'Krill'], ['l', 'Leth'], ['m', 'Mern'], ['n', 'Nern'], ['o', 'Osk'],
+    ['p', 'Peth'], ['q', 'Qek'], ['r', 'Resh'], ['s', 'Senth'], ['t', 'Trill'], ['u', 'Usk'], ['v', 'Vev'], ['w', 'Wesk'],
+    ['x', 'Xesh'], ['y', 'Yirt'], ['z', 'Zerek']];
   function panel(title, inner) {
     return `<div class="sheet-panel"><div class="sheet-panel-title">${title}</div>${inner}</div>`;
   }
@@ -199,10 +203,24 @@ const Reference = (() => {
 
     const extra = SECTIONS.map(s => panel(s.title, fmt(s.body))).join('');
 
+    // The Aurebesh decoder: type to see it in Aurebesh, or tap the letters to
+    // spell out a sign seen in play and read it back. Worked by wizard.js.
+    const aure = panel('Aurebesh Decoder', `
+      <p class="ref-lead">The galaxy's common script. Type to see your words in Aurebesh, or tap the letters below to spell out a sign you have seen and read it back.</p>
+      <div class="aure-io">
+        <input class="contact-input aure-in" data-aure-in maxlength="48" placeholder="Type, or tap the letters" aria-label="Text to show in Aurebesh" autocomplete="off" spellcheck="false">
+        <div class="aure-out" data-aure-out aria-hidden="true"></div>
+      </div>
+      <div class="aure-keys">${AUREK.map(([l, n]) =>
+        `<button type="button" class="aure-key" data-aure-key="${l}" aria-label="${n} (${l.toUpperCase()})"><span class="aure-glyph" aria-hidden="true">${l}</span><span class="aure-name">${n}</span><span class="aure-lat" aria-hidden="true">${l.toUpperCase()}</span></button>`).join('')}
+        <button type="button" class="aure-key aure-wide" data-aure-key=" ">Space</button>
+        <button type="button" class="aure-key aure-wide" data-aure-key="back" aria-label="Delete the last letter">&#9003;</button>
+      </div>`);
+
     container.innerHTML = `
       <div class="step-header"><h2>Holocron</h2>
         <p>The basic rules at a glance. Symbols use the Edge of the Empire dice font.</p></div>
-      <div class="ref-root">${dice}${symbols}${extra}</div>`;
+      <div class="ref-root">${dice}${symbols}${extra}${aure}</div>`;
   }
 
   return { render, symbols };

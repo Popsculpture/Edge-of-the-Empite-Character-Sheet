@@ -77,6 +77,8 @@ const Wizard = (() => {
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
     sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser', offByDefault: true },
     boot:  { key: 'sw_fx_boot',  label: 'Start-up sequence', note: 'A datapad boot readout when the app opens' },
+    droid: { key: 'sw_fx_droid', label: 'Droid chatter',     note: 'An astromech pipes up now and then, with a translation' },
+    hum:   { key: 'sw_fx_hum',   label: 'Background hum',    note: 'A low starship hum while the app is open (with Sound on)', offByDefault: true },
   };
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
@@ -301,6 +303,10 @@ const Wizard = (() => {
             <button class="view-mode-btn${transitionMode() === 'wipe' ? ' active' : ''}" data-trans="wipe">Wipes</button>
           </div>
         </div>
+        <div class="fx-row fx-row-crystal">
+          <div class="fx-row-text"><span class="fx-row-name">Kyber crystal</span><span class="fx-row-note">This character's lightsaber colour, for these switches and lightsaber weapons</span></div>
+          ${Sheet.crystalPicker(state, false)}
+        </div>
         <div class="settings-section-label">Faction Skin</div>
         <div class="theme-swatches">
           ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
@@ -320,6 +326,8 @@ const Wizard = (() => {
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
       }
+      const cy = e.target.closest('[data-crystal]');
+      if (cy) { setCrystal(cy.dataset.crystal); return; }
       const tr = e.target.closest('[data-trans]');
       if (tr) {
         localStorage.setItem(TRANSITION_KEY, tr.dataset.trans === 'wipe' ? 'wipe' : 'readout');
@@ -335,6 +343,8 @@ const Wizard = (() => {
         if (!on) Sound.play('retract');
         setFx(fx.dataset.fx, on);
         if (on) Sound.play('ignite');
+        if (fx.dataset.fx === 'hum' || fx.dataset.fx === 'sound') Sound.hum(fxOn('hum'));
+        if (fx.dataset.fx === 'droid' && on) { _droidAt = 0; setTimeout(() => droidSay('hello'), 700); }
         fx.setAttribute('aria-checked', String(on));
         const st = fx.querySelector('.saber-state');
         if (st) st.textContent = on ? 'On' : 'Off';
@@ -434,6 +444,12 @@ const Wizard = (() => {
       portrait:           '', // the holo portrait, a small JPEG data URL ('' = none)
       crits:              [], // Critical Injuries held: [{id, roll, d10?}] (Play mode HUD)
       critMod:            0,  // Extra added to the next Critical Injury roll (Vicious and the like)
+      journal:            [], // galaxy map journal: [{id, planet, note, t}] in jump order (Dossier)
+      crystal:            '', // kyber crystal colour ('' = the skin's accent)
+      sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
+      sessMod:            {}, // threshold changes until the session ends: {wound, strain}
+      conflict:           0,  // Conflict earned this session (Morality)
+      moralityEngaged:    false, // this session's triggered Morality was engaged (doubles the change)
     };
   }
 
@@ -480,6 +496,16 @@ const Wizard = (() => {
     if (!Array.isArray(s.crits)) s.crits = [];
     s.crits = s.crits.filter(c => c && c.id && c.roll >= 1).slice(0, 30);
     if (!(s.critMod >= 0 && s.critMod <= 100)) s.critMod = 0;
+    if (!Array.isArray(s.journal)) s.journal = [];
+    s.journal = s.journal.filter(j => j && j.id && typeof j.planet === 'string' && j.planet.trim())
+      .map(j => ({ id: String(j.id), planet: j.planet.trim().slice(0, 40), note: typeof j.note === 'string' ? j.note.slice(0, 160) : '', t: +j.t || 0 }))
+      .slice(-200);
+    if (!CRYSTAL_KEYS.includes(s.crystal)) s.crystal = '';
+    if (!s.sess || typeof s.sess !== 'object' || Array.isArray(s.sess)) s.sess = {};
+    if (!s.sessMod || typeof s.sessMod !== 'object' || Array.isArray(s.sessMod)) s.sessMod = {};
+    for (const k of Object.keys(s.sessMod)) if (!(k === 'wound' || k === 'strain') || !(Math.abs(s.sessMod[k]) <= 8)) delete s.sessMod[k];
+    if (!(s.conflict >= 0 && s.conflict <= 99)) s.conflict = 0;
+    s.moralityEngaged = !!s.moralityEngaged;
     if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
     if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
@@ -1442,7 +1468,9 @@ const Wizard = (() => {
       state.crits.push(rec);
       state.critMod = 0;
       _critNew = rec.id;
+      if (!Sheet.cardToggle('crit').open) Sheet.toggleCard('crit');
       Sound.play(row && row.sev >= 4 ? 'alarm' : row && row.sev >= 3 ? 'despair' : 'hit');
+      setTimeout(() => droidSay('crit', 0.5), 900);
     };
     if (act === 'roll') {
       const d100 = 1 + Math.floor(Math.random() * 100);
@@ -1718,6 +1746,7 @@ const Wizard = (() => {
     const inPlay = getPlayMode() === 'play';
     document.body.classList.toggle('play-mode', inPlay);
     syncAutoTheme();
+    applyCrystal();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
     // the character, so the top bar carries their name and species with their
     // specializations beneath, and the Sheet's own header card is hidden.
@@ -1935,7 +1964,10 @@ const Wizard = (() => {
   let _wiping = false;
   function goToStep(target) {
     const from = state.step;
-    const apply = () => { state.step = target; saveState(); render(); window.scrollTo(0, 0); };
+    const apply = () => {
+      state.step = target; saveState(); render(); window.scrollTo(0, 0);
+      droidSay(STEPS[target] && STEPS[target].id, 0.12);
+    };
     const canWipe = transitionMode() === 'wipe' && typeof document.startViewTransition === 'function'
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !_wiping;
     if (!canWipe) { apply(); return; }
@@ -2092,11 +2124,11 @@ const Wizard = (() => {
       rolled = true;
     } else return;
     if (flipped >= 0) Sound.play('flip');
-    else if (rolled) Sound.play('tokens', { n: state.destiny.length });
+    else if (rolled) { Sound.play('tokens', { n: state.destiny.length }); setTimeout(() => droidSay('destiny', 0.4), 900); }
     else Sound.play('toggle');
     saveState();
     renderSheet();
-    const tokens = [...document.querySelectorAll('#step-content .destiny-token')];
+    const tokens = [...document.querySelectorAll('#step-content .destiny-token')].filter(t => t.offsetParent);
     if (flipped >= 0 && tokens[flipped]) tokens[flipped].classList.add('flip');
     if (rolled) tokens.forEach((t, j) => { t.style.setProperty('--d', j); t.classList.add('roll-in'); });
   }
@@ -6887,13 +6919,41 @@ const Wizard = (() => {
         if (box) box.value = draft.text;
         return;
       }
-      if (talentCard) return;
-      // The Destiny pool on the HUD.
+      // The galaxy map journal (Dossier): log or remove a jump, or tap a
+      // world on the map to pick it.
+      const jz = e.target.closest('[data-journal-act]');
+      if (jz) { journalAct(jz); return; }
+      const pz = e.target.closest('[data-planet]');
+      if (pz) {
+        const inp = $('#step-content [data-journal="planet"]');
+        if (inp) { inp.value = pz.dataset.planet; Sound.play('tab'); const nt = $('#step-content [data-journal="note"]'); if (nt) nt.focus(); }
+        return;
+      }
+      // Session checks (Obligation, Duty, Morality) on the HUD.
+      const sz = e.target.closest('[data-sess]');
+      if (sz) { sessAct(sz); return; }
+      // A kyber crystal on a lightsaber card.
+      const cyz = e.target.closest('[data-crystal]');
+      if (cyz) { setCrystal(cyz.dataset.crystal); return; }
+      // The Aurebesh decoder (Holocron).
+      const ak = e.target.closest('[data-aure-key]');
+      if (ak) {
+        const inp = $('#step-content [data-aure-in]');
+        if (inp) {
+          const k = ak.dataset.aureKey;
+          inp.value = k === 'back' ? inp.value.slice(0, -1) : (inp.value + k).slice(0, 48);
+          syncAurebesh();
+          Sound.play('toggle');
+        }
+        return;
+      }
+      // The Destiny pool and Critical Injuries on the HUD (and the red
+      // alert's roll button). Both panels open and close like cards.
       const dz = e.target.closest('[data-destiny]');
       if (dz) { destinyAct(dz); return; }
-      // Critical Injuries on the HUD (and the red alert's roll button).
       const cz = e.target.closest('[data-crit]');
       if (cz) { critAct(cz); return; }
+      if (talentCard) return;
       if (e.target.closest('[data-act="id-card"]')) { makeIdCard(); return; }
       if (e.target.closest('[data-act="portrait-remove"]')) {
         askConfirm('Remove the holo portrait? The picture is not kept anywhere else in the app.', () => {
@@ -6928,8 +6988,191 @@ const Wizard = (() => {
       saveState();
       renderSheet();
     });
+    // The journal's boxes log the jump on Enter; the decoder redraws as you type.
+    $('#step-content').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-journal]')) {
+        e.preventDefault();
+        const b = $('#step-content [data-journal-act="log"]');
+        if (b) b.click();
+      }
+    });
+    $('#step-content').addEventListener('input', e => {
+      if (e.target.matches && e.target.matches('[data-aure-in]')) syncAurebesh();
+    });
+    Sound.hum(fxOn('hum'));
     render();
     if (document.documentElement.classList.contains('boot')) runBoot();
+  }
+
+  // ── Kyber crystal ─────────────────────────────────────────────────────
+  // The character's lightsaber colour (state.crystal) is put on the page as
+  // --crystal, which lightsaber blades and the Settings switches read.
+  const CRYSTAL_KEYS = ['', 'blue', 'green', 'purple', 'yellow', 'orange', 'white', 'red'];
+  function applyCrystal() {
+    const row = Sheet.CRYSTALS.find(c => c[0] === state.crystal);
+    const root = document.documentElement.style;
+    if (state.crystal && row) root.setProperty('--crystal', row[2]); else root.removeProperty('--crystal');
+  }
+  function setCrystal(k) {
+    if (!CRYSTAL_KEYS.includes(k)) return;
+    state.crystal = k;
+    saveState();
+    applyCrystal();
+    document.querySelectorAll('[data-crystal]').forEach(b => {
+      const on = b.dataset.crystal === k;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    Sound.play('ignite');
+  }
+
+  // ── Session checks (HUD) ──────────────────────────────────────────────
+  function sessAct(btn) {
+    const act = btn.dataset.sess;
+    if (!state.sess || typeof state.sess !== 'object') state.sess = {};
+    const s = state.sess;
+    const num = k => { const el = $(`#step-content [data-sess-in="${k}"]`); return el && el.value !== '' ? Math.round(+el.value) : null; };
+    if (act === 'roll' || act === 'enter') {
+      const mech = Engine.activeMechanic(state);
+      const duty = mech === 'duty';
+      let roll;
+      if (act === 'enter') {
+        roll = num('gm');
+        if (!(roll >= 1 && roll <= 100)) { askNotice('Enter the GM\'s roll, a number from 1 to 100.'); return; }
+      } else roll = 1 + Math.floor(Math.random() * 100);
+      const group = Math.max(0, Math.min(300, num('group') ?? 0));
+      const from = Math.max(1, Math.min(300, num('from') ?? 1));
+      const to = Math.max(0, Math.min(300, num('to') ?? 0));
+      const triggered = roll <= group;
+      const mine = triggered && to >= from && roll >= from && roll <= to;
+      const doubles = roll === 100 || roll % 11 === 0;
+      const n = triggered ? (mine ? 2 : 1) * (doubles ? 2 : 1) : 0;
+      Object.assign(s, { group, from, to, roll, triggered, mine, doubles });
+      state.sessMod = {};
+      if (n) state.sessMod[duty ? 'wound' : 'strain'] = duty ? n : -n;
+      Sound.play('dice', { n: 2 });
+      if (triggered) setTimeout(() => Sound.play(duty ? 'triumph' : 'despair'), 250);
+      setTimeout(() => droidSay('session', 0.5), 1200);
+    } else if (act === 'clear') {
+      ['roll', 'triggered', 'mine', 'doubles'].forEach(k => delete s[k]);
+      state.sessMod = {};
+      Sound.play('toggle');
+    } else if (act === 'conflict') {
+      state.conflict = Math.max(0, Math.min(99, (state.conflict || 0) + (+btn.dataset.d || 0)));
+      Sound.play(+btn.dataset.d > 0 ? 'hit' : 'toggle');
+    } else if (act === 'engaged') {
+      state.moralityEngaged = !state.moralityEngaged;
+      Sound.play('toggle');
+    } else if (act === 'morality') {
+      if (!state.morality) return;
+      const roll = 1 + Math.floor(Math.random() * 10);
+      const conflict = state.conflict || 0;
+      const engaged = !!state.moralityEngaged;
+      const change = (roll - conflict) * (engaged ? 2 : 1);
+      const before = +state.morality.score || 50;
+      state.morality.score = Math.max(0, Math.min(100, before + change));
+      s.morality = { roll, conflict, engaged, change: state.morality.score - before, score: state.morality.score };
+      state.conflict = 0;
+      state.moralityEngaged = false;
+      Sound.play('dice', { n: 1 });
+      setTimeout(() => Sound.play(change < 0 ? 'despair' : 'force'), 250);
+    } else return;
+    saveState();
+    renderSheet();
+  }
+
+  // ── Galaxy map journal (Dossier) ──────────────────────────────────────
+  function journalAct(btn) {
+    if (!Array.isArray(state.journal)) state.journal = [];
+    const act = btn.dataset.journalAct;
+    if (act === 'log') {
+      const pin = $('#step-content [data-journal="planet"]');
+      const nin = $('#step-content [data-journal="note"]');
+      const planet = ((pin && pin.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!planet) { askNotice('Name the world you jumped to.'); return; }
+      const known = (SW.planets || []).find(p => p.name.toLowerCase() === planet.toLowerCase());
+      state.journal.push({ id: genId(), planet: known ? known.name : planet, note: ((nin && nin.value) || '').trim().slice(0, 160), t: Date.now() });
+      if (state.journal.length > 200) state.journal.shift();
+      saveState();
+      Sound.play('jump');
+      renderSocial();
+      const map = $('#step-content .gmap');
+      if (map) map.classList.add('jumped');
+      setTimeout(() => droidSay('jump', 0.5), 900);
+    } else if (act === 'del') {
+      const id = btn.dataset.id;
+      const j = state.journal.find(x => x.id === id);
+      if (!j) return;
+      askConfirm(`Remove the jump to ${j.planet} from the journal?`, () => {
+        state.journal = state.journal.filter(x => x.id !== id);
+        saveState();
+        renderSocial();
+      });
+    }
+  }
+
+  // ── Aurebesh decoder (Holocron) ───────────────────────────────────────
+  function syncAurebesh() {
+    const inp = $('#step-content [data-aure-in]');
+    const out = $('#step-content [data-aure-out]');
+    if (inp && out) out.textContent = inp.value.toLowerCase().replace(/[^a-z0-9 .,!?'-]/g, '');
+  }
+
+  // ── Droid chatter ─────────────────────────────────────────────────────
+  // Now and then (on some tab changes, and after a few big moments) an
+  // astromech pipes up with a burst of beeps and a translation. Never more
+  // than once every half a minute; switched off in Settings > Effects.
+  const DROID_LINES = {
+    any: [
+      'All systems nominal. Mostly.',
+      'I have backed up your character. Twice. You are welcome.',
+      'Scanning... no Imperial patrols. Yet.',
+      'Someone should really oil my left wheel.',
+      'I ran the odds. I am keeping them to myself.',
+    ],
+    sheet: ['Vital signs acceptable. I have seen worse. Recently.', 'Your dice are warm. I would not touch them.'],
+    talents: ['An impressive list. I have a periscope and a fire extinguisher.'],
+    skills: ['We could all stand to improve. Even me. Slightly.'],
+    force: ['The Force does not register on my sensors. I am impressed anyway.'],
+    'play-gear': ['That blaster needs cleaning. I am only mentioning it.'],
+    'play-fleet': ['Hyperdrive diagnostic complete. Please do not ask what I found.'],
+    companions: ['Another droid? I will be polite. For now.'],
+    social: ['Your file is up to date. Nobody else has read it. Probably.'],
+    market: ['Haggle. Always haggle.'],
+    crafting: ['Careful with that hydrospanner. I bruise easily.'],
+    reference: ['Rules are suggestions with numbers attached.'],
+    crit: ['Medical droid requested. It is not coming. I will do my best.', 'That looked painful. I have logged it for the insurance claim.'],
+    destiny: ['The tokens have spoken. I do not trust them.'],
+    jump: ['Coordinates logged. Hold on to something.', 'Jump plotted. Nothing in the way. Probably.'],
+    session: ['Session started. I have charged my arc welder, just in case.'],
+    hello: ['Chatter circuits online. You will barely notice me.'],
+  };
+  const DROID_BEEPS = ['bweep', 'dwoo', 'bip', 'zwee', 'boop', 'vrrt', 'deet', 'whirr', 'bwoo'];
+  let _droidAt = 0;
+  function droidSay(topic, chance) {
+    if (!topic || !fxOn('droid')) return;
+    if (chance != null && Math.random() > chance) return;
+    const now = Date.now();
+    if (now - _droidAt < 30000) return;
+    const own = DROID_LINES[topic] || [];
+    const pool = ['crit', 'destiny', 'jump', 'session', 'hello'].includes(topic) ? own : own.concat(DROID_LINES.any);
+    if (!pool.length) return;
+    _droidAt = now;
+    const line = pool[Math.floor(Math.random() * pool.length)];
+    const beeps = Array.from({ length: 3 + Math.floor(Math.random() * 2) }, () => DROID_BEEPS[Math.floor(Math.random() * DROID_BEEPS.length)]).join('-');
+    document.querySelectorAll('.droid-bubble').forEach(b => b.remove());
+    const el = document.createElement('div');
+    el.className = 'droid-bubble';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="droid-dome" aria-hidden="true"><i></i></span>
+      <div class="droid-text"><span class="droid-beeps" aria-hidden="true">${beeps}</span><span class="droid-tr"><span class="droid-tag">Translation</span> ${esc(line)}</span></div>`;
+    const head = document.getElementById('site-header');
+    el.style.top = Math.max(12, (head ? head.getBoundingClientRect().bottom : 70) + 12) + 'px';
+    document.body.appendChild(el);
+    Sound.play('droid');
+    const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+    el.addEventListener('click', bye);
+    setTimeout(bye, 5200);
   }
 
   // ── Start-up sequence ─────────────────────────────────────────────────

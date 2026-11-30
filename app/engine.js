@@ -1803,9 +1803,12 @@ const Engine = (() => {
     // before gear is bought at step 9 (p.97), and the cybernetics rules on
     // p.173 make no exception. Soak is the opposite case: p.31 says increases
     // to Brawn DO raise it, so soak keeps using effChars.
+    // A session's Obligation or Duty check can shift a threshold until the
+    // session ends (Play mode HUD; see sessionBlock in sheet.js).
+    const sessMod = (state.sessMod && typeof state.sessMod === 'object') ? state.sessMod : {};
     return {
-      wound_threshold:  (species.wound_threshold  || 10) + (chars[wtStat]  || 2) + woundBonus,
-      strain_threshold: (species.strain_threshold || 10) + (chars[stStat] || 2) + strainBonus,
+      wound_threshold:  (species.wound_threshold  || 10) + (chars[wtStat]  || 2) + woundBonus + (+sessMod.wound || 0),
+      strain_threshold: Math.max(1, (species.strain_threshold || 10) + (chars[stStat] || 2) + strainBonus + (+sessMod.strain || 0)),
       soak:             (effChars.brawn || 1) + armorSoak + soakBonus + cyberSoak,
       defense_ranged:   armorDefense + armorDefRanged + defRBonus + wpnDefRanged + juryDef.ranged,
       defense_melee:    armorDefense + armorDefMelee  + defMBonus + wpnDefMelee  + juryDef.melee,
