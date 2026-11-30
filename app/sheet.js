@@ -2415,9 +2415,53 @@ const Sheet = (() => {
     return { sk, chv, rank, prof, abil };
   }
 
+  // What a companion carries beyond (or instead of) the book. rec.kit is a
+  // list of {id, src: 'own', cat, key} (something of the owner's, handed
+  // over) and {id, src: 'custom', cat: 'weapon' | 'gear', name, ...} (typed
+  // in); rec.stockOff is {w: [names], g: [texts]}, book equipment set aside.
+  // A shared companion arrives with this already worked out (rec.kitView),
+  // since only its owner's device knows the owner's gear.
+  function companionKit(rec) {
+    if (rec && rec.kitView) return rec.kitView;
+    const off = (rec && rec.stockOff) || {};
+    const out = { weapons: [], gear: [], soak: 0, def: 0, off: { w: (off.w || []).slice(0, 20), g: (off.g || []).slice(0, 20) } };
+    for (const e of (rec && Array.isArray(rec.kit) ? rec.kit : [])) {
+      if (!e || !e.id) continue;
+      if (e.src === 'own') {
+        const item = Engine.getItem(e.cat, e.key);
+        if (!item) continue;
+        if (e.cat === 'weapon') {
+          out.weapons.push({ id: e.id, src: 'own', name: item.name, skill: item.skill || '', dmg: item.damage, add: item.damageType === 'add',
+            crit: item.crit, range: item.range || '', qualities: (item.qualities || []).map(q => (q.name || q.key) + (q.count ? ' ' + q.count : '')).join(', ') });
+        } else if (e.cat === 'armor') {
+          const sk = +item.soak || 0, df = +item.defense || 0;
+          out.soak += sk; out.def += df;
+          out.gear.push({ id: e.id, src: 'own', text: `${item.name} (armor: soak +${sk}${df ? ', defense +' + df : ''})` });
+        } else out.gear.push({ id: e.id, src: 'own', text: item.name });
+      } else if (e.cat === 'weapon') {
+        out.weapons.push({ id: e.id, src: 'custom', name: String(e.name || 'Weapon').slice(0, 60), skill: String(e.skill || '').slice(0, 30),
+          dmg: e.dmg == null || e.dmg === '' ? null : e.dmg, add: false, crit: e.crit == null || e.crit === '' ? null : e.crit,
+          range: String(e.range || '').slice(0, 12), qualities: String(e.qualities || '').slice(0, 160) });
+      } else out.gear.push({ id: e.id, src: 'custom', text: String(e.name || '').slice(0, 160) });
+    }
+    return out;
+  }
+  // The owner's talents that bear on a companion. Speaks Binary is a plain
+  // number, so its boost dice are added to a droid's rolls; the rest depend
+  // on the moment and are listed as reminders.
+  const DROID_TALENTS = ['Speaks Binary', 'Improved Speaks Binary', 'Speaks Binary (Improved)', 'Supreme Speaks Binary', 'Speaks Binary (Supreme)',
+    'Combat Programming', 'Reroute Processors', 'Machine Mender', 'Repair Patch Specialization', 'Deft Maker', 'Hidden Storage', 'Droid Commander', 'Energy Transfer'];
+  const BEAST_TALENTS = ['Animal Bond', 'Improved Animal Bond', 'Animal Bond (Improved)', 'Animal Empathy', 'Mental Bond', 'Menace', 'Harass', 'Share Pain',
+    'Beast Wrangler', 'Expert Handler', 'Spur', 'Improved Spur', 'Spur (Improved)', 'Supreme Spur', 'Spur (Supreme)', 'Soothing Tone', "Let's Ride"];
+  const KIT_SKILLS = ['Brawl', 'Melee', 'Ranged - Light', 'Ranged - Heavy', 'Gunnery', 'Lightsaber'];
+  const KIT_RANGES = ['Engaged', 'Short', 'Medium', 'Long', 'Extreme'];
+  const compKitOpen = new Set();   // record ids whose "Change equipment" fold is open
+
   // The card. opts: { ref: the attribute naming this companion for the
   // buttons, edit: 'own' (the owner edits it) | 'ask' (asks the owner) |
-  // '' (no editing), ownerName, label (what the dice tray calls it) }.
+  // '' (no editing), ownerName, label (what the dice tray calls it),
+  // talents: the viewer's talent ranks by name, give: [{cat, key, label}],
+  // what the owner could hand over }.
   function companionStatsHtml(rec, it, opts) {
     opts = opts || {};
     const ref = opts.ref || '';
@@ -2451,15 +2495,21 @@ const Sheet = (() => {
             ${down ? `<div class="ship-alert breach" role="alert"><b>${droid ? 'Disabled' : 'Incapacitated'}</b>${rl('damage')} Past its threshold: it is out of the fight until it is ${droid ? 'repaired' : 'healed'}.</div>` : ''}
             ${!S ? `<div class="crit-note">${TIER[st.tier] || 'Rival'}s have no strain threshold: strain they suffer is taken as wounds.</div>` : ''}
           </div>`;
+    // What it carries, and what its owner's talents add.
+    const kit = companionKit(rec);
+    const own = opts.edit === 'own';
+    const tal = opts.talents || {};
+    const sb = droid ? Math.max(0, +tal['Speaks Binary'] || 0) : 0;
+    const sbNote = sb ? `Speaks Binary: ${sb} boost ${sb === 1 ? 'die' : 'dice'} on a task you direct it to do` : '';
     // Skills, each a button that sends its dice to the tray.
     const minion = st.tier === 'minion';
     const skillBtn = ([nm, rank]) => {
       const p = compPool(st, nm);
       const label = `${esc(nm)}${rank == null ? '' : ' ' + rank}`;
       if (!p.sk) return `<span class="cstat-skill plain">${label}</span>`;
-      return `<button type="button" class="cstat-skill" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="0" data-dice-adv="0"
+      return `<button type="button" class="cstat-skill" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="${sb}" data-dice-adv="0" data-dice-note="${esc(sbNote)}"
           data-dice-label="${esc(who)}: ${esc(p.sk.name)}" data-dice-context="skill" data-dice-skill="${esc(p.sk.name)}"
-          title="Send ${p.abil} ability + ${p.prof} proficiency to the dice tray"><span>${label}</span>${dicePool(p.chv, p.rank, 0, 0, 0)}</button>`;
+          title="Send ${p.abil} ability + ${p.prof} proficiency${sb ? ' + ' + sb + ' boost' : ''} to the dice tray"><span>${label}</span>${dicePool(p.chv, p.rank, 0, sb, 0)}</button>`;
     };
     const skills = (st.skills || []).length ? `
           <div class="cstat-sec"><div class="cstat-lbl">Skills${minion ? ' <i>(group)</i>' : ''}</div>
@@ -2471,19 +2521,68 @@ const Sheet = (() => {
     const abilities = (st.abilities || []).length ? `
           <div class="cstat-sec"><div class="cstat-lbl">Abilities</div>
             ${st.abilities.map(a => `<div class="cstat-ab"><b>${esc(a.name)}</b>${a.text ? ' ' + esc(a.text) : ''}</div>`).join('')}</div>` : '';
-    const weapons = (st.weapons || []).length ? `
+    const xBtn = (act, attrs, label) => own ? `<button type="button" class="cstat-x" data-comp-kit="${act}" ${attrs} ${ref}>${label}</button>` : '';
+    const wRows = (st.weapons || []).filter(wp => !kit.off.w.includes(wp.name)).map(wp => Object.assign({ src: 'book' }, wp)).concat(kit.weapons);
+    const weapons = wRows.length ? `
           <div class="cstat-sec"><div class="cstat-lbl">Weapons</div>
-            ${st.weapons.map(wp => {
+            ${wRows.map(wp => {
               const p = compPool(st, wp.skill);
               const sfx = weaponSfx({ name: wp.name, skill: wp.skill });
+              const dmg = wp.dmg == null ? '—' : wp.add ? ((st.ch || {}).br || 0) + (+wp.dmg || 0) : wp.dmg;
+              const x = wp.src === 'book' ? xBtn('off', `data-kind="w" data-name="${esc(wp.name)}"`, 'Set aside')
+                : wp.src === 'own' ? xBtn('take', `data-id="${esc(wp.id)}"`, 'Take back') : xBtn('del', `data-id="${esc(wp.id)}"`, 'Remove');
               return `<div class="cstat-wpn">
-                <span class="cstat-wpn-name">${esc(wp.name)}</span>
-                ${p.sk ? `<button class="wpn-attack" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-adv="0" data-dice-label="${esc(who)}: ${esc(wp.name)}" data-dice-context="combat" data-dice-sfx="${sfx}" title="Send ${p.abil} ability + ${p.prof} proficiency (${esc(p.sk.name)}) to the dice tray">attack</button>` : ''}
-                <span class="cstat-wpn-stats">${esc(wp.skill || '—')} &middot; Dmg ${esc(String(wp.dmg == null ? '—' : wp.dmg))} &middot; Crit ${esc(String(wp.crit == null ? '—' : wp.crit))} &middot; ${esc(wp.range || '—')}${wp.qualities ? ' &middot; ' + esc(wp.qualities) : ''}</span>
+                <span class="cstat-wpn-name">${esc(wp.name)}${wp.src === 'own' ? ' <em class="cstat-yours">yours</em>' : wp.src === 'custom' ? ' <em class="cstat-yours">added</em>' : ''}</span>
+                ${p.sk ? `<button class="wpn-attack" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="${sb}" data-dice-adv="0" data-dice-note="${esc(sbNote)}" data-dice-label="${esc(who)}: ${esc(wp.name)}" data-dice-context="combat" data-dice-sfx="${sfx}" title="Send ${p.abil} ability + ${p.prof} proficiency (${esc(p.sk.name)}) to the dice tray">attack</button>` : '<span></span>'}
+                <span class="cstat-wpn-stats">${esc(wp.skill || '—')} &middot; Dmg ${esc(String(dmg))} &middot; Crit ${esc(String(wp.crit == null ? '—' : wp.crit))} &middot; ${esc(wp.range || '—')}${wp.qualities ? ' &middot; ' + esc(wp.qualities) : ''}</span>
+                ${x}
               </div>`;
             }).join('')}</div>` : '';
-    const gear = (st.gear || []).length ? `
-          <div class="cstat-sec"><div class="cstat-lbl">Gear</div><div class="cstat-gear">${st.gear.map(g => esc(String(g))).join(' &middot; ')}</div></div>` : '';
+    const gRows = (st.gear || []).filter(g => !kit.off.g.includes(g)).map(g => ({ src: 'book', text: String(g) })).concat(kit.gear);
+    const gear = gRows.length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Gear</div>
+            ${own ? gRows.map(g => `<div class="cstat-gear-row"><span>${esc(g.text)}${g.src === 'own' ? ' <em class="cstat-yours">yours</em>' : g.src === 'custom' ? ' <em class="cstat-yours">added</em>' : ''}</span>${
+              g.src === 'book' ? xBtn('off', `data-kind="g" data-name="${esc(g.text)}"`, 'Set aside') : g.src === 'own' ? xBtn('take', `data-id="${esc(g.id)}"`, 'Take back') : xBtn('del', `data-id="${esc(g.id)}"`, 'Remove')}</div>`).join('')
+              : `<div class="cstat-gear">${gRows.map(g => esc(g.text)).join(' &middot; ')}</div>`}</div>` : '';
+    // The owner's bench: hand over gear, add a custom line, restore the book's.
+    const give = opts.give || [];
+    const kitKey = rec.id || '';
+    const offList = kit.off.w.map(n => ['w', n]).concat(kit.off.g.map(n => ['g', n]));
+    const kitFold = own ? `
+          <details class="cstat-kit" data-no-toggle data-kit-key="${esc(kitKey)}"${compKitOpen.has(kitKey) ? ' open' : ''}>
+            <summary>Change equipment</summary>
+            <div class="cstat-kit-body" data-kit-form>
+              <div class="cstat-lbl">From your gear</div>
+              ${give.length ? `<div class="cstat-kit-row">
+                <select class="contact-input" data-kit-in="give" aria-label="Something you own">
+                  ${['weapon', 'armor', 'gear'].map(cat => { const l = give.filter(g => g.cat === cat); return l.length ? `<optgroup label="${cat === 'weapon' ? 'Weapons' : cat === 'armor' ? 'Armor' : 'Gear'}">${l.map(g => `<option value="${esc(g.cat + ':' + g.key)}">${esc(g.label)}</option>`).join('')}</optgroup>` : ''; }).join('')}
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" data-comp-kit="give" ${ref}>Give</button></div>
+              <div class="crit-note">It leaves your pack and comes back when you take it back or part with the companion. Armor adds its soak and defense.</div>`
+                : '<div class="crit-note">You own nothing to hand over yet.</div>'}
+              <div class="cstat-lbl">A custom weapon</div>
+              <div class="cstat-kit-grid">
+                <input class="contact-input wide" data-kit-in="wname" maxlength="60" placeholder="Name" aria-label="Weapon name">
+                <select class="contact-input" data-kit-in="wskill" aria-label="Skill">${KIT_SKILLS.map(k => `<option>${k}</option>`).join('')}</select>
+                <select class="contact-input" data-kit-in="wrange" aria-label="Range">${KIT_RANGES.map(k => `<option${k === 'Medium' ? ' selected' : ''}>${k}</option>`).join('')}</select>
+                <input class="contact-input" type="number" data-kit-in="wdmg" min="0" max="99" inputmode="numeric" placeholder="Damage" aria-label="Damage">
+                <input class="contact-input" type="number" data-kit-in="wcrit" min="1" max="6" inputmode="numeric" placeholder="Crit" aria-label="Critical rating">
+                <input class="contact-input wide" data-kit-in="wqual" maxlength="160" placeholder="Qualities, e.g. Pierce 2, Stun setting" aria-label="Qualities">
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-comp-kit="addw" ${ref}>Add weapon</button>
+              <div class="cstat-lbl">A custom item</div>
+              <div class="cstat-kit-row"><input class="contact-input" data-kit-in="gname" maxlength="160" placeholder="e.g. Built-in comlink" aria-label="Item">
+                <button type="button" class="btn btn-secondary btn-sm" data-comp-kit="addg" ${ref}>Add item</button></div>
+              ${offList.length ? `<div class="cstat-lbl">Set aside</div>
+              ${offList.map(([k, n]) => `<div class="cstat-gear-row"><span>${esc(n)}</span><button type="button" class="cstat-x" data-comp-kit="on" data-kind="${k}" data-name="${esc(n)}" ${ref}>Restore</button></div>`).join('')}` : ''}
+            </div>
+          </details>` : '';
+    // The viewer's talents that touch this kind of companion.
+    const mineList = (droid ? DROID_TALENTS : BEAST_TALENTS).filter(n => (+tal[n] || 0) > 0);
+    const mine = mineList.length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Your talents with ${droid ? 'droids' : 'beasts'}</div>
+            <div class="cstat-chips">${mineList.map(n => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(n)}">${esc(n)}${tal[n] > 1 ? ' ' + tal[n] : ''}</span>`).join('')}</div>
+            ${sb ? `<div class="crit-note">Speaks Binary adds ${sb} boost ${sb === 1 ? 'die' : 'dice'} to its rolls above, for tasks you direct it to do.</div>` : ''}</div>` : '';
     // Critical Injuries, as on the character: d100, +10 for each one held.
     const crits = (Array.isArray(rec.crits) ? rec.crits : []).filter(c => c && c.id && c.roll > 0);
     const injRow = c => (SW.criticalInjuries || []).find(r => c.roll >= r.min && c.roll <= r.max) || { name: 'Unknown result', effect: '', sev: 1 };
@@ -2531,13 +2630,13 @@ const Sheet = (() => {
           </div>
           <div class="cstat-chars">${chars}</div>
           <div class="cstat-derived">
-            <div><b>${st.soak || 0}</b><span>Soak</span></div>
+            <div${kit.soak ? ' class="up" title="Includes ' + kit.soak + ' from armor"' : ''}><b>${(st.soak || 0) + kit.soak}</b><span>Soak</span></div>
             <div><b>${W}</b><span>Wounds</span></div>
             ${S ? `<div><b>${S}</b><span>Strain</span></div>` : ''}
-            <div><b>${st.defM || 0} | ${st.defR || 0}</b><span>Defense M | R</span></div>
+            <div${kit.def ? ' class="up" title="Includes ' + kit.def + ' from armor"' : ''}><b>${(st.defM || 0) + kit.def} | ${(st.defR || 0) + kit.def}</b><span>Defense M | R</span></div>
           </div>
           ${trackers}
-          ${skills}${talents}${abilities}${weapons}${gear}
+          ${skills}${talents}${mine}${abilities}${weapons}${gear}${kitFold}
           ${injuries}
           ${editBtn ? `<div class="cstat-acts">${editBtn}</div>` : ''}
         </div>`;
@@ -2591,6 +2690,7 @@ const Sheet = (() => {
     const companions = state.companions || [];
     if (!companions.length) return '';
     const TYPE_SINGULAR = { 'Droids': 'Droid', 'Riding Beasts': 'Riding Beast', 'Trainable Beasts': 'Trainable Beast' };
+    const talents = Engine.purchasedTalentCounts ? Engine.purchasedTalentCounts(state) : {};
     const rows = companions.map(rec => {
       const it = Engine.getGear(rec.itemKey);
       if (!it) return '';
@@ -2602,7 +2702,7 @@ const Sheet = (() => {
         <div class="sheet-eq-row sheet-eq-card holo${tg.cls}"${tg.attrs}>
           <span class="sheet-eq-name"><span>${esc(name)}${rec.nickname ? ` <em class="sheet-eq-model">(${esc(it.name)})</em>` : ''}</span>${CHEVRON}</span>
           <span class="sheet-eq-meta">${esc(TYPE_SINGULAR[it.type] || it.type || '')}${rec.notes ? ' &middot; ' + esc(rec.notes) : ''}</span>
-          <div class="sheet-eq-detail cstat-wrap">${companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"` })}</div>
+          <div class="sheet-eq-detail cstat-wrap">${companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"`, talents })}</div>
           ${itemDetail('gear', it, 'sheet-eq-detail')}
           ${rec.notes ? `<div class="sheet-eq-card-notes"><div class="sheet-eq-desc-title">Notes</div><div class="sheet-eq-desc">${esc(rec.notes)}</div></div>` : ''}
         </div>`;
@@ -3206,5 +3306,5 @@ const Sheet = (() => {
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
-    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing };
+    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen };
 })();

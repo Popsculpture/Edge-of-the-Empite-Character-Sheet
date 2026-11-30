@@ -6143,3 +6143,61 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 @media (max-width: 420px) {
   .cstat-chars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ── Cards open and close from their banner only (wizard.js CARD_BANNER) ─── */
+#step-content [data-talent-toggle] { cursor: default; }
+#step-content [data-talent-toggle] > :is(.pf-card-bar, .sheet-panel-title, .talent-name, .sheet-eq-name, .wpn-head, .sveh-card-head,
+  .ref-sec-title, .job-head, .contact-head, .craft-proj-head, [data-card-banner]),
+#step-content [data-talent-toggle] :is(.pg-row-head, .eq-row-head, .veh-row-head, .craft-name) { cursor: pointer; }
+
+/* ── The Market's Sell tab (wizard.js sellTabHtml) ───────────────────────── */
+.sell-tab-btn { margin-left: auto; }
+.sell-tab { margin-top: 10px; }
+.sell-lead { font-size: 0.82rem; color: var(--muted); margin: 0 0 10px; line-height: 1.45; }
+.sell-group { margin-bottom: 16px; }
+.sell-count { margin-left: 8px; font-size: 0.72rem; color: var(--muted); }
+.sell-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); background: var(--surface); margin-top: 6px; border-radius: var(--card-radius, 0); }
+.sell-row.locked { background: var(--surface2); }
+.sell-main { display: flex; flex-direction: column; min-width: 0; }
+.sell-name { font-weight: 700; font-size: 0.9rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sell-sub { font-size: 0.74rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sell-lock { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 9px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.sell-lock:hover, .sell-lock:focus-visible { border-color: var(--accent); color: var(--text); }
+.sell-lock.on { border-color: var(--accent); color: var(--accent); }
+.sell-lock-ic { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+.sell-lock.on .sell-lock-ic rect { fill: currentColor; }
+.sell-go { white-space: nowrap; min-width: 108px; }
+.sell-go:disabled { opacity: 0.4; cursor: not-allowed; }
+.sold-row { grid-template-columns: minmax(0, 1fr) auto; border-style: dashed; }
+@media (max-width: 480px) {
+  .sell-tab-btn { margin-left: 0; }
+  .sell-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .sell-row .sell-main { grid-column: 1 / -1; }
+  .sell-row .sell-go { justify-self: end; }
+  .sell-row .sell-lock { justify-self: start; }
+  .sold-row .sell-main { grid-column: auto; }
+}
+
+/* ── Companion equipment and the owner's talents (sheet.js) ──────────────── */
+.cstat-derived > div.up b { color: var(--accent); }
+.cstat-wpn { grid-template-columns: minmax(0, 1fr) auto; }
+.cstat-yours { font-style: normal; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-left: 4px; }
+.cstat-x { justify-self: start; padding: 2px 8px; min-height: 26px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: 0.72rem; cursor: pointer; }
+.cstat-x:hover, .cstat-x:focus-visible { border-color: var(--accent); color: var(--text); }
+.cstat-wpn .cstat-x { grid-column: 1 / -1; }
+.cstat-gear-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 0.8rem; border-top: 1px solid var(--border); }
+.cstat-gear-row:first-of-type { border-top: 0; }
+.cstat-gear-row > span { min-width: 0; }
+.cstat-kit { margin-top: 10px; border: 1px dashed var(--border); }
+.cstat-kit > summary { padding: 8px 10px; cursor: pointer; font: 700 0.78rem var(--font-display, inherit); color: var(--accent); list-style: none; }
+.cstat-kit > summary::-webkit-details-marker { display: none; }
+.cstat-kit > summary::before { content: '\25B8'; display: inline-block; margin-right: 6px; transition: transform 0.15s; }
+.cstat-kit[open] > summary::before { transform: rotate(90deg); }
+.cstat-kit-body { padding: 0 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.cstat-kit-body .cstat-lbl { margin: 8px 0 0; }
+.cstat-kit-row { display: flex; gap: 6px; }
+.cstat-kit-row > :first-child { flex: 1; min-width: 0; }
+.cstat-kit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cstat-kit-grid .wide { grid-column: 1 / -1; }
+.cstat-kit-body .btn { align-self: flex-start; }
+@media (prefers-reduced-motion: reduce) { .cstat-kit > summary::before { transition: none; } }

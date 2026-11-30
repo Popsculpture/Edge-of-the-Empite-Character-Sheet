@@ -80,8 +80,6 @@ const Play = (() => {
   }
 
   function gearRow(cat, key, line, it) {
-    const half = halfPrice(it);
-    const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}`;
     const nick = cat === 'weapon'
       ? `<input class="pg-nickname" data-pg-nick data-cat="weapon" data-key="${esc(key)}"
            value="${esc(line.nickname || '')}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">`
@@ -111,8 +109,6 @@ const Play = (() => {
           ${(cat === 'weapon' || cat === 'armor') && (it.hp || 0) > 0 ? `
             <button class="btn btn-secondary btn-sm" data-pg-act="attach" data-cat="${cat}" data-key="${esc(key)}"
               title="Fit and modify attachments">HP ${Engine.hardPointsFree(it)}/${it.hp}</button>` : ''}
-          <button class="btn btn-secondary btn-sm pg-sell" data-pg-act="sell" data-cat="${cat}" data-key="${esc(key)}"
-            title="Sell one at half the listed price">${sellLabel}</button>
         </div>
         ${Sheet.itemDetail(cat, it, 'row-detail')}
       </div>
@@ -299,9 +295,9 @@ const Play = (() => {
 
     container.innerHTML = `
       <div class="step-header"><h2>My Gear ${Reference.link('gear')}</h2>
-        <p>Everything you own, ready for the table. Equip what you wield and wear, drop what
-        you stash, and sell what you no longer need at half the listed price. New goods come
-        from the <a href="#" data-pg-goto="market">Market</a>.</p></div>
+        <p>Everything you own, ready for the table. Equip what you wield and wear and drop what
+        you stash. New goods come from the <a href="#" data-pg-goto="market">Market</a>, and
+        what you no longer need sells from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       <div class="play-inv">
         ${sections || `<div class="cart-empty">You own no equipment yet. Visit the
           <a href="#" data-pg-goto="market">Market</a> to change that.</div>`}
@@ -355,7 +351,7 @@ const Play = (() => {
       if (el) api.setNickname(el.dataset.cat, el.dataset.key, el.value);
     });
     container.querySelectorAll('[data-pg-goto]').forEach(a =>
-      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(); }));
+      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(a.dataset.pgGoto); }));
   }
 
   // ── Shared with the table ────────────────────────────────────────────
@@ -431,7 +427,7 @@ const Play = (() => {
     return `${requestsHtml(T, 'vehicle')}
       ${cards || `<div class="cart-empty">Nobody at <b>${esc(T.table.name)}</b> has shared a ship yet. Share one of yours from My ships.</div>`}`;
   }
-  function renderSharedComps(T) {
+  function renderSharedComps(T, talents) {
     const cards = (T.shared.companions || []).map(doc => {
       const it = Engine.getGear(doc.itemKey);
       const mine = doc.owner === T.me;
@@ -448,8 +444,8 @@ const Play = (() => {
           <div class="comp-model">${esc(doc.model || (it && it.name) || '')}${seats.length ? ` &middot; crewing ${seats.join(', ')}` : ''}</div>
           <div class="card-detail">
             ${it ? Sheet.companionStatsHtml({ id: doc.id, itemKey: doc.itemKey, nickname: doc.name, stats: doc.stats || null,
-              wCur: doc.wCur, sCur: doc.sCur, crits: doc.crits, critMod: doc.critMod }, it,
-              { ref: `data-shared-comp="${esc(doc.id)}"`, edit: mine ? '' : 'ask', editKey: 'scomp:' + doc.id, ownerName: doc.ownerName }) : ''}
+              wCur: doc.wCur, sCur: doc.sCur, crits: doc.crits, critMod: doc.critMod, kitView: doc.kitView || { weapons: [], gear: [], soak: 0, def: 0, off: { w: [], g: [] } } }, it,
+              { ref: `data-shared-comp="${esc(doc.id)}"`, edit: mine ? '' : 'ask', editKey: 'scomp:' + doc.id, ownerName: doc.ownerName, talents }) : ''}
             ${it ? Sheet.itemDetail('gear', it, 'comp-detail') : ''}
             ${doc.notes ? `<div class="sveh-notes">${esc(doc.notes)}</div>` : ''}
             ${mine ? '<div class="crit-note">Rename it or change its notes under My companions.</div>' : askForm('companion', doc)}
@@ -500,7 +496,6 @@ const Play = (() => {
     const cards = fleet.map(entry => {
       const v = Engine.getVehicle(entry.key);
       if (!v) return '';
-      const half = halfPrice(v);
       const isPlay = entry.source === 'play';
       const borrowed = !isPlay && !entry.purchased;
       const ref = isPlay ? `data-pf-id="${esc(entry.id)}"` : `data-pf-key="${esc(entry.key)}"`;
@@ -509,11 +504,6 @@ const Play = (() => {
       const sourceTag = borrowed
         ? '<span class="pf-tag pf-tag-borrowed" title="Loaned, party-owned, or mission-assigned; it is not yours to sell">Borrowed</span>'
         : (isPlay ? '<span class="pf-tag">Bought in play</span>' : '<span class="pf-tag">Owned</span>');
-      const action = borrowed
-        ? `<button class="btn btn-secondary btn-sm" data-pf-act="release" ${ref}
-             title="Hand the craft back; borrowed rides bring in nothing">Release</button>`
-        : `<button class="btn btn-secondary btn-sm" data-pf-act="sell" ${ref}
-             title="Sell at half the listed price">Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}</button>`;
       return `
         <div class="pf-card">
           <div class="pf-card-bar">
@@ -521,7 +511,6 @@ const Play = (() => {
               placeholder="${esc(v.name)}" maxlength="60" spellcheck="false">
             ${sourceTag}
             ${shareBtn}
-            ${action}
           </div>
           ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d, {
             ...Sheet.crewNames(state),
@@ -534,9 +523,9 @@ const Play = (() => {
 
     container.innerHTML = `
       <div class="step-header"><h2>Hangar ${Reference.link('vehicles')}</h2>
-        <p>The ships and vehicles at your disposal. Name them, log their history, and sell
-        what you own at half the listed price; borrowed craft go back to whoever lent them.
-        New hulls come from the <a href="#" data-pg-goto="market">Market</a>.</p></div>
+        <p>The ships and vehicles at your disposal. Name them and log their history. New hulls
+        come from the <a href="#" data-pg-goto="market">Market</a>; selling one, or handing back
+        a borrowed craft, is done from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       ${T ? viewBar('fleet', (T.shared.vehicles || []).length) : ''}
       <div class="play-inv play-fleet">
         ${cards || `<div class="cart-empty">No ships or vehicles yet. Visit the
@@ -559,7 +548,7 @@ const Play = (() => {
       if (notes) api.setVehicleField({ id: notes.dataset.pfId || null, key: notes.dataset.pfKey || null }, 'notes', notes.value);
     });
     container.querySelectorAll('[data-pg-goto]').forEach(a =>
-      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(); }));
+      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(a.dataset.pgGoto); }));
   }
 
   const TYPE_SINGULAR = { 'Droids': 'Droid', 'Riding Beasts': 'Riding Beast', 'Trainable Beasts': 'Trainable Beast' };
@@ -568,21 +557,27 @@ const Play = (() => {
     const { state, api } = ctx;
     const T = ctx.table;
     const companions = state.companions || [];
+    const talents = Engine.purchasedTalentCounts ? Engine.purchasedTalentCounts(state) : {};
     if (T && _view.comp === 'shared') {
       container.innerHTML = `
         <div class="step-header"><h2>Companions</h2>
           <p>Droids and beasts shared at <b>${esc(T.table.name)}</b>. Any of them can take a seat on a shared ship. Anyone can mark their damage; a new name, notes or stats wait for the owner's OK.</p></div>
         ${viewBar('comp', (T.shared.companions || []).length)}
-        <div class="play-inv play-comp shared-comps">${renderSharedComps(T)}</div>`;
+        <div class="play-inv play-comp shared-comps">${renderSharedComps(T, talents)}</div>`;
       wireShared(container, api);
       return;
     }
 
+    // What could be handed to a companion: everything owned but companions.
+    const eq = Engine.mergedEquipment(state);
+    const give = ['weapon', 'armor', 'gear'].flatMap(cat => Object.keys(eq[cat]).map(key => {
+      const item = Engine.getItem(cat, key);
+      if (!item || Engine.isCompanionItem(cat, item)) return null;
+      return { cat, key, label: (eq[cat][key].nickname || item.name) + (eq[cat][key].qty > 1 ? ` (x${eq[cat][key].qty})` : '') };
+    }).filter(Boolean).sort((a, b) => a.label.localeCompare(b.label)));
     const cards = companions.map(rec => {
       const it = Engine.getGear(rec.itemKey);
       if (!it) return '';
-      const half = halfPrice(it);
-      const sellLabel = priceNum(it) === null ? 'Sell' : `Sell +${Sheet.CREDIT_ICON}${fmtCr(half)}`;
       // Closed: the name bar and model line. Open (chevron, or a tap on the
       // card's empty space): the stats, description and the notes box. Shares
       // its open state with the sheet's Companions card.
@@ -596,13 +591,11 @@ const Play = (() => {
             ${it.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
             ${T ? `<button class="btn btn-sm share-btn${rec.shared ? ' on' : ''}" data-share-toggle="companion" data-id="${esc(rec.id)}" aria-pressed="${!!rec.shared}"
               title="${rec.shared ? 'Stop sharing it with the table' : 'Let the table see it and seat it on a shared ship'}">${rec.shared ? '&#10003; Shared' : 'Share'}</button>` : ''}
-            <button class="btn btn-secondary btn-sm" data-comp-act="sell"
-              title="Sell at half the listed price">${sellLabel}</button>
             ${tg.chev}
           </div>
           <div class="comp-model">${esc(it.name)} &middot; ${Sheet.CREDIT_ICON}${fmtCr(priceNum(it) || 0)}</div>
           <div class="card-detail">
-            ${Sheet.companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"`, edit: 'own' })}
+            ${Sheet.companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"`, edit: 'own', talents, give })}
             ${Sheet.itemDetail('gear', it, 'comp-detail')}
             <textarea class="veh-notes" data-comp-field="notes" rows="2"
               placeholder="Name, quirks, training, standing orders...">${esc(rec.notes || '')}</textarea>
@@ -612,9 +605,9 @@ const Play = (() => {
 
     container.innerHTML = `
       <div class="step-header"><h2>Companions</h2>
-        <p>The droids and beasts that travel with you. Name them, keep their story, and part
-        with them at half the listed price when the time comes. New companions come from the
-        <a href="#" data-pg-goto="market">Market</a>.</p></div>
+        <p>The droids and beasts that travel with you. Name them, equip them and keep their
+        story. New companions come from the <a href="#" data-pg-goto="market">Market</a>; parting
+        with one is done from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       ${T ? viewBar('comp', (T.shared.companions || []).length) : ''}
       <div class="play-inv play-comp">
         ${cards || `<div class="cart-empty">No companions yet. The
@@ -635,7 +628,7 @@ const Play = (() => {
       api.setCompanionField(el.closest('[data-comp-id]').dataset.compId, el.dataset.compField, el.value);
     });
     container.querySelectorAll('[data-pg-goto]').forEach(a =>
-      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(); }));
+      a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(a.dataset.pgGoto); }));
   }
 
   return { renderGear, renderFleet, renderCompanions };

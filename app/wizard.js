@@ -6140,6 +6140,157 @@ const Wizard = (() => {
     });
   }
 
+  // ── Selling (the Market's Sell tab) ───────────────────────────────────
+  // Everything sold in play is sold from the Sell tab. Each thing has a lock
+  // that stops its Sell button (state.sellLocks, by row id); what has been
+  // named, equipped, modified or shared starts locked. The last sales are
+  // kept (state.sold) so one made by mistake can be bought back for exactly
+  // what it brought in, with its name, notes and fittings as they were.
+  const SOLD_KEEP = 20;
+  const clone = v => JSON.parse(JSON.stringify(v));
+  function noteSold(snap) {
+    if (!Array.isArray(state.sold)) state.sold = [];
+    state.sold.push(Object.assign({ id: genId(), ts: Date.now() }, snap));
+    while (state.sold.length > SOLD_KEEP) state.sold.shift();
+  }
+  function sellLocked(id, dflt) {
+    const m = state.sellLocks || {};
+    return id in m ? !!m[id] : !!dflt;
+  }
+  // What can be sold, in groups: [{label, rows: [{id, kind, name, sub, price, dflt, ...}]}].
+  function sellables() {
+    const eq = Engine.mergedEquipment(state);
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const half = p => (p === null ? 0 : Math.floor(p / 2));
+    const items = cat => Object.keys(eq[cat]).map(key => {
+      const it = Engine.getItem(cat, key), line = eq[cat][key];
+      if (!it || Engine.isCompanionItem(cat, it)) return null;
+      return {
+        id: `i:${cat}:${key}`, kind: 'item', cat, key, qty: line.qty, name: line.nickname || it.name,
+        sub: [line.nickname ? it.name : '', line.qty > 1 ? `${line.qty} owned` : '', line.equip ? 'equipped' : '',
+          it.crafted ? 'crafted' : it.instance ? 'modified' : ''].filter(Boolean).join(' · '),
+        price: half(priceNum(it)), dflt: !!(line.nickname || line.equip || it.instance || it.crafted || it.juryRig),
+      };
+    }).filter(Boolean).sort(byName);
+    const comps = (state.companions || []).map(rec => {
+      const it = Engine.getGear(rec.itemKey);
+      if (!it) return null;
+      return {
+        id: 'c:' + rec.id, kind: 'companion', ref: rec.id, name: rec.nickname || it.name, sub: rec.nickname ? it.name : '',
+        price: half(priceNum(it)), dflt: !!(rec.nickname || rec.notes || rec.stats || rec.shared || (rec.kit || []).length),
+      };
+    }).filter(Boolean).sort(byName);
+    const ships = Engine.mergedFleet(state).filter(e => e.key).map(e => {
+      const v = Engine.getVehicle(e.key);
+      if (!v) return null;
+      const isPlay = e.source === 'play', borrowed = !isPlay && !e.purchased;
+      const named = !!e.nickname && e.nickname !== v.name;
+      return {
+        id: 'v:' + (isPlay ? e.id : 'k:' + e.key), kind: 'vehicle', target: { id: isPlay ? e.id : null, key: isPlay ? null : e.key }, borrowed,
+        name: named ? e.nickname : v.name, sub: [named ? v.name : '', borrowed ? 'borrowed' : ''].filter(Boolean).join(' · '),
+        price: borrowed ? 0 : half(typeof v.price === 'number' ? v.price : null),
+        dflt: !!(named || e.notes || e.shared || Object.keys(e.weaponChoices || {}).length || Object.keys(e.crew || {}).length || (e.crits || []).length),
+      };
+    }).filter(Boolean).sort(byName);
+    return [
+      { label: 'Weapons', rows: items('weapon') }, { label: 'Armor', rows: items('armor') }, { label: 'Gear', rows: items('gear') },
+      { label: 'Companions', rows: comps }, { label: 'Ships and vehicles', rows: ships },
+    ].filter(g => g.rows.length);
+  }
+  const LOCK_ICON = on => `<svg class="sell-lock-ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="1.5"/><path d="${on ? 'M7 9V6.5a3 3 0 0 1 6 0V9' : 'M7 9V6.5a3 3 0 0 1 5.8-1'}" fill="none"/></svg>`;
+  function sellTabHtml() {
+    const groups = sellables();
+    const row = r => {
+      const locked = sellLocked(r.id, r.dflt);
+      const act = r.borrowed ? 'Release' : `Sell${r.qty > 1 ? ' one' : ''} +${Sheet.CREDIT_ICON}${fmtCr(r.price)}`;
+      return `
+          <div class="sell-row${locked ? ' locked' : ''}">
+            <div class="sell-main"><span class="sell-name">${esc(r.name)}</span>${r.sub ? `<span class="sell-sub">${esc(r.sub)}</span>` : ''}</div>
+            <button type="button" class="sell-lock${locked ? ' on' : ''}" data-sell-lock="${esc(r.id)}" aria-pressed="${locked}"
+              title="${locked ? 'Locked: it cannot be sold. Tap to unlock.' : 'Tap to lock it against selling.'}">${LOCK_ICON(locked)}<span>${locked ? 'Locked' : 'Lock'}</span></button>
+            <button type="button" class="btn btn-secondary btn-sm sell-go" data-sell="${esc(r.id)}"${locked ? ' disabled title="Unlock it first"' : ''}>${act}</button>
+          </div>`;
+    };
+    const lists = groups.map(g => `
+        <div class="sell-group">
+          <div class="settings-section-label">${g.label}<span class="sell-count">${g.rows.length}</span></div>
+          ${g.rows.map(row).join('')}
+        </div>`).join('');
+    const sold = (state.sold || []).slice().reverse();
+    const soldRows = sold.map(s => {
+      const d = new Date(s.ts);
+      return `
+          <div class="sell-row sold-row">
+            <div class="sell-main"><span class="sell-name">${esc(s.label)}</span>
+              <span class="sell-sub">${d.getMonth() + 1}/${d.getDate()} &middot; ${s.released ? 'released' : `sold for ${Sheet.CREDIT_ICON}${fmtCr(s.amount)}`}</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-sold-undo="${esc(s.id)}">${s.amount > 0 ? `Buy back &minus;${Sheet.CREDIT_ICON}${fmtCr(s.amount)}` : 'Take back'}</button>
+          </div>`;
+    }).join('');
+    return `
+      <div class="sell-tab">
+        <p class="sell-lead">Owned goods sell at half the listed price. A locked item cannot be sold until you unlock it; anything you have named, equipped, modified or shared starts locked.</p>
+        ${lists || '<div class="cart-empty">You own nothing to sell yet.</div>'}
+        ${sold.length ? `
+        <div class="sell-group sold-group">
+          <div class="settings-section-label">Recently sold<span class="sell-count">${sold.length}</span></div>
+          <p class="sell-lead">Sold something by mistake? Buy it back for what you got, with its name, notes and fittings as they were. The last ${SOLD_KEEP} sales are kept.</p>
+          ${soldRows}
+        </div>` : ''}
+      </div>`;
+  }
+  function sellById(id) {
+    const r = sellables().flatMap(g => g.rows).find(x => x.id === id);
+    if (!r || sellLocked(r.id, r.dflt)) return;
+    if (r.kind === 'item') playSellItem(r.cat, r.key);
+    else if (r.kind === 'companion') playSellCompanion(r.ref);
+    else if (r.borrowed) playReleaseVehicle(r.target);
+    else playSellVehicle(r.target);
+  }
+  // A lock outlives its item only until the item is gone.
+  function pruneSellLocks() {
+    if (!state.sellLocks) return;
+    const live = new Set(sellables().flatMap(g => g.rows).map(r => r.id));
+    for (const k of Object.keys(state.sellLocks)) if (!live.has(k)) delete state.sellLocks[k];
+  }
+  function undoSale(id) {
+    const s = (state.sold || []).find(x => x.id === id);
+    if (!s) return;
+    if (s.kind === 'item' && !Engine.getItem(s.cat, s.key)) { askNotice('That item is no longer in the catalog, so it cannot be brought back.'); return; }
+    if (s.amount > 0 && blockedByBudget(s.amount)) return;
+    const msg = s.amount > 0
+      ? `Buy back ${s.label} for the ${fmtCr(s.amount)} credits it sold for? It returns as it was${s.kind === 'companion' ? '; gear of yours it carried is already back in your pack' : ''}.`
+      : `Take back ${s.label}? It returns as it was.`;
+    askConfirm(msg, () => {
+      if (s.kind === 'item') {
+        const bag = playBag(s.cat);
+        const line = bag[s.key] || (bag[s.key] = { qty: 0 });
+        line.qty = (line.qty || 0) + 1;
+        ['carry', 'show', 'nickname'].forEach(p => { if (s.line && p in s.line) line[p] = s.line[p]; });
+        tidyPlayLine(s.cat, s.key);
+      } else if (s.kind === 'companion') {
+        const bag = playBag('gear');
+        const line = bag[s.key] || (bag[s.key] = { qty: 0 });
+        line.qty = (line.qty || 0) + 1;
+        line.carry = false;
+        if (!Array.isArray(state.companions)) state.companions = [];
+        if (s.rec && !state.companions.some(r => r.id === s.rec.id)) state.companions.push(clone(s.rec));
+        syncCompanions();
+      } else if (s.kind === 'vehicle') {
+        if (s.source === 'play') {
+          if (!Array.isArray(state.playVehicles)) state.playVehicles = [];
+          if (s.entry && !state.playVehicles.some(x => x.id === s.entry.id)) state.playVehicles.push(clone(s.entry));
+        } else {
+          const e = (state.vehicles || []).find(x => x.key === s.key && x.soldInPlay);
+          if (e) delete e.soldInPlay;
+        }
+      }
+      state.creditsAdjustment = (state.creditsAdjustment || 0) - s.amount;
+      postLedger('buy', 'Sale undone: ' + s.label, -s.amount);
+      state.sold = state.sold.filter(x => x.id !== id);
+      saveState(); render();
+    });
+  }
+
   function renderMarket() {
     const c = $('#step-content');
     _storeCtx = 'market';
@@ -6151,17 +6302,20 @@ const Wizard = (() => {
     const tabs = Object.keys(MARKET_STORE).map(cat =>
       `<button class="equip-tab${_mkCat === cat ? ' active' : ''}" data-cat="${cat}">
         ${MARKET_STORE[cat].label}<span class="equip-tab-count">${MARKET_STORE[cat].list().length}</span>
-      </button>`).join('');
+      </button>`).join('') + `
+      <button class="equip-tab sell-tab-btn${_mkCat === 'sell' ? ' active' : ''}" data-cat="sell">
+        Sell<span class="equip-tab-count">${sellables().reduce((n, g) => n + g.rows.length, 0)}</span>
+      </button>`;
 
     c.innerHTML = `
       <div class="step-header"><h2>Market ${Reference.link('gear')}</h2>
         <p>Spend banked credits on new equipment, companions, and ships. Purchases settle
-        against your balance the moment you buy; owned goods sell back from their own tabs
+        against your balance the moment you buy; what you own sells from the Sell tab
         at half the listed price. Restricted <span class="r-badge">R</span> goods still
         need the GM's approval.</p></div>
       <div id="mk-ledger">${ledgerInner()}</div>
       <div class="equip-tabs">${tabs}</div>
-      ${_mkCat === 'ship' ? `
+      ${_mkCat === 'sell' ? sellTabHtml() : _mkCat === 'ship' ? `
       <div class="veh-main veh-main-solo">
         <div class="veh-shop">
           <div class="veh-toolbar" id="veh-toolbar"></div>
@@ -6184,6 +6338,23 @@ const Wizard = (() => {
       renderMarket();   // ship and item sub-tabs use different layouts, so re-render whole step
     });
 
+    if (_mkCat === 'sell') {
+      c.querySelector('.sell-tab').addEventListener('click', e => {
+        const lk = e.target.closest('[data-sell-lock]');
+        if (lk) {
+          if (!state.sellLocks) state.sellLocks = {};
+          state.sellLocks[lk.dataset.sellLock] = lk.getAttribute('aria-pressed') !== 'true';
+          Sound.play('toggle');
+          saveState(); renderMarket();
+          return;
+        }
+        const go = e.target.closest('[data-sell]');
+        if (go) { sellById(go.dataset.sell); return; }
+        const un = e.target.closest('[data-sold-undo]');
+        if (un) undoSale(un.dataset.soldUndo);
+      });
+      return;
+    }
     // Rows open in place (the step's card handler flips them), so the
     // lists here only need to handle buying.
     if (_mkCat === 'ship') {
@@ -6249,6 +6420,7 @@ const Wizard = (() => {
     askConfirm(msg, () => {
       const bag = playBag(cat);
       const line = bag[key] || (bag[key] = { qty: 0 });
+      noteSold({ kind: 'item', label: merged.nickname ? `${merged.nickname} (${it.name})` : it.name, amount: half, cat, key, line: clone(line) });
       line.qty = (line.qty || 0) - 1;
       state.creditsAdjustment = (state.creditsAdjustment || 0) + half;
       postLedger('sell', it.name, half);
@@ -6259,6 +6431,7 @@ const Wizard = (() => {
       tidyPlayLine(cat, key);
       pruneSets();
       if (Engine.isCompanionItem(cat, it)) syncCompanions();
+      pruneSellLocks();
       saveState(); render();
     });
   }
@@ -6280,7 +6453,8 @@ const Wizard = (() => {
     weaponSetsArr().splice(+i, 1);
     saveState(); render();
   }
-  function gotoMarketStep() {
+  function gotoMarketStep(tab) {
+    if (tab === 'sell') _mkCat = 'sell';
     const ix = STEPS.findIndex(s => s.id === 'market');
     if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); }
   }
@@ -6365,10 +6539,14 @@ const Wizard = (() => {
       ? `Sell the ${label}? It has no listed price, so the sale brings in nothing.`
       : `Sell the ${label} for ${fmtCr(half)} credits (half the listed ${fmtCr(p)} credits)?`;
     askConfirm(msg, () => {
+      noteSold({ kind: 'vehicle', label, amount: half, source: t.source, key: t.entry.key,
+        entry: t.source === 'play' ? Object.assign(clone(t.entry), { shared: false }) : null });
+      if (t.entry.shared) t.entry.shared = false;
       if (t.source === 'play') state.playVehicles = state.playVehicles.filter(x => x.id !== t.entry.id);
       else t.entry.soldInPlay = true;   // purchased stays true: creation spend frozen
       state.creditsAdjustment = (state.creditsAdjustment || 0) + half;
       postLedger('sell', label, half);
+      pruneSellLocks();
       saveState(); render();
     });
   }
@@ -6378,9 +6556,13 @@ const Wizard = (() => {
     const v = Engine.getVehicle(t.entry.key);
     const name = t.entry.nickname || (v && v.name) || 'this craft';
     askConfirm(`Release the ${name}? Borrowed craft go back to whoever lent them (no credits).`, () => {
+      noteSold({ kind: 'vehicle', label: name, amount: 0, released: true, source: t.source, key: t.entry.key,
+        entry: t.source === 'play' ? Object.assign(clone(t.entry), { shared: false }) : null });
+      if (t.entry.shared) t.entry.shared = false;
       if (t.source === 'play') state.playVehicles = state.playVehicles.filter(x => x.id !== t.entry.id);
       else t.entry.soldInPlay = true;
       postLedger('sell', `${name} (released)`, 0);
+      pruneSellLocks();
       saveState(); render();
     });
   }
@@ -6434,10 +6616,10 @@ const Wizard = (() => {
       const drop = pred => {
         for (let i = state.companions.length - 1; i >= 0 && excess > 0; i--) {
           const r = state.companions[i];
-          if (r.itemKey === key && pred(r)) { state.companions.splice(i, 1); excess--; changed = true; }
+          if (r.itemKey === key && pred(r)) { returnKit(r); state.companions.splice(i, 1); excess--; changed = true; }
         }
       };
-      if (excess > 0) drop(r => !r.nickname && !r.notes && !r.stats && !r.wCur && !(r.crits || []).length);
+      if (excess > 0) drop(r => !r.nickname && !r.notes && !r.stats && !r.wCur && !(r.crits || []).length && !(r.kit || []).length);
       if (excess > 0) drop(() => true);
     }
     for (const key of Object.keys(want)) {
@@ -6468,9 +6650,12 @@ const Wizard = (() => {
       state.creditsAdjustment = (state.creditsAdjustment || 0) + half;
       postLedger('sell', label, half);
       tidyPlayLine('gear', rec.itemKey);
+      returnKit(rec);
+      noteSold({ kind: 'companion', label, amount: half, key: rec.itemKey, rec: Object.assign(clone(rec), { shared: false }) });
       // Retire THIS record (the one being sold), then reconcile the rest.
       state.companions = state.companions.filter(r => r.id !== id);
       syncCompanions();
+      pruneSellLocks();
       saveState(); render();
     });
   }
@@ -7524,7 +7709,7 @@ const Wizard = (() => {
       const it = Engine.getGear(c.itemKey);
       return { entryId: c.id, doc: { itemKey: c.itemKey, name: String(c.nickname || (it && it.name) || 'Companion').slice(0, 60),
         model: it ? it.name : '', notes: String(c.notes || '').slice(0, 400), ownerChar: who,
-        stats: c.stats ? Sheet.cleanCompStats(c.stats) : null, wCur: c.wCur || 0, sCur: c.sCur || 0,
+        stats: c.stats ? Sheet.cleanCompStats(c.stats) : null, kitView: Sheet.companionKit(c), wCur: c.wCur || 0, sCur: c.sCur || 0,
         crits: Array.isArray(c.crits) ? c.crits : [], critMod: c.critMod || 0 } };
     });
     return { vehicles, companions };
@@ -7971,6 +8156,82 @@ const Wizard = (() => {
     const it = rec && Engine.getGear(rec.itemKey);
     return it ? { rec, it, key: rec.id } : null;
   }
+  // Everything of the owner's a companion was carrying goes back to the pack.
+  function returnKit(rec) {
+    for (const e of (rec && Array.isArray(rec.kit) ? rec.kit : [])) {
+      if (!e || e.src !== 'own') continue;
+      const bag = playBag(e.cat);
+      const line = bag[e.key] || (bag[e.key] = { qty: 0 });
+      line.qty = (line.qty || 0) + 1;
+      tidyPlayLine(e.cat, e.key);
+    }
+    // Typed-in lines stay with the companion; only the owner's things come back.
+    if (rec && Array.isArray(rec.kit)) rec.kit = rec.kit.filter(e => e && e.src !== 'own');
+  }
+  // The "Change equipment" bench on the owner's companion card.
+  function compKitAct(b) {
+    const s = findComp(b);
+    if (!s || s.sid) return;
+    const rec = s.rec, act = b.dataset.compKit;
+    if (!Array.isArray(rec.kit)) rec.kit = [];
+    const form = b.closest('[data-kit-form]');
+    const val = k => { const el = form && form.querySelector(`[data-kit-in="${k}"]`); return el ? String(el.value || '').trim() : ''; };
+    const takeBack = e => {
+      if (e.src === 'own') {
+        const bag = playBag(e.cat);
+        const line = bag[e.key] || (bag[e.key] = { qty: 0 });
+        line.qty = (line.qty || 0) + 1;
+        tidyPlayLine(e.cat, e.key);
+      }
+      rec.kit = rec.kit.filter(x => x.id !== e.id);
+    };
+    if (act === 'give') {
+      const [cat, ...rest] = val('give').split(':');
+      const key = rest.join(':');
+      const m = key && Engine.mergedLine(state, cat, key);
+      if (!m || m.qty < 1 || !Engine.getItem(cat, key)) return;
+      if (rec.kit.length >= 20) { askNotice('A companion can carry up to 20 extra things here.'); return; }
+      // One suit of armor at a time: the old one comes back to you.
+      if (cat === 'armor') rec.kit.filter(e => e.src === 'own' && e.cat === 'armor').forEach(takeBack);
+      const bag = playBag(cat);
+      const line = bag[key] || (bag[key] = { qty: 0 });
+      line.qty = (line.qty || 0) - 1;
+      const after = Engine.mergedLine(state, cat, key);
+      if (after && !after.qty && after.equip) line.equip = false;
+      tidyPlayLine(cat, key);
+      pruneSets();
+      rec.kit.push({ id: genId(), src: 'own', cat, key });
+      Sound.play('ignite');
+    } else if (act === 'take' || act === 'del') {
+      const e = rec.kit.find(x => x.id === b.dataset.id);
+      if (!e) return;
+      takeBack(e);
+      Sound.play('retract');
+    } else if (act === 'off' || act === 'on') {
+      const k = b.dataset.kind === 'g' ? 'g' : 'w', name = b.dataset.name || '';
+      if (!rec.stockOff || typeof rec.stockOff !== 'object') rec.stockOff = { w: [], g: [] };
+      const list = (rec.stockOff[k] || []).filter(n => n !== name);
+      if (act === 'off') list.push(name);
+      rec.stockOff[k] = list.slice(0, 20);
+      Sound.play('toggle');
+    } else if (act === 'addw') {
+      const name = val('wname');
+      if (!name) { askNotice('Give the weapon a name.'); return; }
+      if (rec.kit.length >= 20) { askNotice('A companion can carry up to 20 extra things here.'); return; }
+      const num = (v, lo, hi) => (v === '' ? null : Math.max(lo, Math.min(hi, Math.round(+v) || 0)));
+      rec.kit.push({ id: genId(), src: 'custom', cat: 'weapon', name: name.slice(0, 60), skill: val('wskill'), range: val('wrange'),
+        dmg: num(val('wdmg'), 0, 99), crit: num(val('wcrit'), 1, 6), qualities: val('wqual').slice(0, 160) });
+      Sound.play('ignite');
+    } else if (act === 'addg') {
+      const name = val('gname');
+      if (!name) { askNotice('Say what the item is.'); return; }
+      if (rec.kit.length >= 20) { askNotice('A companion can carry up to 20 extra things here.'); return; }
+      rec.kit.push({ id: genId(), src: 'custom', cat: 'gear', name: name.slice(0, 160) });
+      Sound.play('ignite');
+    } else return;
+    pruneSellLocks();
+    saveState(); render();
+  }
   function commitComp(s) {
     if (!s.sid) { saveState(); render(); return; }
     const live = {};
@@ -7978,6 +8239,12 @@ const Wizard = (() => {
     Cloud.table.compLive(s.sid, live).catch(err => askNotice((err && err.message) || String(err)));
   }
   function initCompanionStats() {
+    // The "Change equipment" fold stays open through the redraw each change makes.
+    document.addEventListener('toggle', e => {
+      const d = e.target;
+      if (!d || !d.matches || !d.matches('details.cstat-kit[data-kit-key]')) return;
+      if (d.open) Sheet.compKitOpen.add(d.dataset.kitKey); else Sheet.compKitOpen.delete(d.dataset.kitKey);
+    }, true);
     document.addEventListener('click', e => {
       const dm = e.target.closest('[data-comp-dmg]');
       if (dm) {
@@ -8025,6 +8292,8 @@ const Wizard = (() => {
         commitComp(s);
         return;
       }
+      const kb = e.target.closest('[data-comp-kit]');
+      if (kb) { compKitAct(kb); return; }
       const ed = e.target.closest('[data-comp-edit]');
       if (!ed) return;
       const s = findComp(ed);
@@ -8586,6 +8855,9 @@ const Wizard = (() => {
         return;
       }
     });
+    // The part of each kind of card that opens and closes it when tapped.
+    const CARD_BANNER = '.pf-card-bar, .sheet-panel-title, .talent-name, .sheet-eq-name, .wpn-head, .sveh-card-head, ' +
+      '.ref-sec-title, .job-head, .contact-head, .craft-proj-head, .pg-row-head, .eq-row-head, .veh-row-head, .craft-name, [data-card-banner]';
     // Open or close one Talents & Abilities card. Sheet holds the open set, so
     // a card stays open through the redraws the trackers trigger; the class
     // and aria-expanded are flipped in place, so opening one redraws nothing.
@@ -8660,9 +8932,16 @@ const Wizard = (() => {
         if (card) flipTalentCard(card);
         return;
       }
+      // Only a card's banner (its name bar) opens and closes it, so a tap
+      // inside an open card never shuts it by accident. A card with no
+      // banner of its own keeps opening from anywhere outside its details.
       const talentCard = e.target.closest('[data-talent-toggle]');
       if (talentCard && !e.target.closest('[data-tip-type], button, a, input, select, textarea, label, [data-no-toggle]')) {
-        flipTalentCard(talentCard); return;
+        const own = el => el.closest('[data-talent-toggle]') === talentCard;
+        const banner = e.target.closest(CARD_BANNER);
+        const hasBanner = [...talentCard.querySelectorAll(CARD_BANNER)].some(own);
+        if (banner && own(banner) ? true : !hasBanner && !e.target.closest('.card-detail')) flipTalentCard(talentCard);
+        return;
       }
       // The Dossier's opening crawl. Its panel opens and closes like a card,
       // so its buttons are handled here, ahead of the card's own early return.
