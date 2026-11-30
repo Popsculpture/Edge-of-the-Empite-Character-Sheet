@@ -517,7 +517,8 @@ const Wizard = (() => {
     if (!(s.critMod >= 0 && s.critMod <= 100)) s.critMod = 0;
     if (!Array.isArray(s.journal)) s.journal = [];
     s.journal = s.journal.filter(j => j && j.id && typeof j.planet === 'string' && j.planet.trim())
-      .map(j => ({ id: String(j.id), planet: j.planet.trim().slice(0, 40), note: typeof j.note === 'string' ? j.note.slice(0, 160) : '', t: +j.t || 0 }))
+      .map(j => ({ id: String(j.id), planet: j.planet.trim().slice(0, 40), note: typeof j.note === 'string' ? j.note.slice(0, 160) : '', t: +j.t || 0,
+                   ...(typeof j.trip === 'string' && j.trip ? { trip: j.trip.slice(0, 80) } : {}) }))
       .slice(-200);
     if (!Array.isArray(s.places)) s.places = [];
     s.places = s.places.filter(p => p && p.id && typeof p.name === 'string' && p.name.trim() && /^[A-U]-([1-9]|1\d|2[01])$/.test(p.grid))
@@ -4615,7 +4616,17 @@ const Wizard = (() => {
         <p class="tt-how">Any talent in the top row can be bought. Below that, you need a line to one you
           already own. ${isPhone() ? 'Tap a talent to read it and to buy or refund it.' : 'Click a talent to read it; click it again to buy or refund it.'}</p>
       </div>
-      <div class="equip-tabs tt-tabs">${tabs}</div>
+      ${isPhone() ? `
+      <div class="tt-switch">
+        <label class="tt-pick">
+          <span class="tt-pick-lbl">Specialization${owned.length > 1 && owned.includes(specKey) ? ` <b>${owned.indexOf(specKey) + 1} of ${owned.length}</b>` : ''}</span>
+          <select data-tt-select aria-label="Choose a specialization tree">${owned.map(k => {
+            const sp = Engine.getSpec(k);
+            return `<option value="${esc(k)}"${k === specKey ? ' selected' : ''}>${esc(sp ? sp.name : k)} &middot; ${treeXp(k)} XP</option>`;
+          }).join('')}</select>
+        </label>
+        <button type="button" class="btn btn-sm tt-add-btn" data-tt-spec="__add" title="Buy another specialization">+ Add</button>
+      </div>` : `<div class="equip-tabs tt-tabs">${tabs}</div>`}
       ${(() => {
         // Where the XP stands, for this tree and for all of them.
         const filled = names.filter(Boolean).length;
@@ -4764,7 +4775,15 @@ const Wizard = (() => {
     });
 
 
-    c.querySelector('.tt-tabs').addEventListener('click', e => {
+    // A phone picks the tree from a dropdown: a row of tabs ran off the side
+    // of the screen, and a sideways drag there could change tab instead.
+    const ttSel = c.querySelector('[data-tt-select]');
+    if (ttSel) ttSel.addEventListener('change', () => {
+      _ttSpec = ttSel.value;
+      renderTalents();
+      renderHeaderXp();
+    });
+    c.querySelector('.tt-tabs, .tt-switch').addEventListener('click', e => {
       const t = e.target.closest('[data-tt-spec]');
       if (!t) return;
       if (t.dataset.ttSpec === '__add') { _ttPicker = true; _ttQuery = ''; renderTalents(); return; }
@@ -4971,9 +4990,6 @@ const Wizard = (() => {
       if (_ttSheet.spec === specKey && isPhone() && !editing && names[_ttSheet.idx]) drawTalentSheet();
       else closeSheet();
     }
-    // Keep the open tree's tab in view in the phone's one-line tab strip.
-    const curTab = c.querySelector('.tt-tabs .equip-tab.active');
-    if (curTab && isPhone()) curTab.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   // ── Step: Equipment ───────────────────────────────────────────────────────
@@ -7093,6 +7109,76 @@ const Wizard = (() => {
     });
   }
 
+  // Angle Deflector Shields on a ship's schematic (Sheet.shipSchematic): tap
+  // a zone to draw a point from it, then the zone to send it to. One point a
+  // go, as the maneuver allows; a zone holds 4 at most. The chosen zone is
+  // marked on the drawing itself, so a redraw simply forgets it.
+  function initShipShields() {
+    const HINT = 'Tap a shield to draw a point from it, then the shield to send it to.';
+    const say = (svg, text) => {
+      const card = svg.closest('.sveh-card');
+      const h = card && card.querySelector('[data-shield-hint]');
+      if (h) h.textContent = text;
+    };
+    const clear = svg => {
+      svg.classList.remove('picking');
+      svg.querySelectorAll('.ship-zone').forEach(g => g.classList.remove('src', 'can'));
+    };
+    const shipOf = b => {
+      const id = b.dataset.fleetId || null;
+      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
+      const v = entry && Engine.getVehicle(entry.key);
+      return v ? { entry, v } : null;
+    };
+    document.addEventListener('click', e => {
+      const rs = e.target.closest('[data-ship-shield-reset]');
+      if (rs) {
+        const s = shipOf(rs);
+        if (!s) return;
+        delete s.entry.shields;
+        Sound.play('retract');
+        saveState(); render();
+        return;
+      }
+      const z = e.target.closest('[data-ship-shield]');
+      if (!z) return;
+      const s = shipOf(z);
+      const svg = z.closest('.ship-schematic');
+      if (!s || !svg) return;
+      const sh = Sheet.shipShields(s.v, s.entry);
+      const zone = +z.dataset.shipShield;
+      const srcEl = svg.querySelector('.ship-zone.src');
+      if (!srcEl) {
+        if (!sh.cur[zone]) { say(svg, 'That shield has no points to draw from. Tap one that does.'); return; }
+        svg.classList.add('picking');
+        svg.querySelectorAll('.ship-zone').forEach(g => {
+          const i = +g.dataset.zone;
+          g.classList.toggle('src', i === zone);
+          g.classList.toggle('can', i !== zone && sh.has[i] && sh.cur[i] < 4);
+        });
+        say(svg, 'Now tap the shield to send the point to. Tap the same one again to cancel.');
+        Sound.play('tab');
+        return;
+      }
+      const from = +srcEl.dataset.zone;
+      if (from === zone) { clear(svg); say(svg, HINT); return; }
+      if (sh.cur[zone] >= 4) { say(svg, 'A shield zone holds 4 points at most. Pick another.'); return; }
+      const next = sh.cur.slice();
+      next[from]--; next[zone]++;
+      if (next.every((n, i) => n === sh.base[i])) delete s.entry.shields; else s.entry.shields = next;
+      Sound.play('ignite');
+      saveState(); render();
+    });
+    // The zones are drawn shapes, so Enter and Space have to be given to them.
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const z = e.target.closest && e.target.closest('[data-ship-shield]');
+      if (!z) return;
+      e.preventDefault();
+      z.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+  }
+
   function initVehicleChoices() {
     // The Dossier's holo portrait: a picture picked from the device.
     document.addEventListener('change', e => {
@@ -7127,6 +7213,8 @@ const Wizard = (() => {
     initTooltipDismiss();
     initVehicleChoices();
     initShipDamage();
+    initShipShields();
+    initJumpPlan();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
     // The mode preference (device-level) and the autosaved step (character-
@@ -7509,8 +7597,26 @@ const Wizard = (() => {
       if (jz) { journalAct(jz); return; }
       const pz = e.target.closest('[data-planet]');
       if (pz) {
+        const name = pz.dataset.planet;
+        const R = Sheet.route;
+        const log = Array.isArray(state.journal) ? state.journal : [];
+        // The start of the course: asked for, or (with nothing logged yet) the first world tapped.
+        if (R.pick === 'from' || (!log.length && !R.from)) {
+          R.from = name; R.pick = ''; R.band = '';
+          if (R.to && R.to.toLowerCase() === name.toLowerCase()) R.to = '';
+          Sound.play('tab');
+          drawJumpPlan();
+          return;
+        }
+        R.to = name; R.band = '';
+        drawJumpPlan();
         const inp = $('#step-content [data-journal="planet"]');
-        if (inp) { inp.value = pz.dataset.planet; Sound.play('tab'); const nt = $('#step-content [data-journal="note"]'); if (nt) nt.focus(); }
+        if (inp) {
+          inp.value = name; Sound.play('tab');
+          // On a phone the keyboard would cover the jump plan, so the note waits for a tap.
+          const nt = $('#step-content [data-journal="note"]');
+          if (nt && !isPhone()) nt.focus({ preventScroll: true });
+        }
         return;
       }
       const gmz = e.target.closest('.gmap');
@@ -7824,10 +7930,15 @@ const Wizard = (() => {
       const planet = ((pin && pin.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!planet) { askNotice('Name the world you jumped to.'); return; }
       const known = (SW.planets || []).find(p => p.name.toLowerCase() === planet.toLowerCase());
-      state.journal.push({ id: genId(), planet: known ? known.name : planet, note: ((nin && nin.value) || '').trim().slice(0, 160), t: Date.now() });
+      // A course plotted to this world is written beside the jump, then cleared.
+      const trip = Sheet.jumpTrip(state, planet);
+      state.journal.push({ id: genId(), planet: known ? known.name : planet, note: ((nin && nin.value) || '').trim().slice(0, 160), t: Date.now(),
+                           ...(trip ? { trip } : {}) });
       if (state.journal.length > 200) state.journal.shift();
+      Object.assign(Sheet.route, { from: '', to: '', band: '', pick: '' });
       saveState();
       Sound.play('jump');
+      hyperStreak();
       renderSocial();
       const map = $('#step-content .gmap');
       if (map) map.classList.add('jumped');
@@ -7865,6 +7976,43 @@ const Wizard = (() => {
         renderSocial();
       });
     }
+  }
+
+  // The jump plan under the galaxy map (Sheet.jumpPlanHtml) and its line on
+  // the map, redrawn in place so the journal's half-typed fields are kept.
+  function drawJumpPlan() {
+    const box = $('#step-content [data-jump-plan]');
+    if (box) box.innerHTML = Sheet.jumpPlanHtml(state);
+    const g = $('#step-content .gmap .gm-plan');
+    if (g) g.innerHTML = Sheet.jumpPlanSvg(state);
+  }
+  function initJumpPlan() {
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-route-act]');
+      if (!b) return;
+      const R = Sheet.route, act = b.dataset.routeAct;
+      if (act === 'from') R.pick = 'from';
+      else if (act === 'cancel') R.pick = '';
+      else if (act === 'clear') Object.assign(R, { from: '', to: '', band: '', pick: '' });
+      Sound.play('tab');
+      drawJumpPlan();
+    });
+    document.addEventListener('change', e => {
+      const s = e.target.closest('[data-route]');
+      if (!s) return;
+      Sheet.route[s.dataset.route === 'drive' ? 'drive' : 'band'] = s.value;
+      drawJumpPlan();
+    });
+  }
+  // Star streaks for a jump to lightspeed (the same streak a tab change can
+  // play; it shares that switch in Settings > Effects).
+  function hyperStreak() {
+    if (!fxOn('hyper') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const old of document.querySelectorAll('.hyper-streak')) old.remove();
+    const jump = document.createElement('div');
+    jump.className = 'hyper-streak';
+    jump.addEventListener('animationend', e => { if (e.target === jump) jump.remove(); });
+    document.body.appendChild(jump);
   }
 
   // A tap on an empty part of the galaxy map: open the Add a place form with

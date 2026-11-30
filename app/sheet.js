@@ -30,18 +30,39 @@ const Sheet = (() => {
   // a shield arc on each side that glows brighter the higher its rating, and
   // the number and zone name beside each arc. An unshielded zone is a faint
   // dashed outline.
-  function shipSchematic(v) {
-    const zones = [
-      ['Fore', v.defFore, -90], ['Stbd', v.defStarboard, 0],
-      ['Aft', v.defAft, 90], ['Port', v.defPort, 180],
-    ];
+  //
+  // The crew can angle the deflectors: entry.shields holds the points as they
+  // are set now, [fore, starboard, aft, port]. Given a fleet ref (the data-
+  // attributes that name the ship), each zone that exists becomes a button;
+  // wizard.js initShipShields() moves a point from one to another.
+  const SHIELD_ZONES = [['Fore', 'fore', -90], ['Stbd', 'starboard', 0], ['Aft', 'aft', 90], ['Port', 'port', 180]];
+  // Where a ship's defense points sit: the factory setting (base), the
+  // setting now (cur), which zones the ship has at all (silhouette 4 and
+  // under has fore and aft only), and whether the crew has moved any.
+  function shipShields(v, entry) {
+    const base = [v.defFore, v.defStarboard, v.defAft, v.defPort].map(n => Math.max(0, Math.min(4, Number(n) || 0)));
+    const sides = (Number(v.silhouette) || 0) >= 5;
+    const has = [true, sides, true, sides];
+    const total = base.reduce((a, b) => a + b, 0);
+    let cur = base;
+    const s = entry && entry.shields;
+    if (Array.isArray(s) && s.length === 4) {
+      const c = s.map(n => Math.max(0, Math.min(4, Math.round(Number(n)) || 0)));
+      // Only the same points, re-arranged among zones the ship has, count.
+      if (c.reduce((a, b) => a + b, 0) === total && c.every((n, i) => has[i] || n === base[i])) cur = c;
+    }
+    return { base, cur, has, total, angled: cur.some((n, i) => n !== base[i]) };
+  }
+  function shipSchematic(v, entry, ref) {
+    const sh = shipShields(v, entry);
+    const live = !!ref && sh.total > 0;   // there are points to move, and a ship to move them on
     const C = 90, R = 62, HALF = 34;   // centre, arc radius, half the arc's sweep (degrees)
     const at = (deg, r) => {
       const a = deg * Math.PI / 180;
       return [(C + r * Math.cos(a)).toFixed(1), (C + r * Math.sin(a)).toFixed(1)];
     };
-    const arcs = zones.map(([label, val, mid]) => {
-      const n = Math.max(0, Math.min(4, Number(val) || 0));
+    const arcs = SHIELD_ZONES.map(([label, key, mid], i) => {
+      const n = sh.cur[i], diff = n - sh.base[i];
       const [x1, y1] = at(mid - HALF, R), [x2, y2] = at(mid + HALF, R);
       const path = `M${x1} ${y1}A${R} ${R} 0 0 1 ${x2} ${y2}`;
       const [tx, ty] = at(mid, R + 17);
@@ -49,12 +70,22 @@ const Sheet = (() => {
         ? `<path class="ship-arc-glow" d="${path}" style="stroke-width:${6 + n * 3};opacity:${0.12 + n * 0.08}"/>`
           + `<path class="ship-arc" d="${path}" style="stroke-width:${2 + n};opacity:${0.5 + n * 0.125}"/>`
         : `<path class="ship-arc ship-arc-none" d="${path}"/>`;
-      return shield
+      // The tap target: the whole quarter of the display on that side.
+      let hit = '';
+      if (live && sh.has[i]) {
+        const [ax, ay] = at(mid - 45, 24), [bx, by] = at(mid - 45, 92), [cx, cy] = at(mid + 45, 92), [dx, dy] = at(mid + 45, 24);
+        hit = `<path class="ship-zone-hit" d="M${ax} ${ay}L${bx} ${by}A92 92 0 0 1 ${cx} ${cy}L${dx} ${dy}A24 24 0 0 0 ${ax} ${ay}Z" `
+          + `data-ship-shield="${i}" ${ref} role="button" tabindex="0" aria-label="${key} shield, ${n} ${n === 1 ? 'point' : 'points'}"/>`;
+      }
+      return `<g class="ship-zone${live && !sh.has[i] ? ' absent' : ''}${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}" data-zone="${i}">`
+        + shield
         + `<text class="ship-arc-val" x="${tx}" y="${(+ty + 1).toFixed(1)}">${n}</text>`
-        + `<text class="ship-arc-lbl" x="${tx}" y="${(+ty + 11).toFixed(1)}">${label}</text>`;
+        + (diff ? `<text class="ship-arc-delta" x="${(+tx + 8).toFixed(1)}" y="${(+ty - 3).toFixed(1)}">${diff > 0 ? '+' : '&minus;'}${Math.abs(diff)}</text>` : '')
+        + `<text class="ship-arc-lbl" x="${tx}" y="${(+ty + 11).toFixed(1)}">${label}</text>`
+        + hit + `</g>`;
     }).join('');
-    const said = zones.map(([label, val]) => `${label === 'Stbd' ? 'starboard' : label.toLowerCase()} ${Number(val) || 0}`).join(', ');
-    return `<svg class="ship-schematic" viewBox="0 0 180 180" role="img" aria-label="Defense: ${said}">`
+    const said = SHIELD_ZONES.map(([, key], i) => `${key} ${sh.cur[i]}`).join(', ');
+    return `<svg class="ship-schematic${live ? ' live' : ''}" viewBox="0 0 180 180" role="${live ? 'group' : 'img'}" aria-label="Defense: ${said}">`
       + `<circle class="ship-ring" cx="${C}" cy="${C}" r="${R}"/>`
       + arcs
       + `<g class="ship-art" transform="translate(${C - 36} ${C - 36}) scale(${(72 / 256).toFixed(4)})">${SHIP_ART}</g>`
@@ -599,6 +630,146 @@ const Sheet = (() => {
     const a = (h % 360) * Math.PI / 180, r = 80 + (h >> 9) % 18;
     return { x: Math.max(6, Math.min(204, GM_CX + Math.cos(a) * r)), y: Math.max(6, Math.min(204, GM_CY + Math.sin(a) * r)), p: null };
   }
+  // ── Jump plan ─────────────────────────────────────────────────────────
+  // A course plotted on the galaxy map: two worlds, a hyperdrive, and how
+  // long the trip takes by the rulebook's table (its times are for a Class 1
+  // drive; a slower drive multiplies them by its class). Nothing here is
+  // saved: wizard.js fills `route` in from taps on the map.
+  //   from   where the jump starts ('' = where the journal says you are)
+  //   to     where it ends
+  //   band   the distance band, when the player overrides the estimate
+  //   drive  which hyperdrive (see jumpDrives)
+  //   pick   'from' while the next tap on the map chooses the start
+  const route = { from: '', to: '', band: '', drive: '', pick: '' };
+  const JUMP_BANDS = [   // key, label, hours at Class 1 (shortest, longest)
+    ['sector',  'Within a sector',   10, 24],
+    ['region',  'Within a region',   10, 72],
+    ['between', 'Between regions',   72, 168],
+    ['across',  'Across the galaxy', 168, 504],
+  ];
+  // "3 days to 1 week", "40 hours to 12 days", "8 to 19 hours".
+  function jumpSpan(lo, hi) {
+    const part = h => {
+      if (h < 48) return [Math.round(h), 'hour'];
+      const d = h / 24, half = n => Math.round(n * 2) / 2;
+      if (d >= 14 || (d >= 7 && d % 7 === 0)) return [half(d / 7), 'week'];
+      return [half(d), 'day'];
+    };
+    const say = ([n, u]) => `${n} ${u}${n === 1 ? '' : 's'}`;
+    const a = part(lo), b = part(hi);
+    return a[1] === b[1] ? `${a[0]} to ${say(b)}` : `${say(a)} to ${say(b)}`;
+  }
+  // A guess at the distance band from where two charted places sit on the
+  // map. '' when either is uncharted (the map only pretends to know where).
+  function jumpBand(a, b) {
+    if (!a.p || !b.p) return '';
+    const A = gridXY(a.p.grid), B = gridXY(b.p.grid);
+    if (!A || !B) return '';
+    const sq = Math.hypot(A[0] - B[0], A[1] - B[1]) / 10;   // grid squares apart
+    const same = (a.p.region || '') === (b.p.region || '');
+    if (sq < 1) return same ? 'sector' : 'region';
+    if (sq <= 2) return 'region';
+    if (sq >= 11) return 'across';
+    return same && sq <= 5 ? 'region' : 'between';
+  }
+  // The hyperdrives to choose from: each ship in the Hangar that has one
+  // (and its backup), then any drive by class.
+  function jumpDrives(state) {
+    const out = [];
+    Engine.mergedFleet(state).forEach(e => {
+      const v = e.key && Engine.getVehicle(e.key);
+      if (!v || !(v.hyperdrivePrimary > 0)) return;
+      const nm = e.nickname && e.nickname !== v.name ? e.nickname : v.name;
+      const id = e.id || e.key;
+      out.push({ id: 'p:' + id, cls: v.hyperdrivePrimary, label: `${nm} (Class ${v.hyperdrivePrimary})` });
+      if (v.hyperdriveBackup > 0) out.push({ id: 'b:' + id, cls: v.hyperdriveBackup, label: `${nm}, backup drive (Class ${v.hyperdriveBackup})` });
+    });
+    const own = out.length;
+    [1, 2, 3, 4].forEach(c => out.push({ id: 'c:' + c, cls: c, label: `Any Class ${c} hyperdrive` }));
+    return { list: out, first: own ? out[0] : out[own + 1] };   // with no ship of your own, start at Class 2
+  }
+  function jumpEnds(state) {
+    const log = Array.isArray(state.journal) ? state.journal : [];
+    const here = log.length ? log[log.length - 1].planet : '';
+    const from = route.from || here, to = route.to;
+    return { here, from, to, ready: !!(from && to && from.toLowerCase() !== to.toLowerCase()) };
+  }
+  // The trip as worked out now: null until two different worlds are chosen.
+  function jumpCalc(state, places) {
+    const e = jumpEnds(state);
+    if (!e.ready) return null;
+    places = places || mapPlaces(state);
+    const a = planetXY(e.from, places), b = planetXY(e.to, places);
+    const est = jumpBand(a, b);
+    const band = JUMP_BANDS.find(x => x[0] === route.band) || JUMP_BANDS.find(x => x[0] === est) || JUMP_BANDS[2];
+    const drives = jumpDrives(state);
+    const drive = drives.list.find(x => x.id === route.drive) || drives.first;
+    return { ...e, a, b, est, band, drives: drives.list, drive, span: jumpSpan(band[2] * drive.cls, band[3] * drive.cls) };
+  }
+  // The readout under the map.
+  function jumpPlanHtml(state) {
+    const e = jumpEnds(state);
+    if (route.pick === 'from') {
+      return `<div class="jump-plan empty"><span>Tap the world this jump starts from.</span>
+        <button type="button" class="btn btn-sm" data-route-act="cancel">Cancel</button></div>`;
+    }
+    const c = jumpCalc(state);
+    if (!c) {
+      return `<div class="jump-plan empty"><span>${e.from
+        ? `<b>Plot a jump:</b> tap a world to see how long the trip from <b>${esc(e.from)}</b> takes.`
+        : '<b>Plot a jump:</b> tap the world you start from, then the world you are going to.'}</span>
+        ${e.from ? '<button type="button" class="btn btn-sm" data-route-act="from">Change start</button>' : ''}</div>`;
+    }
+    return `
+      <div class="jump-plan">
+        <div class="jp-head"><span class="jp-kicker">Jump plan</span>${rl('hyperspace')}</div>
+        <div class="jp-route"><b>${esc(c.from)}</b><span class="jp-arrow" aria-hidden="true"></span><b>${esc(c.to)}</b></div>
+        <div class="jp-time" aria-live="polite">${c.span}<span class="jp-time-sub">in hyperspace, Class ${c.drive.cls}</span></div>
+        <div class="jp-ctl">
+          <label><span>Distance</span>
+            <select class="contact-input" data-route="band" aria-label="How far the jump is">${JUMP_BANDS.map(([k, l]) =>
+              `<option value="${k}"${k === c.band[0] ? ' selected' : ''}>${l}${k === c.est ? ' (map estimate)' : ''}</option>`).join('')}</select></label>
+          <label><span>Hyperdrive</span>
+            <select class="contact-input" data-route="drive" aria-label="Which hyperdrive">${c.drives.map(x =>
+              `<option value="${esc(x.id)}"${x.id === c.drive.id ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+        </div>
+        <div class="crit-note">${c.est ? '' : 'One of these worlds is uncharted, so choose the distance yourself. '}A guide from the rulebook's table. The GM has the last word, and a poor Astrogation check can add to it.</div>
+        <div class="jp-acts">
+          <button type="button" class="btn btn-sm" data-route-act="from">Change start</button>
+          <button type="button" class="btn btn-sm" data-route-act="clear">Clear</button>
+        </div>
+      </div>`;
+  }
+  // The plotted course on the map: a line between the two worlds, a ring on
+  // each, and a name beside any the journal has not already labelled.
+  function jumpPlanSvg(state, places) {
+    places = places || mapPlaces(state);
+    const n1 = v => Math.round(v * 10) / 10;
+    const log = Array.isArray(state.journal) ? state.journal : [];
+    const visited = new Set(log.map(j => j.planet.toLowerCase()));
+    const end = (name, cls) => {
+      const q = planetXY(name, places), left = q.x > 170;
+      const own = q.p && q.p.custom;
+      return `<circle class="gm-plan-ring ${cls}" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>`
+        + (visited.has(name.toLowerCase()) || own ? ''
+          : `<text class="gm-plan-lbl" x="${n1(q.x + (left ? -4.2 : 4.2))}" y="${n1(q.y + 1.6)}" text-anchor="${left ? 'end' : 'start'}">${esc(name)}</text>`);
+    };
+    const c = jumpCalc(state, places);
+    if (c) {
+      return `<line class="gm-plan-line" x1="${n1(c.a.x)}" y1="${n1(c.a.y)}" x2="${n1(c.b.x)}" y2="${n1(c.b.y)}"/>`
+        + end(c.from, 'from') + end(c.to, 'to');
+    }
+    return route.from ? end(route.from, 'from') : '';
+  }
+  // What to write beside a logged jump: the plotted trip, when the course
+  // runs from where the character is to the world being logged.
+  function jumpTrip(state, planet) {
+    const c = jumpCalc(state);
+    if (!c || c.to.toLowerCase() !== String(planet || '').toLowerCase()) return '';
+    if (c.here && c.from.toLowerCase() !== c.here.toLowerCase()) return '';
+    return `${c.span}, Class ${c.drive.cls} hyperdrive`;
+  }
+
   function galaxyMap(state) {
     const log = Array.isArray(state.journal) ? state.journal : [];
     const n1 = v => Math.round(v * 10) / 10;
@@ -638,7 +809,7 @@ const Sheet = (() => {
         ? `<text class="gm-custom-lbl" x="${n1(q.x + (q.x > 170 ? -3 : 3))}" y="${n1(q.y + 1.4)}" text-anchor="${q.x > 170 ? 'end' : 'start'}">${esc(p.name)}</text>` : ''}`;
     }).join('');
     const pts = log.map(j => planetXY(j.planet, places));
-    const route = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => n1(q.x) + ',' + n1(q.y)).join(' ')}"/>` : '';
+    const logged = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => n1(q.x) + ',' + n1(q.y)).join(' ')}"/>` : '';
     const seen = new Set();
     const marks = log.map((j, i) => ({ j, q: pts[i] })).reverse().filter(({ j }) => {
       const k = j.planet.toLowerCase();
@@ -673,9 +844,10 @@ const Sheet = (() => {
         <g class="gm-rings">${rings}</g>
         <g class="gm-axis">${cols}${rows}</g>
         <g class="gm-known">${known}</g>
-        ${route}
+        ${logged}
         ${here}
         <g class="gm-visited">${marks}</g>
+        <g class="gm-plan">${jumpPlanSvg(state, places)}</g>
       </svg>`;
   }
   function journalBlock(state) {
@@ -695,6 +867,7 @@ const Sheet = (() => {
           <div class="ji-body">
             <div class="ji-head"><span class="ji-planet">${esc(j.planet)}</span><span class="ji-grid">${p ? `${p.grid} &middot; ${esc(p.region)}` : 'Uncharted'}</span></div>
             ${j.note ? `<div class="ji-note">${esc(j.note)}</div>` : ''}
+            ${j.trip ? `<div class="ji-trip">${esc(j.trip)}</div>` : ''}
             <div class="ji-date">${fmtDate(j.t)}</div>
           </div>
           <button class="contact-del ji-del" data-journal-act="del" data-id="${esc(j.id)}" aria-label="Remove this jump">&times;</button>
@@ -708,13 +881,14 @@ const Sheet = (() => {
           : 'No jumps logged yet. Open to start the journal.'}</div>
         <div class="card-detail">
           <div class="gmap-wrap" data-no-toggle>${galaxyMap(state)}</div>
+          <div data-jump-plan data-no-toggle>${jumpPlanHtml(state)}</div>
           <div class="journal-add">
             <input class="contact-input ji-in-planet" list="sw-planets" data-journal="planet" maxlength="40" placeholder="Planet" aria-label="Planet" autocomplete="off">
             <datalist id="sw-planets">${places.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
             <input class="contact-input ji-in-note" data-journal="note" maxlength="160" placeholder="What happened there (optional)" aria-label="What happened there">
             <button class="btn btn-primary btn-sm" data-journal-act="log">Log jump</button>
           </div>
-          <div class="crit-note">Tap a world on the map to pick it. Worlds not on the chart are logged as uncharted, out past the Rim, until you add them below.</div>
+          <div class="crit-note">Tap a world on the map to plot the jump and pick it for the journal. Worlds not on the chart are logged as uncharted, out past the Rim, until you add them below.</div>
           <details class="place-add" data-no-toggle>
             <summary>+ Add a planet or space station</summary>
             <div class="place-form">
@@ -1753,6 +1927,16 @@ const Sheet = (() => {
             ${ssOut ? '<div class="ship-alert systems" role="alert"><b>Systems failing</b>' + rl('shipcombat') + ' System strain is past the threshold: speed drops to 0 and most systems go dark until repaired.</div>' : ''}
           </div>` : '';
 
+      // Angling the deflectors: only ships with defense to move get the controls.
+      const sh = shipShields(v, entry);
+      const moved = SHIELD_ZONES.map(([label], i) => sh.cur[i] - sh.base[i] ? `${label} ${sh.cur[i] > sh.base[i] ? '+' : '&minus;'}${Math.abs(sh.cur[i] - sh.base[i])}` : '').filter(Boolean);
+      const shieldCtl = sh.total > 0 ? `
+              <div class="ship-shield-ctl">
+                <div class="ship-shield-state${sh.angled ? ' angled' : ''}">${sh.angled ? 'Shields angled: ' + moved.join(', ') : 'Shields at factory setting'}</div>
+                <div class="ship-shield-hint"><span data-shield-hint>Tap a shield to draw a point from it, then the shield to send it to.</span>${rl('deflectors')}</div>
+                ${sh.angled ? `<button type="button" class="btn btn-sm ship-shield-reset" data-ship-shield-reset ${ref}>Reset shields</button>` : ''}
+              </div>` : '';
+
       return `
         <div class="sveh-card${tg.cls}${dmgCls}${htOut ? ' ht-out' : ''}${ssOut ? ' ss-out' : ''}"${tg.attrs}>
           <div class="sveh-card-head">
@@ -1776,7 +1960,7 @@ const Sheet = (() => {
           ${damageHtml}
           <div class="card-detail">
           <div class="sveh-lower">
-            <div class="sveh-arc">${shipSchematic(v)}</div>
+            <div class="sveh-arc" data-no-toggle>${shipSchematic(v, entry, ref)}${shieldCtl}</div>
             <div class="sveh-details">
               ${v.hyperdrivePrimary ? `<div class="sveh-detail-row"><span>Hyperdrive</span><strong>${esc(hyper)}</strong></div>` : ''}
               ${v.navicomputer ? '<div class="sveh-detail-row"><span>NaviComp</span><strong>Yes</strong></div>' : ''}
@@ -1864,5 +2048,6 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail };
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields };
 })();

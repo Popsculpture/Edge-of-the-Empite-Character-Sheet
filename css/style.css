@@ -5414,3 +5414,71 @@ html.vp-mobile .sig-offer { flex-direction: column; }
 }
 html.vp-mobile .ded-choice-row { flex-wrap: wrap; }
 html.vp-mobile .ded-choice, html.vp-mobile .tch-choice, html.vp-mobile .tsk-choice { min-height: 40px; font-size: 0.95rem; }
+
+/* ── Angled deflector shields (shipSchematic, initShipShields) ───────────── */
+.sveh-arc { flex-direction: column; gap: 4px; }
+.ship-zone-hit { fill: transparent; stroke: none; cursor: pointer; outline: none; }
+.ship-zone-hit:focus-visible { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.ship-schematic.live .ship-zone.absent { opacity: 0.35; }
+.ship-arc-delta { fill: var(--text); font: 700 9px var(--font-display, inherit); text-anchor: start; }
+.ship-zone.up .ship-arc-val { fill: var(--text); }
+.ship-zone.down .ship-arc-val { opacity: 0.7; }
+/* Picking: the zone giving up a point pulses, the ones that can take it wait. */
+.ship-schematic.picking .ship-zone:not(.src):not(.can) { opacity: 0.3; }
+.ship-zone.src .ship-arc, .ship-zone.src .ship-arc-glow { animation: shield-src 0.7s ease-in-out infinite alternate; }
+.ship-zone.src .ship-arc-val { fill: var(--text); }
+.ship-zone.can .ship-arc-none { stroke: var(--accent); opacity: 0.9; }
+.ship-zone.can .ship-arc-lbl { fill: var(--accent); }
+@keyframes shield-src { from { opacity: 0.35; } to { opacity: 1; } }
+.ship-shield-ctl { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding-bottom: 4px; }
+.ship-shield-state { font: 700 0.56rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.ship-shield-state.angled { color: var(--accent); }
+.ship-shield-hint { font-size: 0.66rem; line-height: 1.35; color: var(--muted); }
+.ship-shield-hint .rule-link { width: 16px; height: 16px; font-size: 0.6rem; margin-left: 4px; }
+.ship-shield-reset { font-size: 0.66rem; }
+@media (prefers-reduced-motion: reduce) { .ship-zone.src .ship-arc, .ship-zone.src .ship-arc-glow { animation: none; } }
+
+/* ── Jump plan on the galaxy map (Sheet.jumpPlanHtml / jumpPlanSvg) ──────── */
+.gm-plan { pointer-events: none; }
+.gm-plan-line { stroke: #fff; stroke-width: 0.8; stroke-linecap: round; stroke-dasharray: 0.4 2; opacity: 0.95; animation: gm-plan 1.2s linear infinite; }
+@keyframes gm-plan { to { stroke-dashoffset: -4.8; } }
+.gm-plan-ring { fill: none; stroke: #fff; stroke-width: 0.55; }
+.gm-plan-ring.to { stroke-dasharray: 1.6 1; transform-box: fill-box; transform-origin: center; animation: gm-plan-spin 6s linear infinite; }
+@keyframes gm-plan-spin { to { transform: rotate(360deg); } }
+.gm-plan-lbl { fill: #fff; font: 600 3.6px var(--font-display, inherit); paint-order: stroke; stroke: #03050b; stroke-width: 0.9; }
+@media (prefers-reduced-motion: reduce) { .gm-plan-line, .gm-plan-ring.to { animation: none; } }
+[data-jump-plan] { max-width: 460px; margin: 0 auto 12px; }
+.jump-plan { border: 1px solid var(--accent-border); background: var(--accent-bg); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.jump-plan.empty { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; border-style: dashed; background: transparent; font-size: 0.8rem; color: var(--muted); }
+.jump-plan.empty b { color: var(--text); }
+.jump-plan.empty .btn { flex: none; }
+.jp-head { display: flex; align-items: center; gap: 4px; }
+.jp-kicker { font: 700 0.6rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.jp-route { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.jp-route b { overflow-wrap: anywhere; }
+.jp-arrow { flex: 1 1 24px; min-width: 24px; height: 0; border-top: 1px dashed var(--accent); position: relative; }
+.jp-arrow::after { content: ''; position: absolute; right: -1px; top: -4px; border: 3.5px solid transparent; border-left: 6px solid var(--accent); }
+.jp-time { font: 800 1.35rem/1.15 var(--font-display, inherit); color: var(--accent); }
+.jp-time-sub { display: block; font: 600 0.62rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.jp-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jp-ctl label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.jp-ctl label > span { font: 600 0.56rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.jp-ctl select { width: 100%; min-width: 0; }
+.jp-acts { display: flex; gap: 8px; }
+.ji-trip { font-size: 0.72rem; color: var(--accent); margin-top: 2px; }
+html.vp-mobile .jp-ctl { grid-template-columns: 1fr; }
+html.vp-mobile .jp-ctl select { min-height: 40px; }
+
+/* ── Specializations on a phone: a dropdown, not a row of tabs ───────────── */
+.tt-switch { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
+.tt-pick { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tt-pick-lbl { font: 600 0.58rem var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tt-pick-lbl b { color: var(--accent); font-weight: 700; }
+.tt-pick select {
+  width: 100%; min-height: 44px; padding: 8px 38px 8px 12px; -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--accent); border-radius: var(--ctl-radius, 2px); color: var(--text);
+  font: 700 0.92rem var(--font-display, inherit); text-overflow: ellipsis;
+  background: var(--accent-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center / 12px 8px;
+}
+.tt-pick select option { background: var(--panel, #10141c); color: var(--text); font-weight: 600; }
+.tt-add-btn { flex: none; min-height: 44px; white-space: nowrap; }

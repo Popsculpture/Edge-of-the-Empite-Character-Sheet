@@ -666,7 +666,7 @@ const Reference = (() => {
         ${p('A pilot gets one free pilot maneuver a turn. A second one costs the ship 2 system strain (silhouette 1 to 4) and the pilot 2 strain.')}
         ${sub('Crew maneuvers and actions')}
         ${tbl(['Who does what', 'Result'], [
-          ['Angle Deflector Shields (maneuver)', 'Move 1 point of defence from one zone to another.'],
+          ['Angle Deflector Shields (maneuver)', 'Move 1 point of defence from one zone to another (see ' + see('deflectors', 'Deflector Shields') + ').'],
           ['Gain the Advantage (pilot action)', 'A piloting check to get on an enemy\'s tail: ignore its evasive penalties and choose which zone your shots hit.'],
           ['Damage Control (action)', 'A Mechanics check to remove 1 system strain per @SUCCESS@, or to patch hull trauma (once per encounter).'],
           ['Additional actions', 'Plot a course, co-pilot, jam comms, boost shields, scan the enemy, slice its systems, spoof missiles: each a skill check that helps the crew.'],
@@ -676,6 +676,31 @@ const Reference = (() => {
           ['Over half the threshold', 'Average ' + D(2)],
           ['Over the threshold', 'Hard ' + D(3)],
         ])}` },
+    { id: 'deflectors', group: 'ships', title: 'Deflector Shields', tags: 'shield shields defense defence zone angle deflector fore aft port starboard',
+      body: `
+        ${lead('A ship\'s defence is split into zones. Each point in a zone adds @SETBACK@ to attacks that hit that side.')}
+        ${ul([
+          '<strong>Small craft</strong> (silhouette 4 and under) have two zones: fore and aft. The defender chooses which zone an attack hits.',
+          '<strong>Big ships</strong> (silhouette 5 and up) have four: fore, aft, port and starboard. Where the two ships are decides which zone is hit.',
+          'No zone can hold more than <strong>4</strong> points.',
+          '<strong>Angle Deflector Shields</strong> is a maneuver for anyone at the shield controls: move 1 point of defence from one zone to another.',
+        ])}
+        ${app('Open a ship in the Hangar and tap a shield on its display to draw a point from it, then tap the shield to send it to. Reset shields puts them back to the factory setting.')}` },
+    { id: 'hyperspace', group: 'ships', title: 'Hyperspace Travel', tags: 'hyperspace hyperdrive class jump travel time astrogation navicomputer route',
+      body: `
+        ${lead('How long a jump takes depends on how far it is and how fast the hyperdrive is. The GM sets the time; this table is the guide.')}
+        ${tbl(['Distance', 'Time with a Class 1 hyperdrive'], [
+          ['Within a sector', '10 to 24 hours'],
+          ['Within a region', '10 to 72 hours'],
+          ['Between regions', '3 days to 1 week'],
+          ['Across the galaxy', '1 to 3 weeks'],
+        ])}
+        ${ul([
+          '<strong>Multiply by the drive\'s class.</strong> Lower is faster: a Class 2 drive takes twice as long, a Class 3 three times.',
+          'Most ships carry a slow <strong>backup hyperdrive</strong> for when the main one fails.',
+          'Plotting the jump is an <strong>Astrogation</strong> check. A poor result, old charts or a troubled route can add time.',
+        ])}
+        ${app('On the Dossier\'s Galaxy Map, tap a world to plot a jump from where you are. The jump plan estimates the distance from the map, takes the hyperdrive from a ship in your Hangar, and shows the time. You can change either. Logging the jump writes the time into the journal.')}` },
     { id: 'shipcombat', group: 'ships', title: 'Vehicle Combat & Damage', tags: 'vehicle combat gunnery silhouette critical hit hull trauma breach crippled',
       body: `
         ${lead('Shooting from a vehicle is a Gunnery check. The difficulty comes from comparing sizes, not from range.')}
@@ -693,7 +718,7 @@ const Reference = (() => {
           '<strong>Hull trauma over the threshold:</strong> the ship takes a Critical Hit and is crippled: powerless and adrift. (Minor ships with nobody important aboard are simply destroyed.)',
           '<strong>System strain over the threshold:</strong> systems shut down. Speed drops to 0, shields fall and weapons go quiet until strain is brought back down.',
         ])}
-        ${app('Each ship card in the Hangar tracks hull trauma and system strain, and shows a breach or systems-down alert when one goes over its threshold.')}` },
+        ${app('Each ship card in the Hangar tracks hull trauma and system strain, and shows a breach or systems-down alert when one goes over its threshold. Its shield display can be angled (see ' + see('deflectors', 'Deflector Shields') + ').')}` },
 
     // ── Running the Game ────────────────────────────────────────────────
     { id: 'adversaries', group: 'gm', title: 'Adversary Types', tags: 'minion rival nemesis adversary enemy npc group',
