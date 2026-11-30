@@ -2003,21 +2003,47 @@ const Wizard = (() => {
   // later confirm() then returns false with nothing shown, so buying or
   // selling anything would silently do nothing. Asking in the page instead
   // keeps these prompts under our control.
-  function askConfirm(message, onYes) {
-    Sound.play('comm');
+  // Questions and notices arrive as comm-link transmissions: a header naming
+  // the channel with a blinking light and signal bars, a burst of static as
+  // the box opens, the message resolving out of it, and the box folding to a
+  // line as it signs off (see "Transmissions" in style.css).
+  const TX_BANDS = ['SUBSPACE', 'HOLONET', 'COMLINK', 'ENCRYPTED', 'SHORTWAVE'];
+  let _txCount = 0;
+  function transmission(label, message, actsHtml) {
+    const n = ++_txCount;
+    const ch = String(1 + Math.floor(Math.random() * 24)).padStart(2, '0');
+    const band = TX_BANDS[Math.floor(Math.random() * TX_BANDS.length)];
     const wrap = document.createElement('div');
     wrap.className = 'ask-backdrop';
     wrap.innerHTML = `
-      <div class="ask-box" role="alertdialog" aria-modal="true">
-        <div class="ask-msg"></div>
-        <div class="ask-acts">
-          <button class="btn btn-secondary btn-sm" data-ask="no">Cancel</button>
-          <button class="btn btn-primary btn-sm" data-ask="yes">Confirm</button>
+      <div class="ask-box tx-box" role="alertdialog" aria-modal="true" aria-labelledby="tx-h-${n}" aria-describedby="tx-m-${n}">
+        <div class="tx-head">
+          <span class="tx-dot" aria-hidden="true"></span>
+          <span class="tx-label" id="tx-h-${n}">${label}</span>
+          <span class="tx-chan" aria-hidden="true">CH ${ch} &middot; ${band}</span>
+          <span class="tx-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         </div>
+        <div class="ask-msg" id="tx-m-${n}"></div>
+        <div class="ask-acts">${actsHtml}</div>
+        <span class="tx-static" aria-hidden="true"></span>
       </div>`;
     wrap.querySelector('.ask-msg').textContent = message;   // newlines kept by CSS
     document.body.appendChild(wrap);
-    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey, true); };
+    Sound.play('comm');
+    // Signing off: the box folds to a line and fades, then goes.
+    wrap.signOff = () => {
+      if (wrap.classList.contains('tx-out')) return;
+      wrap.classList.add('tx-out');
+      setTimeout(() => wrap.remove(), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+    };
+    return wrap;
+  }
+
+  function askConfirm(message, onYes) {
+    const wrap = transmission('Incoming transmission', message, `
+          <button class="btn btn-secondary btn-sm" data-ask="no">Cancel</button>
+          <button class="btn btn-primary btn-sm" data-ask="yes">Confirm</button>`);
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
     const yes = () => { close(); onYes(); };
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
@@ -2035,19 +2061,9 @@ const Wizard = (() => {
   // dialogs makes alert() a no-op, and the message the player needed never
   // appears. Anything worth interrupting for gets shown in the page instead.
   function askNotice(message) {
-    Sound.play('comm');
-    const wrap = document.createElement('div');
-    wrap.className = 'ask-backdrop';
-    wrap.innerHTML = `
-      <div class="ask-box" role="alertdialog" aria-modal="true">
-        <div class="ask-msg"></div>
-        <div class="ask-acts">
-          <button class="btn btn-primary btn-sm" data-ask="ok">OK</button>
-        </div>
-      </div>`;
-    wrap.querySelector('.ask-msg').textContent = message;   // newlines kept by CSS
-    document.body.appendChild(wrap);
-    const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey, true); };
+    const wrap = transmission('Message received', message, `
+          <button class="btn btn-primary btn-sm" data-ask="ok">OK</button>`);
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
     function onKey(e) {
       if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); }
     }

@@ -4644,3 +4644,78 @@ html.vp-mobile .portrait-ctl { justify-content: center; text-align: center; }
 .site-portrait { flex: none; width: 40px; height: 48px; margin-right: 12px; }
 .site-portrait .hp-projection { width: 40px; height: 48px; border-radius: 3px; }
 #site-header .site-portrait + .header-inner { margin-right: auto; }
+
+/* ── Transmissions ──────────────────────────────────────────────────────
+   transmission() in wizard.js: askConfirm and askNotice dressed as a
+   comm-link message. A header with a blinking light, the channel and
+   signal bars; a burst of static as the box opens out from a line; the
+   message resolving out of the static; and the box folding back to a line
+   as it signs off. */
+.tx-box {
+  position: relative; overflow: hidden; padding: 0 0 18px;
+  border-color: var(--accent-border);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 26px var(--accent-bg), 0 20px 60px rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 50%;
+  animation: tx-open 0.24s cubic-bezier(.2, .8, .3, 1) both;
+}
+.tx-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px; margin-bottom: 16px;
+  background: var(--accent-bg); border-bottom: 1px solid var(--accent-border);
+  font: 700 0.66rem/1 var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.tx-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: tx-blink 1.1s steps(1) infinite; }
+.tx-label { color: var(--accent); white-space: nowrap; }
+.tx-chan { margin-left: auto; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tx-signal { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; flex: none; }
+.tx-signal i { width: 3px; background: var(--accent); opacity: 0.85; }
+.tx-signal i:nth-child(1) { height: 3px; }
+.tx-signal i:nth-child(2) { height: 5px; }
+.tx-signal i:nth-child(3) { height: 8px; }
+.tx-signal i:nth-child(4) { height: 11px; animation: tx-signal 1.6s steps(1) infinite; }
+.tx-box .ask-msg { padding: 0 20px; animation: tx-decode 0.32s ease-out 0.14s both; }
+.tx-box .ask-acts { padding: 0 20px; }
+.tx-static {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: screen; opacity: 0;
+  animation: tx-static 0.42s steps(6) both;
+}
+.ask-backdrop { animation: tx-dim 0.2s ease-out both; }
+.ask-backdrop.tx-out { animation: tx-undim 0.2s ease-in both; pointer-events: none; }
+.ask-backdrop.tx-out .tx-box { animation: tx-close 0.2s cubic-bezier(.6, 0, .9, .4) both; }
+@keyframes tx-open {
+  0%   { transform: scale(0.96, 0.02); filter: brightness(2.2); }
+  55%  { transform: scale(1.01, 1.04); filter: brightness(1.3); }
+  100% { transform: none; filter: none; }
+}
+@keyframes tx-close {
+  0%   { transform: none; opacity: 1; }
+  60%  { transform: scale(1, 0.03); opacity: 1; filter: brightness(2); }
+  100% { transform: scale(0.2, 0.03); opacity: 0; }
+}
+@keyframes tx-static {
+  0%   { opacity: 0.85; background-position: 0 0; }
+  20%  { background-position: -40px 30px; }
+  40%  { opacity: 0.55; background-position: 25px -60px; }
+  60%  { background-position: -70px -20px; }
+  80%  { opacity: 0.2; background-position: 50px 45px; }
+  100% { opacity: 0; background-position: 0 0; }
+}
+@keyframes tx-decode {
+  0%   { opacity: 0; filter: blur(3px); letter-spacing: 0.08em; }
+  100% { opacity: 1; filter: none; letter-spacing: normal; }
+}
+@keyframes tx-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes tx-signal { 0%, 100% { opacity: 0.85; } 40% { opacity: 0.15; } 55% { opacity: 0.85; } 70% { opacity: 0.15; } }
+@keyframes tx-dim { from { background-color: rgba(0, 0, 0, 0); } to { background-color: rgba(0, 0, 0, 0.62); } }
+@keyframes tx-undim { from { background-color: rgba(0, 0, 0, 0.62); } to { background-color: rgba(0, 0, 0, 0); } }
+html.vp-xnarrow .tx-chan { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tx-box, .tx-box .ask-msg, .tx-static, .tx-dot, .tx-signal i, .ask-backdrop, .ask-backdrop.tx-out .tx-box { animation: none; }
+  .tx-static { display: none; }
+}
+@media print { .ask-backdrop { display: none; } }
