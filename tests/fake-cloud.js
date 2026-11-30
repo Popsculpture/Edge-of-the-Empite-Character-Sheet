@@ -14,7 +14,7 @@
     // name: in a browser, the localStorage key to share between tabs.
     constructor(name) {
       this.key = name && typeof localStorage !== 'undefined' ? 'fake_cloud_' + name : null;
-      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {} };
+      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {}, awards: {} };
       this.watchers = new Set();
       this.writes = 0;
       if (this.key) {
@@ -22,7 +22,7 @@
         window.addEventListener('storage', e => { if (e.key === this.key) { this.load(); this.tell(); } });
       }
     }
-    load() { try { const v = JSON.parse(localStorage.getItem(this.key)); if (v) this.db = v; } catch (e) {} }
+    load() { try { const v = JSON.parse(localStorage.getItem(this.key)); if (v) this.db = Object.assign({ awards: {} }, v); } catch (e) {} }
     commit() {
       this.writes++;
       if (this.key) localStorage.setItem(this.key, JSON.stringify(this.db));
@@ -97,9 +97,10 @@
           if (c.db.sheets[id]) delete c.db.sheets[id][who];
           c.commit();
         },
-        async closeTable(id, who) {
+        async closeTable(id, who, waiting) {
           need(isGm(id));
           (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; });
+          (waiting || []).forEach(a => { if (c.db.awards[id]) delete c.db.awards[id][a]; });
           delete c.db.tables[id];
           delete user().tables[id];
           c.commit();
@@ -117,6 +118,45 @@
             cb(Object.keys(c.db.members[id] || {}).map(k => Object.assign({ uid: k }, copy(c.db.members[id][k]))));
           });
           return stop;
+        },
+        // Awards, under the same rules as firestore.rules: only the GM sends,
+        // to someone seated at the table, with whole amounts in range; the GM
+        // and the player it is for may read and delete it.
+        async sendAward(id, a) {
+          need(isGm(id));
+          const ok = k => Object.keys(a).every(x => ['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at'].includes(x));
+          need(ok() && Number.isInteger(a.xp) && a.xp >= 0 && a.xp <= 1000 && Number.isInteger(a.credits) && a.credits >= 0 && a.credits <= 1000000
+            && typeof a.note === 'string' && a.note.length <= 120 && !!(c.db.members[id] || {})[a.to]);
+          const aid = 'aw' + (++c.writes) + Math.random().toString(36).slice(2, 6);
+          (c.db.awards[id] = c.db.awards[id] || {})[aid] = copy(a);
+          c.commit();
+          return aid;
+        },
+        watchAwards(id, to, cb) {
+          let last = null;
+          return c.watch(() => {
+            if (to ? to !== uid : !isGm(id)) return;
+            const list = Object.keys(c.db.awards[id] || {}).filter(k => !to || c.db.awards[id][k].to === to)
+              .map(k => Object.assign({ id: k }, copy(c.db.awards[id][k])));
+            const now = JSON.stringify(list);
+            if (now === last) return;
+            last = now;
+            cb(list);
+          });
+        },
+        // Read and delete at once, as the real one does in a transaction.
+        async claimAward(id, aid) {
+          const a = (c.db.awards[id] || {})[aid];
+          if (!a) return null;
+          need(isGm(id) || a.to === uid);
+          delete c.db.awards[id][aid];
+          c.commit();
+          return copy(a);
+        },
+        async cancelAward(id, aid) {
+          need(isGm(id));
+          if (c.db.awards[id]) delete c.db.awards[id][aid];
+          c.commit();
         },
         watchSheet(id, who, cb) {
           let last;

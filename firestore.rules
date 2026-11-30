@@ -10,6 +10,7 @@ rules_version = '2';
 //   tables/{code}                  the table itself: name and who the GM is
 //   tables/{code}/members/{uid}    what the whole table sees of a player
 //   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
+//   tables/{code}/awards/{id}      XP and credits from the GM, until collected
 // Everything not named here is refused, signed in or not.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -92,6 +93,20 @@ service cloud.firestore {
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 1000000;
         allow delete: if isOwner(uid) || isGm();
+      }
+
+      // XP and credits the GM sends a player. Only the GM sends, only to
+      // someone seated at the table, whole amounts within limits. The player
+      // it is for collects it by deleting it; the GM can take it back.
+      match /awards/{aid} {
+        allow create: if isGm()
+          && request.resource.data.keys().hasOnly(['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at'])
+          && request.resource.data.to is string
+          && exists(/databases/$(database)/documents/tables/$(code)/members/$(request.resource.data.to))
+          && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 1000
+          && request.resource.data.credits is int && request.resource.data.credits >= 0 && request.resource.data.credits <= 1000000
+          && request.resource.data.note is string && request.resource.data.note.size() <= 120;
+        allow read, delete: if isGm() || (signedIn() && resource.data.to == request.auth.uid);
       }
     }
   }

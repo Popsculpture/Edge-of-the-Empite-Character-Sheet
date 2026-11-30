@@ -6983,7 +6983,9 @@ const Wizard = (() => {
   // Each player's device shows the table its character as it changes; the
   // GM's device shows every player, and any one sheet in full. The panel
   // opens from the header's table button and works in either mode.
-  let _tb = { busy: false, err: '', code: '', sheet: null };   // sheet: { uid, stop, json } while the GM reads one
+  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set() };
+  // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
+  // skip: players the GM has left out of the next award
   const TABLE_INVITE_KEY = 'sw_table_invite';
   // What this device shows the table of the character being played.
   function tableCard() {
@@ -7002,6 +7004,42 @@ const Wizard = (() => {
       sheet: JSON.stringify(Object.assign(Sync.pack(state), { portrait: '' })),
     };
   }
+  // An award from the GM arrives for a character on this device: add it to
+  // that character's XP and credits, with a line in each ledger, and say so.
+  function tableHasChar(id) { return !!id && (id === state.id || !!readSaved(id)); }
+  function tableReceive(a) {
+    const xp = Math.max(0, Math.round(+a.xp) || 0), cr = Math.max(0, Math.round(+a.credits) || 0);
+    if (!xp && !cr) return;
+    const label = 'Award from ' + (String(a.from || 'the GM').slice(0, 40));
+    const note = String(a.note || '').slice(0, 80);
+    let who;
+    if (a.charId === state.id) {
+      who = (state.name || '').trim() || 'your character';
+      if (xp) { state.xpAdjustment = (state.xpAdjustment || 0) + xp; postLedger('xp', label, xp, note); }
+      if (cr) { state.creditsAdjustment = (state.creditsAdjustment || 0) + cr; postLedger('deposit', label, cr, note); }
+      saveState();
+      render();
+    } else {
+      // A saved character, not the one being played: book it there, and let
+      // cloud saves carry the change to the account.
+      const s = readSaved(a.charId);
+      if (!s) return;
+      who = (s.name || '').trim() || 'a saved character';
+      const at = Date.now();
+      if (!Array.isArray(s.ledger)) s.ledger = [];
+      const line = (kind, amount) => { const e = { ts: at, kind, label, amount }; if (note) e.note = note; s.ledger.push(e); };
+      if (xp) { s.xpAdjustment = (s.xpAdjustment || 0) + xp; line('xp', xp); }
+      if (cr) { s.creditsAdjustment = (s.creditsAdjustment || 0) + cr; line('deposit', cr); }
+      while (s.ledger.length > 500) s.ledger.shift();
+      s.rev = at;
+      try { localStorage.setItem('sw_saved_v1_' + a.charId, JSON.stringify(s)); } catch (e) { return; }
+      Sound.play(xp ? 'heal' : 'credits');
+      Cloud.syncNow();
+    }
+    const what = [xp && `${xp} XP`, cr && `${fmtCr(cr)} credits`].filter(Boolean).join(' and ');
+    askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\nIt is in the ledger${xp && cr ? 's' : ''}.`);
+  }
+
   // Markup built from another person's character: take out anything that
   // could run or load from elsewhere before it goes on the page.
   function safeHtml(html) {
@@ -7016,6 +7054,46 @@ const Wizard = (() => {
       }
     });
     return t.innerHTML;
+  }
+  // The GM's award form. With one player (the sheet view) it sends to them;
+  // otherwise a button per player says who gets it, all of them to start.
+  function tableAwardHtml(v, only) {
+    if (!v.members.length) return '';
+    const dis = _tb.busy ? ' disabled' : '';
+    const to = only ? '' : `
+        <div class="tb-aw-to" role="group" aria-label="Who gets it">${v.members.map(m => {
+          const on = !_tb.skip.has(m.uid);
+          return `<button type="button" class="tb-aw-chip${on ? ' on' : ''}" data-award-to="${esc(m.uid)}" aria-pressed="${on}">${esc(String(m.charName || 'Unnamed').slice(0, 40))}</button>`;
+        }).join('')}</div>`;
+    return `
+      <div class="tb-award">
+        <div class="settings-section-label">${only ? `Award ${esc(String(only.charName || 'this player').slice(0, 40))}` : 'Award XP and credits'}</div>
+        <div class="tb-aw-row">
+          <label class="tb-aw-num"><span>XP</span><input class="contact-input" type="number" data-table-in="aw-xp" min="0" max="1000" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="tb-aw-num"><span>Credits</span><input class="contact-input" type="number" data-table-in="aw-cr" min="0" max="1000000" step="1" inputmode="numeric" placeholder="0"></label>
+          <input class="contact-input tb-aw-note" data-table-in="aw-note" maxlength="120" placeholder="What for, such as Session 12" aria-label="What the award is for">
+        </div>${to}
+        <div class="tb-acts tb-aw-go">
+          <button class="btn btn-primary btn-sm" data-table-act="award"${only ? ` data-only="${esc(only.uid)}"` : ''}${dis}>${only ? 'Send award' : 'Send to the players chosen'}</button>
+          ${_tb.flash ? `<span class="tb-flash" role="status">${esc(_tb.flash)}</span>` : ''}
+        </div>
+      </div>`;
+  }
+  // Awards a player has not collected yet (they are away, or their device
+  // is not holding that character).
+  function tableWaitingHtml(v, only) {
+    const list = (v.awards || []).filter(a => !only || a.to === only);
+    if (!list.length) return '';
+    return `
+      <div class="tb-waiting">
+        <div class="settings-section-label">Waiting to be collected</div>
+        ${list.map(a => `
+          <div class="tb-wait-row">
+            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${[a.xp && `${a.xp} XP`, a.credits && `${fmtCr(a.credits)} credits`].filter(Boolean).join(', ')}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
+            <button class="btn btn-secondary btn-sm" data-table-act="award-cancel" data-id="${esc(a.id)}">Take back</button>
+          </div>`).join('')}
+        <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
+      </div>`;
   }
   function tablePanelHtml() {
     const s = Cloud.status(), v = Cloud.table.view();
@@ -7049,6 +7127,7 @@ const Wizard = (() => {
       return `${head(esc(t.name))}${err}
         <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. You are playing <b>${esc((state.name || '').trim() || 'Unnamed')}</b>. The GM sees this character's whole sheet; the party sees what is below.</p>
         <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
+        <p class="cloud-note">XP and credits the GM awards you land in your character's ledgers by themselves.</p>
         <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="leave"${dis}>Leave this table</button></div>`;
     }
     // The GM, reading one player's sheet.
@@ -7059,7 +7138,7 @@ const Wizard = (() => {
           <h3>${esc(m ? m.charName : 'Player')}</h3>
           <button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>
         </div>${err}
-        ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>` : '<p class="cloud-note">This player has left the table.</p>'}
+        ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${tableAwardHtml(v, m)}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the table.</p>'}
         <div class="tb-sheet" id="tb-sheet"></div>
         ${m ? `<div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="remove"${dis}>Remove from the table</button></div>` : ''}`;
     }
@@ -7072,6 +7151,8 @@ const Wizard = (() => {
       </div>
       <p class="cloud-note">You are the GM. Give players the code, or send them the link. Tap a player to read their sheet as they play.</p>
       <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
+      ${tableAwardHtml(v)}
+      ${tableWaitingHtml(v)}
       <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
   }
   function drawTable() {
@@ -7154,7 +7235,22 @@ const Wizard = (() => {
     else if (act === 'create') tableDo(() => Cloud.table.create(val('name')));
     else if (act === 'leave') askConfirm('Leave this table? The GM and the party will no longer see your character.', () => tableDo(() => Cloud.table.leave()));
     else if (act === 'close') askConfirm('Close this table for everyone? Players keep their characters; the table and its code are gone.', () => { closeTableSheet(); tableDo(() => Cloud.table.close()); });
-    else if (act === 'back') { closeTableSheet(); drawTable(); }
+    else if (act === 'back') { closeTableSheet(); _tb.flash = ''; drawTable(); }
+    else if (act === 'award') {
+      const v = Cloud.table.view();
+      const to = b.dataset.only ? [b.dataset.only] : v.members.map(m => m.uid).filter(u => !_tb.skip.has(u));
+      const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), note = val('aw-note');
+      _tb.flash = '';
+      tableDo(() => Cloud.table.award(to, xp, cr, note).then(n => {
+        modal.querySelectorAll('[data-table-in^="aw-"]').forEach(i => { i.value = ''; });
+        const what = [+xp && `${+xp} XP`, +cr && `${fmtCr(+cr)} credits`].filter(Boolean).join(' and ');
+        _tb.flash = `Sent ${what} to ${n === 1 ? (v.members.find(m => m.uid === to[0]) || {}).charName || '1 player' : n + ' players'}.`;
+        Sound.play('credits');
+      }));
+    } else if (act === 'award-cancel') {
+      const id = b.dataset.id;
+      askConfirm('Take this award back? The player has not collected it yet.', () => tableDo(() => Cloud.table.cancelAward(id)));
+    }
     else if (act === 'remove') {
       const uid = _tb.sheet && _tb.sheet.uid;
       if (uid) askConfirm('Remove this player from the table? They can join again with the code.', () => { closeTableSheet(); tableDo(() => Cloud.table.remove(uid)); });
@@ -7173,9 +7269,18 @@ const Wizard = (() => {
     modal.addEventListener('click', e => {
       const b = e.target.closest('[data-table-act]');
       if (b) { tableAct(b); return; }
+      const chip = e.target.closest('[data-award-to]');
+      if (chip) {
+        const uid = chip.dataset.awardTo;
+        if (_tb.skip.has(uid)) _tb.skip.delete(uid); else _tb.skip.add(uid);
+        chip.classList.toggle('on', !_tb.skip.has(uid));
+        chip.setAttribute('aria-pressed', String(!_tb.skip.has(uid)));
+        return;
+      }
       const m = e.target.closest('[data-table-sheet]');
       if (m) {
         closeTableSheet();
+        _tb.flash = '';
         const uid = m.dataset.tableSheet;
         _tb.sheet = { uid, json: undefined, stop: null };
         const mine = _tb.sheet;
@@ -7193,7 +7298,12 @@ const Wizard = (() => {
       const m = e.target.closest('[data-table-sheet]');
       if (m) { m.click(); return; }
       const i = e.target.closest('[data-table-in]');
-      if (i) { e.preventDefault(); const go = modal.querySelector(`[data-table-act="${i.dataset.tableIn === 'code' ? 'join' : 'create'}"]`); if (go) go.click(); }
+      if (i) {
+        e.preventDefault();
+        const k = i.dataset.tableIn;
+        const go = modal.querySelector(`[data-table-act="${k === 'code' ? 'join' : k.startsWith('aw-') ? 'award' : 'create'}"]`);
+        if (go) go.click();
+      }
     });
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
@@ -7397,7 +7507,8 @@ const Wizard = (() => {
       if (sb) sb.dataset.cloud = s.user ? s.state : '';
     });
     initTable();
-    Cloud.start({ local: cloudLocal, card: tableCard, conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
+    Cloud.start({ local: cloudLocal, card: tableCard, hasChar: tableHasChar, receive: tableReceive,
+                  conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
   }
 
   // ── Character roster (multiple saved characters) ───────────────────────────

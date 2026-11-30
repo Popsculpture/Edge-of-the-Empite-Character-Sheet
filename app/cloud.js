@@ -36,6 +36,11 @@
 //                                    strain and a few other numbers
 //   tables/{code}/sheets/{uid}     the player's whole character, as JSON
 //                                    text, for the GM and the player only
+//   tables/{code}/awards/{id}      XP and credits the GM has sent a player,
+//                                    waiting to be collected: the player's
+//                                    device takes it (deleting it in the
+//                                    same step, so it is only ever counted
+//                                    once) and books it to the character
 // A player's device rewrites its own two documents as the character
 // changes; the GM's device listens. Knowing the code is the invitation.
 const Cloud = (() => {
@@ -254,22 +259,28 @@ const Cloud = (() => {
 
   // One person's seat at a table, on one device.
   //   backend   createTable, getTable, getMember, join, publish, leave,
-  //             removeMember, closeTable, watchMembers, watchSheet
+  //             removeMember, closeTable, watchMembers, watchSheet,
+  //             sendAward, watchAwards, claimAward, cancelAward
   //   me        {uid, name}
   //   local     card() -> { member: {...}, sheet: json }: what this device's
-  //             character shows the table
+  //             character shows the table; has(charId) -> whether this
+  //             device holds that character; receive(award): book it
   //   ui        changed() when the view changes, note(text)
   //   remember  get() / set({id, role} | null): the table to return to
   function createTable({ backend, me, local, ui, remember, rand }) {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName}
-    let members = [];
-    let unwatch = null, sent = '', sentFace = null;
+    let members = [], awards = [];
+    let unwatch = null, unwatchAwards = null, sent = '', sentFace = null;
+    const claiming = new Set();
     const GONE = 'You are no longer at that table: the GM removed you or closed it.';
     const byName = (a, b) => String(a.charName || '').localeCompare(String(b.charName || ''));
-    function stop() { if (unwatch) { unwatch(); unwatch = null; } }
+    function stop() {
+      if (unwatch) { unwatch(); unwatch = null; }
+      if (unwatchAwards) { unwatchAwards(); unwatchAwards = null; }
+    }
     function drop(why) {
       stop();
-      table = null; members = []; sent = ''; sentFace = null;
+      table = null; members = []; awards = []; sent = ''; sentFace = null;
       remember.set(null);
       ui.changed();
       if (why) ui.note(why);
@@ -286,6 +297,27 @@ const Cloud = (() => {
         if (table.role === 'player' && !list.some(m => m.uid === me.uid)) { drop(GONE); return; }
         ui.changed();
       }, () => { if (table && table.id === at) drop(table.role === 'gm' ? 'That table is no longer there.' : GONE); });
+      // Awards: the GM follows every one still waiting; a player follows
+      // those sent to them, and collects each as it arrives.
+      unwatchAwards = backend.watchAwards(at, table.role === 'gm' ? null : me.uid, list => {
+        if (!table || table.id !== at) return;
+        awards = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+        if (table.role === 'gm') { ui.changed(); return; }
+        awards.forEach(a => collect(at, a));
+      });
+    }
+    // Take one award, if this device holds the character it is for. Taking
+    // it deletes it in the same step, so when two of the player's devices
+    // both see it, only one of them books it.
+    async function collect(at, a) {
+      if (claiming.has(a.id) || !local.has || !local.has(a.charId)) return;
+      claiming.add(a.id);
+      try {
+        const got = await backend.claimAward(at, a.id);
+        if (got) local.receive(Object.assign({ id: a.id }, got));
+      } catch (e) {
+        claiming.delete(a.id);   // try again when the list next changes
+      }
     }
     function sit(t, role) {
       table = { id: t.id, name: t.name || 'Table', role, gmName: t.gmName || 'the GM' };
@@ -355,10 +387,31 @@ const Cloud = (() => {
     }
     async function close() {
       if (!table || table.role !== 'gm') return;
-      const id = table.id, who = members.map(m => m.uid);
+      const id = table.id, who = members.map(m => m.uid), waiting = awards.map(a => a.id);
       stop();
-      await backend.closeTable(id, who);
+      await backend.closeTable(id, who, waiting);
       drop();
+    }
+    // The GM sends XP and credits to one or more players. Each gets their own
+    // award, for the character they are playing at the table.
+    async function award(uids, xp, credits, note) {
+      if (!table || table.role !== 'gm') throw new Error('Only the GM can give awards.');
+      const whole = v => (v === '' || v == null ? 0 : Number(v));
+      const x = whole(xp), c = whole(credits);
+      if (!Number.isInteger(x) || x < 0 || x > 1000) throw new Error('XP must be a whole number from 0 to 1,000.');
+      if (!Number.isInteger(c) || c < 0 || c > 1000000) throw new Error('Credits must be a whole number from 0 to 1,000,000.');
+      if (!x && !c) throw new Error('Enter some XP or credits to give.');
+      const to = members.filter(m => (uids || []).includes(m.uid));
+      if (!to.length) throw new Error('Choose who gets it.');
+      const words = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      for (const m of to) {
+        await backend.sendAward(table.id, { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
+          xp: x, credits: c, note: words, from: (me.name || 'the GM').slice(0, 80), at: Date.now() });
+      }
+      return to.length;
+    }
+    async function cancelAward(awardId) {
+      if (table && table.role === 'gm') await backend.cancelAward(table.id, awardId);
     }
     async function remove(uid) {
       if (table && table.role === 'gm') await backend.removeMember(table.id, uid);
@@ -370,8 +423,8 @@ const Cloud = (() => {
       return backend.watchSheet(table.id, uid, cb);
     }
     return {
-      create, join, resume, publish, leave, close, remove, openSheet, stop,
-      view: () => ({ table, members, me: me.uid }),
+      create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
+      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [] }),
     };
   }
 
@@ -455,13 +508,15 @@ const Cloud = (() => {
         b.delete(tables.doc(id).collection('sheets').doc(who));
         await b.commit();
       },
-      // Seats first, the table last: the rules know the GM by the table.
-      async closeTable(id, who) {
+      // Seats and waiting awards first, the table last: the rules know the
+      // GM by the table.
+      async closeTable(id, who, waiting) {
         const b = db.batch();
         (who || []).forEach(w => {
           b.delete(tables.doc(id).collection('members').doc(w));
           b.delete(tables.doc(id).collection('sheets').doc(w));
         });
+        (waiting || []).forEach(a => b.delete(tables.doc(id).collection('awards').doc(a)));
         b.delete(tables.doc(id));
         b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
         await b.commit();
@@ -473,6 +528,24 @@ const Cloud = (() => {
       watchSheet(id, who, cb) {
         return tables.doc(id).collection('sheets').doc(who).onSnapshot(s => cb(s.exists ? s.data().data : null), () => cb(null));
       },
+      async sendAward(id, award) { await tables.doc(id).collection('awards').add(award); },
+      // All waiting awards (to = null, for the GM) or those for one player.
+      watchAwards(id, to, cb) {
+        const all = tables.doc(id).collection('awards');
+        return (to ? all.where('to', '==', to) : all).onSnapshot(
+          s => cb(s.docs.map(d => Object.assign({ id: d.id }, d.data()))), () => {});
+      },
+      // Read and delete in one step: whoever deletes it first has it.
+      async claimAward(id, aid) {
+        const ref = tables.doc(id).collection('awards').doc(aid);
+        return db.runTransaction(async tx => {
+          const s = await tx.get(ref);
+          if (!s.exists) return null;
+          tx.delete(ref);
+          return s.data();
+        });
+      },
+      async cancelAward(id, aid) { await tables.doc(id).collection('awards').doc(aid).delete(); },
     };
   }
 
@@ -545,7 +618,7 @@ const Cloud = (() => {
     user = who;
     if (!who) { setStatus('out'); tableChanged(); return; }
     seat = createTable({
-      backend, me: who, local: { card: hooks.card },
+      backend, me: who, local: { card: hooks.card, has: hooks.hasChar, receive: hooks.receive },
       ui: { changed: tableChanged, note: hooks.note },
       remember: {
         get() { try { const v = JSON.parse(store.get(TABLE_KEY)); return v && v.uid === who.uid ? v : null; } catch (e) { return null; } },
@@ -676,6 +749,8 @@ const Cloud = (() => {
     leave: act(t => t.leave()),
     close: act(t => t.close()),
     remove: act((t, uid) => t.remove(uid)),
+    award: act((t, uids, xp, credits, note) => t.award(uids, xp, credits, note)),
+    cancelAward: act((t, id) => t.cancelAward(id)),
     openSheet: (uid, cb) => (seat ? seat.openSheet(uid, cb) : () => {}),
     onChange(cb) { tableWatchers.push(cb); },
     showCode,

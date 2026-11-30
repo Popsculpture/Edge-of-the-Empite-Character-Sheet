@@ -13,11 +13,13 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 
 // One person at one device.
 function person(cloud, uid, name, character) {
-  const p = { uid, name, char: character || null, notes: [], changes: 0, saved: null };
+  const p = { uid, name, char: character || null, notes: [], changes: 0, saved: null, got: [] };
   p.seat = Cloud.createTable({
     backend: cloud.as(uid),
     me: { uid, name },
     local: {
+      has: id => !!p.char && p.char.id === id,
+      receive: a => { p.got.push(a); p.char.xp = (p.char.xp || 0) + a.xp; p.char.credits = (p.char.credits || 0) + a.credits; },
       card: () => ({
         member: { charId: p.char.id, charName: p.char.name, wound: p.char.wound, woundMax: 14, strain: p.char.strain || 0, strainMax: 12, portrait: p.char.portrait || '' },
         sheet: JSON.stringify(p.char),
@@ -199,4 +201,116 @@ test('a device comes back to its table, unless the seat or the table is gone', a
   const gm3 = person(cloud, 'gm', 'Brandon', { id: 'c9', name: 'GM PC', wound: 0 });
   assert.equal(await gm3.seat.join(code), 'gm');
   assert.equal(cloud.db.members[code].gm, undefined);
+});
+
+test('the GM sends XP and credits; each player collects theirs once', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  const bo = person(cloud, 'bo', 'Bo', { id: 'c2', name: 'Zed', wound: 0 });
+  const code = await gm.seat.create('Table');
+  await ann.seat.join(code); await bo.seat.join(code);
+  await tick();
+  assert.equal(await gm.seat.award(['ann', 'bo'], 15, '2500', '  Session 12  '), 2);
+  await tick(); await tick();
+  assert.deepEqual(ann.got.map(a => [a.xp, a.credits, a.note, a.from, a.charId]), [[15, 2500, 'Session 12', 'Brandon', 'c1']]);
+  assert.equal(bo.char.xp, 15);
+  assert.equal(bo.char.credits, 2500);
+  await tick();
+  assert.deepEqual(gm.view().awards, [], 'collected, so nothing is left waiting');
+  // Only Ann this time.
+  await gm.seat.award(['ann'], 5, 0, '');
+  await tick(); await tick();
+  assert.equal(ann.char.xp, 20);
+  assert.equal(bo.char.xp, 15);
+});
+
+test('an award waits for a player who is away, and the GM can take it back', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  const code = await gm.seat.create('Table');
+  await ann.seat.join(code);
+  ann.seat.stop();                      // Ann closes the app
+  await gm.seat.award(['ann'], 10, 0, 'Late');
+  await gm.seat.award(['ann'], 0, 500, 'Fee');
+  await tick();
+  assert.deepEqual(gm.view().awards.map(a => a.note), ['Late', 'Fee']);
+  await gm.seat.cancelAward(gm.view().awards[1].id);
+  await tick();
+  // Ann comes back: she collects what is still there, once.
+  const back = person(cloud, 'ann', 'Ann', ann.char);
+  back.saved = ann.saved;
+  await back.seat.resume();
+  await tick(); await tick();
+  assert.deepEqual(back.got.map(a => a.note), ['Late']);
+  assert.equal(back.char.credits || 0, 0);
+});
+
+test('two devices of the same player: an award is booked by one of them only', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const shared = { id: 'c1', name: 'Mannix', wound: 0 };
+  const phone = person(cloud, 'ann', 'Ann', shared);
+  const code = await gm.seat.create('Table');
+  await phone.seat.join(code);
+  const desk = person(cloud, 'ann', 'Ann', shared);
+  desk.saved = phone.saved;
+  await desk.seat.resume();
+  await tick();
+  await gm.seat.award(['ann'], 25, 0, 'Both see it');
+  await tick(); await tick(); await tick();
+  assert.equal(phone.got.length + desk.got.length, 1);
+  assert.equal(shared.xp, 25);
+});
+
+test('a device without that character leaves the award for one that has it', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  const code = await gm.seat.create('Table');
+  await ann.seat.join(code);
+  ann.seat.stop();
+  // Ann's other device is playing someone else and does not hold Mannix.
+  const other = person(cloud, 'ann', 'Ann', { id: 'c9', name: 'Someone else', wound: 0 });
+  other.saved = { id: code, role: 'player' };
+  await gm.seat.award(['ann'], 10, 0, 'For Mannix');
+  await other.seat.resume();
+  await tick(); await tick();
+  assert.equal(other.got.length, 0);
+  assert.equal(Object.keys(cloud.db.awards[code]).length, 1, 'still waiting');
+});
+
+test('awards are checked: amounts, recipients, and who may send them', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  const code = await gm.seat.create('Table');
+  await ann.seat.join(code);
+  await tick();
+  await assert.rejects(gm.seat.award(['ann'], 0, 0, ''), /Enter some XP or credits/);
+  await assert.rejects(gm.seat.award(['ann'], -5, 0, ''), /XP must be/);
+  await assert.rejects(gm.seat.award(['ann'], 2.5, 0, ''), /XP must be/);
+  await assert.rejects(gm.seat.award(['ann'], 0, 2000000, ''), /Credits must be/);
+  await assert.rejects(gm.seat.award([], 5, 0, ''), /Choose who/);
+  await assert.rejects(gm.seat.award(['stranger'], 5, 0, ''), /Choose who/);
+  await assert.rejects(ann.seat.award(['ann'], 5, 0, ''), /Only the GM/);
+  // Going round the app straight to the cloud: a player cannot award themself,
+  // and the GM cannot send to someone not at the table.
+  await assert.rejects(cloud.as('ann').sendAward(code, { to: 'ann', charId: 'c1', charName: 'M', xp: 500, credits: 0, note: '', from: 'x', at: 1 }), { code: 'permission-denied' });
+  await assert.rejects(cloud.as('gm').sendAward(code, { to: 'nobody', charId: '', charName: '', xp: 5, credits: 0, note: '', from: 'x', at: 1 }), { code: 'permission-denied' });
+  await assert.rejects(cloud.as('gm').sendAward(code, { to: 'ann', charId: 'c1', charName: 'M', xp: 5000, credits: 0, note: '', from: 'x', at: 1 }), { code: 'permission-denied' });
+});
+
+test('closing the table clears awards still waiting', async () => {
+  const cloud = new FakeCloud();
+  const gm = person(cloud, 'gm', 'Brandon');
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  const code = await gm.seat.create('Table');
+  await ann.seat.join(code);
+  ann.seat.stop();
+  await gm.seat.award(['ann'], 10, 0, '');
+  await tick();
+  await gm.seat.close();
+  assert.deepEqual(cloud.db.awards[code], {});
 });
