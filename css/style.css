@@ -3922,11 +3922,20 @@ html.vp-xnarrow {
   .dc-diff button { flex: 1 1 45%; }
   .roster-bar .btn, .settings-actions .btn { flex: 1 1 calc(50% - 6px); }
 }
-/* Phones under 350px wide: smaller tile icons and names, no subtitle, so nothing is cut short. */
-@media (max-width: 349px) {
+/* Phones 360 to 374px wide: slightly smaller tile icons so the longest subtitles fit. */
+@media (min-width: 360px) and (max-width: 374px) {
+  html.vp-mobile .mnav-tile { gap: 6px; padding-left: 6px; padding-right: 6px; }
+  html.vp-mobile .mnav-tile .mnav-ico, html.vp-mobile .mnav-tile .mnav-ico svg { width: 26px; height: 26px; }
+}
+/* Phones under 360px wide: smaller tile icons and names, no subtitle, so nothing
+   is cut short; the six characteristics share the strip's width evenly. */
+@media (max-width: 359px) {
   html.vp-mobile .mnav-tile .mnav-ico, html.vp-mobile .mnav-tile .mnav-ico svg { width: 24px; height: 24px; }
   html.vp-mobile .mnav-tile .mnav-name { font-size: 0.76rem; }
   html.vp-mobile .mnav-tile .mnav-sub { display: none; }
+  html.vp-mobile .char-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html.vp-mobile .strip-cell { padding-left: 2px; padding-right: 2px; }
+  html.vp-mobile .strip-cell-name { font-size: 0.58rem; }
 }
 
 
