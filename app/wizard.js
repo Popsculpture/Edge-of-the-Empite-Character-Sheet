@@ -307,6 +307,13 @@ const Wizard = (() => {
           <div class="fx-row-text"><span class="fx-row-name">Kyber crystal</span><span class="fx-row-note">This character's lightsaber colour, for these switches and lightsaber weapons</span></div>
           ${Sheet.crystalPicker(state, false)}
         </div>
+        <div class="fx-row fx-row-droid">
+          <div class="fx-row-text"><span class="fx-row-name">Chatter droid</span><span class="fx-row-note">Who pipes up when Droid chatter is on. Tap one to hear it.</span></div>
+          <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) =>
+            `<button type="button" class="droid-opt${droidChoice() === k ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${droidChoice() === k}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid)$/, '')}</span></button>`).join('')}
+            <button type="button" class="droid-opt droid-mix${droidChoice() === 'mix' ? ' on' : ''}" data-droid-who="mix" aria-pressed="${droidChoice() === 'mix'}"><span class="droid-mix-ico" aria-hidden="true">?</span><span>Mix</span></button>
+          </div>
+        </div>
         <div class="settings-section-label">Faction Skin</div>
         <div class="theme-swatches">
           ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
@@ -328,6 +335,17 @@ const Wizard = (() => {
       }
       const cy = e.target.closest('[data-crystal]');
       if (cy) { setCrystal(cy.dataset.crystal); return; }
+      const dw = e.target.closest('[data-droid-who]');
+      if (dw) {
+        localStorage.setItem(DROID_KEY, dw.dataset.droidWho);
+        modal.querySelectorAll('[data-droid-who]').forEach(b => {
+          const on = b === dw;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+        droidSay('hello', null, true);
+        return;
+      }
       const tr = e.target.closest('[data-trans]');
       if (tr) {
         localStorage.setItem(TRANSITION_KEY, tr.dataset.trans === 'wipe' ? 'wipe' : 'readout');
@@ -7196,60 +7214,199 @@ const Wizard = (() => {
   }
 
   // ── Droid chatter ─────────────────────────────────────────────────────
-  // Now and then (on some tab changes, and after a few big moments) an
-  // astromech pipes up with a burst of beeps and a translation. Never more
-  // than once every half a minute; switched off in Settings > Effects.
-  const DROID_LINES = {
-    any: [
-      'All systems nominal. Mostly.',
-      'I have backed up your character. Twice. You are welcome.',
-      'Scanning... no Imperial patrols. Yet.',
-      'Someone should really oil my left wheel.',
-      'I ran the odds. I am keeping them to myself.',
-    ],
-    sheet: ['Vital signs acceptable. I have seen worse. Recently.', 'Your dice are warm. I would not touch them.'],
-    talents: ['An impressive list. I have a periscope and a fire extinguisher.'],
-    skills: ['We could all stand to improve. Even me. Slightly.'],
-    force: ['The Force does not register on my sensors. I am impressed anyway.'],
-    'play-gear': ['That blaster needs cleaning. I am only mentioning it.'],
-    'play-fleet': ['Hyperdrive diagnostic complete. Please do not ask what I found.'],
-    companions: ['Another droid? I will be polite. For now.'],
-    social: ['Your file is up to date. Nobody else has read it. Probably.'],
-    market: ['Haggle. Always haggle.'],
-    crafting: ['Careful with that hydrospanner. I bruise easily.'],
-    reference: ['Rules are suggestions with numbers attached.'],
-    crit: ['Medical droid requested. It is not coming. I will do my best.', 'That looked painful. I have logged it for the insurance claim.'],
-    destiny: ['The tokens have spoken. I do not trust them.'],
-    jump: ['Coordinates logged. Hold on to something.', 'Jump plotted. Nothing in the way. Probably.'],
-    session: ['Session started. I have charged my arc welder, just in case.'],
-    hello: ['Chatter circuits online. You will barely notice me.'],
+  // Now and then (on some tab changes, and after a few big moments) a droid
+  // pipes up. Never more than once every half a minute; switched off in
+  // Settings > Effects, where the player also picks which droid it is (or a
+  // mix). Each has its own voice: the astromechs beep, so their lines come
+  // as a sound and a translation; the others talk.
+  //   R2  cheeky problem-solver: smug, brave, protective, short translations
+  //   T3  quiet technician: measured, practical, firm when it disagrees
+  //   HK-47  polite assassin: labelled sentences, "Master", the odd "meatbag"
+  //   B1  anxious employee: "Roger, roger", eager, literal, nervous
+  //   B2  blunt enforcer: short commands, no small talk
+  const DROID_KEY = 'sw_fx_droid_who';
+  // The portraits carry the same ?v= as the scripts (index.html prefetches
+  // them under it, so they are saved for offline use with everything else).
+  const DROID_IMG_V = (((document.querySelector('script[src*="app/wizard.js"]') || {}).src || '').split('v=')[1]) || '1';
+  const DROIDS = {
+    r2: { name: 'R2 astromech', img: 'icons/droids/r2.svg', beeps: true },
+    t3: { name: 'T3 astromech', img: 'icons/droids/t3.svg', beeps: true },
+    hk47: { name: 'HK-47', img: 'icons/droids/hk47.svg' },
+    b1: { name: 'B1 battle droid', img: 'icons/droids/b1.svg' },
+    b2: { name: 'B2 super battle droid', img: 'icons/droids/b2.svg' },
   };
-  const DROID_BEEPS = ['bweep', 'dwoo', 'bip', 'zwee', 'boop', 'vrrt', 'deet', 'whirr', 'bwoo'];
+  // Astromech lines are [the sound, its translation]; the others are speech.
+  const DROID_LINES = {
+    r2: {
+      hello: [['Rising whistle', 'Online. Somebody has to keep you alive.']],
+      any: [
+        ['Indignant whistle', 'I fixed it. You broke it again.'],
+        ['Confident chirp', 'Keep them busy. I\'ll open the door.'],
+        ['Smug chirp', 'Already done. You\'re welcome.'],
+        ['Impatient trill', 'Are we going or not?'],
+        ['Low grumble', 'Nobody listens to the astromech.'],
+        ['Excited burble', 'I have a plan. You won\'t like it.'],
+      ],
+      sheet: [['Concerned beep', 'Your vitals are fine. Your choices, less so.']],
+      talents: [['Unimpressed blip', 'Nice tricks. I have a fire extinguisher and a periscope.']],
+      skills: [['Sharp tweet', 'You could stand to practise. I don\'t need to.']],
+      force: [['Thoughtful chirp', 'I don\'t feel the Force. I just fix what it breaks.']],
+      'play-gear': [['Rapid clicks', 'Rerouted your power cell. It works better now. Don\'t ask how.']],
+      'play-fleet': [['Proud whistle', 'The hyperdrive works. I made sure of it.']],
+      companions: [['Wary beep', 'New droid? I outrank it.']],
+      social: [['Quiet whistle', 'Your secrets are safe. Mostly.']],
+      market: [['Skeptical warble', 'That price is a scam. Walk away.']],
+      crafting: [['Eager trill', 'Hand me that. No, the other one.']],
+      reference: [['Bored chirp', 'I memorised the rules. You should try it.']],
+      crit: [['Alarmed shriek', 'Stop getting shot!'], ['Frantic beeps', 'Hold still. I have a bacta dispenser somewhere.']],
+      destiny: [['Ominous warble', 'The pool just turned. I saw that.']],
+      jump: [['Triumphant whistle', 'Jump plotted. Faster than the navicomputer, naturally.'], ['Rising whistle', 'Coordinates locked. Hold on.']],
+      session: [['Determined chirp', 'New session. Try not to need rescuing.']],
+    },
+    t3: {
+      hello: [['Two measured chirps', 'Systems ready. Standing by.']],
+      any: [
+        ['Two measured chirps', 'The damaged component is isolated. I can repair it.'],
+        ['Low, insistent trill', 'No. That file stays encrypted.'],
+        ['Soft trill', 'Diagnostics complete. Nothing urgent.'],
+        ['Steady beep', 'I will watch the door.'],
+        ['Quiet whistle', 'Logged. In case we need it later.'],
+        ['Patient chirp', 'Recalibrating. One moment.'],
+      ],
+      sheet: [['Measured beeps', 'Wounds and strain logged. Pace yourself.']],
+      talents: [['Approving trill', 'Training records updated. Good progress.']],
+      skills: [['Two short chirps', 'Your weakest skill is noted. We can work on it.']],
+      force: [['Curious trill', 'Readings are unusual. I will keep recording.']],
+      'play-gear': [['Short trill', 'Two items need maintenance. I have marked them.']],
+      'play-fleet': [['Low hum and a chirp', 'Hull integrity acceptable. I would not test it.']],
+      companions: [['Friendly chirp', 'I will share the charging station.']],
+      social: [['Quiet chirp', 'Your records are secure. I checked twice.']],
+      market: [['Doubtful beep', 'Compare three sellers first. I already have.']],
+      crafting: [['Focused clicks', 'Tolerances within limits. Proceed.']],
+      reference: [['Measured chirps', 'Reference loaded. Ask if you need a ruling.']],
+      crit: [['Low, urgent trill', 'Injury catalogued. Medical supplies are in my left compartment.']],
+      destiny: [['Thoughtful trill', 'Destiny pool recorded. The balance has shifted.']],
+      jump: [['Two measured chirps', 'Course plotted. The margins are safe.']],
+      session: [['Steady beeps', 'Session check logged. Ready when you are.']],
+    },
+    hk47: {
+      hello: ['Statement: Chatter protocols active, Master. I am at your service, and at the service of anyone you wish removed.'],
+      any: [
+        'Assessment: Your equipment is adequate. Your survival instincts remain unverified.',
+        'Query: Would you prefer an efficient solution, Master, or another conversation?',
+        'Observation: Organics require food, sleep and reassurance. It is remarkably inefficient, Master.',
+        'Statement: I have calculated seventeen ways out of this room, Master. Four of them involve the door.',
+        'Recommendation: Whatever the meatbags are debating, a blaster would settle it sooner.',
+        'Observation: It has been some time since you shot anyone, Master. I mention it only in passing.',
+      ],
+      sheet: ['Assessment: Your vital signs are within tolerances, Master. For the moment.'],
+      talents: ['Assessment: An impressive list of abilities, Master. Very nearly enough to survive without me.'],
+      skills: ['Observation: Your aim could be improved, Master. I would be delighted to help you practise. On a meatbag.'],
+      force: ['Statement: The Force is a fine tool, Master. A blaster rifle is a finer one.'],
+      'play-gear': ['Observation: This weapon is serviceable, Master. I would prefer something with a wider blast radius.'],
+      'play-fleet': ['Query: Does this vessel carry a weapons locker, Master, or only optimism?'],
+      companions: ['Observation: Another droid. I will assume it is not an assassin until it proves otherwise.'],
+      social: ['Query: Shall I add any of these contacts to my list of targets, Master? Purely as a precaution.'],
+      market: ['Recommendation: Pay the merchant, Master. Or do not, and allow me to negotiate.'],
+      crafting: ['Statement: Modifications approved, Master. Lethality is a virtue.'],
+      reference: ['Observation: These rules were written by meatbags who have never been shot, Master.'],
+      crit: ['Observation: You are leaking, Master. I recommend that you stop.', 'Assessment: That wound was poorly delivered. A professional would have finished the job.'],
+      destiny: ['Assessment: The odds have shifted, Master. I find that invigorating.'],
+      jump: ['Statement: Course set, Master. I look forward to meeting the meatbags at our destination.'],
+      session: ['Statement: A new mission, Master. I have cleaned my targeting optics in anticipation.'],
+    },
+    b1: {
+      hello: ['Roger, roger. Chatter unit online! Um. What do I do now?'],
+      any: [
+        'Roger, roger. Equipment checked! Was I supposed to check whether it works?',
+        'That\'s a very good plan, sir. Am I in the dangerous part?',
+        'I was told there would be a briefing. Was that the briefing?',
+        'Roger, roger. Standing by. Still standing by. Is it time yet?',
+        'Why do we always have to go first? I mean, roger, roger.',
+        'Everything is under control, sir! Probably. Mostly. Roger, roger.',
+      ],
+      sheet: ['Your health looks great, sir! Mine is fine too. I think.'],
+      talents: ['Wow, you can do all that? I can walk. And sometimes turn.'],
+      skills: ['Roger, roger. Practising. Wait, practising what?'],
+      force: ['Jedi stuff? Oh no. I mean, roger, roger!'],
+      'play-gear': ['Roger, roger. I counted your gear twice. I got two different numbers.'],
+      'play-fleet': ['Nice ship, sir! Where do I sit? Is it near the escape pod?'],
+      companions: ['A new droid! Hi! Are you in charge? No? Oh, good.'],
+      social: ['I\'m not reading your notes, sir. Roger, roger. Okay, I read one.'],
+      market: ['Roger, roger, buying things. Do we have money? Wait, don\'t tell me.'],
+      crafting: ['Roger, roger. Which end of the hydrospanner is the front?'],
+      reference: ['So many rules. I like rules. Rules mean somebody knows what\'s going on.'],
+      crit: ['Uh-oh. That looks bad. Is that bad? That looks bad.', 'Medic! Do we have a medic? Am I the medic?'],
+      destiny: ['The tokens flipped! Is that good for us? Roger, roger, I\'ll wait and see.'],
+      jump: ['Roger, roger. Jumping to lightspeed. I hate this part.'],
+      session: ['New mission! Roger, roger. Wait. What\'s the mission?'],
+    },
+    b2: {
+      hello: ['Online. Give me a target.'],
+      any: [
+        'Armor insufficient. Upgrade it.',
+        'Route blocked. Find another route. Or authorize removal.',
+        'Talking wastes time. Move.',
+        'Threat level low. Disappointing.',
+        'Objective first. No questions.',
+        'Perimeter secure. For now.',
+      ],
+      sheet: ['Damage within limits. Keep fighting.'],
+      talents: ['Useful. Use them on the enemy.'],
+      skills: ['Weak skills. Train them.'],
+      force: ['Force tricks. A blaster is faster.'],
+      'play-gear': ['Not enough firepower. Never enough firepower.'],
+      'play-fleet': ['Ship armed. Arm it more.'],
+      companions: ['New unit. Keep up or get left behind.'],
+      social: ['Contacts. Allies or targets. Decide.'],
+      market: ['Buy weapons. Skip the rest.'],
+      crafting: ['Bigger barrel. Done.'],
+      reference: ['Rules noted. Breaking them is faster.'],
+      crit: ['Wounded. Walk it off.', 'Damage critical. Keep shooting.'],
+      destiny: ['Odds changed. Irrelevant. Attack.'],
+      jump: ['Jump confirmed. Hostiles at destination. Good.'],
+      session: ['Mission start. Find the objective. Secure it.'],
+    },
+  };
+  const EVENT_TOPICS = ['crit', 'destiny', 'jump', 'session', 'hello'];
+  function droidChoice() {
+    const v = localStorage.getItem(DROID_KEY);
+    return v === 'mix' || DROIDS[v] ? v : 'r2';
+  }
   let _droidAt = 0;
-  function droidSay(topic, chance) {
-    if (!topic || !fxOn('droid')) return;
-    if (chance != null && Math.random() > chance) return;
-    const now = Date.now();
-    if (now - _droidAt < 30000) return;
-    const own = DROID_LINES[topic] || [];
-    const pool = ['crit', 'destiny', 'jump', 'session', 'hello'].includes(topic) ? own : own.concat(DROID_LINES.any);
+  // force: show it now, whatever the chance, the cooldown or the switch
+  // (used when the player picks a droid in Settings, to hear it).
+  function droidSay(topic, chance, force, whoOverride) {
+    if (!topic) return;
+    if (!force) {
+      if (!fxOn('droid')) return;
+      if (chance != null && Math.random() > chance) return;
+      if (Date.now() - _droidAt < 30000) return;
+    }
+    let who = whoOverride || droidChoice();
+    if (who === 'mix') { const ks = Object.keys(DROIDS); who = ks[Math.floor(Math.random() * ks.length)]; }
+    const d = DROIDS[who], lines = DROID_LINES[who];
+    const own = lines[topic] || [];
+    const pool = EVENT_TOPICS.includes(topic) ? own : own.concat(lines.any);
     if (!pool.length) return;
-    _droidAt = now;
+    _droidAt = Date.now();
     const line = pool[Math.floor(Math.random() * pool.length)];
-    const beeps = Array.from({ length: 3 + Math.floor(Math.random() * 2) }, () => DROID_BEEPS[Math.floor(Math.random() * DROID_BEEPS.length)]).join('-');
+    const text = d.beeps
+      ? `<span class="droid-cue">${esc(line[0])}</span><span class="droid-tr"><span class="droid-tag">Translation</span> &ldquo;${esc(line[1])}&rdquo;</span>`
+      : `<span class="droid-tr">&ldquo;${esc(line)}&rdquo;</span>`;
     document.querySelectorAll('.droid-bubble').forEach(b => b.remove());
     const el = document.createElement('div');
-    el.className = 'droid-bubble';
+    el.className = 'droid-bubble droid-' + who;
     el.setAttribute('role', 'status');
-    el.innerHTML = `<span class="droid-dome" aria-hidden="true"><i></i></span>
-      <div class="droid-text"><span class="droid-beeps" aria-hidden="true">${beeps}</span><span class="droid-tr"><span class="droid-tag">Translation</span> ${esc(line)}</span></div>`;
+    el.innerHTML = `<img class="droid-pic" src="${d.img}?v=${DROID_IMG_V}" alt="">
+      <div class="droid-text"><span class="droid-name">${d.name}</span>${text}</div>`;
     const head = document.getElementById('site-header');
     el.style.top = Math.max(12, (head ? head.getBoundingClientRect().bottom : 70) + 12) + 'px';
     document.body.appendChild(el);
-    Sound.play('droid');
+    Sound.play('droid', { who });
     const bye = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
     el.addEventListener('click', bye);
-    setTimeout(bye, 5200);
+    setTimeout(bye, d.beeps ? 5200 : 6200);
   }
 
   // ── Start-up sequence ─────────────────────────────────────────────────

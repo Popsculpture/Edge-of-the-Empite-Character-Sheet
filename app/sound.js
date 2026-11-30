@@ -205,8 +205,37 @@ const Sound = (() => {
       tone({ type: 'sawtooth', f: 120, f2: 44, dur: 0.38, vol: 0.11, filter: { type: 'lowpass', f: 520 } });
       noise({ f: 900, f2: 240, q: 2, dur: 0.3, vol: 0.12 });
     },
-    // An astromech piping up: a run of chirps and whistles, sometimes a warble.
-    droid() {
+    // A droid piping up, each in its own voice: an R2's quick chirps and
+    // whistles, a T3's lower, measured trills, and for the talkers a short
+    // electronic murmur under the words (HK-47 smooth, B1 thin and nasal,
+    // B2 a low growl with a clank).
+    droid({ who = 'r2' } = {}) {
+      if (who === 't3') {
+        let at = 0;
+        const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const f = rand(520, 1250), d = rand(0.09, 0.16);
+          tone({ type: 'triangle', f, f2: f * rand(0.85, 1.2), at, dur: d, vol: 0.1 });
+          at += d + 0.07;
+        }
+        for (let j = 0; j < 8; j++) tone({ f: j % 2 ? 900 : 760, at: at + j * 0.035, dur: 0.035, vol: 0.05 });
+        return;
+      }
+      if (who === 'hk47' || who === 'b1' || who === 'b2') {
+        const v = { hk47: { f: 118, fm: [700, 1500], n: 6, d: 0.075, vol: 0.05 },
+                    b1:   { f: 225, fm: [1300, 2300], n: 7, d: 0.06, vol: 0.04 },
+                    b2:   { f: 72,  fm: [380, 700],  n: 4, d: 0.11, vol: 0.07 } }[who];
+        let at = 0;
+        for (let i = 0; i < v.n; i++) {
+          const f = v.f * rand(0.92, 1.1);
+          tone({ type: who === 'b2' ? 'square' : 'sawtooth', f, f2: f * rand(0.9, 1.1), at, dur: v.d, vol: v.vol, attack: 0.01,
+                 filter: { type: 'bandpass', f: rand(v.fm[0], v.fm[1]) } });
+          at += v.d + rand(0.01, 0.04);
+        }
+        if (who === 'b2') noise({ type: 'bandpass', f: 1800, q: 3, at: 0, dur: 0.08, vol: 0.14 });
+        if (who === 'hk47') tone({ type: 'triangle', f: 1400, f2: 900, at, dur: 0.08, vol: 0.03 });
+        return;
+      }
       let at = 0;
       const n = 5 + Math.floor(Math.random() * 5);
       for (let i = 0; i < n; i++) {

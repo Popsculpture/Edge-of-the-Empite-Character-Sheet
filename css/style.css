@@ -5064,3 +5064,22 @@ html.vp-mobile .destiny-panel:not(.open) .destiny-mini { order: 100; flex: 0 0 1
 .place-chip-del { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 4px; }
 .place-chip-del:hover { color: var(--text); }
 html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
+
+/* ── Chatter droids: portraits in the bubble and the Settings picker ────── */
+.droid-pic {
+  flex: none; width: 46px; height: 46px; padding: 3px; border-radius: 50%; object-fit: contain;
+  background: radial-gradient(circle at 50% 40%, var(--surface2), var(--bg)); border: 1px solid var(--accent-border);
+}
+.droid-name { font: 700 0.66rem/1.2 var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.droid-cue { font-size: 0.74rem; font-style: italic; color: var(--muted); }
+.fx-row-droid { flex-wrap: wrap; }
+.droid-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; width: 100%; }
+.droid-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: 66px; padding: 6px 4px; cursor: pointer;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font: 600 0.66rem/1.15 var(--font-display, inherit); text-align: center;
+}
+.droid-opt img { width: 44px; height: 44px; object-fit: contain; }
+.droid-opt:hover { border-color: var(--accent-border); color: var(--text); }
+.droid-opt.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 10px var(--accent-bg); }
+.droid-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.droid-mix-ico { width: 44px; height: 44px; display: grid; place-items: center; font: 800 1.4rem/1 var(--font-display, inherit); color: var(--accent); }
