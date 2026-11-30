@@ -2349,7 +2349,27 @@ const Wizard = (() => {
   // the die's twelve faces, six show one dark pip, one shows two, two show
   // one light pip and three show two (the same faces as the dice tray's).
   const FORCE_PIPS = ['D', 'D', 'D', 'D', 'D', 'D', 'DD', 'L', 'L', 'LL', 'LL', 'LL'];
+  // At a table the pool is the table's: a flip or a roll goes to the cloud,
+  // and comes back to every HUD from there.
+  function tableDestinyAct(btn, v) {
+    const act = btn.dataset.destiny;
+    const p = v.shared.state.destiny || { light: 0, dark: 0 };
+    const l = +p.light || 0, d = +p.dark || 0;
+    let job;
+    if (act === 'tflip') job = Cloud.table.flipDestiny().then(ok => { if (ok) Sound.play('flip'); });
+    else if (act === 'roll') {
+      let L = 0, D = 0;
+      const n = Math.max(1, +btn.dataset.players || 1);
+      for (let i = 0; i < n; i++) for (const c of FORCE_PIPS[Math.floor(Math.random() * FORCE_PIPS.length)]) { if (c === 'L') L++; else D++; }
+      job = Cloud.table.setDestiny(Math.min(20, L), Math.min(20 - Math.min(20, L), D)).then(() => Sound.play('tokens', { n: L + D }));
+    } else if (act === 'add') job = Cloud.table.setDestiny(l + (btn.dataset.side === 'D' ? 0 : 1), d + (btn.dataset.side === 'D' ? 1 : 0));
+    else if (act === 'clear') job = Cloud.table.setDestiny(0, 0);
+    else return;
+    job.catch(err => askNotice((err && err.message) || String(err)));
+  }
   function destinyAct(btn) {
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    if (tv && tv.table) { tableDestinyAct(btn, tv); return; }
     if (!Array.isArray(state.destiny)) state.destiny = [];
     const pool = state.destiny;
     const act = btn.dataset.destiny;
@@ -6374,9 +6394,11 @@ const Wizard = (() => {
     const c = $('#step-content');
     const d = Engine.derive(state);
     if (!d) { c.innerHTML = '<div class="empty-state">No character yet. Switch to Creation mode to build one.</div>'; return; }
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
     Play.renderFleet(c, {
-      state, d,
+      state, d, table: tv && tv.table ? tv : null,
       api: {
+        ...shareApi,
         sellVehicle: playSellVehicle,
         releaseVehicle: playReleaseVehicle,
         setVehicleField: playSetVehicleField,
@@ -6463,9 +6485,11 @@ const Wizard = (() => {
     const d = Engine.derive(state);
     if (!d) { c.innerHTML = '<div class="empty-state">No character yet. Switch to Creation mode to build one.</div>'; return; }
     syncCompanions();
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
     Play.renderCompanions(c, {
-      state, d,
+      state, d, table: tv && tv.table ? tv : null,
       api: {
+        ...shareApi,
         sellCompanion: playSellCompanion,
         setCompanionField: playSetCompanionField,
         gotoMarket: gotoMarketStep,
@@ -6978,12 +7002,51 @@ const Wizard = (() => {
     });
   }
 
+  // The GM rolled the session check for the table: work out what it means
+  // for this character (from the table's chart) and apply it, once per roll.
+  function applyTableSession(v) {
+    const ses = v.shared.state.session;
+    const mech = Engine.activeMechanic(state);
+    if (!ses || !(+ses.roll) || (mech !== 'obligation' && mech !== 'duty')) return false;
+    if (!state.sess || typeof state.sess !== 'object') state.sess = {};
+    if (state.sess.tableAt === ses.at) return false;
+    const duty = mech === 'duty', roll = +ses.roll;
+    const chart = Sheet.tableChart(v, mech);
+    const me = chart.rows.find(r => r.uid === v.me);
+    const triggered = roll <= chart.total;
+    const mine = triggered && !!me && me.val > 0 && roll >= me.from && roll <= me.to;
+    const doubles = roll === 100 || roll % 11 === 0;
+    const n = triggered ? (mine ? 2 : 1) * (doubles ? 2 : 1) : 0;
+    Object.assign(state.sess, { group: chart.total, from: me ? me.from : 1, to: me ? me.to : 0, roll, triggered, mine, doubles, tableAt: ses.at });
+    state.sessMod = {};
+    if (n) state.sessMod[duty ? 'wound' : 'strain'] = duty ? n : -n;
+    saveState();
+    if (triggered) Sound.play(duty ? 'triumph' : 'despair');
+    return true;
+  }
+  // The table's shared panels on the HUD, redrawn in place when the table
+  // changes (a whole redraw would lose what is being typed elsewhere).
+  function redrawTablePanels() {
+    if (!STEPS[state.step] || STEPS[state.step].id !== 'sheet') return;
+    const d = Engine.derive(state);
+    const swap = (sel, html) => {
+      const el = $(`#step-content ${sel}`);
+      if (!el || el.contains(document.activeElement) && document.activeElement.matches('input, select, textarea')) return;
+      const t = document.createElement('template');
+      t.innerHTML = html.trim();
+      if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
+    };
+    swap('.destiny-panel', Sheet.destinyBlock(state));
+    swap('.init-panel', Sheet.initBlock(state, d));
+    swap('.sess-panel', Sheet.sessionBlock(state));
+  }
+
   // ── Table (Cloud.table) ───────────────────────────────────────────────
   // A GM's table: the GM starts one and gets a code; players join with it.
   // Each player's device shows the table its character as it changes; the
   // GM's device shows every player, and any one sheet in full. The panel
   // opens from the header's table button and works in either mode.
-  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set() };
+  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny']) };
   // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
   // skip: players the GM has left out of the next award
   const TABLE_INVITE_KEY = 'sw_table_invite';
@@ -6999,6 +7062,9 @@ const Wizard = (() => {
         strain: state.strainCur || 0, strainMax: d.strain_threshold || 0,
         soak: d.soak || 0, defM: d.defense_melee || 0, defR: d.defense_ranged || 0,
         crits: (state.crits || []).length, portrait: state.portrait || '',
+        mech: Engine.activeMechanic(state) || '',
+        oblType: (state.obligation && state.obligation.type) || '', oblMag: (state.obligation && state.obligation.type && +state.obligation.magnitude) || 0,
+        dutyType: (state.duty && state.duty.type) || '', dutyVal: Math.max(0, +((state.duty || {}).value) || 0),
       },
       // The portrait travels in the member card; the sheet goes without it.
       sheet: JSON.stringify(Object.assign(Sync.pack(state), { portrait: '' })),
@@ -7055,6 +7121,88 @@ const Wizard = (() => {
     });
     return t.innerHTML;
   }
+  // The GM's tools for what the table shares: the Destiny Pool, the
+  // initiative order and the session check. Each folds away (remembered for
+  // this visit) so the panel stays short.
+  function tableToolsHtml(v) {
+    const fold = (key, title, sub, body) => `
+      <details class="tb-tool" data-tool="${key}"${_tb.tools.has(key) ? ' open' : ''}>
+        <summary><span>${title}</span><span class="tb-tool-sub">${sub}</span></summary>
+        <div class="tb-tool-body">${body}</div>
+      </details>`;
+    // Destiny
+    const p = v.shared.state.destiny || { light: 0, dark: 0 };
+    const L = Math.max(0, +p.light || 0), D = Math.max(0, +p.dark || 0);
+    const players = Math.max(1, v.members.length);
+    const tokens = [...Array(L).fill('light'), ...Array(D).fill('dark')].map(side => side === 'dark'
+      ? '<button class="destiny-token dark" data-destiny="tflip" aria-label="Dark side point. Tap to spend it."><span></span></button>'
+      : '<button class="destiny-token light locked" disabled aria-label="Light side point"><span></span></button>').join('');
+    const destiny = `
+        <div class="destiny-tokens">${tokens || '<span class="destiny-empty">Not rolled yet.</span>'}</div>
+        ${L + D ? '<div class="destiny-hint">Tap a dark point to spend it; it turns light for everyone. Players spend the light ones from their HUD.</div>' : ''}
+        <div class="tb-acts">
+          <button class="btn btn-primary btn-sm" data-destiny="roll" data-players="${players}">Roll for ${players} ${players === 1 ? 'player' : 'players'}</button>
+          <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="L">+ Light</button>
+          <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="D">+ Dark</button>
+          ${L + D ? '<button class="btn btn-secondary btn-sm" data-destiny="clear">Clear</button>' : ''}
+        </div>`;
+    // Initiative
+    const it = Sheet.tableInit(v);
+    const sorted = Sheet.initSorted(it.slots), cur = Math.max(0, Math.min(sorted.length - 1, it.cur));
+    const rows = sorted.map((s, i) => `
+          <li class="init-slot ${s.side}${i === cur ? ' now' : ''}">
+            <span class="init-n">${i === cur ? '&#9654;' : i + 1}</span>
+            <span class="init-side">${s.side === 'pc' ? 'Player' : 'Enemy'}</span>
+            <span class="init-label">${esc(s.label || (s.side === 'pc' ? 'Player slot' : 'Enemy slot'))}</span>
+            <span class="init-score">${s.s}<small>S</small> ${s.a}<small>A</small></span>
+            <button type="button" class="contact-del init-del" data-init="del" data-id="${esc(s.id)}" aria-label="Remove this slot">&times;</button>
+          </li>`).join('');
+    const init = `
+        ${sorted.length ? `
+        <div class="init-round"><b>Round ${it.round}</b>
+          <span class="init-acts">
+            <button type="button" class="btn btn-secondary btn-sm" data-init="prev" aria-label="Back one slot">&#9664;</button>
+            <button type="button" class="btn btn-primary btn-sm" data-init="next">Next slot &#9654;</button>
+          </span></div>
+        <ol class="init-list">${rows}</ol>` : '<div class="init-empty">No slots yet. Players roll theirs from their HUD; add the enemies here.</div>'}
+        <div class="init-add">
+          <select class="contact-input" data-init-in="side" aria-label="Whose slot"><option value="npc">Enemy</option><option value="pc">Player</option></select>
+          <input class="contact-input init-in-label" data-init-in="label" maxlength="30" placeholder="Name (optional)" aria-label="Name">
+          <label class="init-num"><input class="contact-input" type="number" data-init-in="s" min="-9" max="20" value="0" inputmode="numeric" aria-label="Successes"><span>S</span></label>
+          <label class="init-num"><input class="contact-input" type="number" data-init-in="a" min="-9" max="20" value="0" inputmode="numeric" aria-label="Advantage"><span>A</span></label>
+          <button type="button" class="btn btn-secondary btn-sm" data-init="add">Add slot</button>
+        </div>
+        ${sorted.length ? '<div class="init-end"><button type="button" class="btn btn-secondary btn-sm" data-init="end">End the fight</button></div>' : ''}`;
+    // Session check: the chart of whichever the table uses most.
+    const count = k => v.members.filter(m => m.mech === k).length;
+    const mech = count('duty') > count('obligation') ? 'duty' : 'obligation';
+    const word = mech === 'duty' ? 'Duty' : 'Obligation';
+    const chart = Sheet.tableChart(v, mech);
+    const roll = (v.shared.state.session && +v.shared.state.session.roll) || 0;
+    const hit = roll && roll <= chart.total ? chart.rows.find(r => r.val && roll >= r.from && roll <= r.to) : null;
+    const session = `
+        <table class="sess-chart">
+          <thead><tr><th>Character</th><th>${word}</th><th class="n">Size</th><th class="n">Range</th></tr></thead>
+          <tbody>${chart.rows.map(r => `<tr class="${hit && hit.uid === r.uid ? 'hit' : ''}"><td>${esc(r.charName)}</td><td>${esc(r.type || '—')}</td><td class="n">${r.val}</td><td class="n">${r.val ? `${r.from}&ndash;${r.to}` : '&mdash;'}</td></tr>`).join('') || '<tr><td colspan="4">Nobody has joined yet.</td></tr>'}</tbody>
+          <tfoot><tr><td colspan="2">Group total</td><td class="n">${chart.total}</td><td></td></tr></tfoot>
+        </table>
+        <div class="sess-ctl">
+          <button class="btn btn-primary btn-sm" data-sess="troll">Roll d100</button>
+          <span class="crit-manual"><input type="number" class="contact-input crit-input" data-sess-in="gm" min="1" max="100" inputmode="numeric" placeholder="Your roll" aria-label="Your roll">
+            <button class="btn btn-secondary btn-sm" data-sess="tenter">Use</button></span>
+        </div>
+        ${roll ? `<div class="sess-result${hit ? (mech === 'duty' ? ' good' : ' hit') : ''}"><span class="sess-roll">${roll}</span>
+          <div><b>${hit ? `${esc(hit.charName)}'s ${word} is triggered${roll === 100 || roll % 11 === 0 ? ', on doubles' : ''}` : `${word} not triggered`}</b>
+          <p>${hit ? 'Each player\'s app applies the change to their thresholds.' : 'No effect this session.'}</p></div></div>` : ''}`;
+    const dSub = L + D ? `${L} light &middot; ${D} dark` : 'not rolled';
+    const iSub = sorted.length ? `round ${it.round}, slot ${cur + 1} of ${sorted.length}` : 'no fight on';
+    const sSub = roll ? `rolled ${roll}` : 'not rolled';
+    return `<div class="settings-section-label">Run the table</div>
+      ${fold('destiny', 'Destiny Pool', dSub, destiny)}
+      ${fold('init', 'Initiative', iSub, init)}
+      ${fold('session', word + ' check', sSub, session)}`;
+  }
+
   // The GM's award form. With one player (the sheet view) it sends to them;
   // otherwise a button per player says who gets it, all of them to start.
   function tableAwardHtml(v, only) {
@@ -7151,6 +7299,7 @@ const Wizard = (() => {
       </div>
       <p class="cloud-note">You are the GM. Give players the code, or send them the link. Tap a player to read their sheet as they play.</p>
       <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
+      ${tableToolsHtml(v)}
       ${tableAwardHtml(v)}
       ${tableWaitingHtml(v)}
       <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
@@ -7161,12 +7310,17 @@ const Wizard = (() => {
     const inner = modal.querySelector('.theme-modal-inner');
     const top = inner ? inner.scrollTop : 0;
     // Keep what is being typed across a redraw.
+    const FIELDS = ['table-in', 'init-in', 'sess-in'];
+    const keyOf = el => FIELDS.map(f => el.getAttribute('data-' + f) && f + '=' + el.getAttribute('data-' + f)).find(Boolean);
     const typed = {};
-    modal.querySelectorAll('[data-table-in]').forEach(i => { typed[i.dataset.tableIn] = i.value; });
-    const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.tableIn : '';
+    modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { typed[keyOf(i)] = i.value; });
+    const focus = document.activeElement && modal.contains(document.activeElement) ? keyOf(document.activeElement) : '';
     modal.innerHTML = `<div class="theme-modal-inner tb-inner${_tb.sheet ? ' wide' : ''}">${tablePanelHtml()}</div>`;
-    modal.querySelectorAll('[data-table-in]').forEach(i => { if (typed[i.dataset.tableIn] != null && typed[i.dataset.tableIn] !== '') i.value = typed[i.dataset.tableIn]; });
-    if (focus) { const f = modal.querySelector(`[data-table-in="${focus}"]`); if (f) f.focus(); }
+    modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { const t = typed[keyOf(i)]; if (t != null && t !== '' && t !== '0') i.value = t; });
+    if (focus) { const [f, k] = focus.split('='); const el = modal.querySelector(`[data-${f}="${k}"]`); if (el) el.focus(); }
+    modal.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
+      if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
+    }));
     drawTableSheet();
     const now = modal.querySelector('.theme-modal-inner');
     if (now) now.scrollTop = top;
@@ -7269,6 +7423,12 @@ const Wizard = (() => {
     modal.addEventListener('click', e => {
       const b = e.target.closest('[data-table-act]');
       if (b) { tableAct(b); return; }
+      const dz = e.target.closest('[data-destiny]');
+      if (dz) { destinyAct(dz); return; }
+      const iz = e.target.closest('[data-init]');
+      if (iz) { initAct(iz); return; }
+      const sz = e.target.closest('[data-sess]');
+      if (sz) { sessAct(sz); return; }
       const chip = e.target.closest('[data-award-to]');
       if (chip) {
         const uid = chip.dataset.awardTo;
@@ -7316,10 +7476,28 @@ const Wizard = (() => {
       drawTable();
       const now = v.table ? v.table.id + v.table.role : '';
       const strip = $('#step-content [data-party-strip]');
-      if (now !== seatWas) { seatWas = now; if (STEPS[state.step] && STEPS[state.step].id === 'sheet') render(); }
-      else if (strip) strip.innerHTML = Sheet.partyStripHtml();
+      const applied = v.table ? applyTableSession(v) : false;
+      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && STEPS[state.step].id === 'sheet') render(); }
+      else {
+        if (strip) strip.innerHTML = Sheet.partyStripHtml();
+        redrawTablePanels();
+        const tab = STEPS[state.step] && STEPS[state.step].id;
+        const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
+        if ((tab === 'play-fleet' || tab === 'companions') && !typing) {
+          const y = window.scrollY;
+          render();
+          window.scrollTo(0, y);
+        }
+      }
     };
     Cloud.table.onChange(follow);
+    document.addEventListener('change', e => {
+      const f = e.target.closest && e.target.closest('[data-duty-val]');
+      if (!f) return;
+      if (!state.duty || typeof state.duty !== 'object') state.duty = { type: '', deficit: 0, bonusType: '' };
+      state.duty.value = Math.max(0, Math.min(100, Math.round(+f.value) || 0));
+      saveState();
+    });
     Cloud.onStatus(() => { if (!modal.classList.contains('hidden')) drawTable(); });
     // Opened from a join link: the panel, with the code filled in. The code
     // is kept through a sign-in that reloads the page (the emailed link).
@@ -7330,6 +7508,106 @@ const Wizard = (() => {
     } catch (e) {}
     if (invite) { _tb.code = invite; setTimeout(openTablePanel, 600); }
   }
+
+  // ── Sharing ships and companions with the table ───────────────────────
+  // What this character shares (an entry or companion with shared: true),
+  // as the table sees it.
+  function tableShares() {
+    const who = ((state.name || '').trim() || 'Unnamed').slice(0, 60);
+    const vehicles = Engine.mergedFleet(state).filter(e => e.key && e.shared).map(e => ({
+      entryId: e.source === 'play' ? e.id : e.key,
+      doc: { key: e.key, nickname: String(e.nickname || '').slice(0, 60), notes: String(e.notes || '').slice(0, 400),
+        weaponChoices: e.weaponChoices || {}, htCur: e.htCur || 0, ssCur: e.ssCur || 0, shields: Array.isArray(e.shields) ? e.shields : null,
+        crits: Array.isArray(e.crits) ? e.crits : [], critMod: e.critMod || 0, ownerChar: who },
+    }));
+    const companions = (state.companions || []).filter(c => c.shared).map(c => {
+      const it = Engine.getGear(c.itemKey);
+      return { entryId: c.id, doc: { itemKey: c.itemKey, name: String(c.nickname || (it && it.name) || 'Companion').slice(0, 60),
+        model: it ? it.name : '', notes: String(c.notes || '').slice(0, 400), ownerChar: who } };
+    });
+    return { vehicles, companions };
+  }
+  // This player's own copy of a ship or companion, by the id it is shared under.
+  const ownShip = id => (state.playVehicles || []).find(x => x.id === id) || ownedVehicle(id);
+  const ownComp = id => (state.companions || []).find(x => x.id === id);
+  // Someone at the table changed a shared ship's damage, shields or crits:
+  // take it into this player's own copy.
+  function tableMerge(kind, entryId, live) {
+    const e = ownShip(entryId);
+    if (!e) return;
+    let changed = false;
+    for (const k of Object.keys(live)) {
+      const now = live[k] === null ? undefined : live[k];
+      if (JSON.stringify(e[k]) === JSON.stringify(now)) continue;
+      if (now === undefined) delete e[k]; else e[k] = JSON.parse(JSON.stringify(now));
+      changed = true;
+    }
+    if (!changed) return;
+    persistState();
+    if (typeof Cloud !== 'undefined') Cloud.changed();
+    const id = STEPS[state.step] && STEPS[state.step].id;
+    if (id === 'sheet' || id === 'play-fleet') render();
+  }
+  // A change the owner (or the GM) allowed: make it on the owner's copy.
+  function tableApply(r) {
+    const c = r.change || {};
+    const target = r.kind === 'companion' ? ownComp(r.entryId) : ownShip(r.entryId);
+    if (!target) return;
+    if (typeof c.nickname === 'string') target.nickname = c.nickname.slice(0, 60);
+    if (typeof c.notes === 'string') target.notes = c.notes.slice(0, 400);
+    if (r.kind !== 'companion' && c.weaponChoices && typeof c.weaponChoices === 'object') target.weaponChoices = Object.assign({}, c.weaponChoices);
+    saveState();
+    Cloud.table.publishShares();
+    render();
+  }
+  // A new request for this player's OK, while their app is open.
+  function tableAsk(r) {
+    return new Promise(done => {
+      const wrap = transmission('Request from the table',
+        `${String(r.fromName || 'A player')} asks: ${String(r.label || 'a change')}.\n\nAllow it? Your copy changes and the table sees it. Later keeps it waiting in the Shared view.`,
+        `<button class="btn btn-secondary btn-sm" data-ask="later">Later</button>
+          <button class="btn btn-secondary btn-sm" data-ask="refuse">Refuse</button>
+          <button class="btn btn-primary btn-sm" data-ask="allow">Allow</button>`);
+      wrap.addEventListener('click', e => {
+        const b = e.target.closest('[data-ask]');
+        if (!b) return;
+        wrap.signOff();
+        done(b.dataset.ask === 'later' ? null : b.dataset.ask);
+      });
+      wrap.querySelector('[data-ask="later"]').focus();
+    });
+  }
+  // What the Hangar and Companions tabs call.
+  const shareApi = {
+    redraw: () => render(),
+    toggleShare(kind, id) {
+      const target = kind === 'companion' ? ownComp(id) : ownShip(id);
+      if (!target) return;
+      target.shared = !target.shared;
+      if (!target.shared) delete target.shared;
+      saveState();
+      Sound.play(target.shared ? 'ignite' : 'retract');
+      Cloud.table.publishShares();
+      render();
+    },
+    answer(act, id) {
+      const job = act === 'withdraw' ? Cloud.table.withdraw(id) : Cloud.table.decide(id, act === 'allow');
+      job.catch(err => askNotice(err.message));
+    },
+    askOwner(kind, id, nickname, notes) {
+      const tv = Cloud.table.view();
+      const doc = (tv.shared[kind === 'companion' ? 'companions' : 'vehicles'] || []).find(x => x.id === id);
+      if (!doc) return;
+      const change = {}, said = [];
+      const was = kind === 'companion' ? doc.name : doc.nickname;
+      if (String(nickname || '').trim() && nickname.trim() !== String(was || '')) { change.nickname = nickname.trim().slice(0, 60); said.push(`rename it ${change.nickname}`); }
+      if (String(notes || '') !== String(doc.notes || '')) { change.notes = String(notes || '').slice(0, 400); said.push('change its notes'); }
+      if (!said.length) { askNotice('Change the name or the notes first.'); return; }
+      Cloud.table.ask(kind, id, change, said.join(' and '))
+        .then(() => askNotice('Sent. It changes when the owner (or the GM) allows it.'))
+        .catch(err => askNotice(err.message));
+    },
+  };
 
   // ── Cloud saves (app/cloud.js) ────────────────────────────────────────
   // What the cloud layer needs from the app: this device's characters (the
@@ -7508,6 +7786,7 @@ const Wizard = (() => {
     });
     initTable();
     Cloud.start({ local: cloudLocal, card: tableCard, hasChar: tableHasChar, receive: tableReceive,
+                  shares: tableShares, merge: tableMerge, apply: tableApply, ask: tableAsk,
                   conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail });
   }
 
@@ -7672,15 +7951,36 @@ const Wizard = (() => {
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────
-  // Refit a ship's alternative weapon from its fleet card (Sheet or My Fleet).
+  // The ship a card's button is about: one of this character's (named by
+  // data-fleet-id or data-fleet-key), or one shared at the table (named by
+  // data-shared-ship), as an editable copy. commitShip() saves the change:
+  // to this device, or for a shared ship, to the table.
+  function findShip(b) {
+    const sid = b.dataset.sharedShip;
+    if (sid) {
+      const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+      const doc = tv && tv.table && (tv.shared.vehicles || []).find(x => x.id === sid);
+      const v = doc && Engine.getVehicle(doc.key);
+      return v ? { entry: JSON.parse(JSON.stringify(doc)), v, sid, doc, owner: doc.owner === tv.me } : null;
+    }
+    const id = b.dataset.fleetId || null;
+    const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
+    const v = entry && Engine.getVehicle(entry.key);
+    return v ? { entry, v } : null;
+  }
+  function commitShip(s) {
+    if (!s.sid) { saveState(); render(); return; }
+    const live = {};
+    Cloud.SHIP_LIVE.forEach(k => { live[k] = k in s.entry && s.entry[k] !== undefined ? s.entry[k] : null; });
+    Cloud.table.shipLive(s.sid, live).catch(err => askNotice((err && err.message) || String(err)));
+  }
   function initShipDamage() {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-ship-dmg]');
       if (!b) return;
-      const id = b.dataset.fleetId || null;
-      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
-      const v = entry && Engine.getVehicle(entry.key);
-      if (!v) return;
+      const s = findShip(b);
+      if (!s) return;
+      const { entry, v } = s;
       const key = b.dataset.shipDmg === 'ss' ? 'ssCur' : 'htCur';
       const max = Number(key === 'ssCur' ? v.systemStrain : v.hullTrauma) || 0;
       const cur = Math.max(0, Math.min(max + 1, entry[key] || 0));
@@ -7688,8 +7988,7 @@ const Wizard = (() => {
       if (next === cur) return;
       entry[key] = next;
       Sound.play(cur <= max && next > max ? 'alarm' : next > cur ? 'hit' : 'heal');
-      saveState();
-      render();
+      commitShip(s);
     });
   }
 
@@ -7708,12 +8007,7 @@ const Wizard = (() => {
       svg.classList.remove('picking');
       svg.querySelectorAll('.ship-zone').forEach(g => g.classList.remove('src', 'can'));
     };
-    const shipOf = b => {
-      const id = b.dataset.fleetId || null;
-      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
-      const v = entry && Engine.getVehicle(entry.key);
-      return v ? { entry, v } : null;
-    };
+    const shipOf = findShip;
     document.addEventListener('click', e => {
       const rs = e.target.closest('[data-ship-shield-reset]');
       if (rs) {
@@ -7721,7 +8015,7 @@ const Wizard = (() => {
         if (!s) return;
         delete s.entry.shields;
         Sound.play('retract');
-        saveState(); render();
+        commitShip(s);
         return;
       }
       const z = e.target.closest('[data-ship-shield]');
@@ -7751,7 +8045,7 @@ const Wizard = (() => {
       next[from]--; next[zone]++;
       if (next.every((n, i) => n === sh.base[i])) delete s.entry.shields; else s.entry.shields = next;
       Sound.play('ignite');
-      saveState(); render();
+      commitShip(s);
     });
     // The zones are drawn shapes, so Enter and Space have to be given to them.
     document.addEventListener('keydown', e => {
@@ -7767,12 +8061,7 @@ const Wizard = (() => {
   // weapon's extra, and mark one repaired. Crew names are saved as they are
   // typed (no redraw, so the field keeps focus).
   function initShipCrits() {
-    const shipOf = b => {
-      const id = b.dataset.fleetId || null;
-      const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(b.dataset.fleetKey);
-      const v = entry && Engine.getVehicle(entry.key);
-      return v ? { entry, v } : null;
-    };
+    const shipOf = findShip;
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-ship-crit]');
       if (!b) return;
@@ -7802,8 +8091,15 @@ const Wizard = (() => {
         en.crits = en.crits.filter(c => c.id !== b.dataset.id);
         Sound.play('heal');
       } else return;
-      saveState();
-      render();
+      commitShip(s);
+    });
+    // A crew seat on a shared ship, picked from the table.
+    document.addEventListener('change', e => {
+      const sel = e.target.closest && e.target.closest('[data-seat]');
+      if (!sel) return;
+      Cloud.table.seat(sel.dataset.sharedShip, sel.dataset.seat, sel.value)
+        .then(() => Sound.play('toggle'))
+        .catch(err => { askNotice((err && err.message) || String(err)); render(); });
     });
     document.addEventListener('input', e => {
       const f = e.target.closest && e.target.closest('[data-crew]');
@@ -7838,6 +8134,23 @@ const Wizard = (() => {
     document.addEventListener('change', e => {
       const sel = e.target.closest('[data-veh-choice]');
       if (!sel) return;
+      // A shared ship: its owner refits it on their own copy; anyone else asks.
+      if (sel.dataset.sharedShip) {
+        const s = findShip(sel);
+        if (!s) return;
+        const choices = Object.assign({}, s.doc.weaponChoices, { [sel.dataset.vehChoice]: +sel.value });
+        if (s.owner) {
+          const mine = (state.playVehicles || []).find(x => x.id === s.doc.entryId) || ownedVehicle(s.doc.entryId);
+          if (mine) { mine.weaponChoices = choices; saveState(); Cloud.table.publishShares(); render(); }
+          return;
+        }
+        const label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'another weapon';
+        Cloud.table.ask('vehicle', s.sid, { weaponChoices: choices }, `Refit ${s.doc.nickname || s.v.name} with ${label}`)
+          .then(() => askNotice('Sent to the owner. The refit happens when they allow it.'))
+          .catch(err => askNotice(err.message));
+        render();
+        return;
+      }
       const id = sel.dataset.fleetId || null;
       const entry = id ? (state.playVehicles || []).find(x => x.id === id) : ownedVehicle(sel.dataset.fleetKey);
       if (!entry) return;
@@ -8489,6 +8802,18 @@ const Wizard = (() => {
   // ── Session checks (HUD) ──────────────────────────────────────────────
   function sessAct(btn) {
     const act = btn.dataset.sess;
+    if (act === 'troll' || act === 'tenter') {
+      let roll = 1 + Math.floor(Math.random() * 100);
+      if (act === 'tenter') {
+        const box = btn.closest('.sess-panel, .tb-tool') || document;
+        const el = box.querySelector('[data-sess-in="gm"]');
+        roll = Math.round(+(el && el.value));
+        if (!(roll >= 1 && roll <= 100)) { askNotice('Enter the roll, a number from 1 to 100.'); return; }
+      }
+      Sound.play('dice', { n: 2 });
+      Cloud.table.sessionRoll(roll).catch(err => askNotice(err.message));
+      return;
+    }
     if (!state.sess || typeof state.sess !== 'object') state.sess = {};
     const s = state.sess;
     const num = k => { const el = $(`#step-content [data-sess-in="${k}"]`); return el && el.value !== '' ? Math.round(+el.value) : null; };
@@ -8622,7 +8947,25 @@ const Wizard = (() => {
   }
   // The initiative panel (Sheet.initBlock): add or remove a slot, step
   // through the round, end the fight.
+  // At a table the order is the table's: the GM adds, removes and moves it
+  // on; a player rolls (and may take back) their own slot.
+  function tableInitAct(btn, v) {
+    const act = btn.dataset.init;
+    const box = btn.closest('.init-panel, .tb-tool') || document;
+    const val = k => { const el = box.querySelector(`[data-init-in="${k}"]`); return el ? el.value : ''; };
+    const it = Sheet.tableInit(v), n = it.slots.length;
+    let job;
+    if (act === 'add') job = Cloud.table.initAdd({ side: val('side'), label: val('label').trim(), s: Math.round(+val('s')) || 0, a: Math.round(+val('a')) || 0 });
+    else if (act === 'del') job = Cloud.table.initRemove(btn.dataset.id);
+    else if (act === 'next') { if (!n) return; job = it.cur + 1 >= n ? Cloud.table.initTurn(it.round + 1, 0) : Cloud.table.initTurn(it.round, it.cur + 1); Sound.play(it.cur + 1 >= n ? 'wipe' : 'tab'); }
+    else if (act === 'prev') { if (!n) return; job = it.cur > 0 ? Cloud.table.initTurn(it.round, it.cur - 1) : it.round > 1 ? Cloud.table.initTurn(it.round - 1, n - 1) : null; }
+    else if (act === 'end') { askConfirm('End the fight and clear the table\'s initiative order?', () => Cloud.table.initEnd().catch(err => askNotice(err.message))); return; }
+    else return;
+    if (job) job.catch(err => askNotice((err && err.message) || String(err)));
+  }
   function initAct(btn) {
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    if (tv && tv.table) { tableInitAct(btn, tv); return; }
     const act = btn.dataset.init;
     if (!state.init || !Array.isArray(state.init.slots)) state.init = { round: 1, cur: 0, slots: [] };
     const st = state.init;
@@ -8673,6 +9016,12 @@ const Wizard = (() => {
     document.addEventListener('sw:dice-apply', e => {
       const det = e.detail || {};
       if (det.kind === 'init') {
+        const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+        if (tv && tv.table) {
+          Cloud.table.initRoll(Math.round(+det.s) || 0, Math.round(+det.a) || 0, ((state.name || '').trim() || 'Player').slice(0, 30))
+            .then(() => Sound.play('tab')).catch(err => askNotice(err.message));
+          return;
+        }
         const st = state.init && Array.isArray(state.init.slots) ? state.init : (state.init = { round: 1, cur: 0, slots: [] });
         const mine = st.slots.find(x => x.mine);
         const s = Math.round(+det.s) || 0, a = Math.round(+det.a) || 0;

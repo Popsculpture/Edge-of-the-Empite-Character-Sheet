@@ -6051,3 +6051,55 @@ html.vp-mobile .tb-code-big { font-size: 1.4rem; }
 html.vp-mobile .tb-aw-num { flex: 1 1 40%; }
 html.vp-mobile .tb-aw-num input { width: 100%; min-height: 40px; }
 html.vp-mobile .tb-aw-note { flex-basis: 100%; min-height: 40px; }
+
+/* ── The table's shared panels on the HUD ────────────────────────────────── */
+.tb-tag { flex: none; padding: 1px 6px; border: 1px solid var(--accent-border); color: var(--accent); background: var(--accent-bg);
+  font: 700 0.52rem var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; border-radius: 3px; }
+.destiny-token.locked { cursor: default; opacity: 0.75; }
+.init-who { font-size: 0.74rem; color: var(--muted); }
+.sess-chart { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 0.82rem; }
+.sess-chart th { font: 600 0.58rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.sess-chart td { padding: 5px 6px; border-bottom: 1px solid var(--border); color: var(--text); }
+.sess-chart .n { text-align: right; white-space: nowrap; }
+.sess-chart tr.me td:first-child { color: var(--accent); font-weight: 700; }
+.sess-chart tr.hit td { background: rgba(255, 106, 112, 0.12); }
+.sess-panel.sess-duty .sess-chart tr.hit td { background: rgba(75, 213, 160, 0.12); }
+.sess-chart tfoot td { font-weight: 700; border-bottom: 0; }
+.sess-dutyval { margin-bottom: 10px; }
+
+/* ── The GM's table tools (wizard.js tableToolsHtml) ─────────────────────── */
+.tb-tool { margin: 8px 0; border: 1px solid var(--border); background: var(--surface2); border-radius: var(--card-radius, 0); }
+.tb-tool > summary { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; cursor: pointer; list-style: none; }
+.tb-tool > summary::-webkit-details-marker { display: none; }
+.tb-tool > summary::before { content: '\25B8'; color: var(--accent); transition: transform 0.15s; }
+.tb-tool[open] > summary::before { transform: rotate(90deg); }
+.tb-tool > summary span:first-of-type { font: 700 0.86rem var(--font-display, inherit); color: var(--text); }
+.tb-tool-sub { margin-left: auto; font-size: 0.74rem; color: var(--muted); }
+.tb-tool-body { padding: 0 12px 12px; }
+.tb-tool .destiny-tokens { margin: 4px 0 8px; }
+@media (prefers-reduced-motion: reduce) { .tb-tool > summary::before { transition: none; } }
+
+/* ── Shared ships and companions (play.js renderSharedFleet) ─────────────── */
+.share-tabs { margin-bottom: 12px; }
+.share-btn { flex: none; }
+.share-btn.on { border-color: #4bd5a0; color: #4bd5a0; }
+.owner-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px;
+  font: 600 0.72rem var(--font-display, inherit); color: var(--text); background: var(--surface2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.owner-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.owner-chip.mine { border-color: var(--accent-border); color: var(--accent); }
+.pf-name-static { flex: 1 1 auto; min-width: 0; font: 800 1rem var(--font-display, inherit); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shared-card { border-left: 3px solid var(--accent); }
+.wpn-card.my-gun { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.my-gun-tag { display: inline-block; margin-bottom: 4px; padding: 1px 7px; background: var(--accent); color: #05080d; font: 800 0.55rem var(--font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; border-radius: 3px; }
+.req-box { margin-bottom: 14px; padding: 10px 12px; border: 1px solid var(--accent-border); background: var(--accent-bg); border-radius: var(--card-radius, 0); }
+.req-box .settings-section-label { margin-top: 0; }
+.req-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--text); }
+.req-row:first-of-type { border-top: 0; }
+.req-row em { color: #4bd5a0; font-style: normal; font-size: 0.76rem; margin-left: 6px; }
+.req-row i { color: var(--muted); font-size: 0.76rem; }
+.req-acts { display: flex; gap: 6px; }
+.ask-owner { margin-top: 8px; border: 1px dashed var(--border); padding: 6px 10px; border-radius: var(--ctl-radius, 2px); }
+.ask-owner summary { cursor: pointer; font: 700 0.72rem var(--font-display, inherit); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.ask-owner-form { display: grid; gap: 8px; margin-top: 8px; }
+.ask-owner-form textarea { resize: vertical; font: inherit; }
+html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }

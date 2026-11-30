@@ -14,7 +14,7 @@
     // name: in a browser, the localStorage key to share between tabs.
     constructor(name) {
       this.key = name && typeof localStorage !== 'undefined' ? 'fake_cloud_' + name : null;
-      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {}, awards: {} };
+      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {}, awards: {}, shared: {} };
       this.watchers = new Set();
       this.writes = 0;
       if (this.key) {
@@ -22,7 +22,7 @@
         window.addEventListener('storage', e => { if (e.key === this.key) { this.load(); this.tell(); } });
       }
     }
-    load() { try { const v = JSON.parse(localStorage.getItem(this.key)); if (v) this.db = Object.assign({ awards: {} }, v); } catch (e) {} }
+    load() { try { const v = JSON.parse(localStorage.getItem(this.key)); if (v) this.db = Object.assign({ awards: {}, shared: {} }, v); } catch (e) {} }
     commit() {
       this.writes++;
       if (this.key) localStorage.setItem(this.key, JSON.stringify(this.db));
@@ -85,7 +85,8 @@
           (c.db.sheets[id] = c.db.sheets[id] || {})[uid] = sheet;
           c.commit();
         },
-        async leave(id) {
+        async leave(id, extra) {
+          for (const [col, d] of extra || []) await this.deleteShared(id, col, d);
           if (c.db.members[id]) delete c.db.members[id][uid];
           if (c.db.sheets[id]) delete c.db.sheets[id][uid];
           delete user().tables[id];
@@ -97,8 +98,9 @@
           if (c.db.sheets[id]) delete c.db.sheets[id][who];
           c.commit();
         },
-        async closeTable(id, who, waiting) {
+        async closeTable(id, who, waiting, extra) {
           need(isGm(id));
+          for (const [col, d] of extra || []) delete ((c.db.shared[id] || {})[col] || {})[d];
           (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; });
           (waiting || []).forEach(a => { if (c.db.awards[id]) delete c.db.awards[id][a]; });
           delete c.db.tables[id];
@@ -157,6 +159,63 @@
           need(isGm(id));
           if (c.db.awards[id]) delete c.db.awards[id][aid];
           c.commit();
+        },
+        // What a table shares, under the same rules as firestore.rules.
+        watchShared(id, col, cb) {
+          let last = null;
+          return c.watch(() => {
+            if (!(isGm(id) || isMember(id))) return;
+            const docs = ((c.db.shared[id] || {})[col]) || {};
+            const now = JSON.stringify(docs);
+            if (now === last) return;
+            last = now;
+            cb(Object.keys(docs).map(k => Object.assign({ id: k }, copy(docs[k]))));
+          });
+        },
+        async setShared(id, col, d, data, merge) {
+          need(!!tbl(id) && (isGm(id) || isMember(id)));
+          const store = ((c.db.shared[id] = c.db.shared[id] || {})[col] = (c.db.shared[id][col] || {}));
+          const old = store[d] || null;
+          const next = merge && old ? Object.assign({}, old, copy(data)) : copy(data);
+          const changed = Object.keys(Object.assign({}, old, next)).filter(k => JSON.stringify((old || {})[k]) !== JSON.stringify(next[k]));
+          const gm = isGm(id), only = keys => changed.every(k => keys.includes(k));
+          if (col === 'state') {
+            need(gm);   // a player turns Destiny over through flipDestiny alone
+            need(d === 'destiny' ? Number.isInteger(next.light) && Number.isInteger(next.dark) && next.light >= 0 && next.dark >= 0 && next.light + next.dark <= 20 : true);
+          } else if (col === 'initiative') {
+            need(gm || (d === uid && next.side === 'pc' && next.by === uid));
+          } else if (col === 'vehicles' || col === 'companions') {
+            if (!old) need(next.owner === uid && d.startsWith(uid + '_'));
+            else if (old.owner === uid) need(next.owner === uid);
+            else need(col === 'vehicles' && only(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew']));
+          } else if (col === 'requests') {
+            if (!old) need(next.from === uid && next.status === 'pending' && next.owner !== uid);
+            else need((old.owner === uid || gm) && only(['status']) && next.status === 'approved');
+          } else need(false);
+          store[d] = next;
+          c.commit();
+        },
+        async deleteShared(id, col, d) {
+          const store = ((c.db.shared[id] || {})[col]) || {};
+          const old = store[d];
+          if (!old) return;
+          const gm = isGm(id);
+          if (col === 'state') need(gm);
+          else if (col === 'initiative') need(gm || d === uid);
+          else if (col === 'vehicles' || col === 'companions') need(gm || old.owner === uid);
+          else if (col === 'requests') need(gm || old.owner === uid || old.from === uid);
+          delete store[d];
+          c.commit();
+        },
+        async flipDestiny(id, toDark) {
+          need(!!tbl(id) && (isGm(id) || isMember(id)));
+          need(toDark || isGm(id));   // only the GM turns a dark point light
+          const st = ((c.db.shared[id] = c.db.shared[id] || {}).state = (c.db.shared[id].state || {}));
+          const p = st.destiny || { light: 0, dark: 0 };
+          if (toDark ? p.light < 1 : p.dark < 1) return false;
+          st.destiny = toDark ? { light: p.light - 1, dark: p.dark + 1 } : { light: p.light + 1, dark: p.dark - 1 };
+          c.commit();
+          return true;
         },
         watchSheet(id, who, cb) {
           let last;

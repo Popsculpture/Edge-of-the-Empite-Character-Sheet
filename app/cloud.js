@@ -36,6 +36,16 @@
 //                                    strain and a few other numbers
 //   tables/{code}/sheets/{uid}     the player's whole character, as JSON
 //                                    text, for the GM and the player only
+//   tables/{code}/state/{doc}      what the table shares: destiny {light,
+//                                    dark}, initiative {round, cur}, session
+//                                    {roll, at} (the Obligation or Duty roll)
+//   tables/{code}/initiative/{id}  one slot each: a player's own (id = uid)
+//                                    or one the GM added
+//   tables/{code}/vehicles/{id}    a ship a player shares (id = uid_entry):
+//                                    its state, and who sits where (crew)
+//   tables/{code}/companions/{id}  a droid or beast a player shares
+//   tables/{code}/requests/{id}    asking an owner to refit, rename or note
+//                                    a shared ship or companion
 //   tables/{code}/awards/{id}      XP and credits the GM has sent a player,
 //                                    waiting to be collected: the player's
 //                                    device takes it (deleting it in the
@@ -265,22 +275,36 @@ const Cloud = (() => {
   //   local     card() -> { member: {...}, sheet: json }: what this device's
   //             character shows the table; has(charId) -> whether this
   //             device holds that character; receive(award): book it
+  //             shares() -> {vehicles: [{entryId, doc}], companions: [...]}:
+  //             what this player is sharing; merge(kind, entryId, live):
+  //             another player changed a shared ship; apply(req): a change
+  //             the owner allowed; ask(req) -> 'allow' | 'refuse' | null:
+  //             put a new request to the owner
   //   ui        changed() when the view changes, note(text)
   //   remember  get() / set({id, role} | null): the table to return to
+  const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests'];
+  // What anyone at the table may change on a shared ship without asking.
+  const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   function createTable({ backend, me, local, ui, remember, rand }) {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName}
     let members = [], awards = [];
     let unwatch = null, unwatchAwards = null, sent = '', sentFace = null;
     const claiming = new Set();
+    let shared = blankShared(), unwatchShared = [];
+    let sentShares = {};            // doc id -> the JSON last sent, for this player's shared things
+    const asked = new Set(), applying = new Set();
+    function blankShared() { return { state: {}, initiative: [], vehicles: [], companions: [], requests: [] }; }
     const GONE = 'You are no longer at that table: the GM removed you or closed it.';
     const byName = (a, b) => String(a.charName || '').localeCompare(String(b.charName || ''));
     function stop() {
       if (unwatch) { unwatch(); unwatch = null; }
       if (unwatchAwards) { unwatchAwards(); unwatchAwards = null; }
+      unwatchShared.forEach(f => f()); unwatchShared = [];
     }
     function drop(why) {
       stop();
       table = null; members = []; awards = []; sent = ''; sentFace = null;
+      shared = blankShared(); sentShares = {}; asked.clear(); applying.clear();
       remember.set(null);
       ui.changed();
       if (why) ui.note(why);
@@ -305,6 +329,48 @@ const Cloud = (() => {
         if (table.role === 'gm') { ui.changed(); return; }
         awards.forEach(a => collect(at, a));
       });
+      // Everything the table shares.
+      unwatchShared = SHARED.map(col => backend.watchShared(at, col, list => {
+        if (!table || table.id !== at) return;
+        if (col === 'state') shared.state = Object.fromEntries(list.map(d => [d.id, d]));
+        else shared[col] = list;
+        if (col === 'vehicles') mergeBack(list);
+        if (col === 'requests') handleRequests(at, list);
+        ui.changed();
+      }));
+    }
+    const isGm = () => !!table && table.role === 'gm';
+    const myShare = id => String(id || '').startsWith(me.uid + '_');
+    const shareId = entryId => me.uid + '_' + entryId;
+    // Another player hurt, shielded or crit one of this player's shared
+    // ships: bring that into the ship on this device.
+    function mergeBack(list) {
+      if (!local.merge) return;
+      list.filter(d => d.owner === me.uid).forEach(d => {
+        const live = {};
+        SHIP_LIVE.forEach(k => { if (k in d) live[k] = d[k]; });
+        local.merge('vehicle', d.entryId, live);
+      });
+    }
+    // Requests to change this player's things. Allowed ones (by the GM in
+    // the owner's place) are applied; new ones are put to the owner, once.
+    function handleRequests(at, list) {
+      list.filter(r => r.owner === me.uid).forEach(r => {
+        if (r.status === 'approved') {
+          if (applying.has(r.id)) return;
+          applying.add(r.id);
+          applyRequest(at, r).catch(() => applying.delete(r.id));
+        } else if (r.status === 'pending' && !asked.has(r.id) && local.ask) {
+          asked.add(r.id);
+          Promise.resolve(local.ask(r)).then(answer => {
+            if (answer === 'allow' || answer === 'refuse') return decide(r.id, answer === 'allow');
+          }).catch(() => {});
+        }
+      });
+    }
+    async function applyRequest(at, r) {
+      local.apply(r);
+      await backend.deleteShared(at, 'requests', r.id);
     }
     // Take one award, if this device holds the character it is for. Taking
     // it deletes it in the same step, so when two of the player's devices
@@ -372,25 +438,168 @@ const Cloud = (() => {
     // The character changed: show the table, if what it sees is different.
     async function publish() {
       if (!table || table.role !== 'player') return false;
+      await publishShares();
       const card = local.card();
       if (card.sheet + JSON.stringify(card.member) === sent) return false;
       await backend.publish(table.id, patch(card), card.sheet);
       mark(card);
       return true;
     }
+    // This player's shared ships and companions, as they stand on this
+    // device: send what changed, and take back what is no longer shared.
+    async function publishShares() {
+      if (!table || table.role !== 'player' || !local.shares) return;
+      const want = local.shares();
+      const live = {};
+      for (const [col, list] of [['vehicles', want.vehicles || []], ['companions', want.companions || []]]) {
+        for (const item of list) {
+          const id = shareId(item.entryId);
+          const doc = Object.assign({}, item.doc, { owner: me.uid, ownerName: me.name || 'Player', entryId: String(item.entryId) });
+          const json = JSON.stringify(doc);
+          live[col + '/' + id] = true;
+          if (sentShares[col + '/' + id] === json) continue;
+          await backend.setShared(table.id, col, id, doc, true);
+          sentShares[col + '/' + id] = json;
+        }
+      }
+      for (const k of Object.keys(sentShares)) {
+        if (live[k]) continue;
+        const [col, id] = k.split('/');
+        await backend.deleteShared(table.id, col, id);
+        delete sentShares[k];
+      }
+    }
+    // What this player leaves behind at a table: their shares, their
+    // initiative slot, their requests. Taken away when they go.
+    function mine() {
+      const out = [];
+      shared.vehicles.filter(d => d.owner === me.uid).forEach(d => out.push(['vehicles', d.id]));
+      shared.companions.filter(d => d.owner === me.uid).forEach(d => out.push(['companions', d.id]));
+      if (shared.initiative.some(s => s.id === me.uid)) out.push(['initiative', me.uid]);
+      shared.requests.filter(r => r.from === me.uid).forEach(r => out.push(['requests', r.id]));
+      return out;
+    }
     async function leave() {
       if (!table) return;
-      const id = table.id, role = table.role;
+      const id = table.id, role = table.role, extra = mine();
       stop();
-      if (role === 'player') await backend.leave(id);
+      if (role === 'player') await backend.leave(id, extra);
       drop();
     }
     async function close() {
       if (!table || table.role !== 'gm') return;
       const id = table.id, who = members.map(m => m.uid), waiting = awards.map(a => a.id);
+      const extra = [];
+      SHARED.forEach(col => {
+        if (col === 'state') Object.keys(shared.state).forEach(k => extra.push([col, k]));
+        else shared[col].forEach(d => extra.push([col, d.id]));
+      });
       stop();
-      await backend.closeTable(id, who, waiting);
+      await backend.closeTable(id, who, waiting, extra);
       drop();
+    }
+
+    // ── The Destiny Pool ──
+    // Kept as counts; the rules let a player only turn a light point dark,
+    // and the GM only dark to light, roll or reset it.
+    async function setDestiny(light, dark) {
+      if (!isGm()) throw new Error('Only the GM rolls or resets the Destiny Pool.');
+      const n = v => Math.max(0, Math.min(20, Math.round(+v) || 0));
+      await backend.setShared(table.id, 'state', 'destiny', { light: n(light), dark: n(dark) }, false);
+    }
+    async function flipDestiny() {
+      if (!table) return false;
+      return backend.flipDestiny(table.id, !isGm());   // players: light to dark; the GM: dark to light
+    }
+
+    // ── Initiative ──
+    async function initRoll(s, a, label) {
+      if (!table) return;
+      await backend.setShared(table.id, 'initiative', me.uid, { side: 'pc', label: String(label || '').slice(0, 30), s: +s || 0, a: +a || 0, by: me.uid, n: Date.now() }, false);
+    }
+    async function initAdd(slot) {
+      if (!isGm()) throw new Error('Only the GM adds slots for others.');
+      const id = 'g' + Date.now().toString(36) + Math.floor((rand || Math.random)() * 1e6).toString(36);
+      await backend.setShared(table.id, 'initiative', id, { side: slot.side === 'pc' ? 'pc' : 'npc', label: String(slot.label || '').slice(0, 30),
+        s: +slot.s || 0, a: +slot.a || 0, by: me.uid, n: Date.now() }, false);
+    }
+    async function initRemove(id) {
+      if (!table) return;
+      if (!isGm() && id !== me.uid) throw new Error('Only the GM removes other slots.');
+      await backend.deleteShared(table.id, 'initiative', id);
+    }
+    async function initTurn(round, cur) {
+      if (!isGm()) throw new Error('Only the GM moves the round on.');
+      await backend.setShared(table.id, 'state', 'initiative', { round: Math.max(1, +round || 1), cur: Math.max(0, +cur || 0) }, false);
+    }
+    async function initEnd() {
+      if (!isGm()) throw new Error('Only the GM ends the fight.');
+      for (const s of shared.initiative) await backend.deleteShared(table.id, 'initiative', s.id);
+      await backend.deleteShared(table.id, 'state', 'initiative');
+    }
+
+    // ── The session roll (Obligation or Duty) ──
+    async function sessionRoll(roll) {
+      if (!isGm()) throw new Error('Only the GM rolls for the table.');
+      const r = Math.round(+roll);
+      if (!(r >= 1 && r <= 100)) throw new Error('A roll from 1 to 100.');
+      await backend.setShared(table.id, 'state', 'session', { roll: r, at: Date.now() }, false);
+    }
+
+    // ── Shared ships and companions ──
+    // Anyone at the table may hurt, shield or crit a shared ship at once.
+    async function shipLive(id, patchLive) {
+      if (!table) return;
+      const p = {};
+      SHIP_LIVE.forEach(k => { if (k in patchLive) p[k] = patchLive[k]; });
+      await backend.setShared(table.id, 'vehicles', id, p, true);
+    }
+    // Seats: anyone may take an empty seat or get out of their own; only the
+    // owner (or the GM) moves someone else out.
+    async function seat(id, station, who) {
+      if (!table) return;
+      const ship = shared.vehicles.find(v => v.id === id);
+      if (!ship) throw new Error('That ship is no longer shared.');
+      const crew = Object.assign({}, ship.crew);
+      const there = crew[station] || '';
+      const boss = ship.owner === me.uid || isGm();
+      const mineNow = there === 'pc:' + me.uid;
+      if (there && there !== who && !boss && !mineNow) throw new Error('Someone is in that seat. Only the ship\'s owner can move them.');
+      crew[station] = who || '';
+      await backend.setShared(table.id, 'vehicles', id, { crew }, true);
+    }
+    // A change that needs the owner's OK: a refit, a new name, new notes.
+    async function ask(kind, id, change, label) {
+      if (!table) return;
+      const col = kind === 'companion' ? 'companions' : 'vehicles';
+      const doc = shared[col].find(d => d.id === id);
+      if (!doc) throw new Error('That is no longer shared.');
+      if (doc.owner === me.uid) throw new Error('It is yours: change it on your own card.');
+      const rid = 'r' + Date.now().toString(36) + Math.floor((rand || Math.random)() * 1e6).toString(36);
+      await backend.setShared(table.id, 'requests', rid, {
+        kind: kind === 'companion' ? 'companion' : 'vehicle', target: id, entryId: doc.entryId, owner: doc.owner,
+        from: me.uid, fromName: (me.name || 'A player').slice(0, 80), change, label: String(label || '').slice(0, 120),
+        status: 'pending', at: Date.now() }, false);
+    }
+    // The owner, or the GM in the owner's place, answers a request.
+    async function decide(rid, allow) {
+      if (!table) return;
+      const r = shared.requests.find(x => x.id === rid);
+      if (!r) return;
+      if (r.owner !== me.uid && !isGm()) throw new Error('Only the owner or the GM can answer that.');
+      if (!allow) { await backend.deleteShared(table.id, 'requests', rid); return; }
+      if (r.owner === me.uid) { applying.add(rid); await applyRequest(table.id, r); return; }
+      await backend.setShared(table.id, 'requests', rid, { status: 'approved' }, true);   // the owner's device applies it
+    }
+    async function withdraw(rid) {
+      if (table) await backend.deleteShared(table.id, 'requests', rid);
+    }
+    // The owner stops sharing everything of theirs at once.
+    async function unshareAll() {
+      for (const [col, id] of mine().filter(([c]) => c === 'vehicles' || c === 'companions')) {
+        await backend.deleteShared(table.id, col, id);
+        delete sentShares[col + '/' + id];
+      }
     }
     // The GM sends XP and credits to one or more players. Each gets their own
     // award, for the character they are playing at the table.
@@ -424,7 +633,9 @@ const Cloud = (() => {
     }
     return {
       create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
-      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [] }),
+      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll,
+      shipLive, seat, ask, decide, withdraw, unshareAll, publishShares,
+      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared }),
     };
   }
 
@@ -495,8 +706,9 @@ const Cloud = (() => {
         b.set(tables.doc(id).collection('sheets').doc(uid), { data: sheet, updated: FV.serverTimestamp() });
         await b.commit();
       },
-      async leave(id) {
+      async leave(id, extra) {
         const b = db.batch();
+        (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
         b.delete(tables.doc(id).collection('members').doc(uid));
         b.delete(tables.doc(id).collection('sheets').doc(uid));
         b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
@@ -510,8 +722,9 @@ const Cloud = (() => {
       },
       // Seats and waiting awards first, the table last: the rules know the
       // GM by the table.
-      async closeTable(id, who, waiting) {
+      async closeTable(id, who, waiting, extra) {
         const b = db.batch();
+        (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
         (who || []).forEach(w => {
           b.delete(tables.doc(id).collection('members').doc(w));
           b.delete(tables.doc(id).collection('sheets').doc(w));
@@ -546,6 +759,29 @@ const Cloud = (() => {
         });
       },
       async cancelAward(id, aid) { await tables.doc(id).collection('awards').doc(aid).delete(); },
+
+      // What the table shares (see SHARED): one listener per collection.
+      watchShared(id, col, cb) {
+        return tables.doc(id).collection(col).onSnapshot(
+          s => cb(s.docs.map(d => Object.assign({ id: d.id }, d.data()))), () => cb([]));
+      },
+      async setShared(id, col, d, data, merge) {
+        await tables.doc(id).collection(col).doc(d).set(data, { merge: !!merge });
+      },
+      async deleteShared(id, col, d) { await tables.doc(id).collection(col).doc(d).delete(); },
+      // One Destiny point turned over, as one step, so two people flipping at
+      // once cannot both spend the last one.
+      async flipDestiny(id, toDark) {
+        const ref = tables.doc(id).collection('state').doc('destiny');
+        return db.runTransaction(async tx => {
+          const s = await tx.get(ref);
+          const d = s.exists ? s.data() : { light: 0, dark: 0 };
+          const l = +d.light || 0, k = +d.dark || 0;
+          if (toDark ? l < 1 : k < 1) return false;
+          tx.set(ref, toDark ? { light: l - 1, dark: k + 1 } : { light: l + 1, dark: k - 1 });
+          return true;
+        });
+      },
     };
   }
 
@@ -618,7 +854,9 @@ const Cloud = (() => {
     user = who;
     if (!who) { setStatus('out'); tableChanged(); return; }
     seat = createTable({
-      backend, me: who, local: { card: hooks.card, has: hooks.hasChar, receive: hooks.receive },
+      backend, me: who,
+      local: { card: hooks.card, has: hooks.hasChar, receive: hooks.receive,
+               shares: hooks.shares, merge: hooks.merge, apply: hooks.apply, ask: hooks.ask },
       ui: { changed: tableChanged, note: hooks.note },
       remember: {
         get() { try { const v = JSON.parse(store.get(TABLE_KEY)); return v && v.uid === who.uid ? v : null; } catch (e) { return null; } },
@@ -751,6 +989,20 @@ const Cloud = (() => {
     remove: act((t, uid) => t.remove(uid)),
     award: act((t, uids, xp, credits, note) => t.award(uids, xp, credits, note)),
     cancelAward: act((t, id) => t.cancelAward(id)),
+    setDestiny: act((t, l, d) => t.setDestiny(l, d)),
+    flipDestiny: act(t => t.flipDestiny()),
+    initRoll: act((t, s, a, label) => t.initRoll(s, a, label)),
+    initAdd: act((t, slot) => t.initAdd(slot)),
+    initRemove: act((t, id) => t.initRemove(id)),
+    initTurn: act((t, round, cur) => t.initTurn(round, cur)),
+    initEnd: act(t => t.initEnd()),
+    sessionRoll: act((t, roll) => t.sessionRoll(roll)),
+    shipLive: act((t, id, p) => t.shipLive(id, p)),
+    seat: act((t, id, station, who) => t.seat(id, station, who)),
+    ask: act((t, kind, id, change, label) => t.ask(kind, id, change, label)),
+    decide: act((t, rid, allow) => t.decide(rid, allow)),
+    withdraw: act((t, rid) => t.withdraw(rid)),
+    publishShares: () => (seat ? seat.publishShares().catch(() => {}) : Promise.resolve()),
     openSheet: (uid, cb) => (seat ? seat.openSheet(uid, cb) : () => {}),
     onChange(cb) { tableWatchers.push(cb); },
     showCode,
@@ -774,7 +1026,7 @@ const Cloud = (() => {
   }
 
   return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend,
-           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS };
+           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS, SHIP_LIVE };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

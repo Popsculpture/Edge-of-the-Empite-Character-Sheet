@@ -364,37 +364,47 @@ const Sheet = (() => {
   // still be flipped.
   function destinyBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
-    const pool = Array.isArray(state.destiny) ? state.destiny : [];
+    // At a table: the table's pool, kept as counts. A player may spend only a
+    // light point (it turns dark); the GM only a dark one, and only the GM
+    // rolls or changes the pool.
+    const T = tableNow(), gm = !T || T.table.role === 'gm';
+    const tp = T ? (T.shared.state.destiny || { light: 0, dark: 0 }) : null;
+    const pool = T ? [...Array(Math.max(0, +tp.light || 0)).fill('L'), ...Array(Math.max(0, +tp.dark || 0)).fill('D')]
+      : Array.isArray(state.destiny) ? state.destiny : [];
     const light = pool.filter(t => t !== 'D').length, dark = pool.length - light;
-    const players = state.destinyPlayers || 4;
+    const players = T ? Math.max(1, (T.members || []).length) : state.destinyPlayers || 4;
     const token = mini => (t, i) => {
       const side = t === 'D' ? 'dark' : 'light';
-      return `<button class="destiny-token ${side}${mini ? ' mini' : ''}" data-destiny="flip" data-i="${i}"
+      if (!T) return `<button class="destiny-token ${side}${mini ? ' mini' : ''}" data-destiny="flip" data-i="${i}"
         aria-label="${side === 'dark' ? 'Dark' : 'Light'} side token. Tap to flip it."><span></span></button>`;
+      const mayFlip = gm ? side === 'dark' : side === 'light';
+      return `<button class="destiny-token ${side}${mini ? ' mini' : ''}${mayFlip ? '' : ' locked'}" ${mayFlip ? 'data-destiny="tflip"' : 'disabled'}
+        aria-label="${side === 'dark' ? 'Dark' : 'Light'} side point.${mayFlip ? ' Tap to spend it.' : ''}"><span></span></button>`;
     };
     const tokens = pool.map(token(false)).join('');
     const tg = cardToggle('destiny', { inner: true });
     return `
       <div class="sheet-panel destiny-panel hud-fold${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>${rl('destiny')}
+        <div class="sheet-panel-title destiny-title"><span>Destiny Pool</span>${rl('destiny')}${T ? '<span class="tb-tag">Table</span>' : ''}
           <span class="card-summary destiny-mini">${pool.map(token(true)).join('') || '<span class="destiny-mini-empty">Not rolled</span>'}</span>
           <span class="destiny-count">${pool.length ? `<b class="dl">${light}</b> light &middot; <b class="dd">${dark}</b> dark` : ''}</span>${tg.chev}</div>
         <div class="card-detail">
         <div class="destiny-tokens">${tokens || '<span class="destiny-empty">No tokens yet. Roll the pool at the start of the session.</span>'}</div>
-        ${pool.length ? '<div class="destiny-hint">Tap a token to flip it. Players spend light side tokens; the GM spends dark side.</div>' : ''}
-        <div class="destiny-ctl">
+        ${pool.length ? `<div class="destiny-hint">${T ? (gm ? 'You are the GM: tap a dark point to spend it, and it turns light for everyone.' : 'Tap a light point to spend it, and it turns dark for everyone. The GM spends the dark ones.')
+          : 'Tap a token to flip it. Players spend light side tokens; the GM spends dark side.'}</div>` : (T && !gm ? '<div class="destiny-hint">The GM rolls the pool for the table.</div>' : '')}
+        ${gm ? `<div class="destiny-ctl">
           <div class="destiny-roll">
-            <button class="track-btn" data-destiny="players" data-d="-1" aria-label="fewer players">&minus;</button>
+            ${T ? '' : '<button class="track-btn" data-destiny="players" data-d="-1" aria-label="fewer players">&minus;</button>'}
             <span class="destiny-players">${players} ${players === 1 ? 'player' : 'players'}</span>
-            <button class="track-btn" data-destiny="players" data-d="1" aria-label="more players">+</button>
-            <button class="btn btn-primary btn-sm" data-destiny="roll">Roll pool</button>
+            ${T ? '' : '<button class="track-btn" data-destiny="players" data-d="1" aria-label="more players">+</button>'}
+            <button class="btn btn-primary btn-sm" data-destiny="roll" data-players="${players}">Roll pool</button>
           </div>
           <div class="destiny-edit">
             <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="L">+ Light</button>
             <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="D">+ Dark</button>
             ${pool.length ? '<button class="btn btn-secondary btn-sm" data-destiny="clear">Clear</button>' : ''}
           </div>
-        </div>
+        </div>` : ''}
         </div>
       </div>`;
   }
@@ -603,9 +613,9 @@ const Sheet = (() => {
     if (!document.body.classList.contains('play-mode')) return '';
     const mech = Engine.activeMechanic(state);
     const tg = cardToggle('session', { inner: true });
-    const wrap = (cls, title, status, body) => `
+    const wrap = (cls, title, status, body, table) => `
       <div class="sheet-panel sess-panel hud-fold ${cls}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title sess-title"><span>${title}</span>${rl('oms')}<span class="sess-status">${status}</span>${tg.chev}</div>
+        <div class="sheet-panel-title sess-title"><span>${title}</span>${rl('oms')}${table ? '<span class="tb-tag">Table</span>' : ''}<span class="sess-status">${status}</span>${tg.chev}</div>
         <div class="card-detail">${body}</div>
       </div>`;
     if (mech === 'morality' && state.morality) {
@@ -638,6 +648,8 @@ const Sheet = (() => {
         <div class="crit-note">Conflict comes from dark side results used for Force points (1 each), and from acts the GM rules against your code. At the end of the session roll d10 and subtract it: what is left raises Morality, a shortfall lowers it.</div>`);
     }
     if (mech !== 'obligation' && mech !== 'duty') return '';
+    const T = tableNow();
+    if (T) return tableSessionHtml(state, mech, T, (c, t, st, b) => wrap(c, t, st, b, true));
     const duty = mech === 'duty';
     const word = duty ? 'Duty' : 'Obligation';
     const own = duty ? 0 : ((state.obligation && state.obligation.magnitude) || 10);
@@ -678,6 +690,46 @@ const Sheet = (() => {
         ${s.roll ? '<button class="btn btn-secondary btn-sm" data-sess="clear">End session</button>' : ''}
       </div>
       ${res}
+      <div class="crit-note">${duty
+        ? 'Triggered: every character\'s wound threshold rises by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'
+        : 'Triggered: every character\'s strain threshold drops by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'}</div>`);
+  }
+
+  // The session check at a table: the group's chart, the GM's roll and what
+  // it did to this character (applied by wizard.js when the roll arrives).
+  function tableSessionHtml(state, mech, T, wrap) {
+    const duty = mech === 'duty', word = duty ? 'Duty' : 'Obligation';
+    const chart = tableChart(T, mech);
+    const roll = T.shared.state.session && +T.shared.state.session.roll || 0;
+    const hit = roll && roll <= chart.total ? chart.rows.find(r => r.val && roll >= r.from && roll <= r.to) : null;
+    const doubles = roll === 100 || (roll && roll % 11 === 0);
+    const gm = T.table.role === 'gm';
+    const mod = state.sessMod || {};
+    const eff = duty ? mod.wound : mod.strain;
+    const status = roll ? (hit ? `${roll}: ${hit.uid === T.me ? 'yours' : esc(hit.charName)}` : `${roll}: not triggered`) : 'Not rolled';
+    const rows = chart.rows.map(r => `
+          <tr class="${r.uid === T.me ? 'me' : ''}${hit && hit.uid === r.uid ? ' hit' : ''}">
+            <td>${esc(r.charName)}</td><td>${esc(r.type || '—')}</td><td class="n">${r.val}</td><td class="n">${r.val ? `${r.from}&ndash;${r.to}` : '&mdash;'}</td></tr>`).join('');
+    const mine = (T.members || []).find(m => m.uid === T.me);
+    return wrap('sess-' + mech, word + ' Check', status, `
+      <p class="sess-lead">The table's ${word}: the GM rolls d100 against the group's total before the session, and the range it lands in is triggered.</p>
+      <table class="sess-chart">
+        <thead><tr><th>Character</th><th>${word}</th><th class="n">Size</th><th class="n">Range</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="4">Nobody at the table has any ${word} yet.</td></tr>`}</tbody>
+        <tfoot><tr><td colspan="2">Group total</td><td class="n">${chart.total}</td><td></td></tr></tfoot>
+      </table>
+      ${duty && mine ? `<label class="sess-field sess-dutyval">Your Duty <input type="number" class="contact-input sess-in" data-duty-val min="0" max="100" inputmode="numeric" value="${Math.max(0, +((state.duty || {}).value) || 0)}"></label>` : ''}
+      ${gm ? `<div class="sess-ctl">
+        <button class="btn btn-primary btn-sm" data-sess="troll">Roll d100 for the table</button>
+        <span class="crit-manual"><input type="number" class="contact-input crit-input" data-sess-in="gm" min="1" max="100" inputmode="numeric" placeholder="Your roll" aria-label="Your roll">
+          <button class="btn btn-secondary btn-sm" data-sess="tenter">Use</button></span>
+      </div>` : ''}
+      ${roll ? `
+        <div class="sess-result${hit ? (duty ? ' good' : ' hit') : ''}">
+          <span class="sess-roll">${roll}</span>
+          <div><b>${!hit ? `${word} not triggered` : hit.uid === T.me ? `Your ${word} is triggered${doubles ? ', on doubles' : ''}` : `${esc(hit.charName)}'s ${word} is triggered${doubles ? ', on doubles' : ''}`}</b>
+            <p>${!hit ? 'No effect this session.' : eff ? (duty ? `Your wound threshold is ${eff} higher until the session ends.` : `Your strain threshold is ${Math.abs(eff)} lower until the session ends.`) : 'Applied to the characters at the table.'}</p></div>
+        </div>` : (gm ? '' : '<div class="crit-note">Waiting for the GM to roll.</div>')}
       <div class="crit-note">${duty
         ? 'Triggered: every character\'s wound threshold rises by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'
         : 'Triggered: every character\'s strain threshold drops by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'}</div>`);
@@ -1858,6 +1910,36 @@ const Sheet = (() => {
       </div>`;
   }
 
+  // ── The table, as the HUD sees it ─────────────────────────────────────
+  // At a table, the Destiny Pool, the initiative order and the session
+  // check are the table's, not this device's. tableNow() is the table's
+  // view (Cloud.table.view()) when there is one, or null.
+  function tableNow() {
+    if (typeof Cloud === 'undefined' || !Cloud.table) return null;
+    const v = Cloud.table.view();
+    return v && v.table ? v : null;
+  }
+  // The table's initiative slots, shaped like the HUD's own.
+  function tableInit(T) {
+    const slots = (T.shared.initiative || []).map(x => ({ id: x.id, side: x.side === 'pc' ? 'pc' : 'npc', label: String(x.label || ''),
+      s: +x.s || 0, a: +x.a || 0, n: +x.n || 0, mine: x.id === T.me }));
+    const meta = T.shared.state.initiative || {};
+    return { slots, round: Math.max(1, +meta.round || 1), cur: Math.max(0, +meta.cur || 0) };
+  }
+  // The group's Obligation (or Duty) chart: each player's share, in the
+  // order they joined, and the range of the d100 that lands on them.
+  function tableChart(T, mech) {
+    let at = 1;
+    const rows = (T.members || []).slice().sort((a, b) => (+a.joined || 0) - (+b.joined || 0)).map(m => {
+      const val = Math.max(0, Math.round(+(mech === 'duty' ? m.dutyVal : m.oblMag)) || 0);
+      const type = String((mech === 'duty' ? m.dutyType : m.oblType) || '').slice(0, 40);
+      const row = { uid: m.uid, charName: String(m.charName || 'Unnamed').slice(0, 60), type, val, from: val ? at : 0, to: val ? at + val - 1 : 0 };
+      at += val;
+      return row;
+    });
+    return { rows, total: at - 1 };
+  }
+
   // ── Initiative (HUD, Play mode) ───────────────────────────────────────
   // The fight's turn order as slots (state.init = {round, cur, slots}). Each
   // slot is {id, side: 'pc' | 'npc', label, s, a, mine}: the successes and
@@ -1872,7 +1954,8 @@ const Sheet = (() => {
   }
   function initBlock(state, d) {
     if (!document.body.classList.contains('play-mode') || !d) return '';
-    const st = state.init && Array.isArray(state.init.slots) ? state.init : { round: 1, cur: 0, slots: [] };
+    const T = tableNow(), gm = !T || T.table.role === 'gm';
+    const st = T ? tableInit(T) : state.init && Array.isArray(state.init.slots) ? state.init : { round: 1, cur: 0, slots: [] };
     const slots = initSorted(st.slots);
     const cur = Math.max(0, Math.min(slots.length - 1, st.cur | 0));
     const round = Math.max(1, st.round | 0);
@@ -1897,7 +1980,7 @@ const Sheet = (() => {
             <span class="init-side">${s.side === 'pc' ? 'Player' : 'Enemy'}</span>
             <span class="init-label">${esc(s.mine ? me : (s.label || (s.side === 'pc' ? 'Player slot' : 'Enemy slot')))}</span>
             <span class="init-score" title="${s.s} success, ${s.a} advantage">${s.s}<small>S</small> ${s.a}<small>A</small></span>
-            <button type="button" class="contact-del init-del" data-init="del" data-id="${esc(s.id)}" aria-label="Remove this slot">&times;</button>
+            ${gm || s.mine ? `<button type="button" class="contact-del init-del" data-init="del" data-id="${esc(s.id)}" aria-label="Remove this slot">&times;</button>` : '<span></span>'}
           </li>`).join('');
     const now = slots[cur];
     const status = slots.length
@@ -1905,25 +1988,25 @@ const Sheet = (() => {
       : 'No fight on';
     return `
       <div class="sheet-panel init-panel hud-fold${slots.length ? ' live' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title init-title"><span>Initiative</span>${rl('initiative')}<span class="crit-status">${status}</span>${tg.chev}</div>
+        <div class="sheet-panel-title init-title"><span>Initiative</span>${rl('initiative')}${T ? '<span class="tb-tag">Table</span>' : ''}<span class="crit-status">${status}</span>${tg.chev}</div>
         <div class="card-detail">
           <div class="init-rolls">${rollBtn('COOL', 'saw it coming')}${rollBtn('VIGIL', 'caught off guard')}</div>
           ${slots.length ? `
           <div class="init-round"><b>Round ${round}</b>
-            <span class="init-acts">
+            ${gm ? `<span class="init-acts">
               <button type="button" class="btn btn-secondary btn-sm" data-init="prev" aria-label="Back one slot">&#9664;</button>
               <button type="button" class="btn btn-primary btn-sm" data-init="next">Next slot &#9654;</button>
-            </span></div>
-          <ol class="init-list">${rows}</ol>` : '<div class="init-empty">Roll above for your slot, then add the GM\'s slots below.</div>'}
-          <div class="init-add">
+            </span>` : '<span class="init-who">The GM runs the order.</span>'}</div>
+          <ol class="init-list">${rows}</ol>` : `<div class="init-empty">${T ? 'Roll above for your slot. The GM adds the rest.' : 'Roll above for your slot, then add the GM\'s slots below.'}</div>`}
+          ${gm ? `<div class="init-add">
             <select class="contact-input" data-init-in="side" aria-label="Whose slot"><option value="npc">Enemy</option><option value="pc">Player</option></select>
             <input class="contact-input init-in-label" data-init-in="label" maxlength="30" placeholder="Name (optional)" aria-label="Name">
             <label class="init-num"><input class="contact-input" type="number" data-init-in="s" min="-9" max="20" value="0" inputmode="numeric" aria-label="Successes"><span>S</span></label>
             <label class="init-num"><input class="contact-input" type="number" data-init-in="a" min="-9" max="20" value="0" inputmode="numeric" aria-label="Advantage"><span>A</span></label>
             <button type="button" class="btn btn-secondary btn-sm" data-init="add">Add slot</button>
-          </div>
-          <div class="crit-note">A slot belongs to its side, not to one person: each round the players choose who acts in each player slot. Ties go to more advantage, then to the players.</div>
-          ${slots.length ? '<div class="init-end"><button type="button" class="btn btn-secondary btn-sm" data-init="end">End the fight</button></div>' : ''}
+          </div>` : ''}
+          <div class="crit-note">${T ? 'This is the table\'s order: everyone sees the same one. ' : ''}A slot belongs to its side, not to one person: each round the players choose who acts in each player slot. Ties go to more advantage, then to the players.</div>
+          ${slots.length && gm ? '<div class="init-end"><button type="button" class="btn btn-secondary btn-sm" data-init="end">End the fight</button></div>' : ''}
         </div>
       </div>`;
   }
@@ -2573,8 +2656,11 @@ const Sheet = (() => {
       // Vehicle weapons render as full cards (read-only) with a Gunnery attack button.
       // Alternative weapons show only the one this ship is fitted with, plus a
       // selector to refit it. The entry is named by id (bought in play) or key.
-      const ref = entry.source === 'play' && entry.id
-        ? `data-fleet-id="${esc(entry.id)}"` : `data-fleet-key="${esc(entry.key)}"`;
+      // A shared ship (opts.shared) is named by its table id, so its buttons
+      // change the table's copy instead of one on this device.
+      const shr = opts && opts.shared;
+      const ref = shr ? `data-shared-ship="${esc(shr.id)}"`
+        : entry.source === 'play' && entry.id ? `data-fleet-id="${esc(entry.id)}"` : `data-fleet-key="${esc(entry.key)}"`;
       const wRows = Engine.activeVehicleMounts(v, entry).map(({ mount: w, group, choices, index }) => {
         const wd = Engine.mountProfile(vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' }, w);
         const allQ = wd.qualities;
@@ -2595,8 +2681,10 @@ const Sheet = (() => {
         // name and attack always; the summary line closed, the grid open.
         // The refit selector stays out in the open on both.
         const wt = cardToggle(shipId + ':w' + (index ?? 0), { inner: true });
+        const myGun = shr && shr.crew && shr.crew['gun' + (index ?? 0)] === 'pc:' + shr.me;
         return `
-          <div class="wpn-card wpn-card-veh wpn-card-toggle${wt.cls}"${wt.attrs}>
+          <div class="wpn-card wpn-card-veh wpn-card-toggle${wt.cls}${myGun ? ' my-gun' : ''}"${wt.attrs}>
+            ${myGun ? '<span class="my-gun-tag">Your seat</span>' : ''}
             <div class="wpn-head">
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
               <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" data-dice-sfx="${weaponSfx(wd, true)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">attack</button>
@@ -2727,15 +2815,25 @@ const Sheet = (() => {
       stations.push(['engineer', 'Engineer']);
       const listId = 'crew-names-' + String(entry.id || entry.key).replace(/[^A-Za-z0-9_-]/g, '');
       const names = [...new Set([(opts && opts.me) || '', ...((opts && opts.names) || [])].map(n => String(n || '').trim()).filter(Boolean))];
+      // On a shared ship a seat is picked from the table: a player, or a
+      // companion someone shared. Elsewhere it is a name typed in.
+      const seatPick = (k, label) => {
+        const now = String(shr.crew[k] || '');
+        const opt = (val, text) => `<option value="${esc(val)}"${val === now ? ' selected' : ''}>${esc(text)}</option>`;
+        const known = (shr.options || []).some(o => o.value === now);
+        return `<label class="crew-st${k.startsWith('gun') ? ' gun' : ''}${now === 'pc:' + shr.me ? ' you' : ''}"><span class="crew-role">${label}</span>
+          <select class="contact-input crew-in" data-seat="${k}" ${ref}>${opt('', 'Empty')}${(shr.options || []).map(o => opt(o.value, o.label)).join('')}${now && !known ? opt(now, 'Someone who left') : ''}</select></label>`;
+      };
       const crewHtml = `
           <div class="sveh-sec ship-crew">
             <div class="sveh-weapons-title">Crew stations</div>
             <div class="crew-grid">${stations.map(([k, label]) => {
+              if (shr) return seatPick(k, label);
               const who = typeof crew[k] === 'string' ? crew[k] : '';
               return `<label class="crew-st${k.startsWith('gun') ? ' gun' : ''}${who && who.trim().toLowerCase() === me ? ' you' : ''}"><span class="crew-role">${label}</span>
                 <input class="contact-input crew-in" data-crew="${k}" ${ref} list="${listId}" maxlength="40" placeholder="Empty" value="${esc(who)}" autocomplete="off"></label>`;
             }).join('')}</div>
-            <datalist id="${listId}">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+            ${shr ? `<div class="crit-note">${shr.mine ? 'Anyone at the table can take an empty seat or leave their own. As the owner, you can move anyone.' : 'Take an empty seat, or leave your own. Only the owner moves someone else. Your own skills are used for any roll you make from this ship.'}</div>` : `<datalist id="${listId}">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`}
             <div class="crit-note">Who mans each station. Everyone aboard takes their own turn: the pilot flies, each gunner fires the weapon at their seat, the engineer handles damage control.${(() => {
               // More gun seats than the crew line has gunners for (the LAAT/i
               // mounts six weapons but carries three to five gunners).
@@ -2872,5 +2970,5 @@ const Sheet = (() => {
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
-           memberCard, partyStripHtml, viewHtml };
+           memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock };
 })();

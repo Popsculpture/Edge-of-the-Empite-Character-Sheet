@@ -11,6 +11,11 @@ rules_version = '2';
 //   tables/{code}/members/{uid}    what the whole table sees of a player
 //   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
 //   tables/{code}/awards/{id}      XP and credits from the GM, until collected
+//   tables/{code}/state/{doc}      the Destiny Pool, the initiative round, the session roll
+//   tables/{code}/initiative/{id}  one initiative slot each
+//   tables/{code}/vehicles/{id}    a ship a player shares, and its crew seats
+//   tables/{code}/companions/{id}  a droid or beast a player shares
+//   tables/{code}/requests/{id}    asking an owner to change a shared ship or companion
 // Everything not named here is refused, signed in or not.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -77,7 +82,8 @@ service cloud.firestore {
         allow create, update: if isOwner(uid)
           && exists(/databases/$(database)/documents/tables/$(code))
           && request.resource.data.keys().hasOnly(['name', 'charId', 'charName', 'species', 'career', 'wound', 'woundMax',
-               'strain', 'strainMax', 'soak', 'defM', 'defR', 'crits', 'portrait', 'joined', 'updated'])
+               'strain', 'strainMax', 'soak', 'defM', 'defR', 'crits', 'portrait', 'joined', 'updated',
+               'mech', 'oblType', 'oblMag', 'dutyType', 'dutyVal'])
           && (!('portrait' in request.resource.data) || (request.resource.data.portrait is string && request.resource.data.portrait.size() <= 300000))
           && (!('charName' in request.resource.data) || (request.resource.data.charName is string && request.resource.data.charName.size() <= 80))
           && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
@@ -107,6 +113,58 @@ service cloud.firestore {
           && request.resource.data.credits is int && request.resource.data.credits >= 0 && request.resource.data.credits <= 1000000
           && request.resource.data.note is string && request.resource.data.note.size() <= 120;
         allow read, delete: if isGm() || (signedIn() && resource.data.to == request.auth.uid);
+      }
+
+      // What the table shares. Everyone at the table reads it.
+      match /state/{doc} {
+        allow read: if isMember() || isGm();
+        // The GM sets it all. A player may only turn one light Destiny point dark.
+        allow write: if isGm();
+        allow update: if isMember() && doc == 'destiny'
+          && request.resource.data.keys().hasOnly(['light', 'dark'])
+          && request.resource.data.light == resource.data.light - 1
+          && request.resource.data.dark == resource.data.dark + 1;
+      }
+      match /initiative/{slot} {
+        allow read: if isMember() || isGm();
+        // A player writes only their own slot; the GM writes any.
+        allow write: if isGm();
+        allow create, update: if isMember() && slot == request.auth.uid
+          && request.resource.data.side == 'pc' && request.resource.data.by == request.auth.uid;
+        allow delete: if isMember() && slot == request.auth.uid;
+      }
+      // A shared ship: the owner writes it all; anyone at the table may
+      // change its damage, shields, Critical Hits and crew seats.
+      match /vehicles/{sid} {
+        allow read: if isMember() || isGm();
+        allow create: if isMember() && request.resource.data.owner == request.auth.uid
+          && sid.matches(request.auth.uid + '_.*');
+        allow update: if (isMember() && resource.data.owner == request.auth.uid
+            && request.resource.data.owner == request.auth.uid)
+          || ((isMember() || isGm())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew']));
+        allow delete: if isGm() || (isMember() && resource.data.owner == request.auth.uid);
+      }
+      // A shared companion: only the owner writes it.
+      match /companions/{sid} {
+        allow read: if isMember() || isGm();
+        allow create: if isMember() && request.resource.data.owner == request.auth.uid
+          && sid.matches(request.auth.uid + '_.*');
+        allow update: if isMember() && resource.data.owner == request.auth.uid
+          && request.resource.data.owner == request.auth.uid;
+        allow delete: if isGm() || (isMember() && resource.data.owner == request.auth.uid);
+      }
+      // Asking an owner for a change. The asker writes it; the owner or the
+      // GM may mark it approved; the owner, the asker or the GM may delete it.
+      match /requests/{rid} {
+        allow read: if isMember() || isGm();
+        allow create: if isMember() && request.resource.data.from == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.owner != request.auth.uid;
+        allow update: if (isGm() || resource.data.owner == request.auth.uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'approved';
+        allow delete: if isGm() || (signedIn() && (resource.data.owner == request.auth.uid || resource.data.from == request.auth.uid));
       }
     }
   }

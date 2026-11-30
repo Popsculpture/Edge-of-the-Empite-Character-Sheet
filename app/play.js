@@ -358,11 +358,141 @@ const Play = (() => {
       a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(); }));
   }
 
+  // ── Shared with the table ────────────────────────────────────────────
+  // At a table, the Hangar and Companions tabs have two views: your own, and
+  // what the table shares. The view chosen is kept for this visit.
+  const _view = { fleet: 'mine', comp: 'mine' };
+  function viewBar(kind, count) {
+    const on = _view[kind];
+    const tab = (k, label, n) => `<button type="button" class="equip-tab${on === k ? ' active' : ''}" data-share-view="${kind}:${k}">${label}${n != null ? `<span class="equip-tab-count">${n}</span>` : ''}</button>`;
+    return `<div class="equip-tabs share-tabs">${tab('mine', kind === 'fleet' ? 'My ships' : 'My companions')}${tab('shared', 'Shared with the table', count)}</div>`;
+  }
+  // Who owns it, on a shared card.
+  const ownerChip = (doc, me) => `<span class="owner-chip${doc.owner === me ? ' mine' : ''}" title="Shared by ${esc(doc.ownerName || 'a player')}">
+      <i aria-hidden="true"></i>${doc.owner === me ? 'Yours' : esc(String(doc.ownerName || 'A player').slice(0, 30))}${doc.ownerChar ? ` &middot; ${esc(String(doc.ownerChar).slice(0, 30))}` : ''}</span>`;
+  // Requests to change shared things: put to their owner (and the GM, who may
+  // decide in the owner's place), and shown to whoever asked until answered.
+  function requestsHtml(T, kind) {
+    const list = (T.shared.requests || []).filter(r => r.kind === kind);
+    if (!list.length) return '';
+    const gm = T.table.role === 'gm';
+    const row = r => {
+      const mineToAnswer = r.owner === T.me || gm;
+      const approved = r.status === 'approved';
+      return `<div class="req-row${approved ? ' ok' : ''}">
+          <span><b>${esc(String(r.fromName || 'A player').slice(0, 40))}</b> asks: ${esc(String(r.label || 'a change').slice(0, 120))}${approved ? ' <em>Allowed; waiting for the owner\'s app</em>' : ''}</span>
+          <span class="req-acts">${approved ? '' : mineToAnswer
+            ? `<button class="btn btn-primary btn-sm" data-req="allow" data-id="${esc(r.id)}">Allow</button><button class="btn btn-secondary btn-sm" data-req="refuse" data-id="${esc(r.id)}">Refuse</button>`
+            : r.from === T.me ? `<button class="btn btn-secondary btn-sm" data-req="withdraw" data-id="${esc(r.id)}">Withdraw</button>` : '<i>waiting</i>'}</span>
+        </div>`;
+    };
+    return `<div class="req-box"><div class="settings-section-label">Requests for the owner's OK</div>${list.map(row).join('')}</div>`;
+  }
+  // Seats are filled from the table: its players, and its shared companions.
+  function seatOptions(T) {
+    const out = (T.members || []).map(m => ({ value: 'pc:' + m.uid, label: `${String(m.charName || 'Unnamed').slice(0, 30)} (${String(m.name || 'player').slice(0, 20)})` }));
+    (T.shared.companions || []).forEach(c => out.push({ value: 'comp:' + c.id, label: `${String(c.name || 'Companion').slice(0, 30)} (${String(c.ownerName || '').slice(0, 20)}'s ${String(c.model || 'companion').slice(0, 24)})` }));
+    return out;
+  }
+  // The "ask the owner" form on someone else's shared ship or companion.
+  const askForm = (kind, doc) => `
+      <details class="ask-owner" data-no-toggle>
+        <summary>Ask the owner to change it</summary>
+        <div class="ask-owner-form">
+          <input class="contact-input" data-ask-in="nickname" maxlength="60" placeholder="A new name" value="${esc(doc.nickname || doc.name || '')}">
+          <textarea class="contact-input" data-ask-in="notes" rows="2" maxlength="400" placeholder="Notes">${esc(doc.notes || '')}</textarea>
+          <button class="btn btn-secondary btn-sm" data-ask-owner="${kind}" data-id="${esc(doc.id)}">Send to ${esc(String(doc.ownerName || 'the owner').slice(0, 30))}</button>
+        </div>
+      </details>`;
+
+  function renderSharedFleet(container, ctx) {
+    const { state, d, T } = ctx;
+    const chars = (d && d.characteristics) || state.characteristics || {};
+    const ranks = (d && d.skill_ranks) || {};
+    const opts = seatOptions(T);
+    const cards = (T.shared.vehicles || []).map(doc => {
+      const v = Engine.getVehicle(doc.key);
+      if (!v) return '';
+      const mine = doc.owner === T.me;
+      const entry = { id: doc.id, key: doc.key, nickname: doc.nickname, notes: doc.notes, weaponChoices: doc.weaponChoices || {},
+        htCur: doc.htCur, ssCur: doc.ssCur, shields: doc.shields, crits: doc.crits, critMod: doc.critMod, purchased: true, source: 'shared' };
+      return `
+        <div class="pf-card shared-card">
+          <div class="pf-card-bar">
+            <span class="pf-name-static">${esc(doc.nickname || v.name)}</span>
+            ${ownerChip(doc, T.me)}
+          </div>
+          ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d, {
+            shared: { id: doc.id, crew: doc.crew || {}, me: T.me, mine, options: opts },
+            notesHtml: `${doc.notes ? `<div class="sveh-notes">${esc(doc.notes)}</div>` : ''}${mine ? '<div class="crit-note">Rename it or change its notes under My ships.</div>' : askForm('vehicle', doc)}`,
+          })}
+        </div>`;
+    }).join('');
+    return `${requestsHtml(T, 'vehicle')}
+      ${cards || `<div class="cart-empty">Nobody at <b>${esc(T.table.name)}</b> has shared a ship yet. Share one of yours from My ships.</div>`}`;
+  }
+  function renderSharedComps(T) {
+    const cards = (T.shared.companions || []).map(doc => {
+      const it = Engine.getGear(doc.itemKey);
+      const mine = doc.owner === T.me;
+      const seats = (T.shared.vehicles || []).flatMap(vh => Object.entries(vh.crew || {}).filter(([, who]) => who === 'comp:' + doc.id)
+        .map(([k]) => `${esc(String(vh.nickname || (Engine.getVehicle(vh.key) || {}).name || 'a ship').slice(0, 30))} (${esc(k.replace(/^gun\d+$/, 'gunner'))})`));
+      const tg = Sheet.cardToggle('scomp:' + doc.id, { inner: true });
+      return `
+        <div class="comp-card shared-card${tg.cls}"${tg.attrs}>
+          <div class="pf-card-bar">
+            <span class="pf-name-static">${esc(doc.name || (it && it.name) || 'Companion')}</span>
+            ${ownerChip(doc, T.me)}
+            ${tg.chev}
+          </div>
+          <div class="comp-model">${esc(doc.model || (it && it.name) || '')}${seats.length ? ` &middot; crewing ${seats.join(', ')}` : ''}</div>
+          <div class="card-detail">
+            ${it ? Sheet.itemDetail('gear', it, 'comp-detail') : ''}
+            ${doc.notes ? `<div class="sveh-notes">${esc(doc.notes)}</div>` : ''}
+            ${mine ? '<div class="crit-note">Rename it or change its notes under My companions.</div>' : askForm('companion', doc)}
+          </div>
+        </div>`;
+    }).join('');
+    return `${requestsHtml(T, 'companion')}
+      ${cards || `<div class="cart-empty">Nobody at <b>${esc(T.table.name)}</b> has shared a companion yet. Share one of yours from My companions.</div>`}`;
+  }
+  // The buttons the shared views use. The tab's container outlives each
+  // draw, so it is wired once and always calls the latest draw's api.
+  function wireShared(root, api) {
+    root._shareApi = api;
+    if (root._shareWired) return;
+    root._shareWired = true;
+    root.addEventListener('click', e => {
+      const api = root._shareApi;
+      const v = e.target.closest('[data-share-view]');
+      if (v) { const [kind, which] = v.dataset.shareView.split(':'); _view[kind] = which; api.redraw(); return; }
+      const t = e.target.closest('[data-share-toggle]');
+      if (t) { api.toggleShare(t.dataset.shareToggle, t.dataset.id); return; }
+      const r = e.target.closest('[data-req]');
+      if (r) { api.answer(r.dataset.req, r.dataset.id); return; }
+      const a = e.target.closest('[data-ask-owner]');
+      if (a) {
+        const box = a.closest('.ask-owner-form');
+        api.askOwner(a.dataset.askOwner, a.dataset.id, box.querySelector('[data-ask-in="nickname"]').value, box.querySelector('[data-ask-in="notes"]').value);
+      }
+    });
+  }
+
   function renderFleet(container, ctx) {
     const { state, d, api } = ctx;
+    const T = ctx.table;
     const fleet = Engine.mergedFleet(state).filter(e => e.key);
     const chars = (d && d.characteristics) || state.characteristics || {};
     const ranks = (d && d.skill_ranks) || {};
+    if (T && _view.fleet === 'shared') {
+      container.innerHTML = `
+        <div class="step-header"><h2>Hangar ${Reference.link('vehicles')}</h2>
+          <p>Ships shared at <b>${esc(T.table.name)}</b>. Anyone at the table can take a seat, and take or repair damage. A refit or a new name waits for the owner's OK.</p></div>
+        ${viewBar('fleet', (T.shared.vehicles || []).length)}
+        <div class="play-inv play-fleet shared-fleet">${renderSharedFleet(container, { state, d, T })}</div>`;
+      wireShared(container, api);
+      return;
+    }
 
     const cards = fleet.map(entry => {
       const v = Engine.getVehicle(entry.key);
@@ -371,6 +501,8 @@ const Play = (() => {
       const isPlay = entry.source === 'play';
       const borrowed = !isPlay && !entry.purchased;
       const ref = isPlay ? `data-pf-id="${esc(entry.id)}"` : `data-pf-key="${esc(entry.key)}"`;
+      const shareBtn = T ? `<button class="btn btn-sm share-btn${entry.shared ? ' on' : ''}" data-share-toggle="vehicle" data-id="${esc(isPlay ? entry.id : entry.key)}" aria-pressed="${!!entry.shared}"
+             title="${entry.shared ? 'Stop sharing it with the table' : 'Let the table see it, take seats and track its damage'}">${entry.shared ? '&#10003; Shared' : 'Share'}</button>` : '';
       const sourceTag = borrowed
         ? '<span class="pf-tag pf-tag-borrowed" title="Loaned, party-owned, or mission-assigned; it is not yours to sell">Borrowed</span>'
         : (isPlay ? '<span class="pf-tag">Bought in play</span>' : '<span class="pf-tag">Owned</span>');
@@ -385,6 +517,7 @@ const Play = (() => {
             <input class="pg-nickname" data-pf-nick ${ref} value="${esc(entry.nickname || '')}"
               placeholder="${esc(v.name)}" maxlength="60" spellcheck="false">
             ${sourceTag}
+            ${shareBtn}
             ${action}
           </div>
           ${Sheet.vehicleCardHtml(entry, v, chars, ranks, d, {
@@ -401,12 +534,14 @@ const Play = (() => {
         <p>The ships and vehicles at your disposal. Name them, log their history, and sell
         what you own at half the listed price; borrowed craft go back to whoever lent them.
         New hulls come from the <a href="#" data-pg-goto="market">Market</a>.</p></div>
+      ${T ? viewBar('fleet', (T.shared.vehicles || []).length) : ''}
       <div class="play-inv play-fleet">
         ${cards || `<div class="cart-empty">No ships or vehicles yet. Visit the
           <a href="#" data-pg-goto="market">Market</a> to buy your first hull.</div>`}
       </div>`;
 
     const root = container.querySelector('.play-fleet');
+    if (T) wireShared(container, api);
     root.addEventListener('click', e => {
       const el = e.target.closest('[data-pf-act]');
       if (!el) return;
@@ -428,7 +563,17 @@ const Play = (() => {
 
   function renderCompanions(container, ctx) {
     const { state, api } = ctx;
+    const T = ctx.table;
     const companions = state.companions || [];
+    if (T && _view.comp === 'shared') {
+      container.innerHTML = `
+        <div class="step-header"><h2>Companions</h2>
+          <p>Droids and beasts shared at <b>${esc(T.table.name)}</b>. Any of them can take a seat on a shared ship. A new name or notes wait for the owner's OK.</p></div>
+        ${viewBar('comp', (T.shared.companions || []).length)}
+        <div class="play-inv play-comp shared-comps">${renderSharedComps(T)}</div>`;
+      wireShared(container, api);
+      return;
+    }
 
     const cards = companions.map(rec => {
       const it = Engine.getGear(rec.itemKey);
@@ -446,6 +591,8 @@ const Play = (() => {
             <input class="pg-nickname" data-comp-field="nickname" value="${esc(rec.nickname || '')}"
               placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">
             ${it.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
+            ${T ? `<button class="btn btn-sm share-btn${rec.shared ? ' on' : ''}" data-share-toggle="companion" data-id="${esc(rec.id)}" aria-pressed="${!!rec.shared}"
+              title="${rec.shared ? 'Stop sharing it with the table' : 'Let the table see it and seat it on a shared ship'}">${rec.shared ? '&#10003; Shared' : 'Share'}</button>` : ''}
             <button class="btn btn-secondary btn-sm" data-comp-act="sell"
               title="Sell at half the listed price">${sellLabel}</button>
             ${tg.chev}
@@ -464,6 +611,7 @@ const Play = (() => {
         <p>The droids and beasts that travel with you. Name them, keep their story, and part
         with them at half the listed price when the time comes. New companions come from the
         <a href="#" data-pg-goto="market">Market</a>.</p></div>
+      ${T ? viewBar('comp', (T.shared.companions || []).length) : ''}
       <div class="play-inv play-comp">
         ${cards || `<div class="cart-empty">No companions yet. The
           <a href="#" data-pg-goto="market">Market</a> sells droids, riding beasts, and
@@ -471,6 +619,7 @@ const Play = (() => {
       </div>`;
 
     const root = container.querySelector('.play-comp');
+    if (T) wireShared(container, api);
     root.addEventListener('click', e => {
       const el = e.target.closest('[data-comp-act]');
       if (!el) return;
