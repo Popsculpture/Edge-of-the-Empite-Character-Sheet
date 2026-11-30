@@ -4028,7 +4028,7 @@ const Wizard = (() => {
         if (it.restricted && !line.free) restrictedOwned++;
         const p = priceNum(it);
         const lineCost = line.free ? '<span class="cart-free">FREE</span>'
-                                   : (p === null ? '—' : fmtCr(p * line.qty));
+                                   : (p === null ? '—' : Sheet.CREDIT_ICON + fmtCr(p * line.qty));
         const carry = line.carry !== false, show = line.show !== false, equip = !!line.equip;
         const sel = _eqSelected && _eqSelected.cat === cat && _eqSelected.key === key ? ' eq-sel' : '';
         // Once a line has Play-mode history (a sale, extra copies, or a flag
