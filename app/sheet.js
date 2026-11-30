@@ -744,7 +744,12 @@ const Sheet = (() => {
   //   band   the distance band, when the player overrides the estimate
   //   drive  which hyperdrive (see jumpDrives)
   //   pick   'from' while the next tap on the map chooses the start
-  const route = { from: '', to: '', band: '', drive: '', pick: '', file: '' };
+  //   mode   the map tool in use: 'view' (none), 'jump', 'place' or 'log'
+  //   zoom, cx, cy   how far the map is zoomed in and where the view sits
+  //   file, log      the datafile or star log open under the map
+  //   place, draft   the new place and the star log being written
+  const route = { from: '', to: '', band: '', drive: '', pick: '', file: '', log: '',
+                  mode: 'view', zoom: 1, cx: 105, cy: 105, place: null, draft: null };
   const JUMP_BANDS = [   // key, label, hours at Class 1 (shortest, longest)
     ['sector',  'Within a sector',   10, 24],
     ['region',  'Within a region',   10, 72],
@@ -844,23 +849,81 @@ const Sheet = (() => {
         </div>
       </div>`;
   }
+  // ── The galaxy map's view ─────────────────────────────────────────────
+  // The map can be zoomed and moved (route.zoom, route.cx, route.cy: the
+  // zoom factor and the map point at the middle of the view). mapView()
+  // clamps those so the view never leaves the map, and gives the viewBox
+  // and the scale for markers: they grow more slowly than the map does
+  // (zoom to the power -0.6), so zooming in spreads crowded worlds apart
+  // while their dots and names still get easier to read.
+  const MAP_SIZE = 210, MAP_MAX_ZOOM = 6;
+  const gmN = v => Math.round(v * 10) / 10;
+  function mapView() {
+    const z = Math.max(1, Math.min(MAP_MAX_ZOOM, +route.zoom || 1));
+    const w = MAP_SIZE / z;
+    const mid = v => Math.max(w / 2, Math.min(MAP_SIZE - w / 2, Number.isFinite(+v) ? +v : MAP_SIZE / 2));
+    route.zoom = z; route.cx = mid(route.cx); route.cy = mid(route.cy);
+    return { z, w: gmN(w), x: gmN(route.cx - w / 2), y: gmN(route.cy - w / 2), k: Math.pow(z, -0.6) };
+  }
+  // A marker: drawn around its own origin inside a group that puts it in
+  // place and scales it. wizard.js applyMapView() rewrites the transform
+  // from data-x and data-y when the zoom changes, with no redraw.
+  function gmS(x, y, k, inner, cls, attrs) {
+    return `<g class="gm-s${cls ? ' ' + cls : ''}" data-x="${gmN(x)}" data-y="${gmN(y)}" transform="translate(${gmN(x)} ${gmN(y)}) scale(${k.toFixed(3)})"${attrs ? ' ' + attrs : ''}>${inner}</g>`;
+  }
+  const gridOf = (x, y) => `${String.fromCharCode(65 + Math.max(0, Math.min(20, Math.floor(x / 10))))}-${Math.max(1, Math.min(21, Math.floor(y / 10) + 1))}`;
+
+  // ── Star logs ─────────────────────────────────────────────────────────
+  // Notes pinned to a spot on the map (state.starLogs: {id, kind, title,
+  // note, x, y, t}), for blockades, wrecks, routes, rumours and anything
+  // else worth remembering about a stretch of space. Each kind has its own
+  // colour and badge: zoomed out a pin is a coloured dot, zoomed in it is
+  // the badge. [key, label, colour, the badge's glyph as a stroked path].
+  const STAR_PINS = [
+    ['note',   'Note',               '#cfe3ff', 'M-2.3 -1.5H2.3M-2.3 0H2.3M-2.3 1.5H0.9'],
+    ['danger', 'Blockade or danger', '#ff5a62', 'M0 -2.7V0.7M0 2.1V2.3'],
+    ['wreck',  'Derelict or wreck',  '#f0a030', 'M-2.3 -2.3L2.3 2.3M2.3 -2.3L-2.3 2.3'],
+    ['route',  'Route or shortcut',  '#4bd5a0', 'M-2.6 -2L-0.5 0L-2.6 2M0.3 -2L2.4 0L0.3 2'],
+    ['rumor',  'Rumor',              '#b98cff', 'M-1.4 -1.1a1.45 1.45 0 1 1 2.1 1.3c-0.5 0.3-0.7 0.6-0.7 1.1M0 2.4V2.6'],
+    ['cache',  'Cache or find',      '#ffd24a', 'M0 -2.6L2.6 0L0 2.6L-2.6 0Z'],
+  ];
+  const starPin = kind => STAR_PINS.find(p => p[0] === kind) || STAR_PINS[0];
+  const pinIcon = kind => {
+    const p = starPin(kind);
+    return `<svg class="pin-ico" viewBox="-5 -5 10 10" style="--pin:${p[2]}" aria-hidden="true" focusable="false"><circle r="4.4"/><path d="${p[3]}"/></svg>`;
+  };
+  function starLogs(state) {
+    return (Array.isArray(state.starLogs) ? state.starLogs : []).filter(l => l && l.id && Number.isFinite(l.x) && Number.isFinite(l.y));
+  }
+  // A pin on the map: a wide tap target, the dot, the badge and (zoomed
+  // right in) its title.
+  function pinSvg(l, k, cls, attrs) {
+    const p = starPin(l.kind), left = l.x > 165;
+    return gmS(l.x, l.y, k,
+      `<circle class="gm-hit" r="4.6"/><circle class="gm-pin-dot" r="1.9"/>`
+      + `<g class="gm-pin-badge"><circle r="4.4"/><path d="${p[3]}"/></g>`
+      + (l.title ? `<text class="gm-pin-lbl" x="${left ? -6 : 6}" y="1.5" text-anchor="${left ? 'end' : 'start'}">${esc(l.title)}</text>` : '')
+      + `<title>${esc(l.title || p[1])}</title>`,
+      'gm-pin' + (cls ? ' ' + cls : ''), `style="--pin:${p[2]}"${attrs ? ' ' + attrs : ''}`);
+  }
+
   // The plotted course on the map: a line between the two worlds, a ring on
   // each, and a name beside any the journal has not already labelled.
-  function jumpPlanSvg(state, places) {
+  function jumpPlanSvg(state, places, k) {
     places = places || mapPlaces(state);
-    const n1 = v => Math.round(v * 10) / 10;
+    k = k || mapView().k;
     const log = Array.isArray(state.journal) ? state.journal : [];
     const visited = new Set(log.map(j => j.planet.toLowerCase()));
     const end = (name, cls) => {
       const q = planetXY(name, places), left = q.x > 170;
       const own = q.p && q.p.custom;
-      return `<circle class="gm-plan-ring ${cls}" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>`
+      return gmS(q.x, q.y, k, `<circle class="gm-plan-ring ${cls}" r="3.4"/>`
         + (visited.has(name.toLowerCase()) || own ? ''
-          : `<text class="gm-plan-lbl" x="${n1(q.x + (left ? -4.2 : 4.2))}" y="${n1(q.y + 1.6)}" text-anchor="${left ? 'end' : 'start'}">${esc(name)}</text>`);
+          : `<text class="gm-plan-lbl" x="${left ? -4.2 : 4.2}" y="1.6" text-anchor="${left ? 'end' : 'start'}">${esc(name)}</text>`));
     };
     const c = jumpCalc(state, places);
     if (c) {
-      return `<line class="gm-plan-line" x1="${n1(c.a.x)}" y1="${n1(c.a.y)}" x2="${n1(c.b.x)}" y2="${n1(c.b.y)}"/>`
+      return `<line class="gm-plan-line" x1="${gmN(c.a.x)}" y1="${gmN(c.a.y)}" x2="${gmN(c.b.x)}" y2="${gmN(c.b.y)}"/>`
         + end(c.from, 'from') + end(c.to, 'to');
     }
     return route.from ? end(route.from, 'from') : '';
@@ -874,39 +937,64 @@ const Sheet = (() => {
     return `${c.span}, Class ${c.drive.cls} hyperdrive`;
   }
 
-  // ── Datafile ──────────────────────────────────────────────────────────
-  // The last world tapped on the galaxy map (route.file), with its file from
-  // data/planet-files.js and what the journal says about the character's
-  // visits. A place the player added has no file, only what they gave it.
-  function datafileHtml(state) {
+  // ── What the map is showing: a datafile or a star log ─────────────────
+  // A tap on a world opens its datafile (route.file: data/planet-files.js
+  // and the journal's visits; a place the player added has only what they
+  // gave it). A tap on a pin opens that star log (route.log). Either one
+  // sits under the map with its own buttons, which is where an edit starts:
+  // nothing on the map itself changes anything in this view.
+  function mapInfoHtml(state) {
+    const fmt = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const close = '<button type="button" class="contact-del df-close" data-map-act="info-close" aria-label="Close">&times;</button>';
+    if (route.log) {
+      const l = starLogs(state).find(x => x.id === route.log);
+      if (!l) return '';
+      const p = starPin(l.kind);
+      return `
+        <div class="datafile slog-card" style="--pin:${p[2]}">
+          <div class="df-head"><span class="df-kicker slog-kind">${pinIcon(l.kind)}${esc(p[1])}</span><span class="df-name">${esc(l.title || p[1])}</span>${close}</div>
+          ${l.note ? `<p class="df-known slog-note">${esc(l.note)}</p>` : ''}
+          <div class="df-visits">Grid ${gridOf(l.x, l.y)}${l.t ? ` &middot; logged ${fmt(l.t)}` : ''}</div>
+          <div class="df-acts">
+            <button type="button" class="btn btn-secondary btn-sm" data-map-act="log-edit" data-id="${esc(l.id)}">Edit</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-map-act="log-del" data-id="${esc(l.id)}">Delete</button>
+          </div>
+        </div>`;
+    }
     const name = route.file;
     if (!name) return '';
     const places = mapPlaces(state);
     const p = places.find(q => q.name.toLowerCase() === name.toLowerCase());
     if (!p) return '';
     const f = (SW.planetFiles || {})[p.name];
-    const log = (Array.isArray(state.journal) ? state.journal : []).filter(j => j.planet.toLowerCase() === p.name.toLowerCase());
+    const all = Array.isArray(state.journal) ? state.journal : [];
+    const log = all.filter(j => j.planet.toLowerCase() === p.name.toLowerCase());
     const last = log[log.length - 1];
-    const when = last && last.t ? new Date(last.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const here = all.length && all[all.length - 1].planet.toLowerCase() === p.name.toLowerCase();
     const row = (k, v) => v ? `<div class="df-row"><span>${k}</span><strong>${esc(v)}</strong></div>` : '';
     return `
       <div class="datafile">
-        <div class="df-head"><span class="df-kicker">Datafile</span><span class="df-name">${esc(p.name)}</span>
-          <button type="button" class="contact-del df-close" data-route-act="file-close" aria-label="Close the datafile">&times;</button></div>
+        <div class="df-head"><span class="df-kicker">Datafile</span><span class="df-name">${esc(p.name)}</span>${close}</div>
         <div class="df-rows">
           ${row('Region', p.region)}${row('Grid', p.grid)}
           ${f ? row('Terrain', f.terrain) + row('Held by', f.held) : row('Kind', p.kind === 'station' ? 'Space station' : 'Planet')}
         </div>
         ${f ? `<p class="df-known">${esc(f.known)}</p>` : '<p class="df-known df-own">A place you added to the map.</p>'}
-        <div class="df-visits">${log.length
-          ? `Visited ${log.length} ${log.length === 1 ? 'time' : 'times'}${when ? `, last on ${when}` : ''}.${last.note ? ` <i>${esc(last.note)}</i>` : ''}`
+        <div class="df-visits">${here ? '<b class="df-here">You are here.</b> ' : ''}${log.length
+          ? `Visited ${log.length} ${log.length === 1 ? 'time' : 'times'}${last.t ? `, last on ${fmt(last.t)}` : ''}.${last.note ? ` <i>${esc(last.note)}</i>` : ''}`
           : 'Not visited yet.'}</div>
+        <div class="df-acts">
+          ${here ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-map-act="file-jump">Plot a jump here</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-map-act="file-log">Log a jump here</button>`}
+          ${p.custom ? `<button type="button" class="btn btn-secondary btn-sm" data-journal-act="place-del" data-id="${esc(p.id)}">Remove from map</button>` : ''}
+        </div>
       </div>`;
   }
 
+  // ── The map itself ────────────────────────────────────────────────────
   function galaxyMap(state) {
     const log = Array.isArray(state.journal) ? state.journal : [];
-    const n1 = v => Math.round(v * 10) / 10;
+    const v = mapView(), k = v.k, mode = route.mode || 'view';
     // The same scatter of stars every time (a small seeded generator).
     let seed = 1977, stars = '';
     const rnd = () => {
@@ -915,7 +1003,7 @@ const Sheet = (() => {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    for (let i = 0; i < 110; i++) stars += `<circle cx="${n1(rnd() * 210)}" cy="${n1(rnd() * 210)}" r="${rnd() < 0.2 ? 0.6 : 0.35}"/>`;
+    for (let i = 0; i < 110; i++) stars += `<circle cx="${gmN(rnd() * 210)}" cy="${gmN(rnd() * 210)}" r="${rnd() < 0.2 ? 0.6 : 0.35}"/>`;
     const grid = [];
     for (let i = 1; i < 21; i++) grid.push(`M${i * 10} 0V210M0 ${i * 10}H210`);
     const cols = [...'ABCDEFGHIJKLMNOPQRSTU'].map((c, i) => `<text x="${i * 10 + 5}" y="4.2">${c}</text>`).join('');
@@ -923,41 +1011,70 @@ const Sheet = (() => {
     const rings = [[13, 'Deep Core'], [26, 'Core'], [44, ''], [66, 'Mid Rim'], [100, 'Outer Rim']]
       .map(([r, l]) => `<circle class="gm-ring" cx="${GM_CX}" cy="${GM_CY}" r="${r}"/>${l ? `<text class="gm-ring-lbl" x="${GM_CX}" y="${GM_CY - r + 4}">${l}</text>` : ''}`).join('');
     // Two spiral arms (and two fainter ones) winding out from the Deep Core.
-    const arms = [0, Math.PI, Math.PI / 2, Math.PI * 1.5].map((off, k) => {
+    const arms = [0, Math.PI, Math.PI / 2, Math.PI * 1.5].map((off, a) => {
       let d = '';
       for (let i = 0; i <= 64; i++) {
         const t = i / 64 * 3.2 * Math.PI, r = 6 * Math.exp(0.28 * t);
-        d += (i ? 'L' : 'M') + n1(GM_CX + Math.cos(t + off) * r) + ' ' + n1(GM_CY + Math.sin(t + off) * r * 0.92);
+        d += (i ? 'L' : 'M') + gmN(GM_CX + Math.cos(t + off) * r) + ' ' + gmN(GM_CY + Math.sin(t + off) * r * 0.92);
       }
-      return `<path class="${k < 2 ? 'gm-arm' : 'gm-arm faint'}" d="${d}"/>`;
+      return `<path class="${a < 2 ? 'gm-arm' : 'gm-arm faint'}" d="${d}"/>`;
     }).join('');
     const places = mapPlaces(state);
     // A planet is a dot; a space station is a small diamond.
-    const mark = (q, r, kind) => kind === 'station'
-      ? `<rect class="gm-mark" x="${n1(q.x - r * 0.85)}" y="${n1(q.y - r * 0.85)}" width="${n1(r * 1.7)}" height="${n1(r * 1.7)}" transform="rotate(45 ${n1(q.x)} ${n1(q.y)})"/>`
-      : `<circle class="gm-mark" cx="${n1(q.x)}" cy="${n1(q.y)}" r="${r}"/>`;
+    const mark = (r, kind) => kind === 'station'
+      ? `<rect class="gm-mark" x="${gmN(-r * 0.85)}" y="${gmN(-r * 0.85)}" width="${gmN(r * 1.7)}" height="${gmN(r * 1.7)}" transform="rotate(45)"/>`
+      : `<circle class="gm-mark" r="${r}"/>`;
+    // Names go to the right of their dot, or to the left near the map's
+    // edge; worlds sharing a grid square take turns, so two names do not
+    // land on top of each other.
+    const shared = {};
+    const label = (q, name, dx, cls) => {
+      const sq = q.p ? q.p.grid : '';
+      const nth = sq ? (shared[sq] = (shared[sq] || 0) + 1) : 1;
+      const left = (q.x > 170) !== (nth % 2 === 0);
+      return `<text class="${cls}" x="${left ? -dx : dx}" y="1.6" text-anchor="${left ? 'end' : 'start'}">${esc(name)}</text>`;
+    };
+    const sel = (route.file || '').toLowerCase();
     const visited = new Set(log.map(j => j.planet.toLowerCase()));
+    // Worlds not yet visited: a dot, and a name once zoomed in (a place of
+    // the player's own is always named).
     const known = places.filter(p => !visited.has(p.name.toLowerCase())).map(p => {
       const q = planetXY(p.name, places);
-      return `<g class="gm-planet${p.custom ? ' custom' : ''}" data-planet="${esc(p.name)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>${mark(q, p.custom ? 1.6 : 1.3, p.kind)}<title>${esc(p.name)} (${p.grid}, ${esc(p.region)})</title></g>${p.custom
-        ? `<text class="gm-custom-lbl" x="${n1(q.x + (q.x > 170 ? -3 : 3))}" y="${n1(q.y + 1.4)}" text-anchor="${q.x > 170 ? 'end' : 'start'}">${esc(p.name)}</text>` : ''}`;
+      return gmS(q.x, q.y, k,
+        `<circle class="gm-hit" r="3.6"/>${mark(p.custom ? 1.6 : 1.3, p.kind)}${label(q, p.name, 3.2, 'gm-lbl' + (p.custom ? ' own' : ''))}`
+        + `<title>${esc(p.name)} (${p.grid}, ${esc(p.region)})</title>`,
+        'gm-planet' + (p.custom ? ' custom' : '') + (sel === p.name.toLowerCase() ? ' sel' : ''), `data-planet="${esc(p.name)}"`);
     }).join('');
+    // Where the journal has been: a dotted trail through every jump in
+    // order, a bright named dot on each world, and a marker on the last.
     const pts = log.map(j => planetXY(j.planet, places));
-    const logged = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => n1(q.x) + ',' + n1(q.y)).join(' ')}"/>` : '';
+    const trail = pts.length > 1 ? `<polyline class="gm-route" points="${pts.map(q => gmN(q.x) + ',' + gmN(q.y)).join(' ')}"/>` : '';
     const seen = new Set();
     const marks = log.map((j, i) => ({ j, q: pts[i] })).reverse().filter(({ j }) => {
-      const k = j.planet.toLowerCase();
-      if (seen.has(k)) return false;
-      seen.add(k);
+      const key = j.planet.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
-    }).map(({ j, q }) => {
-      const left = q.x > 170;
-      return `<g class="gm-visit" data-planet="${esc(j.planet)}"><circle class="gm-hit" cx="${n1(q.x)}" cy="${n1(q.y)}" r="3.4"/>${mark(q, 2.2, q.p && q.p.kind)}
-        <text x="${n1(q.x + (left ? -3.6 : 3.6))}" y="${n1(q.y + 1.8)}" text-anchor="${left ? 'end' : 'start'}">${esc(j.planet)}</text></g>`;
-    }).join('');
-    const here = pts.length ? `<circle class="gm-here" cx="${n1(pts[pts.length - 1].x)}" cy="${n1(pts[pts.length - 1].y)}" r="4"/>` : '';
+    }).map(({ j, q }) => gmS(q.x, q.y, k,
+      `<circle class="gm-hit" r="3.6"/>${mark(2.2, q.p && q.p.kind)}${label(q, j.planet, 3.8, 'gm-visit-lbl')}`,
+      'gm-visit' + (sel === j.planet.toLowerCase() ? ' sel' : ''), `data-planet="${esc(j.planet)}"`)).join('');
+    const at = pts[pts.length - 1];
+    const here = at ? gmS(at.x, at.y, k,
+      `<circle class="gm-here" r="4"/><g class="gm-here-ptr"><path d="M0 -3.4L2.7 -8.6H-2.7Z"/><text class="gm-here-lbl" y="-10">You are here</text></g>`, 'gm-here-g') : '';
+    const pins = starLogs(state).map(l => pinSvg(l, k, route.log === l.id ? 'sel' : '', `data-star-log="${esc(l.id)}"`)).join('');
+    // The mode's own mark: the square a new place will go in, or the star
+    // log being written.
+    let draft = '';
+    if (mode === 'place' && route.place) {
+      const col = (String(route.place.col || 'L').charCodeAt(0) - 65), row = (+route.place.row || 10) - 1;
+      draft = `<rect class="gm-pick" x="${col * 10}" y="${row * 10}" width="10" height="10"/>`;
+    } else if (mode === 'log' && route.draft && Number.isFinite(route.draft.x)) {
+      draft = pinSvg(route.draft, k, 'draft');
+    }
+    const plan = mode === 'jump' || jumpCalc(state, places) ? jumpPlanSvg(state, places, k) : '';
+    const said = `Galaxy map, ${log.length} ${log.length === 1 ? 'jump' : 'jumps'} logged, ${starLogs(state).length} star logs`;
     return `
-      <svg class="gmap" viewBox="0 0 210 210" role="img" aria-label="Galaxy map, ${log.length} jumps logged">
+      <svg class="gmap m-${mode}${v.z > 1 ? ' zoomed' : ''}${v.z >= 2 ? ' z2' : ''}${v.z >= 3.2 ? ' z3' : ''}" viewBox="${v.x} ${v.y} ${v.w} ${v.w}" role="img" aria-label="${said}">
         <defs>
           <radialGradient id="gm-glow" cx="${(GM_CX / 210 * 100).toFixed(1)}%" cy="${(GM_CY / 210 * 100).toFixed(1)}%" r="52%">
             <stop offset="0" stop-color="#fff6dc" stop-opacity="0.95"/>
@@ -977,13 +1094,97 @@ const Sheet = (() => {
         <path class="gm-grid" d="${grid.join('')}"/>
         <g class="gm-rings">${rings}</g>
         <g class="gm-axis">${cols}${rows}</g>
+        ${trail}
         <g class="gm-known">${known}</g>
-        ${logged}
-        ${here}
         <g class="gm-visited">${marks}</g>
-        <g class="gm-plan">${jumpPlanSvg(state, places)}</g>
+        ${here}
+        <g class="gm-pins">${pins}</g>
+        <g class="gm-plan">${plan}</g>
+        ${draft}
       </svg>`;
   }
+
+  // The map with everything that works it: zoom buttons on the map, the
+  // three tools under it, the open tool's panel, and the datafile or star
+  // log being read. wizard.js drawMap() redraws this block alone, so the
+  // journal's own boxes keep what is typed in them.
+  //   view   (no tool) a tap reads a world or a pin; nothing is changed
+  //   jump   taps choose the worlds of a hyperspace jump
+  //   place  a tap chooses the square for a new planet or station
+  //   log    a tap sets where a star log is pinned
+  const MAP_MODES = {
+    jump:  ['Plot jump',    'Plotting a jump: tap a world'],
+    place: ['Add place',    'Adding a place: tap its square'],
+    log:   ['Add star log', 'Star log: tap where it goes'],
+  };
+  function mapModeHtml(state) {
+    const mode = route.mode || 'view';
+    const done = label => `<button type="button" class="btn btn-secondary btn-sm" data-map-act="mode" data-mode="view">${label}</button>`;
+    if (mode === 'jump') {
+      return `<div class="map-mode">${jumpPlanHtml(state)}<div class="map-mode-foot">${done('Done')}</div></div>`;
+    }
+    if (mode === 'place') {
+      const pl = route.place || {};
+      const own = mapPlaces(state).filter(p => p.custom);
+      return `
+        <div class="map-mode">
+          <div class="map-mode-h">Add a planet or space station</div>
+          <div class="place-form">
+            <input class="contact-input place-name" data-place="name" maxlength="40" placeholder="Name" aria-label="Name of the place" autocomplete="off" value="${esc(pl.name || '')}">
+            <select class="contact-input place-kind" data-place="kind" aria-label="Kind of place">
+              <option value="planet"${pl.kind === 'station' ? '' : ' selected'}>Planet</option><option value="station"${pl.kind === 'station' ? ' selected' : ''}>Space station</option></select>
+            <span class="place-grid">
+              <select class="contact-input" data-place="col" aria-label="Grid column">${[...'ABCDEFGHIJKLMNOPQRSTU'].map(c => `<option${c === (pl.col || 'L') ? ' selected' : ''}>${c}</option>`).join('')}</select>
+              <span aria-hidden="true">&ndash;</span>
+              <select class="contact-input" data-place="row" aria-label="Grid row">${Array.from({ length: 21 }, (_, i) => `<option${String(i + 1) === String(pl.row || 10) ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
+            </span>
+            <input class="contact-input place-region" data-place="region" maxlength="30" placeholder="Region (optional)" aria-label="Region" value="${esc(pl.region || '')}">
+          </div>
+          <div class="crit-note">Tap the map to choose its grid square, or set the square here.</div>
+          ${own.length ? `<div class="place-list">${own.map(p => `
+            <span class="place-chip${p.kind === 'station' ? ' station' : ''}"><i aria-hidden="true"></i>${esc(p.name)} <span class="place-chip-grid">${p.grid}</span>
+              <button class="place-chip-del" data-journal-act="place-del" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)} from the map">&times;</button></span>`).join('')}</div>` : ''}
+          <div class="map-mode-foot"><button type="button" class="btn btn-primary btn-sm" data-journal-act="place-add">Add to map</button>${done('Cancel')}</div>
+        </div>`;
+    }
+    if (mode === 'log') {
+      const d = route.draft || {};
+      const placed = Number.isFinite(d.x) && Number.isFinite(d.y);
+      return `
+        <div class="map-mode slog-form">
+          <div class="map-mode-h">${d.id ? 'Edit star log' : 'New star log'}</div>
+          <div class="slog-where${placed ? ' set' : ''}">${placed
+            ? `Pinned in grid <b>${gridOf(d.x, d.y)}</b>. Tap the map again to move it.`
+            : 'Tap the map where this log belongs.'}</div>
+          <div class="slog-kinds" role="radiogroup" aria-label="Kind of star log">${STAR_PINS.map(p => `
+            <button type="button" class="slog-kind-btn${(d.kind || 'note') === p[0] ? ' on' : ''}" role="radio" aria-checked="${(d.kind || 'note') === p[0]}"
+              data-map-act="log-kind" data-kind="${p[0]}" style="--pin:${p[2]}">${pinIcon(p[0])}<span>${esc(p[1])}</span></button>`).join('')}</div>
+          <input class="contact-input slog-title" data-log-in="title" maxlength="40" placeholder="Title, such as Imperial blockade" aria-label="Title" autocomplete="off" value="${esc(d.title || '')}">
+          <textarea class="contact-input slog-text" data-log-in="note" maxlength="400" rows="3" placeholder="What is here, what happened, what to remember" aria-label="Note">${esc(d.note || '')}</textarea>
+          <div class="map-mode-foot"><button type="button" class="btn btn-primary btn-sm" data-map-act="log-save">Save star log</button>${done('Cancel')}</div>
+        </div>`;
+    }
+    // No tool: a course already plotted stays on show.
+    return (jumpCalc(state) ? `<div class="map-mode">${jumpPlanHtml(state)}</div>` : '')
+      + (route.file || route.log ? '' : '<div class="map-hint">Tap a world or a pin to read it. Zoom with + and &minus; or a pinch, and drag to move around once zoomed in.</div>');
+  }
+  function mapAreaHtml(state) {
+    const v = mapView(), mode = route.mode || 'view';
+    const tool = m => `<button type="button" class="btn btn-secondary btn-sm map-tool${mode === m ? ' on' : ''}" data-map-act="mode" data-mode="${mode === m ? 'view' : m}" aria-pressed="${mode === m}">${MAP_MODES[m][0]}</button>`;
+    return `
+      <div class="gmap-wrap${mode === 'view' ? '' : ' editing'}">${galaxyMap(state)}
+        <div class="gmap-zoom">
+          <button type="button" data-map-act="zoom-in" aria-label="Zoom in"${v.z >= MAP_MAX_ZOOM ? ' disabled' : ''}>+</button>
+          <button type="button" data-map-act="zoom-out" aria-label="Zoom out"${v.z <= 1 ? ' disabled' : ''}>&minus;</button>
+          <button type="button" data-map-act="zoom-reset" aria-label="Show the whole map"${v.z <= 1 ? ' disabled' : ''}>&#10530;</button>
+        </div>
+        ${mode === 'view' ? '' : `<div class="gmap-banner" role="status">${MAP_MODES[mode][1]}</div>`}
+      </div>
+      <div class="map-tools">${tool('jump')}${tool('place')}${tool('log')}</div>
+      ${mapModeHtml(state)}
+      ${mapInfoHtml(state)}`;
+  }
+
   function journalBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
     const log = Array.isArray(state.journal) ? state.journal : [];
@@ -992,7 +1193,7 @@ const Sheet = (() => {
     const worlds = new Set(log.map(j => j.planet.toLowerCase())).size;
     const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
     const places = mapPlaces(state);
-    const own = places.filter(p => p.custom);
+    const logs = starLogs(state);
     const items = log.map((j, i) => {
       const p = planetXY(j.planet, places).p;
       return `
@@ -1007,42 +1208,27 @@ const Sheet = (() => {
           <button class="contact-del ji-del" data-journal-act="del" data-id="${esc(j.id)}" aria-label="Remove this jump">&times;</button>
         </li>`;
     }).reverse().join('');
+    const logRows = logs.slice().reverse().map(l => {
+      const p = starPin(l.kind);
+      return `<li><button type="button" class="slog-row" data-map-act="log-open" data-id="${esc(l.id)}" style="--pin:${p[2]}">
+        ${pinIcon(l.kind)}<span class="slog-row-t">${esc(l.title || p[1])}</span><span class="slog-row-m">${esc(p[1])} &middot; ${gridOf(l.x, l.y)}</span></button></li>`;
+    }).join('');
     return `
       <div class="sheet-panel notes-panel journal-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
         <div class="sheet-panel-title notes-title"><span>Galaxy Map</span>${tg.chev}</div>
         <div class="card-summary journal-summary">${log.length
           ? `${log.length} ${log.length === 1 ? 'jump' : 'jumps'}, ${worlds} ${worlds === 1 ? 'world' : 'worlds'} &middot; now at <b>${esc(last.planet)}</b>`
-          : 'No jumps logged yet. Open to start the journal.'}</div>
+          : 'No jumps logged yet. Open to start the journal.'}${logs.length ? ` &middot; ${logs.length} star ${logs.length === 1 ? 'log' : 'logs'}` : ''}</div>
         <div class="card-detail">
-          <div class="gmap-wrap" data-no-toggle>${galaxyMap(state)}</div>
-          <div data-jump-plan data-no-toggle>${jumpPlanHtml(state)}</div>
-          <div data-datafile data-no-toggle>${datafileHtml(state)}</div>
+          <div data-map-area data-no-toggle>${mapAreaHtml(state)}</div>
           <div class="journal-add">
             <input class="contact-input ji-in-planet" list="sw-planets" data-journal="planet" maxlength="40" placeholder="Planet" aria-label="Planet" autocomplete="off">
             <datalist id="sw-planets">${places.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>
             <input class="contact-input ji-in-note" data-journal="note" maxlength="160" placeholder="What happened there (optional)" aria-label="What happened there">
             <button class="btn btn-primary btn-sm" data-journal-act="log">Log jump</button>
           </div>
-          <div class="crit-note">Tap a world on the map to plot the jump and pick it for the journal. Worlds not on the chart are logged as uncharted, out past the Rim, until you add them below.</div>
-          <details class="place-add" data-no-toggle>
-            <summary>+ Add a planet or space station</summary>
-            <div class="place-form">
-              <input class="contact-input place-name" data-place="name" maxlength="40" placeholder="Name" aria-label="Name of the place" autocomplete="off">
-              <select class="contact-input place-kind" data-place="kind" aria-label="Kind of place">
-                <option value="planet">Planet</option><option value="station">Space station</option></select>
-              <span class="place-grid">
-                <select class="contact-input" data-place="col" aria-label="Grid column">${[...'ABCDEFGHIJKLMNOPQRSTU'].map(c => `<option${c === 'L' ? ' selected' : ''}>${c}</option>`).join('')}</select>
-                <span aria-hidden="true">&ndash;</span>
-                <select class="contact-input" data-place="row" aria-label="Grid row">${Array.from({ length: 21 }, (_, i) => `<option${i === 9 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>
-              </span>
-              <input class="contact-input place-region" data-place="region" maxlength="30" placeholder="Region (optional)" aria-label="Region">
-              <button class="btn btn-primary btn-sm" data-journal-act="place-add">Add to map</button>
-            </div>
-            <div class="crit-note">Pick its grid square, or tap an empty spot on the map to put it there.</div>
-          </details>
-          ${own.length ? `<div class="place-list">${own.map(p => `
-            <span class="place-chip${p.kind === 'station' ? ' station' : ''}"><i aria-hidden="true"></i>${esc(p.name)} <span class="place-chip-grid">${p.grid}</span>
-              <button class="place-chip-del" data-journal-act="place-del" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)} from the map">&times;</button></span>`).join('')}</div>` : ''}
+          <div class="crit-note">Logging a jump moves the <b>You are here</b> marker and adds to the dotted trail. A world not on the chart is logged as uncharted, out past the Rim, until you add it with Add a place.</div>
+          ${logRows ? `<details class="slog-list" data-no-toggle><summary>Star logs <span>${logs.length}</span></summary><ul>${logRows}</ul></details>` : ''}
           ${items ? `<ol class="journal-list">${items}</ol>` : ''}
         </div>
       </div>`;
@@ -2519,5 +2705,5 @@ const Sheet = (() => {
   }
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
-           route, jumpPlanHtml, jumpPlanSvg, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, datafileHtml, initSorted };
+           route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView };
 })();
