@@ -4615,3 +4615,32 @@ html[data-skin="imperial"] .saber-stud { border-radius: 50% !important; }
 @media (prefers-reduced-motion: reduce) {
   .saber-blade::before, .saber[aria-checked="true"] .saber-blade::before { transition: none; animation: none; }
 }
+
+/* ── Holo portrait ─────────────────────────────────────────────────────────
+   holoPortrait() in sheet.js (the Dossier) and syncTopPortrait() in
+   wizard.js (the Play-mode top bar). This is the plain framed picture; the
+   hologram look is in hologram.css, so Settings > Effects > Holograms turns
+   it off along with the rest. */
+.portrait-body { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.portrait-ctl { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.portrait-note { flex: 1 0 100%; margin: 4px 0 0; font-size: 0.74rem; color: var(--muted); line-height: 1.45; }
+.portrait-pick { position: relative; overflow: hidden; cursor: pointer; }
+.portrait-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.portrait-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.holo-portrait { position: relative; margin: 0; width: 170px; flex: none; padding-bottom: 14px; }
+.hp-projection {
+  position: relative; width: 170px; height: 210px; overflow: hidden;
+  border: 1px solid var(--border); background: var(--surface2);
+}
+.hp-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.hp-tint, .hp-scan, .hp-cone, .hp-base { display: none; }
+.hp-empty {
+  position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 12px;
+  font: 600 0.72rem/1.4 var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+html.vp-mobile .portrait-body { justify-content: center; }
+html.vp-mobile .portrait-ctl { justify-content: center; text-align: center; }
+/* The top bar's small portrait. */
+.site-portrait { flex: none; width: 40px; height: 48px; margin-right: 12px; }
+.site-portrait .hp-projection { width: 40px; height: 48px; border-radius: 3px; }
+#site-header .site-portrait + .header-inner { margin-right: auto; }

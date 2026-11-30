@@ -98,7 +98,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -319,6 +319,38 @@ const Sheet = (() => {
             <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="L">+ Light</button>
             <button class="btn btn-secondary btn-sm" data-destiny="add" data-side="D">+ Dark</button>
             ${pool.length ? '<button class="btn btn-secondary btn-sm" data-destiny="clear">Clear</button>' : ''}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // ── Holo portrait ──────────────────────────────────────────────────────
+  // A picture of the character, projected as a hologram: a blue, scanlined,
+  // flickering image rising from a projector, with the light cone under it
+  // (the look lives in hologram.css; with Holograms off it is a plain framed
+  // picture). The same picture sits small in the Play-mode top bar.
+  function holoPortrait(src, alt) {
+    return `<figure class="holo-portrait">
+        <div class="hp-projection">${src
+          ? `<img class="hp-img" src="${esc(src)}" alt="${esc(alt)}"><span class="hp-tint" aria-hidden="true"></span>`
+          : '<span class="hp-empty">No transmission</span>'}<span class="hp-scan" aria-hidden="true"></span></div>
+        <span class="hp-cone" aria-hidden="true"></span><span class="hp-base" aria-hidden="true"></span>
+      </figure>`;
+  }
+  function portraitBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const src = state.portrait || '';
+    const who = (state.name || '').trim() || 'the character';
+    return `
+      <div class="sheet-panel portrait-panel" style="grid-column:1/-1">
+        <div class="sheet-panel-title">Holo Portrait</div>
+        <div class="portrait-body">
+          ${holoPortrait(src, 'Portrait of ' + who)}
+          <div class="portrait-ctl">
+            <label class="btn btn-secondary btn-sm portrait-pick">${src ? 'Change picture' : 'Add a picture'}
+              <input type="file" accept="image/*" data-portrait-file class="portrait-file"></label>
+            ${src ? '<button class="btn btn-secondary btn-sm" data-act="portrait-remove">Remove</button>' : ''}
+            <p class="portrait-note">The picture is shrunk and kept on this device with the character, so it travels with Save and Export. A face near the top of the picture works best.</p>
           </div>
         </div>
       </div>`;

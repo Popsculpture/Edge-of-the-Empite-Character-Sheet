@@ -430,6 +430,7 @@ const Wizard = (() => {
       destiny:            [], // Destiny pool tokens, 'L' or 'D' (Play mode HUD)
       destinyPlayers:     4,  // how many Force dice Roll pool throws
       crawl:              { title: '', text: '' }, // the Dossier's opening crawl; empty = use the draft
+      portrait:           '', // the holo portrait, a small JPEG data URL ('' = none)
     };
   }
 
@@ -473,6 +474,7 @@ const Wizard = (() => {
     s.destiny = s.destiny.filter(t => t === 'L' || t === 'D').slice(0, 20);
     if (!(s.destinyPlayers >= 1 && s.destinyPlayers <= 8)) s.destinyPlayers = 4;
     if (!s.crawl || typeof s.crawl !== 'object') s.crawl = { title: '', text: '' };
+    if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
     if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
     // An extra specialization must be real, and must not restate the starting
@@ -1403,6 +1405,49 @@ const Wizard = (() => {
   }
 
   let _diceTrayStep = null;   // the step body.dc-anywhere was last checked against
+  // The Play-mode top bar carries the holo portrait, small, beside the name.
+  function syncTopPortrait(inPlay) {
+    const head = $('#site-header');
+    if (!head) return;
+    let box = head.querySelector('.site-portrait');
+    const src = inPlay ? (state.portrait || '') : '';
+    if (!src) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'site-portrait';
+      box.setAttribute('aria-hidden', 'true');
+      box.innerHTML = '<div class="hp-projection"><img class="hp-img" alt=""><span class="hp-tint"></span><span class="hp-scan"></span></div>';
+      head.insertBefore(box, head.firstChild);
+    }
+    const img = box.querySelector('img');
+    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  }
+
+  // Shrink a picked image to at most 420 pixels on its longer side and save
+  // it as a JPEG, small enough (well under 200 KB) to live in the character.
+  function shrinkPicture(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, 420 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        let q = 0.84, data = c.toDataURL('image/jpeg', q);
+        while (data.length > 180000 && q > 0.4) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+        resolve(data);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+      img.src = url;
+    });
+  }
+
   function render() {
     // Set body classes before rendering the step: Sheet.render() reads
     // body.play-mode (via document.body.classList) to decide whether to show
@@ -1432,6 +1477,7 @@ const Wizard = (() => {
         specsLine.textContent = '';
       }
     }
+    syncTopPortrait(inPlay);
     renderProgress();
     renderStep();
     renderNav();
@@ -6124,6 +6170,20 @@ const Wizard = (() => {
   // ── Init ──────────────────────────────────────────────────────────────────
   // Refit a ship's alternative weapon from its fleet card (Sheet or My Fleet).
   function initVehicleChoices() {
+    // The Dossier's holo portrait: a picture picked from the device.
+    document.addEventListener('change', e => {
+      const pick = e.target.closest('[data-portrait-file]');
+      if (!pick || !pick.files || !pick.files[0]) return;
+      const file = pick.files[0];
+      pick.value = '';
+      if (!/^image\//.test(file.type || 'image/')) { askNotice('That file is not a picture.'); return; }
+      shrinkPicture(file).then(data => {
+        state.portrait = data;
+        saveState();
+        render();
+        Sound.play('comm');
+      }).catch(() => askNotice('That picture could not be read. Try a JPEG or PNG.'));
+    });
     document.addEventListener('change', e => {
       const sel = e.target.closest('[data-veh-choice]');
       if (!sel) return;
@@ -6528,6 +6588,12 @@ const Wizard = (() => {
       // The Destiny pool on the HUD.
       const dz = e.target.closest('[data-destiny]');
       if (dz) { destinyAct(dz); return; }
+      if (e.target.closest('[data-act="portrait-remove"]')) {
+        askConfirm('Remove the holo portrait? The picture is not kept anywhere else in the app.', () => {
+          state.portrait = ''; saveState(); render();
+        });
+        return;
+      }
       // Play mode's Contacts list: add a row, or remove one by id.
       if (e.target.closest('[data-act="add-contact"]')) { addContact(); return; }
       const rm = e.target.closest('[data-act="remove-contact"]');

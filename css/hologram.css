@@ -65,8 +65,51 @@
   body.play-mode .header-inner { animation: holo-flicker 8s linear infinite; }
   body.play-mode #btn-settings { position: relative; z-index: 2; }   /* above the scanlines */
 
+  /* The holo portrait: the picture drained of colour and lit hologram blue,
+     added to what is behind it (so its darks are see-through), fading out
+     towards the top, with drifting scanlines, a flicker and the odd glitch.
+     On the Dossier it rises from a projector, standing in its light cone. */
+  .hp-projection {
+    z-index: 1; isolation: isolate; mix-blend-mode: screen; border-color: transparent; background: #000;
+    /* Faded at the top and soft at the sides, so it has no hard frame. */
+    -webkit-mask-image: linear-gradient(to top, #000 70%, rgba(0, 0, 0, 0.5)), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to top, #000 70%, rgba(0, 0, 0, 0.5)), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+            mask-composite: intersect;
+    animation: holo-flicker 6s linear infinite, hp-glitch 9s steps(1) infinite;
+  }
+  .hp-img { filter: grayscale(1) contrast(1.25) brightness(1.15); }
+  .hp-tint { display: block; position: absolute; inset: 0; background: var(--holo); mix-blend-mode: multiply; }
+  .hp-scan {
+    display: block; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0 1px, transparent 1px 3px);
+    animation: holo-scan 0.9s linear infinite;
+  }
+  .hp-empty { color: rgba(var(--holo-rgb), 0.75); text-shadow: 0 0 8px rgba(var(--holo-rgb), 0.6); }
+  .holo-portrait .hp-projection { filter: drop-shadow(0 0 10px rgba(var(--holo-rgb), 0.35)); }
+  .hp-cone {
+    display: block; position: absolute; left: 50%; bottom: 8px; width: 210px; height: 240px; margin-left: -105px;
+    background: linear-gradient(to top, rgba(var(--holo-rgb), 0.28), rgba(var(--holo-rgb), 0.05) 75%, transparent);
+    clip-path: polygon(42% 100%, 58% 100%, 100% 0, 0 0);
+    pointer-events: none; z-index: 0;
+  }
+  .hp-base {
+    display: block; position: absolute; left: 50%; bottom: 2px; width: 64px; height: 12px; margin-left: -32px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 40%, #fff 0, rgba(var(--holo-rgb), 0.95) 30%, rgba(var(--holo-rgb), 0.25) 65%, transparent 72%);
+    box-shadow: 0 0 14px rgba(var(--holo-rgb), 0.6);
+  }
+  .site-portrait .hp-projection { mask-image: none; -webkit-mask-image: none; filter: drop-shadow(0 0 6px rgba(var(--holo-rgb), 0.45)); }
+  @keyframes hp-glitch {
+    0%, 100% { transform: none; }
+    95.5% { transform: translateX(2px) skewX(-3deg); }
+    96.2% { transform: translateX(-3px); }
+    96.8% { transform: none; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :is(.sveh-card, .pf-card, .comp-card, .holo), body.play-mode .header-inner,
     :is(.sveh-card, .pf-card, .comp-card, .holo)::before, body.play-mode #site-header::after { animation: none; }
+    .hp-projection, .hp-scan { animation: none; }
   }
 }
