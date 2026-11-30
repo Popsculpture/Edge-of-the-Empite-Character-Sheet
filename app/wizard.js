@@ -1168,6 +1168,19 @@ const Wizard = (() => {
   // It runs once per arrival (render() calls it only when the step changes),
   // touches only what is on screen, and is skipped for reduced-motion users.
   let _readoutStep = null;
+  // Going to plaid: the hyperspace streak counts its jumps, and one jump in
+  // every 10 to 15 (a fresh number is drawn each time) plays the plaid tunnel
+  // instead. The countdown is kept between visits so the odds hold for short
+  // sessions too.
+  const PLAID_KEY = 'sw_fx_plaid_in';
+  function plaidDue() {
+    const draw = () => 10 + Math.floor(Math.random() * 6);
+    let left = parseInt(localStorage.getItem(PLAID_KEY), 10);
+    if (!(left >= 1 && left <= 15)) left = draw();
+    left -= 1;
+    localStorage.setItem(PLAID_KEY, String(left <= 0 ? draw() : left));
+    return left <= 0;
+  }
   const READOUT_SEL = '.step-header, .sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, ' +
     '.equip-detail, .derived-panel, .att-panel, .veh-fleet, .veh-stats, .ded-choices, .spick-sec, .ledger, ' +
     '.talent-card, .wpn-card, .sveh-card, .fp-card, .pf-card, .comp-card, .eq-row, .veh-row, .contact-card, ' +
@@ -1210,8 +1223,17 @@ const Wizard = (() => {
     for (const old of document.querySelectorAll('.hyper-streak')) old.remove();
     if (fxOn('hyper')) {
       const jump = document.createElement('div');
-      jump.className = 'hyper-streak';
-      jump.addEventListener('animationend', () => jump.remove());
+      if (plaidDue()) {
+        // The rare overshoot: a plaid tunnel instead of star streaks.
+        jump.className = 'hyper-streak plaid';
+        jump.innerHTML = '<div class="plaid-tunnel"><i class="plaid-wall pw-f"></i><i class="plaid-wall pw-c"></i>' +
+          '<i class="plaid-wall pw-l"></i><i class="plaid-wall pw-r"></i></div><i class="plaid-flare"></i>';
+      } else {
+        jump.className = 'hyper-streak';
+      }
+      // The plaid's walls and flare end their own animations too; only the
+      // streak's own ending removes it.
+      jump.addEventListener('animationend', e => { if (e.target === jump) jump.remove(); });
       document.body.appendChild(jump);
     }
     // 3. Plain whole numbers in the big readouts count up from zero.
