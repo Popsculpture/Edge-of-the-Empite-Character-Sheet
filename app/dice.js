@@ -665,7 +665,7 @@ const Dice = (() => {
 
   // A roll made without the tray (every enemy's initiative at once):
   // successes (a Triumph counts as one) and advantage.
-  function roll(ability, proficiency) {
+  function quickRoll(ability, proficiency) {
     const out = { s: 0, a: 0, tr: 0 };
     [['ability', ability], ['proficiency', proficiency]].forEach(([kind, n]) => {
       const faces = DICE[kind].faces;
@@ -677,7 +677,7 @@ const Dice = (() => {
     return out;
   }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, roll };
+  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

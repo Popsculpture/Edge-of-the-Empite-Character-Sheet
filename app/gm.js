@@ -345,7 +345,7 @@ const GM = (() => {
     if (!up.length) { hooks.notice('Nobody in this fight is standing.'); return null; }
     return up.map(foe => {
       const p = Sheet.compPool(foeView(foe).stats, skill);
-      const r = Dice.roll(p.abil, p.prof);
+      const r = Dice.quickRoll(p.abil, p.prof);
       foe.init = { s: r.s, a: r.a };
       return { label: nameOf(foe).slice(0, 30), s: r.s, a: r.a };
     });

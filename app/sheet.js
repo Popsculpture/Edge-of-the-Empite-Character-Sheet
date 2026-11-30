@@ -1991,6 +1991,7 @@ const Sheet = (() => {
         <div class="sheet-panel-title init-title"><span>Initiative</span>${rl('initiative')}${T ? '<span class="tb-tag">Table</span>' : ''}<span class="crit-status">${status}</span>${tg.chev}</div>
         <div class="card-detail">
           <div class="init-rolls">${rollBtn('COOL', 'saw it coming')}${rollBtn('VIGIL', 'caught off guard')}</div>
+          ${slots.length && !gm && !slots.some(s => s.mine) ? '<div class="crit-note init-join">You have no slot yet. Tap Roll Cool or Roll Vigilance, press ROLL in the dice tray, then tap &ldquo;Use as my slot&rdquo;.</div>' : ''}
           ${slots.length ? `
           <div class="init-round"><b>Round ${round}</b>
             ${gm ? `<span class="init-acts">
