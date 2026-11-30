@@ -1181,6 +1181,90 @@ const Wizard = (() => {
     localStorage.setItem(PLAID_KEY, String(left <= 0 ? draw() : left));
     return left <= 0;
   }
+  // The plaid tunnel, drawn on a canvas a frame at a time. (It began as four
+  // CSS 3D walls, but phone browsers draw walls that reach past the viewer
+  // only in pieces: a strip of ceiling and floor and little else.)
+  // The tunnel is square, as wide as the screen's longer side, so every
+  // screen shows the same tunnel cropped to its own shape. Its walls carry a
+  // plaid of orange, red, gold and blue bands: bands running into the
+  // distance, and bands across that rush toward the viewer. All sizes are in
+  // tunnel units: the mouth is 100 across and sits 42 in front of the eye.
+  const PLAID_MS = 1600;
+  const PLAID_BANDS = [   // [from, to, colour] within each 17-unit repeat
+    [4, 4.8, 'rgba(255,150,20,0.95)'], [6.2, 6.6, 'rgba(232,40,30,0.9)'],
+    [10.4, 10.8, 'rgba(255,190,60,0.9)'], [12.2, 12.8, 'rgba(70,115,255,0.9)'],
+  ];
+  // CSS's cubic-bezier(.4, 0, .85, .45): a slow pull-away that keeps speeding up.
+  function plaidEase(x) {
+    const bez = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (bez(mid, 0.4, 0.85) < x) lo = mid; else hi = mid; }
+    return bez((lo + hi) / 2, 0, 0.45);
+  }
+  function drawPlaid(jump) {
+    const canvas = jump.querySelector('.plaid-canvas');
+    const ctx = canvas && canvas.getContext('2d');
+    if (!ctx) return;
+    const HALF = 50, EYE = 42, LEN = 340, RUSH = 170, REP = 17, NEAR = 3;
+    const start = performance.now();
+    let w = 0, h = 0, dpr = 1;
+    const frame = now => {
+      if (!jump.isConnected) return;
+      const t = Math.min(1, (now - start) / PLAID_MS);
+      const r = jump.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (Math.round(r.width * dpr) !== w || Math.round(r.height * dpr) !== h) {
+        w = canvas.width = Math.round(r.width * dpr);
+        h = canvas.height = Math.round(r.height * dpr);
+      }
+      const unit = Math.max(w, h) / 100, cx = w / 2, cy = h / 2;
+      const shift = RUSH * plaidEase(t);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      // One band on one wall: across it from a to b, into it from depth d1 to
+      // d2 (distance from the eye). Walls: 0 floor, 1 ceiling, 2 left, 3 right.
+      const quad = (wall, a, b, d1, d2) => {
+        d1 = Math.max(d1, NEAR);
+        if (d2 <= d1) return;
+        const pt = (u, d) => {
+          const k = unit * EYE / d;
+          const x = wall === 2 ? -HALF : wall === 3 ? HALF : u;
+          const y = wall === 0 ? HALF : wall === 1 ? -HALF : u;
+          return [cx + x * k, cy + y * k];
+        };
+        const p = [pt(a, d1), pt(b, d1), pt(b, d2), pt(a, d2)];
+        ctx.beginPath();
+        ctx.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < 4; i++) ctx.lineTo(p[i][0], p[i][1]);
+        ctx.closePath();
+        ctx.fill();
+      };
+      const front = EYE - shift, back = EYE + LEN - shift;
+      // Bands running into the distance.
+      for (const [a, b, colour] of PLAID_BANDS) {
+        ctx.fillStyle = colour;
+        for (let base = -HALF; base < HALF; base += REP) {
+          const u1 = base + a, u2 = Math.min(HALF, base + b);
+          if (u1 >= HALF) continue;
+          for (let wall = 0; wall < 4; wall++) quad(wall, u1, u2, front, back);
+        }
+      }
+      // Bands across the tunnel, rushing toward the eye and fading with distance.
+      for (let s = 0; s < LEN; s += REP) {
+        for (const [a, b, colour] of PLAID_BANDS) {
+          const d1 = front + s + a, d2 = front + s + b;
+          if (d2 <= NEAR) continue;
+          ctx.globalAlpha = Math.max(0.12, Math.min(1, 1.25 - d1 / 260));
+          ctx.fillStyle = colour;
+          for (let wall = 0; wall < 4; wall++) quad(wall, -HALF, HALF, d1, d2);
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (t < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   const READOUT_SEL = '.step-header, .sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, ' +
     '.equip-detail, .derived-panel, .att-panel, .veh-fleet, .veh-stats, .ded-choices, .spick-sec, .ledger, ' +
     '.talent-card, .wpn-card, .sveh-card, .fp-card, .pf-card, .comp-card, .eq-row, .veh-row, .contact-card, ' +
@@ -1226,8 +1310,8 @@ const Wizard = (() => {
       if (plaidDue()) {
         // The rare overshoot: a plaid tunnel instead of star streaks.
         jump.className = 'hyper-streak plaid';
-        jump.innerHTML = '<div class="plaid-tunnel"><i class="plaid-wall pw-f"></i><i class="plaid-wall pw-c"></i>' +
-          '<i class="plaid-wall pw-l"></i><i class="plaid-wall pw-r"></i></div><i class="plaid-flare"></i>';
+        jump.innerHTML = '<canvas class="plaid-canvas" aria-hidden="true"></canvas><i class="plaid-flare"></i>';
+        requestAnimationFrame(() => drawPlaid(jump));
       } else {
         jump.className = 'hyper-streak';
       }
