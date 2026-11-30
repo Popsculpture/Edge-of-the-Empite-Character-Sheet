@@ -46,6 +46,7 @@ const Dice = (() => {
   let ctxType = 'generic';
   let ctxSkill = '';
   let ctxCraft = '';   // crafting template key, when the pool came from a build
+  let ctxSfx = '';     // the weapon's sound for an attack roll (sound.js weapon kinds)
 
   // What leftover symbols can buy, compressed from the EotE Core Rulebook
   // (combat: Tables 6-2 and 6-3, p.206-207; general play: the dice symbol
@@ -300,6 +301,7 @@ const Dice = (() => {
     // Remember what kind of check this is so the results can offer the right
     // spend options. A hand-built pool (no seeding button) stays generic.
     ctxCraft = '';
+    ctxSfx = '';
     if (context && context.slice(0, 6) === 'craft:') { ctxType = 'craft'; ctxCraft = context.slice(6); }
     else ctxType = context === 'combat' || context === 'skill' || context === 'force' || context === 'recover' || context === 'init' ? context : 'generic';
     ctxSkill = skill || '';
@@ -336,6 +338,7 @@ const Dice = (() => {
     ctxType = 'generic';
     ctxSkill = '';
     ctxCraft = '';
+    ctxSfx = '';
     renderPool();
     const r = document.getElementById('dc-results');
     if (r) r.classList.remove('show');
@@ -364,7 +367,14 @@ const Dice = (() => {
       }
     });
     tally.a += autoAdv;   // automatic results join the tally before cancelling
-    if (typeof Sound !== 'undefined') Sound.play('dice', { n: total });
+    if (typeof Sound !== 'undefined') {
+      Sound.play('dice', { n: total });
+      // An attack: the weapon sounds as the last die lands.
+      if (ctxType === 'combat' && ctxSfx) {
+        const land = Math.min(Math.max(total - 1, 0), MAX_STAGGERED) * DIE_STAGGER_MS + DIE_TUMBLE_MS;
+        Sound.play('weapon', { kind: ctxSfx, delay: Math.max(0, land / 1000 - 0.05) });
+      }
+    }
     renderResults(tally, perDie);
   }
 
@@ -604,6 +614,7 @@ const Dice = (() => {
                            roller.dataset.diceContext || '', roller.dataset.diceSkill || '', +roller.dataset.diceBoost || 0,
                            +roller.dataset.diceForce || 0, +roller.dataset.diceAdv || 0,
                            roller.dataset.diceNote || '');
+        ctxSfx = roller.dataset.diceSfx || '';
         return;
       }
       // A result the sheet can take in one tap (strain recovered).

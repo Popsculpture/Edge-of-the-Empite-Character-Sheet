@@ -161,7 +161,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + journalBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + jobsBlock(state) + journalBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -1979,6 +1979,93 @@ const Sheet = (() => {
     return `${span(c.lo, c.hi)} crew${c.ghi ? ` &middot; ${span(c.glo, c.ghi)} gunner${c.ghi === 1 ? '' : 's'}` : ''}`;
   }
 
+  // Which of sound.js's weapon sounds an attack with this weapon makes.
+  // Read off the weapon's type, skill and name; `ship` for a vehicle mount.
+  function weaponSfx(w, ship) {
+    if (!w) return 'blaster';
+    const name = String(w.name || '').toLowerCase(), type = String(w.type || ''), skill = String(w.skill || w.skillKey || '');
+    const blast = /grenade|detonator|missile|rocket|torpedo|bomb|mine\b|charge|flak|mass driver|explos/;
+    if (ship) {
+      if (/\bion\b/.test(name)) return 'ion';
+      if (blast.test(name)) return 'boom';
+      if (/tractor|harpoon|cable|grappl|net\b|arm\b|wheel|drill/.test(name)) return 'launch';
+      return 'cannon';
+    }
+    if (/lightsaber|lightwhip/i.test(type) || /^lightsaber/i.test(skill) || skill === 'LTSABER') return 'saber';
+    if (/^brawl/i.test(skill) || skill === 'BRAWL') return 'punch';
+    if (/^melee/i.test(skill) || skill === 'MELEE') return 'blade';
+    if (type === 'Slugthrower') return 'slug';
+    if (blast.test(name)) return 'boom';
+    if (/\bion\b/.test(name)) return 'ion';
+    if (type === 'Energy Weapon') return /^gunnery/i.test(skill) ? 'cannon' : /heavy/i.test(skill) ? 'rifle' : 'blaster';
+    return 'launch';
+  }
+
+  // ── Job board (Dossier, Play mode) ────────────────────────────────────
+  // The work the character has taken on (state.jobs: {id, title, client,
+  // pay, status, note, t, paidT}): contracts, bounties, smuggling runs. A job
+  // is open, then done and waiting for its pay, then paid; or it failed.
+  // Collecting the pay puts the credits in the character's pocket and a line
+  // in the credit ledger (wizard.js jobAct).
+  const JOB_STATUS = { open: 'Open', done: 'Done, unpaid', paid: 'Paid', failed: 'Failed' };
+  function jobsBlock(state) {
+    if (!document.body.classList.contains('play-mode')) return '';
+    const jobs = (Array.isArray(state.jobs) ? state.jobs : []).filter(j => j && j.id);
+    const cr = n => (Math.round(+n) || 0).toLocaleString('en-US');
+    const day = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+    const card = j => {
+      const st = JOB_STATUS[j.status] ? j.status : 'open';
+      const live = st === 'open' || st === 'done';
+      const tg = cardToggle('job:' + j.id, { inner: true });
+      const sum = [j.client && 'For ' + j.client, j.note].filter(Boolean).join(' · ');
+      return `
+        <div class="job-card st-${st}${tg.cls}" data-job-id="${esc(j.id)}"${tg.attrs}>
+          <div class="job-head">
+            <span class="job-title">${esc(j.title || 'Untitled job')}</span>
+            <span class="job-pay">${j.pay ? CREDIT_ICON + cr(j.pay) : ''}</span>
+            <span class="job-status">${JOB_STATUS[st]}</span>
+            ${tg.chev}
+          </div>
+          <div class="card-summary job-sum">${sum ? esc(sum) : '<i>No details yet</i>'}</div>
+          <div class="card-detail">
+            <div class="job-form">
+              <label class="job-f job-f-wide"><span>Job</span>
+                <input class="contact-input" data-job-field="title" maxlength="60" placeholder="What the job is" autocomplete="off" value="${esc(j.title || '')}"></label>
+              <label class="job-f"><span>Client</span>
+                <input class="contact-input" data-job-field="client" list="job-clients" maxlength="40" placeholder="Who is paying" autocomplete="off" value="${esc(j.client || '')}"></label>
+              <label class="job-f"><span>Payout (credits)</span>
+                <input class="contact-input" type="number" data-job-field="pay" min="0" max="99999999" inputmode="numeric" placeholder="0" value="${j.pay || ''}"${live ? '' : ' disabled'}></label>
+              <label class="job-f job-f-wide"><span>Notes</span>
+                <textarea class="contact-input" data-job-field="note" rows="3" maxlength="400" placeholder="Target, terms, deadline, complications">${esc(j.note || '')}</textarea></label>
+            </div>
+            ${st === 'paid' ? `<div class="crit-note">Paid ${cr(j.pay)} credits${j.paidT ? ' on ' + day(j.paidT) : ''}. The credits are in your ledger.</div>` : ''}
+            <div class="job-acts">
+              ${st === 'open' ? '<button type="button" class="btn btn-secondary btn-sm" data-job-act="done">Mark done</button>' : ''}
+              ${live ? `<button type="button" class="btn btn-primary btn-sm" data-job-act="pay"${j.pay ? '' : ' disabled'}>${j.pay ? `Collect ${cr(j.pay)} credits` : 'Collect pay'}</button>` : ''}
+              ${live ? '<button type="button" class="btn btn-secondary btn-sm" data-job-act="fail">Failed</button>' : ''}
+              ${st === 'failed' || st === 'done' ? '<button type="button" class="btn btn-secondary btn-sm" data-job-act="reopen">Reopen</button>' : ''}
+              <button type="button" class="btn btn-secondary btn-sm job-del" data-job-act="del">Remove</button>
+            </div>
+          </div>
+        </div>`;
+    };
+    const live = jobs.filter(j => j.status !== 'paid' && j.status !== 'failed');
+    const past = jobs.filter(j => j.status === 'paid' || j.status === 'failed');
+    const offer = live.reduce((n, j) => n + (Math.round(+j.pay) || 0), 0);
+    const earned = past.filter(j => j.status === 'paid').reduce((n, j) => n + (Math.round(+j.pay) || 0), 0);
+    const clients = [...new Set((state.contacts || []).map(c => (c.name || '').trim()).filter(Boolean))];
+    return `
+      <div class="sheet-panel job-panel" style="grid-column:1/-1">
+        <div class="sheet-panel-title contacts-title-row"><span>Job Board</span><button class="contacts-add-btn" data-job-act="add">+ Add</button></div>
+        <div class="job-tally">${live.length
+          ? `<b>${live.length}</b> ${live.length === 1 ? 'job' : 'jobs'} on the board${offer ? ` &middot; <b>${CREDIT_ICON}${cr(offer)}</b> on offer` : ''}`
+          : 'Nothing on the board.'}${earned ? ` &middot; ${CREDIT_ICON}${cr(earned)} earned so far` : ''}</div>
+        <div class="job-list">${live.map(card).join('') || '<div class="contacts-empty">No jobs yet. Add a contract, a bounty or a run you have taken on.</div>'}</div>
+        ${past.length ? `<div class="job-past-h">Finished</div><div class="job-list past">${past.slice().reverse().map(card).join('')}</div>` : ''}
+        <datalist id="job-clients">${clients.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      </div>`;
+  }
+
   function talentsBlock(d, species, state) {
     const game = state && state.game;
     const list = (d && d.talents) || [];
@@ -2276,7 +2363,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <input class="wpn-name" data-wpn-key="${k}" value="${esc(nick)}" placeholder="${esc(w.name)}" title="Rename this weapon" spellcheck="false">
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
             ${tg.chev}
           </div>
           ${renamed}
@@ -2328,7 +2415,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-dual">
           <div class="wpn-head">
             <span class="wpn-name-static dual-toggle" data-dual-toggle title="Tap to show / hide the two-weapon rules">&#9876; ${esc(wa.name)} + ${esc(wb.name)} <span class="dual-chevron">&#9662;</span></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">combined</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(wa)}" title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">combined</button>
           </div>
           <div class="dual-rules">
             <p>Single combined check using your <b>lower</b> skill &amp; characteristic (<b>${esc(usedSkill ? usedSkill.name : '?')}</b>), at <b>+${penalty} difficulty</b> (${sameSkill ? 'same skill' : 'different skills'}). Set the target's range difficulty as usual.</p>
@@ -2358,7 +2445,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-implant wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <span class="wpn-name-static"${itemTip('gear', w.key)}>${esc(w.name)} <em class="sheet-eq-worn">(implant)</em></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
             ${tg.chev}
           </div>
           <span class="wpn-realname">${esc(sub)}</span>
@@ -2433,7 +2520,7 @@ const Sheet = (() => {
           <div class="wpn-card wpn-card-veh wpn-card-toggle${wt.cls}"${wt.attrs}>
             <div class="wpn-head">
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
-              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">attack</button>
+              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" data-dice-sfx="${weaponSfx(wd, true)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">attack</button>
               ${wt.chev}
             </div>
             ${choices ? `<label class="veh-option">Fitted weapon

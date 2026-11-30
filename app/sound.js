@@ -246,6 +246,54 @@ const Sound = (() => {
       if (Math.random() < 0.5)
         for (let j = 0; j < 6; j++) tone({ f: j % 2 ? 2500 : 1850, at: at + j * 0.032, dur: 0.03, vol: 0.06 });
     },
+    // An attack roll: the weapon's own sound, timed to when the dice land.
+    // The kind comes from the weapon (sheet.js weaponSfx).
+    //   blaster  a pistol's quick falling bolt     rifle   longer and lower
+    //   cannon   a ship's guns, two heavy bolts    ion     a warbling sizzle
+    //   slug     a slugthrower's crack             saber   a humming swing
+    //   blade    a swish and a ring of metal       punch   a dull thud
+    //   boom     a launch, then the blast          launch  a thunk and a whoosh
+    weapon({ kind = 'blaster', delay = 0 } = {}) {
+      const d = Math.max(0, delay);
+      const bolt = (f, f2, dur, vol, at = 0) => {
+        tone({ type: 'sawtooth', f, f2, at: d + at, dur, vol, attack: 0.003, filter: { type: 'lowpass', f: Math.max(1200, f * 1.6) } });
+        tone({ type: 'square', f: f * 0.5, f2: f2 * 0.5, at: d + at, dur: dur * 0.8, vol: vol * 0.35, attack: 0.003, filter: { type: 'lowpass', f: 1400 } });
+        noise({ type: 'highpass', f: 3200, at: d + at, dur: 0.03, vol: vol * 1.2 });
+      };
+      if (kind === 'rifle') bolt(1500, 170, 0.3, 0.16);
+      else if (kind === 'cannon') {
+        bolt(820, 70, 0.42, 0.2);
+        bolt(780, 64, 0.42, 0.18, 0.11);
+        noise({ type: 'lowpass', f: 300, at: d, dur: 0.5, vol: 0.3 });
+      } else if (kind === 'ion') {
+        for (let i = 0; i < 7; i++)
+          tone({ f: i % 2 ? 620 : 980, f2: i % 2 ? 420 : 700, at: d + i * 0.045, dur: 0.06, vol: 0.1 });
+        noise({ f: 2400, f2: 900, q: 3, at: d, dur: 0.4, vol: 0.14 });
+      } else if (kind === 'slug') {
+        noise({ f: 2200, f2: 500, q: 0.7, at: d, dur: 0.14, vol: 0.7, attack: 0.002 });
+        tone({ f: 170, f2: 55, at: d, dur: 0.16, vol: 0.3 });
+        noise({ type: 'lowpass', f: 700, at: d + 0.05, dur: 0.3, vol: 0.12 });
+      } else if (kind === 'saber') {
+        tone({ type: 'sawtooth', f: 92, f2: 150, at: d, dur: 0.22, vol: 0.13, attack: 0.03, filter: { type: 'lowpass', f: 700 } });
+        tone({ type: 'sawtooth', f: 150, f2: 84, at: d + 0.2, dur: 0.3, vol: 0.12, attack: 0.02, filter: { type: 'lowpass', f: 700 } });
+        noise({ f: 320, f2: 1400, q: 2.2, at: d, dur: 0.24, vol: 0.2, attack: 0.05 });
+        noise({ f: 1400, f2: 380, q: 2.2, at: d + 0.22, dur: 0.26, vol: 0.16, attack: 0.02 });
+      } else if (kind === 'blade') {
+        noise({ type: 'highpass', f: 1300, f2: 5200, q: 0.8, at: d, dur: 0.14, vol: 0.3, attack: 0.03 });
+        tone({ type: 'triangle', f: 1900, at: d + 0.13, dur: 0.3, vol: 0.09 });
+        tone({ type: 'triangle', f: 2730, at: d + 0.13, dur: 0.22, vol: 0.05 });
+      } else if (kind === 'punch') {
+        tone({ f: 140, f2: 48, at: d, dur: 0.16, vol: 0.4 });
+        noise({ type: 'lowpass', f: 650, at: d, dur: 0.1, vol: 0.3 });
+      } else if (kind === 'boom') {
+        noise({ f: 500, f2: 1800, q: 1.4, at: d, dur: 0.22, vol: 0.2, attack: 0.03 });
+        noise({ type: 'lowpass', f: 900, f2: 70, at: d + 0.24, dur: 0.95, vol: 0.75, attack: 0.004 });
+        tone({ f: 95, f2: 30, at: d + 0.24, dur: 0.9, vol: 0.4 });
+      } else if (kind === 'launch') {
+        tone({ f: 230, f2: 105, at: d, dur: 0.1, vol: 0.22 });
+        noise({ f: 520, f2: 2100, q: 1.6, at: d + 0.03, dur: 0.32, vol: 0.2, attack: 0.03 });
+      } else bolt(1900, 280, 0.2, 0.15);
+    },
     // A switch in Settings.
     toggle() {
       tone({ type: 'square', f: 1000, dur: 0.03, vol: 0.06 });

@@ -469,6 +469,7 @@ const Wizard = (() => {
       journal:            [], // galaxy map journal: [{id, planet, note, t}] in jump order (Dossier)
       places:             [], // the character's own map places: [{id, name, kind: 'planet'|'station', grid: 'R-16', region}]
       starLogs:           [], // notes pinned to the galaxy map: [{id, kind, title, note, x, y, t}]
+      jobs:               [], // the Dossier's job board: [{id, title, client, pay, status, note, t, paidT}]
       crystal:            '', // kyber crystal colour ('' = the skin's accent)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
@@ -540,6 +541,11 @@ const Wizard = (() => {
       .map(p => ({ id: String(p.id), name: p.name.trim().slice(0, 40), kind: p.kind === 'station' ? 'station' : 'planet', grid: p.grid,
         region: typeof p.region === 'string' ? p.region.trim().slice(0, 30) : '' }))
       .slice(0, 100);
+    if (!Array.isArray(s.jobs)) s.jobs = [];
+    s.jobs = s.jobs.filter(j => j && j.id).slice(0, 80).map(j => ({ id: String(j.id),
+      title: typeof j.title === 'string' ? j.title.slice(0, 60) : '', client: typeof j.client === 'string' ? j.client.slice(0, 40) : '',
+      pay: Math.max(0, Math.min(99999999, Math.round(+j.pay) || 0)), status: ['open', 'done', 'paid', 'failed'].includes(j.status) ? j.status : 'open',
+      note: typeof j.note === 'string' ? j.note.slice(0, 400) : '', t: +j.t || 0, ...(j.paidT ? { paidT: +j.paidT } : {}) }));
     if (!Array.isArray(s.starLogs)) s.starLogs = [];
     s.starLogs = s.starLogs.filter(l => l && l.id && Number.isFinite(+l.x) && Number.isFinite(+l.y))
       .map(l => ({ id: String(l.id), kind: typeof l.kind === 'string' ? l.kind.slice(0, 12) : 'note',
@@ -7294,6 +7300,7 @@ const Wizard = (() => {
     initShipShields();
     initShipCrits();
     initMap();
+    initJobs();
     initDiceApply();
     loadRouting();   // before loadState, so the first render already has it
     loadState();
@@ -8188,6 +8195,85 @@ const Wizard = (() => {
         renderSocial();
       });
     }
+  }
+
+  // ── Job board (Dossier) ───────────────────────────────────────────────
+  // Sheet.jobsBlock draws it. A job's fields save as they are typed, with no
+  // redraw; its buttons move it along (done, paid, failed) or remove it.
+  // Collecting the pay is the one that touches money, so it asks first.
+  function jobAct(b) {
+    if (!Array.isArray(state.jobs)) state.jobs = [];
+    const act = b.dataset.jobAct;
+    if (act === 'add') {
+      if (state.jobs.length >= 80) { askNotice('The board holds up to 80 jobs. Remove an old one first.'); return; }
+      const id = genId();
+      state.jobs.push({ id, title: '', client: '', pay: 0, status: 'open', note: '', t: Date.now() });
+      Sheet.toggleCard('job:' + id);   // a new job opens, ready to fill in
+      saveState();
+      redrawSocialKeep();
+      const first = $(`#step-content [data-job-id="${id}"] [data-job-field="title"]`);
+      if (first) first.focus();
+      return;
+    }
+    const card = b.closest('[data-job-id]');
+    const j = card && state.jobs.find(x => x.id === card.dataset.jobId);
+    if (!j) return;
+    const name = j.title || 'Untitled job';
+    if (act === 'done') j.status = 'done';
+    else if (act === 'fail') j.status = 'failed';
+    else if (act === 'reopen') j.status = 'open';
+    else if (act === 'pay') {
+      const pay = Math.max(0, Math.round(+j.pay) || 0);
+      if (!pay) { askNotice('Set the payout first.'); return; }
+      askConfirm(`Collect ${pay.toLocaleString('en-US')} credits for "${name}"? They are added to your credits.`, () => {
+        state.creditsAdjustment = (state.creditsAdjustment || 0) + pay;
+        postLedger('deposit', 'Job: ' + name, pay, j.client ? 'Paid by ' + j.client : '');
+        j.status = 'paid'; j.paidT = Date.now();
+        saveState();
+        render();
+      });
+      return;
+    } else if (act === 'del') {
+      askConfirm(`Remove "${name}" from the board?${j.status === 'paid' ? ' The credits it paid stay yours.' : ''}`, () => {
+        state.jobs = state.jobs.filter(x => x.id !== j.id);
+        saveState();
+        redrawSocialKeep();
+      });
+      return;
+    } else return;
+    Sound.play('toggle');
+    saveState();
+    redrawSocialKeep();
+  }
+  function initJobs() {
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-job-act]');
+      if (b) jobAct(b);
+    });
+    const jobOf = el => {
+      const card = el.closest('[data-job-id]');
+      return card ? { card, j: (state.jobs || []).find(x => x.id === card.dataset.jobId) } : {};
+    };
+    document.addEventListener('input', e => {
+      const f = e.target.closest && e.target.closest('[data-job-field]');
+      if (!f) return;
+      const { card, j } = jobOf(f);
+      if (!j) return;
+      const k = f.dataset.jobField;
+      if (k === 'pay') j.pay = Math.max(0, Math.min(99999999, Math.round(+f.value) || 0));
+      else j[k] = f.value.slice(0, k === 'note' ? 400 : k === 'title' ? 60 : 40);
+      saveState();
+      // Keep the card's heading and one-line summary in step with the typing.
+      const t = card.querySelector('.job-title');
+      if (t) t.textContent = j.title || 'Untitled job';
+      const sum = card.querySelector('.job-sum');
+      if (sum) sum.textContent = [j.client && 'For ' + j.client, j.note].filter(Boolean).join(' · ') || 'No details yet';
+    });
+    // A new payout changes the board's totals and the Collect button.
+    document.addEventListener('change', e => {
+      const f = e.target.closest && e.target.closest('[data-job-field="pay"]');
+      if (f && jobOf(f).j) redrawSocialKeep();
+    });
   }
 
   // ── Galaxy map: tools, zoom and star logs (Dossier) ───────────────────

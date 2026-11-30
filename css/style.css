@@ -5894,3 +5894,41 @@ html.vp-mobile .init-add .btn { margin-left: auto; }
 html.vp-mobile .gmap-zoom button { width: 38px; height: 38px; }
 html.vp-mobile .map-tool { font-size: 0.74rem; letter-spacing: 0; white-space: nowrap; }
 html.vp-mobile .slog-title, html.vp-mobile .slog-kind-btn { min-height: 40px; }
+
+/* ── Job board (sheet.js jobsBlock) ──────────────────────────────────────── */
+.job-tally { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+.job-tally b { color: var(--text); }
+.job-tally .credit-icon { width: 0.72em; height: 0.82em; margin-right: 2px; vertical-align: -0.06em; }
+.job-list { display: grid; gap: 8px; }
+.job-card {
+  border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--surface2);
+  padding: 9px 12px; cursor: pointer; border-radius: var(--card-radius, 0);
+}
+.job-card .card-detail { cursor: default; }
+.job-card.st-done { border-left-color: #4bd5a0; }
+.job-card.st-paid { border-left-color: var(--muted); }
+.job-card.st-failed { border-left-color: #ff6a70; }
+.job-list.past .job-card { opacity: 0.78; }
+.job-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.job-title { flex: 1 1 auto; min-width: 0; font: 700 0.95rem/1.25 var(--font-display, inherit); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-card.open .job-title { white-space: normal; overflow-wrap: anywhere; }
+.job-pay { flex: none; font: 800 0.9rem var(--font-display, inherit); color: var(--accent); white-space: nowrap; }
+.job-pay .credit-icon { width: 0.72em; height: 0.82em; margin-right: 2px; vertical-align: -0.06em; }
+.job-status { flex: none; font: 700 0.56rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 7px; border: 1px solid var(--border); color: var(--muted); border-radius: 3px; white-space: nowrap; }
+.st-done .job-status { color: #4bd5a0; border-color: #4bd5a0; }
+.st-failed .job-status { color: #ff6a70; border-color: #ff6a70; }
+.st-failed .job-title { text-decoration: line-through; text-decoration-color: var(--muted); }
+.job-sum { margin-top: 3px; font-size: 0.78rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 10px; }
+.job-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.job-f-wide { grid-column: 1 / -1; }
+.job-f > span { font: 600 0.58rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.job-f input, .job-f textarea { width: 100%; min-width: 0; }
+.job-f textarea { resize: vertical; font: inherit; line-height: 1.4; }
+.job-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.job-del { margin-left: auto; }
+.job-past-h { margin: 14px 0 8px; font: 700 0.6rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+html.vp-mobile .job-head { flex-wrap: wrap; gap: 4px 10px; }
+html.vp-mobile .job-title { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+html.vp-mobile .job-head .card-chev { margin-left: auto; }
+html.vp-mobile .job-f input { min-height: 40px; }
