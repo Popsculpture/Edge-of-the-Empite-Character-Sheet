@@ -2649,7 +2649,8 @@ body.on-craft #app { padding-bottom: 200px; }
 
 /* ── In-app confirmation ────────────────────────────────────────────── */
 .ask-backdrop {
-  position: fixed; inset: 0; z-index: 300;
+  /* Above the Settings panel (1000): Load, New and Delete ask from inside it. */
+  position: fixed; inset: 0; z-index: 1500;
   background: rgba(0, 0, 0, 0.62);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
