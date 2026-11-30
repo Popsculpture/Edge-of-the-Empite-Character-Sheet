@@ -5381,3 +5381,27 @@ html.vp-mobile .fp-up-text { display: none; }
 html.vp-mobile .fp-up-check { right: 3px; bottom: auto; top: 1px; font-size: 0.64rem; }
 html.vp-mobile .fp-src { margin-left: 0; flex-basis: 100%; }
 html.vp-mobile .fp-howto { padding: 10px; }
+
+/* ── Signature abilities on a phone: compact boxes, text in the sheet ──── */
+.sig-up, .sig-base { position: relative; scroll-margin-top: 130px; }
+.sig-up.fp-armed, .sig-base.fp-armed { outline: 3px solid var(--accent); outline-offset: -2px; box-shadow: 0 0 12px var(--accent-bg); }
+@media (max-width: 720px) { .sig-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+html.vp-mobile .sig-panel { padding: 12px 10px; }
+html.vp-mobile .sig-grid { gap: 8px 6px; }
+html.vp-mobile .sig-up { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 8px 3px; text-align: center; }
+html.vp-mobile .sig-up .sig-up-name { font-size: 0.68rem; line-height: 1.2; overflow-wrap: anywhere; }
+html.vp-mobile .sig-up .sig-up-xp { font-size: 0.6rem; }
+html.vp-mobile .sig-up .sig-up-text { display: none; }
+html.vp-mobile .sig-up.open { border-color: var(--text); }
+html.vp-mobile .sig-up.locked { opacity: 0.5; }
+/* The basic form shows the start of its text; the sheet has all of it. */
+html.vp-mobile .sig-base .sig-up-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html.vp-mobile .sig-offer { flex-direction: column; }
+/* The other pickers under a talent tree match the Dedication one. */
+.tch-choice, .tsk-choice, .tt-skill-choice select {
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 8px; font-size: 0.82rem; max-width: 100%;
+}
+html.vp-mobile .ded-choice-row { flex-wrap: wrap; }
+html.vp-mobile .ded-choice, html.vp-mobile .tch-choice, html.vp-mobile .tsk-choice { min-height: 40px; font-size: 0.95rem; }

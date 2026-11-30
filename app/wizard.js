@@ -3719,6 +3719,75 @@ const Wizard = (() => {
     saveState(); renderTalents(); renderHeaderXp();
   }
 
+  // The phone's details sheet for a signature ability: its basic form (i = -1)
+  // or one upgrade, with what it does and Buy or Refund.
+  function drawSigSheet() {
+    const { key, i } = _sigSheet;
+    const sig = Engine.getSignature(key);
+    if (!sig) { closeSheet(); return; }
+    const d = Engine.derive(state);
+    const bal = d ? d.xp_remaining : 0;
+    const baseOwned = Engine.sigBaseOwned(state, key);
+    const anyUp = sig.upgrades.some((u, n) => Engine.sigUpgradeOwned(state, key, n));
+    document.querySelectorAll('#step-content .fp-armed').forEach(n => n.classList.remove('fp-armed'));
+    const el = i < 0 ? $(`#step-content [data-sig-base="${key}"]`) : $(`#step-content [data-sig-up="${i}"]`);
+    if (el) el.classList.add('fp-armed');
+    const step = dir => {
+      const n = sig.upgrades.length + 1;                 // the basic form, then each upgrade
+      const j = ((i + 1 + dir + n) % n) - 1;
+      _sigSheet = { key, i: j };
+      drawSigSheet();
+      scrollClear(j < 0 ? $(`#step-content [data-sig-base="${key}"]`) : $(`#step-content [data-sig-up="${j}"]`));
+    };
+    let title, cost, text, note = '', noteCls = '', act;
+    if (i < 0) {
+      title = 'Basic form'; cost = sig.baseXp || 0; text = sig.baseText;
+      if (baseOwned) {
+        note = anyUp ? 'Owned. To refund it, refund its upgrades first.' : `Owned. Refunding it gives back ${cost} XP.`;
+        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: anyUp, act: () => sellSignatureBase(key) };
+      } else {
+        if (cost > bal) { note = `You have ${bal} XP, which is ${cost - bal} short.`; noteCls = 'warn'; }
+        else note = `You have ${bal} XP. Buying this leaves ${bal - cost}.`;
+        act = { label: `Buy &middot; ${cost} XP`, cls: 'btn-primary', grow: true, disabled: cost > bal, act: () => buySignatureBase(key) };
+      }
+    } else {
+      const u = sig.upgrades[i];
+      title = u.name; cost = u.xp || 0; text = u.text;
+      const has = Engine.sigUpgradeOwned(state, key, i);
+      const can = Engine.sigCanBuyUpgrade(state, key, i);
+      if (has) {
+        const safe = Engine.sigRefundSafe(state, key, i);
+        note = safe ? `Owned. Refunding it gives back ${cost} XP.` : 'Owned. It cannot be refunded yet, because another upgrade you own is only reached through it.';
+        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: !safe, act: () => toggleSignatureUpgrade(key, i) };
+      } else {
+        if (!baseOwned) { note = 'Buy the basic form first.'; noteCls = 'locked'; }
+        else if (!can) {
+          const via = [...new Set((Engine.sigAdjacency(sig)[i] || []).map(n => `<strong>${esc(sig.upgrades[n].name)}</strong> (row ${n < 4 ? 1 : 2})`))];
+          note = via.length ? `Locked. Buy ${via.length > 1 ? via.slice(0, -1).join(', ') + ' or ' + via[via.length - 1] : via[0]} first.` : 'Locked. Nothing links to this box yet.';
+          noteCls = 'locked';
+        }
+        else if (cost > bal) { note = `You have ${bal} XP, which is ${cost - bal} short.`; noteCls = 'warn'; }
+        else note = `You have ${bal} XP. Buying this leaves ${bal - cost}.`;
+        act = { label: `Buy &middot; ${cost} XP`, cls: 'btn-primary', grow: true, disabled: !can || cost > bal, act: () => toggleSignatureUpgrade(key, i) };
+      }
+    }
+    showSheet({
+      kicker: `${esc(sig.name)} &middot; ${cost} XP`,
+      title,
+      body: `<p>${sym(text)}</p>`,
+      note, noteCls,
+      actions: [
+        { label: '&#8249;', aria: 'Previous box', act: () => step(-1) },
+        { label: '&#8250;', aria: 'Next box', act: () => step(1) },
+        act,
+      ],
+      onClose: () => {
+        _sigSheet = null;
+        document.querySelectorAll('#step-content .fp-armed').forEach(n => n.classList.remove('fp-armed'));
+      },
+    });
+  }
+
   // ── Step: Force Powers ────────────────────────────────────────────────────
   const _fpOpenSet = new Set();   // the powers whose details are unfolded
   let _fpFilter = '';             // 'mine' or 'all' ('' = your powers if you own any)
@@ -4006,6 +4075,7 @@ const Wizard = (() => {
   let _ttQuery = '';
   let _ttEdit = false;          // routing editor open on the current tree
   let _ttSheet = null;          // { spec, idx }: the talent the phone's details sheet is showing
+  let _sigSheet = null;         // { key, i }: the signature ability box it is showing (i = -1: the basic form)
 
   // ── Talent tree routing editor ────────────────────────────────────────────
   // Seventeen official trees shipped without their printed connector layout,
@@ -4410,6 +4480,7 @@ const Wizard = (() => {
           <div class="sig-up-name">${esc(u.name)}</div>
           <div class="sig-up-xp">${u.xp} XP</div>
           <div class="sig-up-text">${sym(u.text)}</div>
+          ${owned ? '<span class="fp-up-check" aria-hidden="true">&#10003;</span>' : ''}
         </div>`;
       }).join('');
       sigSection = `<div class="sig-panel">
@@ -4709,10 +4780,21 @@ const Wizard = (() => {
     const sigBase = c.querySelector('[data-sig-base]');
     if (sigBase) sigBase.addEventListener('click', () => {
       const k = sigBase.dataset.sigBase;
+      if (isPhone()) { _sigSheet = { key: k, i: -1 }; drawSigSheet(); return; }
       if (Engine.sigBaseOwned(state, k)) sellSignatureBase(k); else buySignatureBase(k);
     });
-    c.querySelectorAll('[data-sig-up]').forEach(el =>
-      el.addEventListener('click', () => toggleSignatureUpgrade(el.dataset.sigKey, +el.dataset.sigUp)));
+    c.querySelectorAll('[data-sig-up]').forEach(el => el.addEventListener('click', () => {
+      if (isPhone()) {
+        _sigSheet = { key: el.dataset.sigKey, i: +el.dataset.sigUp };
+        drawSigSheet();
+        if (el.getBoundingClientRect().bottom > window.innerHeight * 0.36) scrollClear(el);
+      } else toggleSignatureUpgrade(el.dataset.sigKey, +el.dataset.sigUp);
+    }));
+    // A purchase made from the signature ability's sheet redrew the tree.
+    if (_sigSheet) {
+      if (isPhone() && c.querySelector(`[data-sig-base="${_sigSheet.key}"]`)) drawSigSheet();
+      else closeSheet();
+    }
 
     c.querySelectorAll('[data-tt-edit]').forEach(btn => btn.addEventListener('click', () => {
       const act = btn.dataset.ttEdit;
