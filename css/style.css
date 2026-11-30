@@ -5480,7 +5480,7 @@ html.vp-mobile .jp-ctl select { min-height: 40px; }
   font: 700 0.92rem var(--font-display, inherit); text-overflow: ellipsis;
   background: var(--accent-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center / 12px 8px;
 }
-.tt-pick select option { background: var(--panel, #10141c); color: var(--text); font-weight: 600; }
+.tt-pick select option { background: var(--surface); color: var(--text); font-weight: 600; }
 .tt-add-btn { flex: none; min-height: 44px; white-space: nowrap; }
 
 /* ── Targeting computer (dice.js scopeHtml) ──────────────────────────────
@@ -5584,3 +5584,32 @@ html.vp-mobile .jp-ctl select { min-height: 40px; }
 .bounty.hit .bounty-id { visibility: hidden; }
 .bounty.hit:not(.mine) .bounty-stamp { border-color: var(--muted); color: var(--muted); font-size: 0.66rem; }
 html.vp-mobile .bounty-face { width: 46px; height: 46px; }
+
+/* ── Faction skins: the newer screens ─────────────────────────────────────
+   Pop-ups, the details sheet and the boxes added after the skins were drawn
+   take the same three shape tiers, so a rounded skin (Rebel, Jedi) rounds
+   them too. The Empire squares everything by its own rule; the Fringe keeps
+   its square corners here, since a cut corner would clip a scrolling pop-up. */
+@media screen {
+  /* Tier 1: pop-ups. The details sheet rises from the bottom edge, so only
+     its top corners round. */
+  :is(.rule-pop, .ledger-pop) { border-radius: var(--panel-radius, 0); overflow: hidden; }
+  .dsheet { border-radius: var(--panel-radius, 0) var(--panel-radius, 0) 0 0; overflow: hidden; }
+  /* Tier 2: boxes inside a page or a pop-up. */
+  :is(.tt-sum-cell, .tt-tools, .fp-howto, .fp-basic, .lg-sum, .jump-plan, .bounty, .ref-sec, .ref-app, .place-add,
+      .sess-result, .dsheet-note, .aure-out, .droid-opt, .gmap, .hdr-ledger) { border-radius: var(--card-radius, 0); }
+  :is(.lg-sum, .ref-sec, .gmap) { overflow: hidden; }
+  /* Tier 3: small parts. */
+  :is(.lg-bar, .moral-bar, .bounty-face, .place-chip, .aure-key) { border-radius: var(--ctl-radius, 2px); }
+  .lg-bar { overflow: hidden; }
+
+  /* Each skin's panel mark, on the pop-ups too. */
+  html[data-skin="fringe"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: var(--accent); }
+  html[data-skin="rebel"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: rgba(244, 241, 234, 0.34); border-top: 3px solid var(--accent); }
+  html[data-skin="imperial"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--border); border-top: 2px solid var(--text); }
+  html[data-skin="jedi"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: rgba(217, 178, 90, 0.7); }
+  /* The Rebel hazard stripe and the Jedi crystal lead the posting, as they lead a panel title. */
+  html[data-skin="rebel"] .bounty { border-left-width: 4px; }
+  html[data-skin="jedi"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.26em; font-weight: 400; }
+  html[data-skin="imperial"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.3em; }
+}
