@@ -25,10 +25,10 @@ function person(cloud, uid, name, character) {
       has: () => false, receive: () => {},
       shares: () => ({
         vehicles: Object.values(p.ships).filter(s => s.shared).map(s => ({ entryId: s.id, doc: { key: s.key, nickname: s.nickname || '', htCur: s.htCur || 0, ssCur: s.ssCur || 0, notes: s.notes || '' } })),
-        companions: Object.values(p.comps).filter(c => c.shared).map(c => ({ entryId: c.id, doc: { itemKey: c.itemKey, name: c.name, notes: c.notes || '' } })),
+        companions: Object.values(p.comps).filter(c => c.shared).map(c => ({ entryId: c.id, doc: { itemKey: c.itemKey, name: c.name, notes: c.notes || '', wCur: c.wCur || 0, crits: c.crits || [] } })),
       }),
-      merge: (kind, entryId, live) => { p.merged.push([entryId, live]); Object.assign(p.ships[entryId] || {}, live); },
-      apply: r => { p.applied.push(r); const t = p.ships[r.entryId]; if (t) Object.assign(t, r.change); },
+      merge: (kind, entryId, live) => { p.merged.push([entryId, live]); Object.assign((kind === 'companion' ? p.comps : p.ships)[entryId] || {}, live); },
+      apply: r => { p.applied.push(r); const t = (r.kind === 'companion' ? p.comps : p.ships)[r.entryId]; if (t) Object.assign(t, r.change); },
       ask: r => { p.asked.push(r); return p.answer; },
     },
     ui: { changed: () => {}, note: t => p.notes.push(t) },
@@ -197,6 +197,28 @@ test('companions are shared too, and only their owner changes them', async () =>
   await ann.seat.publish();
   await tick();
   assert.equal(bo.sh().companions.length, 0);
+});
+
+test('a shared companion: anyone marks its damage; new stats wait for the owner', async () => {
+  const { cloud, gm, ann, bo, code } = await table();
+  ann.comps.k1 = { id: 'k1', itemKey: 'DROIDASTRO', name: 'R5-K9', shared: true };
+  await ann.seat.publish();
+  await tick();
+  // Bo marks wounds and a Critical Injury: everyone sees it, and Ann's copy takes it.
+  await bo.seat.compLive('ann_k1', { wCur: 4, crits: [{ id: 'x', roll: 42 }] });
+  await tick();
+  assert.equal(gm.sh().companions[0].wCur, 4);
+  assert.equal(ann.comps.k1.wCur, 4);
+  assert.deepEqual(ann.comps.k1.crits, [{ id: 'x', roll: 42 }]);
+  // Only the live fields go through without asking.
+  await assert.rejects(cloud.as('bo').setShared(code, 'companions', 'ann_k1', { wCur: 1, name: 'Mine now' }, true), { code: 'permission-denied' });
+  // A stat change is a request; Ann allows it and her copy changes.
+  ann.answer = 'allow';
+  await bo.seat.ask('companion', 'ann_k1', { stats: { tier: 'rival', soak: 5 } }, "change R5-K9's stats");
+  await tick(6);
+  assert.equal(ann.asked.length, 1);
+  assert.equal(ann.comps.k1.stats.soak, 5);
+  assert.equal(gm.sh().requests.length, 0);
 });
 
 test('a player can only share as themself', async () => {

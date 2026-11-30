@@ -285,6 +285,8 @@ const Cloud = (() => {
   const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests'];
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
+  // ...and on a shared companion: its wounds, strain and Critical Injuries.
+  const COMP_LIVE = ['wCur', 'sCur', 'crits', 'critMod'];
   function createTable({ backend, me, local, ui, remember, rand }) {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName}
     let members = [], awards = [];
@@ -334,7 +336,8 @@ const Cloud = (() => {
         if (!table || table.id !== at) return;
         if (col === 'state') shared.state = Object.fromEntries(list.map(d => [d.id, d]));
         else shared[col] = list;
-        if (col === 'vehicles') mergeBack(list);
+        if (col === 'vehicles') mergeBack(list, 'vehicle');
+        if (col === 'companions') mergeBack(list, 'companion');
         if (col === 'requests') handleRequests(at, list);
         ui.changed();
       }));
@@ -343,13 +346,14 @@ const Cloud = (() => {
     const myShare = id => String(id || '').startsWith(me.uid + '_');
     const shareId = entryId => me.uid + '_' + entryId;
     // Another player hurt, shielded or crit one of this player's shared
-    // ships: bring that into the ship on this device.
-    function mergeBack(list) {
+    // ships or companions: bring that into the one on this device.
+    function mergeBack(list, kind) {
       if (!local.merge) return;
+      const keys = kind === 'companion' ? COMP_LIVE : SHIP_LIVE;
       list.filter(d => d.owner === me.uid).forEach(d => {
         const live = {};
-        SHIP_LIVE.forEach(k => { if (k in d) live[k] = d[k]; });
-        local.merge('vehicle', d.entryId, live);
+        keys.forEach(k => { if (k in d) live[k] = d[k]; });
+        local.merge(kind, d.entryId, live);
       });
     }
     // Requests to change this player's things. Allowed ones (by the GM in
@@ -554,6 +558,13 @@ const Cloud = (() => {
       SHIP_LIVE.forEach(k => { if (k in patchLive) p[k] = patchLive[k]; });
       await backend.setShared(table.id, 'vehicles', id, p, true);
     }
+    // ...and a shared companion's wounds, strain and Critical Injuries.
+    async function compLive(id, patchLive) {
+      if (!table) return;
+      const p = {};
+      COMP_LIVE.forEach(k => { if (k in patchLive) p[k] = patchLive[k]; });
+      await backend.setShared(table.id, 'companions', id, p, true);
+    }
     // Seats: anyone may take an empty seat or get out of their own; only the
     // owner (or the GM) moves someone else out.
     async function seat(id, station, who) {
@@ -634,7 +645,7 @@ const Cloud = (() => {
     return {
       create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll,
-      shipLive, seat, ask, decide, withdraw, unshareAll, publishShares,
+      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares,
       view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared }),
     };
   }
@@ -998,6 +1009,7 @@ const Cloud = (() => {
     initEnd: act(t => t.initEnd()),
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
+    compLive: act((t, id, p) => t.compLive(id, p)),
     seat: act((t, id, station, who) => t.seat(id, station, who)),
     ask: act((t, kind, id, change, label) => t.ask(kind, id, change, label)),
     decide: act((t, rid, allow) => t.decide(rid, allow)),
@@ -1026,7 +1038,7 @@ const Cloud = (() => {
   }
 
   return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend,
-           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS, SHIP_LIVE };
+           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

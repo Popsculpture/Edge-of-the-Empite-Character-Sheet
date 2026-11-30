@@ -187,7 +187,8 @@
           } else if (col === 'vehicles' || col === 'companions') {
             if (!old) need(next.owner === uid && d.startsWith(uid + '_'));
             else if (old.owner === uid) need(next.owner === uid);
-            else need(col === 'vehicles' && only(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew']));
+            else need(col === 'vehicles' ? only(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew'])
+              : only(['wCur', 'sCur', 'crits', 'critMod']));
           } else if (col === 'requests') {
             if (!old) need(next.from === uid && next.status === 'pending' && next.owner !== uid);
             else need((old.owner === uid || gm) && only(['status']) && next.status === 'approved');

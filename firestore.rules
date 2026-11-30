@@ -14,7 +14,7 @@ rules_version = '2';
 //   tables/{code}/state/{doc}      the Destiny Pool, the initiative round, the session roll
 //   tables/{code}/initiative/{id}  one initiative slot each
 //   tables/{code}/vehicles/{id}    a ship a player shares, and its crew seats
-//   tables/{code}/companions/{id}  a droid or beast a player shares
+//   tables/{code}/companions/{id}  a droid or beast a player shares, and its damage
 //   tables/{code}/requests/{id}    asking an owner to change a shared ship or companion
 // Everything not named here is refused, signed in or not.
 service cloud.firestore {
@@ -145,13 +145,16 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew']));
         allow delete: if isGm() || (isMember() && resource.data.owner == request.auth.uid);
       }
-      // A shared companion: only the owner writes it.
+      // A shared companion: the owner writes it all; anyone at the table may
+      // change its wounds, strain and Critical Injuries.
       match /companions/{sid} {
         allow read: if isMember() || isGm();
         allow create: if isMember() && request.resource.data.owner == request.auth.uid
           && sid.matches(request.auth.uid + '_.*');
-        allow update: if isMember() && resource.data.owner == request.auth.uid
-          && request.resource.data.owner == request.auth.uid;
+        allow update: if (isMember() && resource.data.owner == request.auth.uid
+            && request.resource.data.owner == request.auth.uid)
+          || ((isMember() || isGm())
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wCur', 'sCur', 'crits', 'critMod']));
         allow delete: if isGm() || (isMember() && resource.data.owner == request.auth.uid);
       }
       // Asking an owner for a change. The asker writes it; the owner or the

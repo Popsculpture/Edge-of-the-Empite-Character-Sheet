@@ -2350,6 +2350,240 @@ const Sheet = (() => {
       </div>`;
   }
 
+  // ── Companion stat blocks ─────────────────────────────────────────────
+  // A droid's or beast's numbers: from the book (SW.companionStats, by the
+  // gear key), or the owner's own version once they change it (rec.stats).
+  // Damage taken lives on the record: wCur, sCur, crits [{id, roll}], critMod.
+  const COMP_CHARS = [['br', 'Brawn'], ['ag', 'Agility'], ['int', 'Intellect'], ['cun', 'Cunning'], ['will', 'Willpower'], ['pr', 'Presence']];
+  const CHAR_KEY = { Brawn: 'br', Agility: 'ag', Intellect: 'int', Cunning: 'cun', Willpower: 'will', Presence: 'pr' };
+  const compEditing = new Set();   // record ids whose stat editor is open
+  function companionStats(rec) {
+    if (rec && rec.stats && typeof rec.stats === 'object') return rec.stats;
+    const book = rec && (SW.companionStats || {})[rec.itemKey];
+    return book || null;
+  }
+  // Tidy a stat block from an edit or from the table before it is kept.
+  function cleanCompStats(x) {
+    if (!x || typeof x !== 'object') return null;
+    const n = (v, lo, hi) => { const k = Math.round(+v); return Number.isFinite(k) ? Math.max(lo, Math.min(hi, k)) : lo; };
+    const str = (v, max) => String(v == null ? '' : v).slice(0, max);
+    const ch = {};
+    COMP_CHARS.forEach(([k]) => { ch[k] = n((x.ch || {})[k], 0, 7); });
+    const pairs = (list, max, rankNull) => (Array.isArray(list) ? list : []).slice(0, max)
+      .filter(p => Array.isArray(p) && String(p[0] || '').trim())
+      .map(p => [str(p[0], 60).trim(), p[1] == null && rankNull ? null : n(p[1], 0, 10)]);
+    return {
+      tier: ['minion', 'rival', 'nemesis'].includes(x.tier) ? x.tier : 'rival',
+      ch,
+      soak: n(x.soak, 0, 30), wounds: n(x.wounds, 1, 99),
+      strain: x.strain == null || x.strain === '' || +x.strain <= 0 ? null : n(x.strain, 1, 99),
+      defM: n(x.defM, 0, 6), defR: n(x.defR, 0, 6),
+      silhouette: x.silhouette == null || x.silhouette === '' ? null : n(x.silhouette, 0, 10),
+      skills: pairs(x.skills, 40, true),
+      talents: pairs(x.talents, 30, false),
+      abilities: (Array.isArray(x.abilities) ? x.abilities : []).slice(0, 20).filter(a => a && a.name)
+        .map(a => ({ name: str(a.name, 60), text: str(a.text, 300) })),
+      weapons: (Array.isArray(x.weapons) ? x.weapons : []).slice(0, 12).filter(w => w && w.name)
+        .map(w => ({ name: str(w.name, 60), skill: str(w.skill, 30), dmg: w.dmg == null || w.dmg === '' ? null : str(w.dmg, 8),
+          crit: w.crit == null || w.crit === '' ? null : str(w.crit, 4), range: str(w.range, 12), qualities: str(w.qualities, 160) })),
+      gear: (Array.isArray(x.gear) ? x.gear : []).slice(0, 20).map(g => str(g, 160)).filter(Boolean),
+    };
+  }
+  // "Astrogation 3, Computers 3" and back, for the editor.
+  const pairsText = list => (list || []).map(([nm, r]) => r == null ? nm : `${nm} ${r}`).join(', ');
+  function parsePairs(text, rankNull) {
+    return String(text || '').split(/[,\n;]+/).map(t => t.trim()).filter(Boolean).map(t => {
+      const m = t.match(/^(.*?)\s+(\d+)$/);
+      return m ? [m[1].trim(), +m[2]] : [t, rankNull ? null : 1];
+    });
+  }
+  // "Ranged (Light)" and "Ranged - Light" are the same skill.
+  const squash = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function findSkill(name) {
+    // The books write "Knowledge (Xenology)"; the skill list says "Xenology".
+    const nm = String(name || '').replace(/^Knowledge\s*\((.*)\)$/i, '$1');
+    return (SW.skills || []).find(s => s.name.toLowerCase() === nm.toLowerCase())
+      || (SW.skills || []).find(s => squash(s.name) === squash(nm)) || null;
+  }
+  // The dice for one of the companion's skills: its characteristic and ranks.
+  function compPool(st, skillName) {
+    const sk = findSkill(skillName);
+    const chv = sk ? ((st.ch || {})[CHAR_KEY[sk.characteristic]] || 0) : 0;
+    const own = (st.skills || []).find(([nm]) => { const k = findSkill(nm); return k && sk ? k.key === sk.key : String(nm).toLowerCase() === String(skillName).toLowerCase(); });
+    const rank = own && own[1] != null ? own[1] : 0;
+    const prof = Math.min(chv, rank), abil = Math.max(chv, rank) - prof;
+    return { sk, chv, rank, prof, abil };
+  }
+
+  // The card. opts: { ref: the attribute naming this companion for the
+  // buttons, edit: 'own' (the owner edits it) | 'ask' (asks the owner) |
+  // '' (no editing), ownerName, label (what the dice tray calls it) }.
+  function companionStatsHtml(rec, it, opts) {
+    opts = opts || {};
+    const ref = opts.ref || '';
+    const st = companionStats(rec);
+    const droid = it && it.type === 'Droids';
+    const who = String(opts.label || rec.nickname || (it && it.name) || 'Companion');
+    const editKey = opts.editKey || rec.id || '';
+    if (editKey && compEditing.has(editKey) && opts.edit) return companionEditorHtml(rec, it, st, opts);
+    if (!st) {
+      return `<div class="cstat cstat-none"><span>No stat block on file for this model.</span>
+        ${opts.edit === 'own' ? `<button type="button" class="btn btn-secondary btn-sm" data-comp-edit="open" ${ref}>Add its stats</button>` : ''}</div>`;
+    }
+    const TIER = { minion: 'Minion', rival: 'Rival', nemesis: 'Nemesis' };
+    const chars = COMP_CHARS.map(([k, label]) => `
+          <div class="cstat-char"><b>${(st.ch || {})[k] || 0}</b><span>${label}</span></div>`).join('');
+    const W = Math.max(1, +st.wounds || 1), S = st.strain ? Math.max(1, +st.strain) : 0;
+    const w = Math.max(0, Math.min(W + 1, +rec.wCur || 0)), sCur = Math.max(0, Math.min(S + 1, +rec.sCur || 0));
+    const tracker = (key, label, cur, max, color) => `
+            <div class="ship-dmg-row">
+              <span class="ship-dmg-lbl">${label}</span>
+              <button class="track-btn" data-comp-dmg="${key}" data-d="-1" ${ref} aria-label="heal ${label.toLowerCase()}">&minus;</button>
+              <span class="ship-dmg-val${cur > max ? ' over' : ''}">${cur}<span class="track-max"> / ${max}</span></span>
+              <button class="track-btn" data-comp-dmg="${key}" data-d="1" ${ref} aria-label="take ${label.toLowerCase()}">+</button>
+              <div class="track-bar track-segs${max > 24 ? ' dense' : ''}" style="--n:${max};--seg:${color}" role="img" aria-label="${cur} of ${max} ${label.toLowerCase()} taken"><div class="track-fill" style="width:${Math.max(0, max - cur) / max * 100}%"></div></div>
+            </div>`;
+    const down = w > W || (S && sCur > S);
+    const trackers = `
+          <div class="ship-dmg cstat-track">
+            ${tracker('w', 'Wounds', w, W, '#d6493a')}
+            ${S ? tracker('s', 'Strain', sCur, S, '#4fa3e0') : ''}
+            ${down ? `<div class="ship-alert breach" role="alert"><b>${droid ? 'Disabled' : 'Incapacitated'}</b>${rl('damage')} Past its threshold: it is out of the fight until it is ${droid ? 'repaired' : 'healed'}.</div>` : ''}
+            ${!S ? `<div class="crit-note">${TIER[st.tier] || 'Rival'}s have no strain threshold: strain they suffer is taken as wounds.</div>` : ''}
+          </div>`;
+    // Skills, each a button that sends its dice to the tray.
+    const minion = st.tier === 'minion';
+    const skillBtn = ([nm, rank]) => {
+      const p = compPool(st, nm);
+      const label = `${esc(nm)}${rank == null ? '' : ' ' + rank}`;
+      if (!p.sk) return `<span class="cstat-skill plain">${label}</span>`;
+      return `<button type="button" class="cstat-skill" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="0" data-dice-adv="0"
+          data-dice-label="${esc(who)}: ${esc(p.sk.name)}" data-dice-context="skill" data-dice-skill="${esc(p.sk.name)}"
+          title="Send ${p.abil} ability + ${p.prof} proficiency to the dice tray"><span>${label}</span>${dicePool(p.chv, p.rank, 0, 0, 0)}</button>`;
+    };
+    const skills = (st.skills || []).length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Skills${minion ? ' <i>(group)</i>' : ''}</div>
+            <div class="cstat-skills">${st.skills.map(skillBtn).join('')}</div>
+            ${minion ? '<div class="crit-note">A minion\'s group skills gain a rank for each other minion in its group; alone, it rolls its characteristic.</div>' : ''}</div>` : '';
+    const talents = (st.talents || []).length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Talents</div>
+            <div class="cstat-chips">${st.talents.map(([nm, r]) => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(nm)}">${esc(nm)}${r > 1 ? ' ' + r : ''}</span>`).join('')}</div></div>` : '';
+    const abilities = (st.abilities || []).length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Abilities</div>
+            ${st.abilities.map(a => `<div class="cstat-ab"><b>${esc(a.name)}</b>${a.text ? ' ' + esc(a.text) : ''}</div>`).join('')}</div>` : '';
+    const weapons = (st.weapons || []).length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Weapons</div>
+            ${st.weapons.map(wp => {
+              const p = compPool(st, wp.skill);
+              const sfx = weaponSfx({ name: wp.name, skill: wp.skill });
+              return `<div class="cstat-wpn">
+                <span class="cstat-wpn-name">${esc(wp.name)}</span>
+                ${p.sk ? `<button class="wpn-attack" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-adv="0" data-dice-label="${esc(who)}: ${esc(wp.name)}" data-dice-context="combat" data-dice-sfx="${sfx}" title="Send ${p.abil} ability + ${p.prof} proficiency (${esc(p.sk.name)}) to the dice tray">attack</button>` : ''}
+                <span class="cstat-wpn-stats">${esc(wp.skill || '—')} &middot; Dmg ${esc(String(wp.dmg == null ? '—' : wp.dmg))} &middot; Crit ${esc(String(wp.crit == null ? '—' : wp.crit))} &middot; ${esc(wp.range || '—')}${wp.qualities ? ' &middot; ' + esc(wp.qualities) : ''}</span>
+              </div>`;
+            }).join('')}</div>` : '';
+    const gear = (st.gear || []).length ? `
+          <div class="cstat-sec"><div class="cstat-lbl">Gear</div><div class="cstat-gear">${st.gear.map(g => esc(String(g))).join(' &middot; ')}</div></div>` : '';
+    // Critical Injuries, as on the character: d100, +10 for each one held.
+    const crits = (Array.isArray(rec.crits) ? rec.crits : []).filter(c => c && c.id && c.roll > 0);
+    const injRow = c => (SW.criticalInjuries || []).find(r => c.roll >= r.min && c.roll <= r.max) || { name: 'Unknown result', effect: '', sev: 1 };
+    const SEV = ['None', 'Easy', 'Average', 'Hard', 'Daunting'];
+    const mod = Math.max(0, Math.min(100, Number(rec.critMod) || 0));
+    const fixSkill = droid ? 'Mechanics' : 'Medicine';
+    const critList = crits.slice().reverse().map(c => {
+      const r = injRow(c);
+      return `
+            <div class="crit-item sev-${r.sev}">
+              <div class="crit-head">
+                <span class="crit-roll" title="Roll result">${c.roll}</span>
+                <span class="crit-name">${esc(r.name)}</span>
+                ${r.sev ? `<span class="crit-sev" title="${SEV[r.sev]} ${fixSkill} check">${'<i class="crit-die"></i>'.repeat(r.sev)}<span class="crit-sev-name">${SEV[r.sev]}</span></span>` : ''}
+              </div>
+              <div class="crit-effect">${esc(r.effect)}</div>
+              <div class="crit-foot"><span class="crit-heal-note">${r.sev ? `${droid ? 'Repairs' : 'Heals'} with ${r.sev <= 2 ? 'an' : 'a'} ${SEV[r.sev]} ${fixSkill} check` : 'Nothing left to treat'}</span>
+                <button type="button" class="btn btn-secondary btn-sm" data-comp-crit="fix" data-id="${esc(c.id)}" ${ref}>${r.sev ? (droid ? 'Repaired' : 'Healed') : 'Remove'}</button></div>
+            </div>`;
+    }).join('');
+    const injuries = `
+          <div class="cstat-sec ship-report">
+            <div class="cstat-lbl">Critical Injuries ${rl('crit')}</div>
+            ${critList ? `<div class="crit-list">${critList}</div>` : '<div class="ship-report-ok">No Critical Injuries.</div>'}
+            <div class="crit-ctl">
+              <button type="button" class="btn btn-primary btn-sm" data-comp-crit="roll" ${ref}>Roll Critical Injury <span class="crit-plus">d100 +${crits.length * 10 + mod}</span></button>
+              <span class="crit-mod"><span class="crit-mod-lbl">Extra</span>
+                <button type="button" class="track-btn" data-comp-crit="mod" data-d="-10" ${ref} aria-label="less extra">&minus;</button>
+                <span class="crit-mod-val">+${mod}</span>
+                <button type="button" class="track-btn" data-comp-crit="mod" data-d="10" ${ref} aria-label="more extra">+</button></span>
+              <span class="crit-manual"><input type="number" class="contact-input crit-input" min="1" max="300" inputmode="numeric" placeholder="Result" aria-label="Enter a rolled result" data-comp-crit-in>
+                <button type="button" class="btn btn-secondary btn-sm" data-comp-crit="add" ${ref}>Add</button></span>
+            </div>
+          </div>`;
+    const custom = !!(rec.stats && (SW.companionStats || {})[rec.itemKey]);
+    const editBtn = opts.edit === 'own'
+      ? `<button type="button" class="btn btn-secondary btn-sm" data-comp-edit="open" ${ref}>${droid ? 'Upgrade' : 'Train'} or edit stats</button>`
+      : opts.edit === 'ask' ? `<button type="button" class="btn btn-secondary btn-sm" data-comp-edit="open" ${ref}>Suggest a stat change</button>` : '';
+    return `
+        <div class="cstat">
+          <div class="cstat-head">
+            <span class="cstat-tier ${esc(st.tier || 'rival')}">${TIER[st.tier] || 'Rival'}</span>${rl('adversaries')}
+            ${st.silhouette != null ? `<span class="cstat-sil">Silhouette ${st.silhouette}</span>` : ''}
+            ${custom ? '<span class="cstat-custom" title="Changed from the book">Modified</span>' : ''}
+          </div>
+          <div class="cstat-chars">${chars}</div>
+          <div class="cstat-derived">
+            <div><b>${st.soak || 0}</b><span>Soak</span></div>
+            <div><b>${W}</b><span>Wounds</span></div>
+            ${S ? `<div><b>${S}</b><span>Strain</span></div>` : ''}
+            <div><b>${st.defM || 0} | ${st.defR || 0}</b><span>Defense M | R</span></div>
+          </div>
+          ${trackers}
+          ${skills}${talents}${abilities}${weapons}${gear}
+          ${injuries}
+          ${editBtn ? `<div class="cstat-acts">${editBtn}</div>` : ''}
+        </div>`;
+  }
+  // The stat editor: numbers, and skills and talents as plain lists.
+  function companionEditorHtml(rec, it, st, opts) {
+    const ref = opts.ref || '';
+    const base = st || cleanCompStats({ tier: 'rival', ch: { br: 1, ag: 1, int: 1, cun: 1, will: 1, pr: 1 }, soak: 2, wounds: 10 });
+    const num = (field, label, v, min, max) => `<label class="cstat-in"><span>${label}</span><input type="number" class="contact-input" data-cs-in="${field}" min="${min}" max="${max}" inputmode="numeric" value="${v == null ? '' : v}"></label>`;
+    const ask = opts.edit === 'ask';
+    const book = (SW.companionStats || {})[rec.itemKey];
+    return `
+        <div class="cstat cstat-edit" data-cs-form>
+          <div class="cstat-lbl">${ask ? `Suggest new stats to ${esc(String(opts.ownerName || 'the owner').slice(0, 30))}` : 'Edit stats'}</div>
+          <label class="cstat-in wide"><span>Type</span><select class="contact-input" data-cs-in="tier">
+            ${['minion', 'rival', 'nemesis'].map(t => `<option value="${t}"${base.tier === t ? ' selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label>
+          <div class="cstat-in-grid">${COMP_CHARS.map(([k, label]) => num('ch.' + k, label, (base.ch || {})[k] || 0, 0, 7)).join('')}</div>
+          <div class="cstat-in-grid">
+            ${num('soak', 'Soak', base.soak, 0, 30)}${num('wounds', 'Wounds', base.wounds, 1, 99)}${num('strain', 'Strain', base.strain, 0, 99)}
+            ${num('defM', 'Def. melee', base.defM, 0, 6)}${num('defR', 'Def. ranged', base.defR, 0, 6)}${num('silhouette', 'Silhouette', base.silhouette, 0, 10)}
+          </div>
+          <label class="cstat-in wide"><span>Skills</span><textarea class="contact-input" rows="2" data-cs-in="skills" placeholder="Computers 2, Mechanics 1">${esc(pairsText(base.skills))}</textarea></label>
+          <label class="cstat-in wide"><span>Talents</span><textarea class="contact-input" rows="2" data-cs-in="talents" placeholder="Toughened 1">${esc(pairsText(base.talents))}</textarea></label>
+          <div class="crit-note">Separate entries with commas. A number after a name is its rank. Strain 0 means no strain threshold. Abilities, weapons and gear stay as the book has them; put changes to those in the notes.</div>
+          <div class="cstat-acts">
+            <button type="button" class="btn btn-primary btn-sm" data-comp-edit="save" ${ref}>${ask ? 'Send to the owner' : 'Save'}</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-comp-edit="cancel" ${ref}>Cancel</button>
+            ${!ask && rec.stats && book ? `<button type="button" class="btn btn-secondary btn-sm" data-comp-edit="reset" ${ref}>Back to the book</button>` : ''}
+          </div>
+        </div>`;
+  }
+  // Read the editor back into a stat block, keeping what it does not show.
+  function readCompEditor(form, st) {
+    const get = k => { const el = form.querySelector(`[data-cs-in="${k}"]`); return el ? el.value : ''; };
+    const out = JSON.parse(JSON.stringify(st || {}));
+    out.tier = get('tier');
+    out.ch = {};
+    COMP_CHARS.forEach(([k]) => { out.ch[k] = get('ch.' + k); });
+    ['soak', 'wounds', 'strain', 'defM', 'defR', 'silhouette'].forEach(k => { out[k] = get(k); });
+    if (out.strain === '' || +out.strain <= 0) out.strain = null;
+    if (out.silhouette === '') out.silhouette = null;
+    out.skills = parsePairs(get('skills'), out.tier === 'minion');
+    out.talents = parsePairs(get('talents'), false);
+    return cleanCompStats(out);
+  }
+
   // Owned droids and beasts, one line per named instance. Instance records
   // are kept in sync with the merged inventory by the wizard's
   // syncCompanions(); this panel just presents them.
@@ -2368,6 +2602,7 @@ const Sheet = (() => {
         <div class="sheet-eq-row sheet-eq-card holo${tg.cls}"${tg.attrs}>
           <span class="sheet-eq-name"><span>${esc(name)}${rec.nickname ? ` <em class="sheet-eq-model">(${esc(it.name)})</em>` : ''}</span>${CHEVRON}</span>
           <span class="sheet-eq-meta">${esc(TYPE_SINGULAR[it.type] || it.type || '')}${rec.notes ? ' &middot; ' + esc(rec.notes) : ''}</span>
+          <div class="sheet-eq-detail cstat-wrap">${companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"` })}</div>
           ${itemDetail('gear', it, 'sheet-eq-detail')}
           ${rec.notes ? `<div class="sheet-eq-card-notes"><div class="sheet-eq-desc-title">Notes</div><div class="sheet-eq-desc">${esc(rec.notes)}</div></div>` : ''}
         </div>`;
@@ -2970,5 +3205,6 @@ const Sheet = (() => {
 
   return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
-           memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock };
+           memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
+    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing };
 })();

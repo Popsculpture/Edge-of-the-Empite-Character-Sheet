@@ -1120,7 +1120,7 @@ const Wizard = (() => {
     if (type === 'talent') {
       const tal = SW.talents.find(t => t.name.toLowerCase() === name.toLowerCase());
       const meta = tal ? `${tal.activation} &bull; ${tal.ranked ? 'Ranked' : 'Not Ranked'}` : '';
-      const desc = tal ? tal.description || '' : '';
+      const desc = tal ? tal.description || '' : ((SW.adversaryTalents || {})[name] || '');
       const isPageRef = desc.toLowerCase().startsWith('please see page');
       return `<div class="tt-title">${name}</div>
               ${meta ? `<div class="tt-meta">${meta}</div>` : ''}
@@ -6437,7 +6437,7 @@ const Wizard = (() => {
           if (r.itemKey === key && pred(r)) { state.companions.splice(i, 1); excess--; changed = true; }
         }
       };
-      if (excess > 0) drop(r => !r.nickname && !r.notes);
+      if (excess > 0) drop(r => !r.nickname && !r.notes && !r.stats && !r.wCur && !(r.crits || []).length);
       if (excess > 0) drop(() => true);
     }
     for (const key of Object.keys(want)) {
@@ -7523,7 +7523,9 @@ const Wizard = (() => {
     const companions = (state.companions || []).filter(c => c.shared).map(c => {
       const it = Engine.getGear(c.itemKey);
       return { entryId: c.id, doc: { itemKey: c.itemKey, name: String(c.nickname || (it && it.name) || 'Companion').slice(0, 60),
-        model: it ? it.name : '', notes: String(c.notes || '').slice(0, 400), ownerChar: who } };
+        model: it ? it.name : '', notes: String(c.notes || '').slice(0, 400), ownerChar: who,
+        stats: c.stats ? Sheet.cleanCompStats(c.stats) : null, wCur: c.wCur || 0, sCur: c.sCur || 0,
+        crits: Array.isArray(c.crits) ? c.crits : [], critMod: c.critMod || 0 } };
     });
     return { vehicles, companions };
   }
@@ -7533,7 +7535,7 @@ const Wizard = (() => {
   // Someone at the table changed a shared ship's damage, shields or crits:
   // take it into this player's own copy.
   function tableMerge(kind, entryId, live) {
-    const e = ownShip(entryId);
+    const e = kind === 'companion' ? ownComp(entryId) : ownShip(entryId);
     if (!e) return;
     let changed = false;
     for (const k of Object.keys(live)) {
@@ -7546,7 +7548,7 @@ const Wizard = (() => {
     persistState();
     if (typeof Cloud !== 'undefined') Cloud.changed();
     const id = STEPS[state.step] && STEPS[state.step].id;
-    if (id === 'sheet' || id === 'play-fleet') render();
+    if (id === 'sheet' || id === 'play-fleet' || id === 'companions') render();
   }
   // A change the owner (or the GM) allowed: make it on the owner's copy.
   function tableApply(r) {
@@ -7556,6 +7558,7 @@ const Wizard = (() => {
     if (typeof c.nickname === 'string') target.nickname = c.nickname.slice(0, 60);
     if (typeof c.notes === 'string') target.notes = c.notes.slice(0, 400);
     if (r.kind !== 'companion' && c.weaponChoices && typeof c.weaponChoices === 'object') target.weaponChoices = Object.assign({}, c.weaponChoices);
+    if (r.kind === 'companion' && c.stats && typeof c.stats === 'object') target.stats = Sheet.cleanCompStats(c.stats);
     saveState();
     Cloud.table.publishShares();
     render();
@@ -7950,6 +7953,128 @@ const Wizard = (() => {
     goToStep(prev);
   }
 
+  // ── Companion stat blocks: damage, Critical Injuries and the editor ──
+  // The companion a button is about: one of this character's (data-comp-id)
+  // or one shared at the table (data-shared-comp), as an editable copy.
+  function findComp(b) {
+    const sid = b.dataset.sharedComp;
+    if (sid) {
+      const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+      const doc = tv && tv.table && (tv.shared.companions || []).find(x => x.id === sid);
+      const it = doc && Engine.getGear(doc.itemKey);
+      if (!it) return null;
+      const rec = { id: doc.id, itemKey: doc.itemKey, nickname: doc.name, stats: doc.stats || null,
+        wCur: doc.wCur || 0, sCur: doc.sCur || 0, crits: Array.isArray(doc.crits) ? doc.crits.slice() : [], critMod: doc.critMod || 0 };
+      return { rec, it, sid, doc, owner: doc.owner === tv.me, key: 'scomp:' + sid };
+    }
+    const rec = (state.companions || []).find(r => r.id === b.dataset.compId);
+    const it = rec && Engine.getGear(rec.itemKey);
+    return it ? { rec, it, key: rec.id } : null;
+  }
+  function commitComp(s) {
+    if (!s.sid) { saveState(); render(); return; }
+    const live = {};
+    Cloud.COMP_LIVE.forEach(k => { live[k] = k in s.rec && s.rec[k] !== undefined ? s.rec[k] : null; });
+    Cloud.table.compLive(s.sid, live).catch(err => askNotice((err && err.message) || String(err)));
+  }
+  function initCompanionStats() {
+    document.addEventListener('click', e => {
+      const dm = e.target.closest('[data-comp-dmg]');
+      if (dm) {
+        const s = findComp(dm);
+        const st = s && Sheet.companionStats(s.rec);
+        if (!st) return;
+        const key = dm.dataset.compDmg === 's' ? 'sCur' : 'wCur';
+        const max = key === 'sCur' ? (+st.strain || 0) : (+st.wounds || 1);
+        const cur = Math.max(0, Math.min(max + 1, +s.rec[key] || 0));
+        const next = Math.max(0, Math.min(max + 1, cur + (+dm.dataset.d || 0)));
+        if (next === cur) return;
+        s.rec[key] = next;
+        Sound.play(cur <= max && next > max ? 'alarm' : next > cur ? 'hit' : 'heal');
+        commitComp(s);
+        return;
+      }
+      const cb = e.target.closest('[data-comp-crit]');
+      if (cb) {
+        const s = findComp(cb);
+        if (!s) return;
+        const rec = s.rec;
+        if (!Array.isArray(rec.crits)) rec.crits = [];
+        const act = cb.dataset.compCrit;
+        const row = roll => (SW.criticalInjuries || []).find(r => roll >= r.min && roll <= r.max);
+        if (act === 'roll' || act === 'add') {
+          let roll;
+          if (act === 'add') {
+            const inp = cb.parentElement.querySelector('[data-comp-crit-in]');
+            roll = Math.round(+(inp && inp.value));
+            if (!(roll >= 1 && roll <= 300)) { askNotice('Enter the rolled result, a number from 1 to 300.'); return; }
+          } else {
+            roll = 1 + Math.floor(Math.random() * 100) + rec.crits.length * 10 + Math.max(0, Math.min(100, Number(rec.critMod) || 0));
+          }
+          if (rec.crits.length >= 30) { askNotice('A companion can hold up to 30 Critical Injuries here.'); return; }
+          rec.crits.push({ id: genId(), roll });
+          const r = row(roll);
+          Sound.play(r && r.sev >= 3 ? 'alarm' : 'hit');
+        } else if (act === 'mod') {
+          rec.critMod = Math.max(0, Math.min(100, (Number(rec.critMod) || 0) + (+cb.dataset.d || 0)));
+          Sound.play('toggle');
+        } else if (act === 'fix') {
+          rec.crits = rec.crits.filter(c => c.id !== cb.dataset.id);
+          Sound.play('heal');
+        } else return;
+        commitComp(s);
+        return;
+      }
+      const ed = e.target.closest('[data-comp-edit]');
+      if (!ed) return;
+      const s = findComp(ed);
+      if (!s) return;
+      const act = ed.dataset.compEdit;
+      if (act === 'open') { Sheet.compEditing.add(s.key); render(); return; }
+      if (act === 'cancel') { Sheet.compEditing.delete(s.key); render(); return; }
+      if (act === 'reset') {
+        delete s.rec.stats;
+        Sheet.compEditing.delete(s.key);
+        Sound.play('retract');
+        saveState(); render();
+        return;
+      }
+      if (act !== 'save') return;
+      const form = ed.closest('[data-cs-form]');
+      const next = form && Sheet.readCompEditor(form, Sheet.companionStats(s.rec));
+      if (!next) return;
+      if (s.sid) {
+        if (s.owner) return;
+        const name = String(s.rec.nickname || s.it.name);
+        // Say what would change, so the owner can answer without opening it.
+        const was = Sheet.cleanCompStats(Sheet.companionStats(s.rec)) || {};
+        const LAB = { br: 'Brawn', ag: 'Agility', int: 'Intellect', cun: 'Cunning', will: 'Willpower', pr: 'Presence',
+          soak: 'Soak', wounds: 'Wounds', strain: 'Strain', defM: 'Melee defense', defR: 'Ranged defense', silhouette: 'Silhouette', tier: 'Type' };
+        const diffs = [];
+        Object.keys(LAB).forEach(k => {
+          const a = ['br', 'ag', 'int', 'cun', 'will', 'pr'].includes(k) ? (was.ch || {})[k] : was[k];
+          const b = ['br', 'ag', 'int', 'cun', 'will', 'pr'].includes(k) ? (next.ch || {})[k] : next[k];
+          if (a !== b) diffs.push(`${LAB[k]} ${a == null ? '-' : a}→${b == null ? '-' : b}`);
+        });
+        const list = l => (l || []).map(([n, r]) => r == null ? n : n + ' ' + r).join(', ') || 'none';
+        if (list(was.skills) !== list(next.skills)) diffs.push('Skills: ' + list(next.skills));
+        if (list(was.talents) !== list(next.talents)) diffs.push('Talents: ' + list(next.talents));
+        if (!diffs.length) { askNotice('Nothing has changed.'); return; }
+        Cloud.table.ask('companion', s.sid, { stats: next }, `change ${name.slice(0, 30)}: ${diffs.join('; ')}`.slice(0, 120))
+          .then(() => { Sheet.compEditing.delete(s.key); askNotice('Sent. It changes when the owner (or the GM) allows it.'); render(); })
+          .catch(err => askNotice((err && err.message) || String(err)));
+        return;
+      }
+      // The same as the book is no change at all.
+      const book = (SW.companionStats || {})[s.rec.itemKey];
+      if (book && JSON.stringify(Sheet.cleanCompStats(book)) === JSON.stringify(next)) delete s.rec.stats;
+      else s.rec.stats = next;
+      Sheet.compEditing.delete(s.key);
+      Sound.play('ignite');
+      saveState(); render();
+    });
+  }
+
   // ── Init ──────────────────────────────────────────────────────────────────
   // The ship a card's button is about: one of this character's (named by
   // data-fleet-id or data-fleet-key), or one shared at the table (named by
@@ -8169,6 +8294,7 @@ const Wizard = (() => {
     initShipDamage();
     initShipShields();
     initShipCrits();
+    initCompanionStats();
     initMap();
     initJobs();
     initCloud();

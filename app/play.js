@@ -447,6 +447,9 @@ const Play = (() => {
           </div>
           <div class="comp-model">${esc(doc.model || (it && it.name) || '')}${seats.length ? ` &middot; crewing ${seats.join(', ')}` : ''}</div>
           <div class="card-detail">
+            ${it ? Sheet.companionStatsHtml({ id: doc.id, itemKey: doc.itemKey, nickname: doc.name, stats: doc.stats || null,
+              wCur: doc.wCur, sCur: doc.sCur, crits: doc.crits, critMod: doc.critMod }, it,
+              { ref: `data-shared-comp="${esc(doc.id)}"`, edit: mine ? '' : 'ask', editKey: 'scomp:' + doc.id, ownerName: doc.ownerName }) : ''}
             ${it ? Sheet.itemDetail('gear', it, 'comp-detail') : ''}
             ${doc.notes ? `<div class="sveh-notes">${esc(doc.notes)}</div>` : ''}
             ${mine ? '<div class="crit-note">Rename it or change its notes under My companions.</div>' : askForm('companion', doc)}
@@ -568,7 +571,7 @@ const Play = (() => {
     if (T && _view.comp === 'shared') {
       container.innerHTML = `
         <div class="step-header"><h2>Companions</h2>
-          <p>Droids and beasts shared at <b>${esc(T.table.name)}</b>. Any of them can take a seat on a shared ship. A new name or notes wait for the owner's OK.</p></div>
+          <p>Droids and beasts shared at <b>${esc(T.table.name)}</b>. Any of them can take a seat on a shared ship. Anyone can mark their damage; a new name, notes or stats wait for the owner's OK.</p></div>
         ${viewBar('comp', (T.shared.companions || []).length)}
         <div class="play-inv play-comp shared-comps">${renderSharedComps(T)}</div>`;
       wireShared(container, api);
@@ -599,6 +602,7 @@ const Play = (() => {
           </div>
           <div class="comp-model">${esc(it.name)} &middot; ${Sheet.CREDIT_ICON}${fmtCr(priceNum(it) || 0)}</div>
           <div class="card-detail">
+            ${Sheet.companionStatsHtml(rec, it, { ref: `data-comp-id="${esc(rec.id)}"`, edit: 'own' })}
             ${Sheet.itemDetail('gear', it, 'comp-detail')}
             <textarea class="veh-notes" data-comp-field="notes" rows="2"
               placeholder="Name, quirks, training, standing orders...">${esc(rec.notes || '')}</textarea>
