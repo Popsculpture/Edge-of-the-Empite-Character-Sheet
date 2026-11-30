@@ -5137,7 +5137,16 @@ html.vp-mobile .ref-legend { grid-template-columns: 1fr; }
 .step-header h2 .rule-link { margin-left: 8px; vertical-align: 0.2em; }
 /* Folded HUD panels keep their title row for the glance; the ? shows once open. */
 .hud-fold:not(.open) > .sheet-panel-title .rule-link { display: none; }
-.dc-diff-lab .rule-link { width: 17px; height: 17px; font-size: 0.64rem; }
+/* In the dice tray the word "Difficulty" is itself the link: the same faint
+   dotted underline as other tappable labels, with no button box around it. */
+.dc-diff .dc-diff-lab .dc-diff-rule {
+  flex: none; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; position: relative;
+  text-decoration: underline dotted var(--muted); text-underline-offset: 3px; text-decoration-thickness: 1px;
+}
+.dc-diff .dc-diff-lab .dc-diff-rule::after { content: ''; position: absolute; inset: -14px -14px -4px; }   /* a finger-sized target that stops short of the buttons below */
+.dc-diff .dc-diff-lab .dc-diff-rule:hover { background: none; color: var(--text); }
+.dc-diff .dc-diff-lab .dc-diff-rule:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .rule-backdrop {
   position: fixed; inset: 0; z-index: 1400; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0, 0, 0, 0.65); animation: tx-dim 0.18s ease-out both;

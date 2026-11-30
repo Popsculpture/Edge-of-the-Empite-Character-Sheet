@@ -3791,6 +3791,7 @@ const Wizard = (() => {
   // ── Step: Force Powers ────────────────────────────────────────────────────
   const _fpOpenSet = new Set();   // the powers whose details are unfolded
   let _fpFilter = '';             // 'mine' or 'all' ('' = your powers if you own any)
+  let _fpHowOpen = false;         // the "How Force powers work" panel: shut until it is tapped open
   let _fpSheet = null;            // { key, i }: the upgrade the phone's details sheet is showing
 
   function buyForcePowerBase(key) {
@@ -3919,7 +3920,7 @@ const Wizard = (() => {
         <div class="tt-sum-cell${bal < 0 ? ' warn' : ''}"><span class="tt-sum-val">${bal}</span><span class="tt-sum-lbl">XP to spend</span></div>
         <div class="tt-sum-cell"><span class="tt-sum-val">${d.force_power_xp || 0}</span><span class="tt-sum-lbl">XP in powers</span></div>
       </div>
-      <details class="fp-howto"${ownedKeys.length ? '' : ' open'}>
+      <details class="fp-howto"${_fpHowOpen ? ' open' : ''}>
         <summary>How Force powers work</summary>
         <ol class="ref-steps">
           <li><strong>Using a power is an action.</strong> Roll your Force dice: you have ${rating}${held ? `, with ${held} held back by ongoing effects, so ${free} to roll` : ''}.</li>
@@ -3936,6 +3937,9 @@ const Wizard = (() => {
       </div>
       <div class="fp-list">${cards || '<div class="empty-state">You own no Force powers yet. Look through <strong>All powers</strong> and buy a basic power to start.</div>'}</div>`;
 
+    // Remember whether the how-to panel is open, so a redraw leaves it as it was.
+    const how = c.querySelector('.fp-howto');
+    if (how) how.addEventListener('toggle', () => { _fpHowOpen = how.open; });
     c.querySelectorAll('[data-fp-filter]').forEach(b => b.addEventListener('click', () => {
       _fpFilter = b.dataset.fpFilter;
       renderForcePowers();
