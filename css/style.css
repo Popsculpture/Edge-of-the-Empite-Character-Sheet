@@ -96,6 +96,11 @@ body {
   z-index: 100;
 }
 
+/* Links: the browser's default blue is unreadable on these dark themes. */
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { filter: brightness(1.2); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
 /* ── Progress track ─────────────────────────────────────────────── */
 #progress-track {
   background: var(--surface);
@@ -2554,7 +2559,9 @@ body.on-craft #app { padding-bottom: 200px; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.pf-card-bar .pg-nickname { flex: 1; max-width: 320px; }
+/* The name box asks for 170px, so on a phone the buttons after it wrap to a
+   second row instead of squeezing the name down to a few letters. */
+.pf-card-bar .pg-nickname { flex: 1 1 170px; max-width: 320px; }
 .pf-card .sveh-card { border: none; padding: 0; background: transparent; }
 .pf-tag {
   font-size: 0.68rem;
