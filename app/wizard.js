@@ -67,15 +67,20 @@ const Wizard = (() => {
   }
 
   // -- Effects ---------------------------------------------------------------
-  // Two looks can be switched off on their own in Settings (both default on,
-  // remembered per device like the theme):
-  //   hyper  the hyperspace streak that plays when a tab opens
-  //   holo   the hologram treatment, which is the whole of css/hologram.css
+  // Effects that can be switched on or off in Settings, remembered per device
+  // like the theme:
+  //   hyper  the hyperspace streak that plays when a tab opens (default on)
+  //   holo   the hologram treatment, which is the whole of css/hologram.css (default on)
+  //   sound  sound effects, see app/sound.js (default off)
   const FX = {
     hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
+    sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser', offByDefault: true },
   };
-  function fxOn(name) { return localStorage.getItem(FX[name].key) !== 'off'; }
+  function fxOn(name) {
+    const v = localStorage.getItem(FX[name].key);
+    return v ? v !== 'off' : !FX[name].offByDefault;
+  }
   function setFx(name, on) {
     localStorage.setItem(FX[name].key, on ? 'on' : 'off');
     applyFx();
@@ -299,6 +304,7 @@ const Wizard = (() => {
       const fx = e.target.closest('[data-fx]');
       if (fx) {
         setFx(fx.dataset.fx, fx.dataset.on === '1');
+        Sound.play('toggle');
         modal.querySelectorAll(`[data-fx="${fx.dataset.fx}"]`).forEach(el =>
           el.classList.toggle('active', el.dataset.on === fx.dataset.on));
         return;
@@ -1316,16 +1322,20 @@ const Wizard = (() => {
       const jump = document.createElement('div');
       if (plaidDue()) {
         // The rare overshoot: a plaid tunnel instead of star streaks.
+        Sound.play('plaid');
         jump.className = 'hyper-streak plaid';
         jump.innerHTML = '<canvas class="plaid-canvas" aria-hidden="true"></canvas><i class="plaid-flare"></i>';
         requestAnimationFrame(() => drawPlaid(jump));
       } else {
+        Sound.play('jump');
         jump.className = 'hyper-streak';
       }
       // The plaid's walls and flare end their own animations too; only the
       // streak's own ending removes it.
       jump.addEventListener('animationend', e => { if (e.target === jump) jump.remove(); });
       document.body.appendChild(jump);
+    } else {
+      Sound.play('tab');
     }
     // 3. Plain whole numbers in the big readouts count up from zero.
     const nodes = [];
@@ -1526,6 +1536,7 @@ const Wizard = (() => {
   }
   function onMobileNavKey(e) { if (e.key === 'Escape') setMobileNavOpen(false); }
   function setMobileNavOpen(open) {
+    if (!!open !== _mnavOpen) Sound.play('menu', { open: !!open });
     _mnavOpen = !!open;
     const nav = $('#mobile-nav');
     if (!nav) return;
@@ -1691,6 +1702,9 @@ const Wizard = (() => {
       state.destiny = out.slice(0, 20);
       rolled = true;
     } else return;
+    if (flipped >= 0) Sound.play('flip');
+    else if (rolled) Sound.play('tokens', { n: state.destiny.length });
+    else Sound.play('toggle');
     saveState();
     renderSheet();
     const tokens = [...document.querySelectorAll('#step-content .destiny-token')];
@@ -1717,6 +1731,7 @@ const Wizard = (() => {
       <div class="crawl-sr">${esc(content.intro)} Episode ${esc(content.episode)}. ${esc(content.title)}. ${paras.map(esc).join(' ')}</div>
       <button class="crawl-skip" type="button">Skip &#10005;</button>`;
     document.body.appendChild(ov);
+    Sound.play('crawl');
     let done = false, raf = 0;
     const close = () => {
       if (done) return;
@@ -1863,6 +1878,7 @@ const Wizard = (() => {
   // selling anything would silently do nothing. Asking in the page instead
   // keeps these prompts under our control.
   function askConfirm(message, onYes) {
+    Sound.play('comm');
     const wrap = document.createElement('div');
     wrap.className = 'ask-backdrop';
     wrap.innerHTML = `
@@ -1893,6 +1909,7 @@ const Wizard = (() => {
   // dialogs makes alert() a no-op, and the message the player needed never
   // appears. Anything worth interrupting for gets shown in the page instead.
   function askNotice(message) {
+    Sound.play('comm');
     const wrap = document.createElement('div');
     wrap.className = 'ask-backdrop';
     wrap.innerHTML = `
@@ -4950,6 +4967,7 @@ const Wizard = (() => {
   // Purely informational: balances derive from the adjustments and the
   // inventory layers, never from replaying this log.
   function postLedger(kind, label, amount) {
+    Sound.play(kind === 'xp' ? 'heal' : 'credits');
     if (!Array.isArray(state.ledger)) state.ledger = [];
     state.ledger.push({ ts: Date.now(), kind, label, amount });
     while (state.ledger.length > 200) state.ledger.shift();
@@ -6091,7 +6109,7 @@ const Wizard = (() => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
       const spin = () => { if (!reduced.matches) sb.classList.add('spin'); };
       sb.addEventListener('pointerenter', spin);
-      sb.addEventListener('click', spin);
+      sb.addEventListener('click', () => { spin(); Sound.play('port'); });
       sb.addEventListener('animationend', e => { if (e.animationName === 'port-open') sb.classList.remove('spin'); });
     }
     $('#progress-steps').addEventListener('click', e => {
@@ -6451,6 +6469,7 @@ const Wizard = (() => {
       // while it worked an invisible surplus back down.
       const cur = Math.max(0, Math.min(max, state[key] || 0));
       state[key] = Math.max(0, Math.min(max, cur + (+t.dataset.d)));
+      if (state[key] !== cur) Sound.play(key === 'forceCommitted' ? 'force' : +t.dataset.d > 0 ? 'hit' : 'heal');
       saveState();
       renderSheet();
     });

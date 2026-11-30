@@ -289,6 +289,7 @@ const Dice = (() => {
       }
     });
     tally.a += autoAdv;   // automatic results join the tally before cancelling
+    if (typeof Sound !== 'undefined') Sound.play('dice', { n: total });
     renderResults(tally, perDie);
   }
 
@@ -309,6 +310,10 @@ const Dice = (() => {
     if (!c) return;
     clearTimeout(_dramaTimer);
     c.classList.remove('dc-triumph', 'dc-despair');
+    if (typeof Sound !== 'undefined') {
+      if (t.tr) Sound.play('triumph', { delay: land / 1000 });
+      if (t.de) Sound.play('despair', { delay: land / 1000 + (t.tr ? 0.6 : 0) });
+    }
     if (!t.tr && !t.de) return;
     void c.offsetWidth;   // restart the flash when back-to-back rolls both earn one
     c.style.setProperty('--land', land + 'ms');

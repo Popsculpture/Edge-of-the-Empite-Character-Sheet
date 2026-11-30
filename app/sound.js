@@ -1,0 +1,204 @@
+'use strict';
+
+// Sound effects, made on the spot with the Web Audio API: tones, sweeps and
+// filtered noise, no recordings. Off until the player turns on Settings >
+// Effects > Sound (remembered per device as sw_fx_sound).
+//
+// Browsers only let a page start audio after the user has touched it, so the
+// audio engine is created on the first tap or key press, and any sound asked
+// for before that (the readout on first load, say) is simply skipped.
+const Sound = (() => {
+  const KEY = 'sw_fx_sound';
+  let ctx = null, out = null, noiseBuf = null, touched = false;
+  const last = {};
+
+  function enabled() {
+    try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
+  }
+
+  function engine() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      // One master volume, then a compressor so stacked sounds never clip.
+      out = ctx.createGain();
+      out.gain.value = 0.32;
+      const comp = ctx.createDynamicsCompressor();
+      out.connect(comp);
+      comp.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  const unlock = () => { touched = true; if (enabled()) engine(); };
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev =>
+    window.addEventListener(ev, unlock, { capture: true, passive: true }));
+
+  // A tone from f to f2 (Hz) starting `at` seconds from now.
+  function tone({ type = 'sine', f, f2, at = 0, dur = 0.1, vol = 0.1, attack = 0.005, filter }) {
+    const t = ctx.currentTime + 0.01 + at;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (filter) {
+      const bq = ctx.createBiquadFilter();
+      bq.type = filter.type;
+      bq.frequency.value = filter.f;
+      node.connect(bq);
+      node = bq;
+    }
+    node.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  // Noise through a filter whose centre moves from f to f2.
+  function noise({ type = 'bandpass', f = 1000, f2, q = 1, at = 0, dur = 0.2, vol = 0.2, attack = 0.005 }) {
+    const t = ctx.currentTime + 0.01 + at;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const bq = ctx.createBiquadFilter();
+    bq.type = type;
+    bq.Q.value = q;
+    bq.frequency.setValueAtTime(f, t);
+    if (f2) bq.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bq);
+    bq.connect(g);
+    g.connect(out);
+    src.start(t, Math.random() * 1.5);
+    src.stop(t + dur + 0.05);
+  }
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  const SOUNDS = {
+    // A tab opens without the hyperspace streak: a two-note computer blip.
+    tab() {
+      tone({ type: 'triangle', f: 1320, f2: 1760, dur: 0.05, vol: 0.12 });
+      tone({ type: 'triangle', f: 1980, at: 0.06, dur: 0.05, vol: 0.09 });
+    },
+    // The hyperspace streak: a rushing sweep with a rising hum under it.
+    jump() {
+      noise({ f: 400, f2: 4200, q: 1.2, dur: 0.6, vol: 0.5, attack: 0.06 });
+      tone({ f: 90, f2: 520, dur: 0.5, vol: 0.16, attack: 0.04 });
+    },
+    // Going to plaid: a longer, brighter rush with a shimmer climbing over it.
+    plaid() {
+      noise({ f: 300, f2: 6500, q: 0.8, dur: 1.6, vol: 0.55, attack: 0.1 });
+      tone({ type: 'sawtooth', f: 70, f2: 420, dur: 1.5, vol: 0.06, attack: 0.2, filter: { type: 'lowpass', f: 900 } });
+      [523, 659, 784, 1047, 1319, 1568].forEach((f, i) =>
+        tone({ type: 'triangle', f, at: 0.15 + i * 0.13, dur: 0.35, vol: 0.06 }));
+    },
+    // Dice rattling across a table: a click per die, then the settle.
+    dice({ n = 3 } = {}) {
+      const k = Math.max(2, Math.min(9, n + 1));
+      for (let i = 0; i < k; i++)
+        noise({ type: 'highpass', f: rand(2200, 3600), q: 0.7, at: i * 0.055 + rand(0, 0.03), dur: 0.035, vol: rand(0.25, 0.4) });
+      tone({ f: 260, f2: 180, at: k * 0.055 + 0.04, dur: 0.08, vol: 0.12 });
+    },
+    // Triumph: a bright rising fanfare, timed to when the dice land.
+    triumph({ delay = 0 } = {}) {
+      [784, 988, 1175, 1568].forEach((f, i) =>
+        tone({ f, at: delay + i * 0.09, dur: 0.55, vol: 0.13, attack: 0.01 }));
+      tone({ type: 'triangle', f: 3136, at: delay + 0.36, dur: 0.6, vol: 0.05 });
+    },
+    // Despair: a falling growl and a low thud.
+    despair({ delay = 0 } = {}) {
+      tone({ type: 'sawtooth', f: 220, f2: 98, at: delay, dur: 0.9, vol: 0.09, filter: { type: 'lowpass', f: 700 } });
+      tone({ f: 110, f2: 46, at: delay, dur: 1.0, vol: 0.22 });
+      noise({ type: 'lowpass', f: 420, at: delay, dur: 0.45, vol: 0.22 });
+    },
+    // A destiny token flips: a small metallic ting.
+    flip() {
+      tone({ type: 'triangle', f: 900, f2: 1700, dur: 0.07, vol: 0.05 });
+      tone({ f: 2093, at: 0.03, dur: 0.24, vol: 0.1 });
+      tone({ f: 3136, at: 0.05, dur: 0.18, vol: 0.05 });
+    },
+    // A fresh destiny pool: one ting per token as they land.
+    tokens({ n = 4 } = {}) {
+      for (let i = 0; i < Math.min(n, 12); i++) {
+        tone({ f: rand(1900, 2300), at: i * 0.07, dur: 0.18, vol: 0.08 });
+        tone({ f: 3000, at: i * 0.07 + 0.01, dur: 0.1, vol: 0.03 });
+      }
+    },
+    // Wounds or strain taken: a low hit.
+    hit() {
+      tone({ f: 150, f2: 45, dur: 0.22, vol: 0.45 });
+      noise({ type: 'lowpass', f: 900, dur: 0.12, vol: 0.28 });
+    },
+    // Wounds or strain recovered, or XP gained: two soft rising notes.
+    heal() {
+      tone({ f: 660, dur: 0.14, vol: 0.1, attack: 0.01 });
+      tone({ f: 990, at: 0.08, dur: 0.2, vol: 0.1, attack: 0.01 });
+    },
+    // A Force die committed or released: a low, airy swell.
+    force() {
+      tone({ f: 220, f2: 330, dur: 0.6, vol: 0.12, attack: 0.12 });
+      tone({ f: 330, f2: 495, at: 0.05, dur: 0.55, vol: 0.06, attack: 0.12 });
+    },
+    // Credits change hands: two quick clinks.
+    credits() {
+      tone({ type: 'triangle', f: 1760, dur: 0.1, vol: 0.12 });
+      tone({ type: 'triangle', f: 2349, at: 0.07, dur: 0.16, vol: 0.1 });
+      noise({ type: 'highpass', f: 5000, dur: 0.04, vol: 0.08 });
+    },
+    // The phone menu opens (rising) or closes (falling).
+    menu({ open = true } = {}) {
+      tone({ f: open ? 880 : 1320, f2: open ? 1320 : 880, dur: 0.08, vol: 0.09 });
+    },
+    // The settings data port unlocks: a servo turning one way, back, then round.
+    port() {
+      tone({ type: 'square', f: 170, f2: 340, dur: 0.3, vol: 0.035, filter: { type: 'lowpass', f: 1200 } });
+      tone({ type: 'square', f: 340, f2: 220, at: 0.3, dur: 0.3, vol: 0.035, filter: { type: 'lowpass', f: 1200 } });
+      tone({ type: 'square', f: 220, f2: 520, at: 0.6, dur: 0.45, vol: 0.035, filter: { type: 'lowpass', f: 1200 } });
+      noise({ type: 'bandpass', f: 1800, q: 4, at: 1.02, dur: 0.06, vol: 0.12 });
+    },
+    // A question or notice pops up: a burst of droid chatter.
+    comm() {
+      for (let i = 0; i < 4; i++) {
+        const f = rand(1400, 2600);
+        tone({ f, f2: f * rand(0.75, 1.35), at: i * 0.065, dur: 0.05, vol: 0.07 });
+      }
+    },
+    // The opening crawl begins: a slow, low swell.
+    crawl() {
+      [[55, 0.22], [82.4, 0.16], [110, 0.1]].forEach(([f, vol]) =>
+        tone({ f, dur: 4.2, vol, attack: 1.6 }));
+      noise({ type: 'lowpass', f: 320, dur: 4.2, vol: 0.06, attack: 1.6 });
+    },
+    // A switch in Settings.
+    toggle() {
+      tone({ type: 'square', f: 1000, dur: 0.03, vol: 0.06 });
+      tone({ type: 'square', f: 1500, at: 0.04, dur: 0.03, vol: 0.06 });
+    },
+  };
+
+  // Play a sound by name. Silent when sound is off, before the first touch,
+  // while the page is hidden, or if the same sound was asked for a moment ago.
+  function play(name, opts) {
+    if (!enabled() || !touched || document.hidden || !SOUNDS[name]) return;
+    const now = performance.now();
+    if (last[name] && now - last[name] < 45) return;
+    last[name] = now;
+    if (!engine()) return;
+    try { SOUNDS[name](opts || {}); } catch (e) { /* a sound is never worth an error */ }
+  }
+
+  return { play, enabled };
+})();
