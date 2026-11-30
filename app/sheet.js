@@ -108,7 +108,8 @@ const Sheet = (() => {
     const vBlock  = vehicleBlock(state, derived);
 
     // Play mode's HUD runs in order of how often each part is used at the
-    // table: the stats you track every turn, then what you roll every turn,
+    // table, after the characteristics (kept on top as a slim row): the stats
+    // you track every turn, then what you roll every turn,
     // then what comes up now and then, then reference. An active Critical
     // Injury changes every roll, so while there is one its panel sits right
     // under the alerts; with none it is only the button to roll one, lower
@@ -118,6 +119,7 @@ const Sheet = (() => {
     const hurt = Array.isArray(state.crits) && state.crits.length > 0;
     const order = play ? [
       headerBlock(state, species, career, spec),
+      charsBlock(chars, derived),
       derivedBlock(derived, state),
       alertBlock(state, derived),
       hurt ? critBlock(state) : '',
@@ -125,7 +127,6 @@ const Sheet = (() => {
       weaponBlock(state, derived),
       skillsBlock(derived, chars),
       talentsBlock(derived, species, state),
-      charsBlock(chars, derived),
       medbayBlock(state, derived),
       hurt ? '' : critBlock(state),
       sessionBlock(state),

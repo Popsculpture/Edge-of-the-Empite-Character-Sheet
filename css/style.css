@@ -5663,3 +5663,13 @@ html.vp-mobile .dc-odds { order: 0; }
 .stim.used b { color: var(--muted); text-decoration: line-through; }
 .med-last { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid #4bd5a0; background: var(--surface2); font-size: 0.82rem; color: var(--text); border-radius: var(--card-radius, 0); }
 .med-last .btn { flex: none; }
+
+/* ── Characteristics on the Play-mode HUD: a slim row ─────────────────────
+   Half the height of the full strip: the number over its name, no
+   abbreviation and no rotated side label (the names say what the row is). */
+body.play-mode .sheet-root > .char-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+body.play-mode .sheet-root > .char-strip .derived-strip-label,
+body.play-mode .sheet-root > .char-strip .strip-cell-abbr { display: none; }
+body.play-mode .sheet-root > .char-strip .strip-cell { padding: 6px 2px 7px; }
+body.play-mode .sheet-root > .char-strip .strip-cell-char { font-size: 1.35rem; margin: 0 0 3px; }
+body.play-mode .sheet-root > .char-strip .strip-cell-name { font-size: 0.6rem; letter-spacing: 0.02em; }
