@@ -48,6 +48,21 @@ const Dice = (() => {
   let ctxCraft = '';   // crafting template key, when the pool came from a build
   let ctxSfx = '';     // the weapon's sound for an attack roll (sound.js weapon kinds)
 
+  // Talents and choices that could change this check (Engine.checkOptions,
+  // handed over by the button that seeded the pool). Ticked ones reshape the
+  // pool the player sees and rolls; the pool object itself stays what the
+  // player built, so unticking puts it back exactly.
+  let opts = [];       // [{id, name, fx: [[kind, n]], max, auto, included, when, cost}]
+  let optInfo = [];    // names of other owned talents that mention the skill
+  let optOn = {};      // id -> how many steps are ticked (0..max)
+  let hit = null;      // an attack's damage profile (Engine.attackProfile)
+  // The target's soak (personal weapons) and armor (ship weapons), each kept
+  // from attack to attack so a fight against one foe needs it typed once.
+  const soakIn = { p: '', v: '' };
+  const soakKey = () => (hit && hit.vehicle ? 'v' : 'p');
+  let lastNet = null;  // the shown roll's net successes, for the damage line
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   // What leftover symbols can buy, compressed from the EotE Core Rulebook
   // (combat: Tables 6-2 and 6-3, p.206-207; general play: the dice symbol
   // rules, p.12-24 and p.23-24; skills: the Chapter 3 skill entries). The
@@ -174,6 +189,7 @@ const Dice = (() => {
       <div class="dc-inner">
         <div class="dc-label" id="dc-label"></div>
         <div class="dc-gear-note" id="dc-gear-note" style="display:none"></div>
+        <div class="dc-opts-host" id="dc-opts"></div>
         <div class="dc-top">
           <div class="dc-pool" id="dc-pool"></div>
           <div class="dc-diff" id="dc-diff">
@@ -197,15 +213,177 @@ const Dice = (() => {
     renderPool();
   }
 
+  // ── Talent options ────────────────────────────────────────────────────
+  // What the ticked options add up to, by kind. Steps multiply a stepper's
+  // per-step amount; options already in the seeded pool add nothing more.
+  function fxSum(kind) {
+    let n = 0;
+    for (const op of opts) {
+      const k = optOn[op.id] || 0;
+      if (!k || op.included) continue;
+      for (const [fk, a] of op.fx) if (fk === kind) n += a * k;
+    }
+    return n;
+  }
+  function fxHas(kind) {
+    return opts.some(op => !op.included && optOn[op.id] && op.fx.some(f => f[0] === kind));
+  }
+  // The pool as it will be rolled: the player's dice reshaped by the ticks.
+  // An upgrade with no ability die left adds one, the next upgrade turns it
+  // yellow; a downgrade with no challenge die does nothing. Two Force talents
+  // do not stack: each adds dice up to the Force rating, so the larger wins.
+  function effPool() {
+    const p = Object.assign({}, pool);
+    p.boost += fxSum('boost');
+    let force = 0;
+    for (const op of opts) {
+      if (!optOn[op.id] || op.included) continue;
+      for (const [fk, a] of op.fx) if (fk === 'force') force = Math.max(force, a);
+    }
+    p.force += force;
+    p.setback = Math.max(0, p.setback - fxSum('setback'));
+    for (let i = fxSum('upgrade'); i > 0; i--) {
+      if (p.ability > 0) { p.ability--; p.proficiency++; } else p.ability++;
+    }
+    for (let i = fxSum('downgrade'); i > 0 && p.challenge > 0; i--) { p.challenge--; p.difficulty++; }
+    p.difficulty = Math.max(0, p.difficulty - fxSum('easier'));
+    return p;
+  }
+
+  const FX_WORDS = {
+    boost: n => `+${n} boost`, setback: n => `−${n} setback`, upgrade: n => `upgrade ${n}×`,
+    downgrade: n => `downgrade difficulty ${n}×`, easier: n => `−${n} difficulty`,
+    adv: n => `+${n} advantage`, success: n => `+${n} success${n === 1 ? '' : 'es'}`,
+    force: n => `+${n} Force ${n === 1 ? 'die' : 'dice'}`, damage: n => `+${n} damage`,
+    strain: () => 'damage as strain', nosoak: () => 'ignores soak',
+  };
+  function optsOpen() {
+    try { return localStorage.getItem('sw_dc_opts') !== 'closed'; } catch (e) { return true; }
+  }
+  function renderOpts() {
+    const host = document.getElementById('dc-opts');
+    if (!host) return;
+    if (!opts.length && !optInfo.length) { host.innerHTML = ''; return; }
+    const on = opts.filter(op => optOn[op.id]).length;
+    const rows = opts.map((op, i) => {
+      const k = optOn[op.id] || 0;
+      const name = op.generic
+        ? `<span class="dc-opt-name">${esc(op.name)}</span>`
+        : `<button type="button" class="dc-opt-name" data-tip-type="talent" data-tip-name="${esc(op.name)}" title="What ${esc(op.name)} does">${esc(op.name)}</button>`;
+      const words = op.fx.map(([fk, a]) => (FX_WORDS[fk] || (() => fk))(a)).join(', ') + (op.max > 1 ? ' each' : '');
+      const notes = [op.included ? 'Already in the pool' : '', op.when, op.cost].filter(Boolean)
+        .map((t, j) => `<span class="dc-opt-${j === 0 && op.included ? 'in' : 'note'}">${esc(t)}</span>`).join('');
+      const body = `<span class="dc-opt-body"><span class="dc-opt-main">${name}<span class="dc-opt-fx">${esc(words)}</span></span>${notes ? `<span class="dc-opt-notes">${notes}</span>` : ''}</span>`;
+      if (op.max > 1) {
+        return `<div class="dc-opt dc-opt-stepper${k ? ' on' : ''}">
+          <span class="dc-opt-step"><button type="button" data-dc-opt="${i}" data-d="-1" aria-label="One less ${esc(op.name)}"${k ? '' : ' disabled'}>&minus;</button><b>${k}</b><button type="button" data-dc-opt="${i}" data-d="1" aria-label="One more ${esc(op.name)}"${k < op.max ? '' : ' disabled'}>+</button></span>
+          ${body}</div>`;
+      }
+      return `<label class="dc-opt${k ? ' on' : ''}${op.included ? ' in' : ''}"><input type="checkbox" data-dc-opt="${i}"${k ? ' checked' : ''}${op.included ? ' disabled' : ''}>${body}</label>`;
+    }).join('');
+    const info = optInfo.length ? `<div class="dc-opt-info"><span class="dc-opt-info-lbl">Also yours, check whether they fit:</span>${optInfo.map(n =>
+      `<button type="button" class="qual-chip" data-tip-type="talent" data-tip-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
+    host.innerHTML = `<details class="dc-opts"${optsOpen() ? ' open' : ''}>
+      <summary>Talents for this check${opts.length ? ` <span class="dc-opts-count">${on} of ${opts.length} on</span>` : ''}</summary>
+      ${rows ? `<div class="dc-opt-list">${rows}</div>` : ''}${info}</details>`;
+  }
+  // A tick or a step changed: reshape the pool, and the damage if it is up.
+  function setOpt(i, count) {
+    const op = opts[i];
+    if (!op || op.included) return;
+    optOn[op.id] = Math.max(0, Math.min(op.max, count));
+    renderPool();
+    renderOpts();
+    renderDamage();
+  }
+  function setOptions(o, h) {
+    opts = o && Array.isArray(o.opts) ? o.opts.slice() : [];
+    optInfo = o && Array.isArray(o.info) ? o.info : [];
+    hit = h || null;
+    if (hit && hit.stunSet) {
+      opts.push({ id: 'Stun setting', name: 'Stun setting', generic: true, fx: [['strain', 0]], max: 1,
+        when: 'Short range at most; the hit deals strain' });
+    }
+    optOn = {};
+    for (const op of opts) optOn[op.id] = op.included || op.auto ? op.max : 0;
+    renderPool();
+    renderOpts();
+  }
+
+  // ── Damage ────────────────────────────────────────────────────────────
+  // A hit deals the weapon's damage plus one per net success (a Triumph
+  // counts as one), plus what the ticked talents add to that hit. Soak, or a
+  // vehicle's armor, comes off it; Pierce ignores soak point for point, and
+  // Breach ignores a point of armor, or ten of soak, per rank.
+  // The sums, kept apart from the page so they can be checked on their own.
+  // h: the weapon's profile; s: net successes; ticked: [{name, fx, k}];
+  // soak: the target's soak or armor, or null when not given.
+  function hitDamage(h, s, ticked, soak) {
+    if (!h || s <= 0) return null;
+    let total = h.base + s;
+    const parts = (h.parts || []).filter(p => p[1]).map(p => [p[0], p[1]]);
+    parts.push([`net success${s === 1 ? '' : 'es'}`, s]);
+    let asStrain = false, ignore = false;
+    for (const op of ticked) {
+      for (const [fk, a] of op.fx) {
+        if (fk === 'damage' && a) { total += a * op.k; parts.push([op.name, a * op.k]); }
+        if (fk === 'strain') asStrain = true;
+        if (fk === 'nosoak') ignore = true;
+      }
+    }
+    const strain = !h.vehicle && (!!h.stun || asStrain);
+    const unit = h.vehicle ? (h.ion ? 'system strain' : 'hull trauma') : strain ? 'strain' : 'wounds';
+    const off = h.vehicle ? (h.breach || 0) + Math.floor((h.pierce || 0) / 10) : (h.pierce || 0) + 10 * (h.breach || 0);
+    const out = { total, parts, strain, unit, off: ignore ? 0 : off, ignore, dealt: null, next: h.base + s };
+    if (soak != null) out.dealt = Math.max(0, total - (ignore ? 0 : Math.max(0, soak - off)));
+    return out;
+  }
+  function damageHtml() {
+    const s = lastNet.s;
+    if (s <= 0) return '<div class="dc-dmg-miss">Miss: no damage</div>';
+    const ticked = opts.filter(op => optOn[op.id]).map(op => ({ name: op.name, fx: op.fx, k: optOn[op.id] }));
+    const typed = soakIn[soakKey()];
+    const soak = typed === '' ? null : Math.max(0, Math.floor(+typed) || 0);
+    const d = hitDamage(hit, s, ticked, soak);
+    const parts = d.parts.map(([l, n]) => /^net success/.test(l) ? `${n} ${l}` : `${esc(l)} ${n}`);
+    let dealt = '';
+    if (d.dealt != null) {
+      const why = d.off && soak ? ` <span>(${[hit.pierce ? `Pierce ${hit.pierce}` : '', hit.breach ? `Breach ${hit.breach}` : ''].filter(Boolean).join(', ')} ignores ${Math.min(d.off, soak)} of it)</span>` : '';
+      dealt = `<div class="dc-dmg-dealt">${d.dealt ? `<b>${d.dealt}</b> ${d.unit}` : `All ${hit.vehicle ? 'stopped by armor' : 'soaked'}: no ${d.unit}`}${why}</div>`;
+    }
+    const extra = [];
+    if (hit.autofire) extra.push(`Auto-fire: 2 Advantage buys another hit of ${d.next}, as often as you can pay`);
+    if (hit.linked) extra.push(`Linked ${hit.linked}: 2 Advantage buys another hit of ${d.next}, up to ${hit.linked} more`);
+    if (hit.blast) extra.push(`Blast ${hit.blast}: 2 Advantage hits everyone engaged with the target for ${hit.blast + s}`);
+    if (d.strain) extra.push('Dealt as strain: soak still applies');
+    if (d.ignore) extra.push('Soak does not reduce it');
+    return `<div class="dc-dmg-main"><span class="dc-dmg-n">${d.total}</span><span class="dc-dmg-lbl">damage</span></div>
+      <div class="dc-dmg-parts">${parts.join(' + ')}</div>${dealt}
+      ${extra.length ? `<ul class="dc-dmg-extra">${extra.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}`;
+  }
+  function renderDamage() {
+    const el = document.getElementById('dc-dmg');
+    if (!el || !hit || !lastNet) return;
+    if (!el.querySelector('[data-dc-soak]')) {
+      el.innerHTML = `<div class="dc-dmg-out"></div>
+        <label class="dc-soak">${hit.vehicle ? 'Target armor' : 'Target soak'}
+          <input type="number" min="0" max="99" inputmode="numeric" data-dc-soak value="${esc(soakIn[soakKey()])}" placeholder="?"></label>`;
+    }
+    const out = el.querySelector('.dc-dmg-out'), lbl = el.querySelector('.dc-soak');
+    if (out) out.innerHTML = damageHtml();
+    if (lbl) lbl.hidden = lastNet.s <= 0;
+  }
+
   function renderPool() {
     const el = document.getElementById('dc-pool');
     if (!el) return;
-    const total = ORDER.reduce((a, d) => a + pool[d], 0);
+    const eff = effPool();
+    const total = ORDER.reduce((a, d) => a + eff[d], 0);
     let h = ORDER.map(d => `
       <div class="dc-step">
-        <div class="dc-chip" data-dc-die="${d}" data-add="1" title="Add ${DICE[d].label} (tap the minus to remove one)">
+        <div class="dc-chip${eff[d] !== pool[d] ? ' dc-chip-mod' : ''}" data-dc-die="${d}" data-add="1" title="Add ${DICE[d].label} (tap the minus to remove one)${eff[d] !== pool[d] ? `. Talents make it ${eff[d]} instead of ${pool[d]}` : ''}">
           <svg class="dc-shape" viewBox="0 0 124 124" aria-hidden="true" focusable="false">${DIE_SHAPE[d]}</svg>
-          <span class="dc-cnt">${pool[d]}</span>
+          <span class="dc-cnt">${eff[d]}</span>
           <span class="dc-mn" data-dc-die="${d}" data-add="-1">&minus;</span>
         </div>
         <span class="dc-die-lbl">${DICE[d].label}</span>
@@ -237,7 +415,8 @@ const Dice = (() => {
       for (const [v, p] of dist) for (const [dv, dp] of step) out.set(v + dv, (out.get(v + dv) || 0) + p * dp);
       return out;
     };
-    let S = new Map([[0, 1]]), A = new Map([[autoAdv, 1]]);
+    const pool = effPool();
+    let S = new Map([[fxSum('success'), 1]]), A = new Map([[autoAdv + fxSum('adv'), 1]]);
     let noTr = 1, noDe = 1, noLt = 1, n = 0, nForce = 0;
     ORDER.forEach(d => {
       if (!pool[d]) return;
@@ -285,7 +464,8 @@ const Dice = (() => {
       if (o.despair > 0) subs.push(`Despair ${pct(o.despair)}`);
       if (o.nForce) subs.push(`Force point ${pct(o.force)}`);
     }
-    const open = o.n && !pool.difficulty && !pool.challenge && ctxType !== 'recover' && ctxType !== 'init';
+    const eff = effPool();
+    const open = o.n && !eff.difficulty && !eff.challenge && ctxType !== 'recover' && ctxType !== 'init';
     el.className = 'dc-odds';
     el.innerHTML = `
       <div class="dc-odds-main"><b>${pct(main)}</b> ${o.n ? 'chance of success' : 'chance of a Force point'}${open ? ' <span class="dc-odds-open">before any difficulty</span>' : ''}</div>
@@ -318,6 +498,9 @@ const Dice = (() => {
     // rather than always clearing.
     pool.force = Math.max(0, force | 0);
     pool.difficulty = Math.max(0, difficulty | 0);
+    // A new check starts with no talent options until its button hands some over.
+    opts = []; optInfo = []; optOn = {}; hit = null; lastNet = null;
+    renderOpts();
     renderPool();
     const r = document.getElementById('dc-results');
     if (r) r.classList.remove('show');
@@ -339,6 +522,8 @@ const Dice = (() => {
     ctxSkill = '';
     ctxCraft = '';
     ctxSfx = '';
+    opts = []; optInfo = []; optOn = {}; hit = null; lastNet = null;
+    renderOpts();
     renderPool();
     const r = document.getElementById('dc-results');
     if (r) r.classList.remove('show');
@@ -355,6 +540,7 @@ const Dice = (() => {
   }
 
   function roll() {
+    const pool = effPool();
     const total = ORDER.reduce((a, d) => a + pool[d], 0);
     if (total === 0) return;
     const tally = { s: 0, a: 0, f: 0, h: 0, tr: 0, de: 0, lt: 0, dk: 0 };
@@ -366,7 +552,9 @@ const Dice = (() => {
         perDie.push({ d, f });
       }
     });
-    tally.a += autoAdv;   // automatic results join the tally before cancelling
+    // Automatic results, from gear and ticked talents, join the tally before cancelling.
+    tally.a += autoAdv + fxSum('adv');
+    tally.s += fxSum('success');
     if (typeof Sound !== 'undefined') {
       Sound.play('dice', { n: total });
       // An attack: the weapon sounds as the last die lands.
@@ -590,17 +778,22 @@ const Dice = (() => {
     const res = document.getElementById('dc-results');
     // An attack roll gets the targeting computer beside its verdict.
     const scope = ctxType === 'combat' && !forceOnly && scopeOn() ? scopeHtml(netS > 0) : '';
+    // An attack with a known weapon says how much damage it does.
+    const dmgBox = ctxType === 'combat' && !forceOnly && !!hit;
+    lastNet = dmgBox ? { s: netS } : null;
     res.innerHTML = `
       <div class="dc-vrow">${scope}
       <div class="dc-verdict">
         <span class="dc-vmain ${cls}">${vmain}</span>
         ${extras.length ? `<span class="dc-vsub">with ${extras.join(' · ')}</span>` : ''}
       </div></div>
+      ${dmgBox ? '<div class="dc-dmg" id="dc-dmg"></div>' : ''}
       ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash — nothing happens</span></div>'}
       <div class="dc-perdie">${strip}</div>
       <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>
       ${tipsHtml(t, netA)}`;
     res.style.setProperty('--land', land + 'ms');
+    renderDamage();
     res.classList.add('show');
     dramatize(t, land, forceOnly);
   }
@@ -615,6 +808,16 @@ const Dice = (() => {
                            +roller.dataset.diceForce || 0, +roller.dataset.diceAdv || 0,
                            roller.dataset.diceNote || '');
         ctxSfx = roller.dataset.diceSfx || '';
+        const parse = s => { try { return s ? JSON.parse(s) : null; } catch (err) { return null; } };
+        const o = parse(roller.dataset.diceOpts), h = parse(roller.dataset.diceHit);
+        if (o || h) setOptions(o, h);
+        return;
+      }
+      // A talent option ticked up or down (the stepper buttons).
+      const stepBtn = e.target.closest('button[data-dc-opt]');
+      if (stepBtn) {
+        const i = +stepBtn.dataset.dcOpt;
+        setOpt(i, (optOn[(opts[i] || {}).id] || 0) + (+stepBtn.dataset.d || 0));
         return;
       }
       // A result the sheet can take in one tap (strain recovered).
@@ -643,6 +846,20 @@ const Dice = (() => {
       else if (t.dataset.dcDie !== undefined && t.classList.contains('dc-mn')) addDie(t.dataset.dcDie, t.dataset.add);
       else if (t.dataset.dcDie !== undefined && t.classList.contains('dc-chip')) addDie(t.dataset.dcDie, t.dataset.add);
     });
+    // Tick boxes, the target's soak, and whether the talent list is open.
+    document.addEventListener('change', e => {
+      const box = e.target.closest && e.target.closest('input[type="checkbox"][data-dc-opt]');
+      if (box) setOpt(+box.dataset.dcOpt, box.checked ? 1 : 0);
+    });
+    document.addEventListener('input', e => {
+      if (!e.target.matches || !e.target.matches('[data-dc-soak]')) return;
+      soakIn[soakKey()] = e.target.value.trim();
+      renderDamage();
+    });
+    document.addEventListener('toggle', e => {
+      if (!e.target.classList || !e.target.classList.contains('dc-opts')) return;
+      try { localStorage.setItem('sw_dc_opts', e.target.open ? 'open' : 'closed'); } catch (err) { /* remembered for this visit only */ }
+    }, true);
     document.addEventListener('contextmenu', e => {
       const c = e.target.closest('.dc-chip');
       if (c) { e.preventDefault(); addDie(c.dataset.dcDie, -1); }
@@ -677,7 +894,8 @@ const Dice = (() => {
     return out;
   }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll };
+  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
+    setOptions, setOpt, effective: effPool, hitDamage };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

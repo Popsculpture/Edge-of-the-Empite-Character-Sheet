@@ -507,7 +507,7 @@ const Sheet = (() => {
       const c = Math.max(0, chars[useChar] || 0), r = Math.max(0, (d.skill_ranks || {})[k] || 0);
       const prof = Math.min(c, r), abil = Math.max(c, r) - prof;
       const boost = (d.skill_boost_added || {})[k] || 0;
-      return `<button type="button" class="btn btn-secondary btn-sm" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-label="Recover strain (${esc(sk.name)})" data-dice-context="recover" data-dice-skill="${esc(sk.name)}" title="Send ${abil} ability + ${prof} proficiency to the dice tray">Roll ${esc(sk.name)} <span class="med-dice">${abil + prof} ${abil + prof === 1 ? 'die' : 'dice'}</span></button>`;
+      return `<button type="button" class="btn btn-secondary btn-sm" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-label="Recover strain (${esc(sk.name)})" data-dice-context="recover" data-dice-skill="${esc(sk.name)}"${optsAttr(d, sk.name, { seeded: true })} title="Send ${abil} ability + ${prof} proficiency to the dice tray">Roll ${esc(sk.name)} <span class="med-dice">${abil + prof} ${abil + prof === 1 ? 'die' : 'dice'}</span></button>`;
     }).join('');
     const check = droid ? 'Mechanics' : 'Medicine';
     const treat = !wounds ? `No wounds to treat.`
@@ -1676,7 +1676,7 @@ const Sheet = (() => {
         html += `
           <div class="sheet-skill-row${zebra}">
             <span class="sheet-skill-name" style="${nameCol}" data-tip-type="skill" data-tip-name="${esc(skill.name)}">${skill.name}<span class="sheet-skill-char${charOver[skill.key] ? ' swapped' : ''}"${charOver[skill.key] ? ` title="Rolled off ${esc(useChar)} instead of ${esc(skill.characteristic)}"` : ''}>${(charOver[skill.key] || skill.characteristic).slice(0,3).toUpperCase()}</span>${gearRanks[skill.key] ? `<span class="skill-from-gear" title="${gearRanks[skill.key]} rank(s) from equipped gear">+${gearRanks[skill.key]} gear</span>` : ''}${namedBy[skill.key] ? `<span class="skill-named-by" title="${esc(namedBy[skill.key].join(', '))}">${esc(namedBy[skill.key][0])}</span>` : ''}</span>
-            <button class="skill-dice skill-dice-btn" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}" title="Send ${seeds.join(' + ')} to the dice pool" aria-label="Roll ${esc(skill.name)}: ${seeds.join(' + ')}">${dicePool(charVal, rank, setbackOut[skill.key], boost, adv)}</button>
+            <button class="skill-dice skill-dice-btn" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}"${optsAttr(derived, skill.name, { seeded: true })} title="Send ${seeds.join(' + ')} to the dice pool" aria-label="Roll ${esc(skill.name)}: ${seeds.join(' + ')}">${dicePool(charVal, rank, setbackOut[skill.key], boost, adv)}</button>
           </div>`;
       }
     }
@@ -1972,7 +1972,7 @@ const Sheet = (() => {
       const boost = (d.skill_boost_added || {})[k] || 0;
       const adv = (d.skill_auto_advantage || {})[k] || 0;
       return `<button type="button" class="btn btn-secondary btn-sm init-roll" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}"
-        data-dice-label="Initiative (${esc(sk.name)})" data-dice-context="init" data-dice-skill="${esc(sk.name)}" title="Send ${abil} ability + ${prof} proficiency to the dice tray">
+        data-dice-label="Initiative (${esc(sk.name)})" data-dice-context="init" data-dice-skill="${esc(sk.name)}"${optsAttr(d, sk.name, { seeded: true, init: true })} title="Send ${abil} ability + ${prof} proficiency to the dice tray">
         Roll ${esc(sk.name)}<span class="init-when">${when}</span></button>`;
     };
     const me = (state.name || '').trim() || 'You';
@@ -2568,11 +2568,16 @@ const Sheet = (() => {
               const p = compPool(st, wp.skill);
               const sfx = weaponSfx({ name: wp.name, skill: wp.skill });
               const dmg = wp.dmg == null ? '—' : wp.add ? ((st.ch || {}).br || 0) + (+wp.dmg || 0) : wp.dmg;
+              // Its damage for the tray, with the qualities read off the book's line.
+              const qs = String(wp.qualities || ''), qn = re => { const m = qs.match(re); return m ? (+m[1] || 1) : 0; };
+              const hit = Number.isFinite(+dmg) && dmg !== '—' ? esc(JSON.stringify({ base: +dmg, parts: [['Weapon', +dmg]],
+                pierce: qn(/Pierce\s*(\d*)/i), breach: qn(/Breach\s*(\d*)/i), autofire: /Auto-?fire/i.test(qs), linked: qn(/Linked\s*(\d*)/i),
+                stun: /Stun Damage/i.test(qs), stunSet: /Stun Setting/i.test(qs) })) : '';
               const x = wp.src === 'book' ? xBtn('off', `data-kind="w" data-name="${esc(wp.name)}"`, 'Set aside')
                 : wp.src === 'own' ? xBtn('take', `data-id="${esc(wp.id)}"`, 'Take back') : xBtn('del', `data-id="${esc(wp.id)}"`, 'Remove');
               return `<div class="cstat-wpn">
                 <span class="cstat-wpn-name">${esc(wp.name)}${wp.src === 'own' ? ' <em class="cstat-yours">yours</em>' : wp.src === 'custom' ? ' <em class="cstat-yours">added</em>' : ''}</span>
-                ${p.sk ? `<button class="wpn-attack" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="${sb}" data-dice-adv="0" data-dice-note="${esc(sbNote)}" data-dice-label="${esc(who)}: ${esc(wp.name)}" data-dice-context="combat" data-dice-sfx="${sfx}" title="Send ${p.abil} ability + ${p.prof} proficiency (${esc(p.sk.name)}) to the dice tray">attack</button>` : '<span></span>'}
+                ${p.sk ? `<button class="wpn-attack" data-dice-ability="${p.abil}" data-dice-prof="${p.prof}" data-dice-boost="${sb}" data-dice-adv="0" data-dice-note="${esc(sbNote)}" data-dice-label="${esc(who)}: ${esc(wp.name)}" data-dice-context="combat" data-dice-sfx="${sfx}"${hit ? ` data-dice-hit="${hit}"` : ''} title="Send ${p.abil} ability + ${p.prof} proficiency (${esc(p.sk.name)}) to the dice tray">attack</button>` : '<span></span>'}
                 <span class="cstat-wpn-stats">${esc(wp.skill || '—')} &middot; Dmg ${esc(String(dmg))} &middot; Crit ${esc(String(wp.crit == null ? '—' : wp.crit))} &middot; ${esc(wp.range || '—')}${wp.qualities ? ' &middot; ' + esc(wp.qualities) : ''}</span>
                 ${x}
               </div>`;
@@ -2906,7 +2911,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <input class="wpn-name" data-wpn-key="${k}" value="${esc(nick)}" placeholder="${esc(w.name)}" title="Rename this weapon" spellcheck="false">
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}"${attackAttrs(derived, w, sk ? sk.name : w.skill, 'personal')} title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
             ${tg.chev}
           </div>
           ${renamed}
@@ -2958,7 +2963,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-dual">
           <div class="wpn-head">
             <span class="wpn-name-static dual-toggle" data-dual-toggle title="Tap to show / hide the two-weapon rules">&#9876; ${esc(wa.name)} + ${esc(wb.name)} <span class="dual-chevron">&#9662;</span></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(wa)}" title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">combined</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${penalty}" data-dice-adv="${dualAdv}" data-dice-note="${esc(dualNote)}" data-dice-label="Two-Weapon: ${esc(wa.name)} + ${esc(wb.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(wa)}"${attackAttrs(derived, wa, usedSkill ? usedSkill.name : wa.skill, 'personal')} title="Combined check: ${abil} ability + ${prof} proficiency + ${penalty} difficulty">combined</button>
           </div>
           <div class="dual-rules">
             <p>Single combined check using your <b>lower</b> skill &amp; characteristic (<b>${esc(usedSkill ? usedSkill.name : '?')}</b>), at <b>+${penalty} difficulty</b> (${sameSkill ? 'same skill' : 'different skills'}). Set the target's range difficulty as usual.</p>
@@ -2988,7 +2993,7 @@ const Sheet = (() => {
         <div class="wpn-card wpn-card-implant wpn-card-toggle${tg.cls}"${tg.attrs}>
           <div class="wpn-head">
             <span class="wpn-name-static"${itemTip('gear', w.key)}>${esc(w.name)} <em class="sheet-eq-worn">(implant)</em></span>
-            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
+            <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}"${attackAttrs(derived, w, sk ? sk.name : w.skill, 'personal')} title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : w.skill || '?')}) to the dice pool">attack</button>
             ${tg.chev}
           </div>
           <span class="wpn-realname">${esc(sub)}</span>
@@ -3068,7 +3073,7 @@ const Sheet = (() => {
             ${myGun ? '<span class="my-gun-tag">Your seat</span>' : ''}
             <div class="wpn-head">
               <span class="wpn-name-static">${esc(wd.name)}${count}${wd.personalScale ? ' <span class="wpn-scale-tag" title="This weapon\'s whole profile uses personal scale, not planetary scale: its damage is a tenth of what the same number means on a ship weapon.">personal scale</span>' : ''}</span>
-              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" data-dice-sfx="${weaponSfx(wd, true)}" title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">attack</button>
+              <button class="wpn-attack" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" data-dice-sfx="${weaponSfx(wd, true)}"${attackAttrs(derived, wd, sk ? sk.name : 'Gunnery', wd.personalScale ? 'personal' : 'vehicle')} title="Send ${abil} ability + ${prof} proficiency (${esc(sk ? sk.name : 'Gunnery')}) to the dice pool">attack</button>
               ${wt.chev}
             </div>
             ${choices ? `<label class="veh-option">Fitted weapon
@@ -3325,6 +3330,24 @@ const Sheet = (() => {
 
   function esc(s) {
     return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // What a roll button hands the dice tray besides dice: the talents that
+  // could change this check (Engine.checkOptions) and, for an attack, the
+  // weapon's damage profile. Read off the derived character the sheet is
+  // drawing, so a GM looking at a player's sheet gets that player's talents.
+  function optsAttr(derived, skillName, ctx) {
+    if (!derived || !Engine.checkOptions) return '';
+    const o = Engine.checkOptions(derived, skillName, ctx);
+    return o.opts.length || o.info.length ? ` data-dice-opts="${esc(JSON.stringify(o))}"` : '';
+  }
+  function hitAttr(derived, weapon, ctx) {
+    const p = Engine.attackProfile ? Engine.attackProfile(derived, weapon, ctx) : null;
+    return p ? ` data-dice-hit="${esc(JSON.stringify(p))}"` : '';
+  }
+  function attackAttrs(derived, weapon, skillName, scale) {
+    const ctx = { combat: true, scale };
+    return optsAttr(derived, skillName, ctx) + hitAttr(derived, weapon, ctx);
   }
 
   // A tappable weapon-quality chip. The wizard binds initTipListeners on the

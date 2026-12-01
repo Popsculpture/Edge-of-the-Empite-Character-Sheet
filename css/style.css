@@ -1998,6 +1998,55 @@ body.on-craft #app { padding-bottom: 200px; }
 .dc-tip-skill .dc-tip-cost { color: var(--accent); }
 .dc-tip-note { font-size: 0.7rem; color: var(--muted); margin-top: 3px; font-style: italic; }
 
+/* Talents for this check: what the character could bring to the roll, as
+   tick boxes (or steppers for "up to your ranks") that reshape the pool. A
+   die count a talent changed is outlined in the accent colour. */
+.dc-opts-host:empty { display: none; }
+.dc-opts { margin: 0 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); }
+.dc-opts > summary { cursor: pointer; padding: 6px 10px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); list-style-position: inside; }
+.dc-opts[open] > summary { border-bottom: 1px solid var(--border); }
+.dc-opts-count { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--accent); margin-left: 6px; }
+.dc-opt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; padding: 6px 10px; max-height: 26vh; overflow-y: auto; }
+.dc-opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; line-height: 1.3; }
+.dc-opt:hover { background: rgba(255,255,255,0.04); }
+.dc-opt.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.dc-opt.in { cursor: default; opacity: 0.8; }
+.dc-opt input { margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; width: 16px; height: 16px; }
+.dc-opt-stepper { cursor: default; }
+.dc-opt-step { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.dc-opt-step button { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
+.dc-opt-step button:disabled { opacity: 0.35; cursor: default; }
+.dc-opt-step b { min-width: 12px; text-align: center; }
+.dc-opt-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.dc-opt-name { font-weight: 700; color: var(--text); background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.3); text-underline-offset: 3px; text-align: left; }
+span.dc-opt-name { cursor: inherit; text-decoration: none; }
+.dc-opt-fx { color: var(--accent); font-weight: 600; font-size: 0.76rem; }
+.dc-opt-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.dc-opt-notes { display: block; }
+.dc-opt-note, .dc-opt-in { display: block; font-size: 0.7rem; color: var(--muted); }
+.dc-opt-in { font-style: italic; }
+.dc-opt-info { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 10px 8px; border-top: 1px dashed var(--border); font-size: 0.72rem; }
+.dc-opt-info-lbl { color: var(--muted); margin-right: 2px; }
+.dc-opt-info .qual-chip { cursor: pointer; font: inherit; }
+.dc-chip.dc-chip-mod { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
+.dc-console.min .dc-opts-host { display: none; }
+
+/* Damage on a hit: the total, how it was reached, and what gets past soak. */
+.dc-dmg { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 16px; margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--border); border-left: 3px solid #d6493a; border-radius: 8px; background: var(--surface2); }
+.dc-dmg-out { flex: 1 1 240px; min-width: 0; }
+.dc-dmg-main { display: flex; align-items: baseline; gap: 6px; }
+.dc-dmg-n { font-size: 1.6rem; font-weight: 800; line-height: 1; color: #ff6b57; }
+.dc-dmg-lbl { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.dc-dmg-parts { font-size: 0.74rem; color: var(--muted); margin-top: 3px; }
+.dc-dmg-dealt { font-size: 0.85rem; margin-top: 4px; }
+.dc-dmg-dealt b { font-size: 1.05rem; color: var(--text); }
+.dc-dmg-dealt span { font-size: 0.72rem; color: var(--muted); }
+.dc-dmg-extra { margin: 5px 0 0; padding-left: 16px; font-size: 0.74rem; color: var(--text); }
+.dc-dmg-miss { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.dc-soak { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.dc-soak input { width: 56px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; text-align: center; }
+.dc-soak[hidden] { display: none; }
+
 /* Result glyphs from the EotE symbol font. Totals chips colour each glyph by
    symbol (neutral background); per-die boxes render a contrasting monochrome
    glyph on the die's own colour, so the shape stays legible even when a symbol
@@ -4277,7 +4326,7 @@ html.vp-xnarrow {
     78%  { opacity: 1; transform: translateY(-2px) rotate(-5deg) scale(0.98); }
     100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
   }
-  .dc-results :is(.dc-verdict, .dc-totals, .dc-hint, .dc-tips) { animation: result-in 0.3s ease-out both; animation-delay: var(--land, 0ms); }
+  .dc-results :is(.dc-verdict, .dc-totals, .dc-hint, .dc-tips, .dc-dmg) { animation: result-in 0.3s ease-out both; animation-delay: var(--land, 0ms); }
   @keyframes result-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
   .dc-pd.tri, .dc-tchip.tri { --hot: 255, 210, 74; }

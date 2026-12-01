@@ -8917,6 +8917,9 @@ const Wizard = (() => {
     applyFx();
     initViewMode();
     initTooltipDismiss();
+    // The dice tray names talents a check can use; a tap shows what they do.
+    const tray = document.getElementById('dc-console');
+    if (tray) initTipListeners(tray);
     initVehicleChoices();
     initShipDamage();
     initShipShields();

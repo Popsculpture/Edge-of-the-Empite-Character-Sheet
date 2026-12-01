@@ -1875,7 +1875,213 @@ const Engine = (() => {
     };
   }
 
+  // ── Check options: what the character's talents offer one roll ───────────
+  // The dice tray lists these beside the pool. 'auto' ones start ticked and
+  // the player unticks them when they do not apply; the rest wait for a tick,
+  // since only the table knows the range, the target, or whether a Destiny
+  // Point is spent. Fields:
+  //   on      skill names the talent works with, or 'ANY'
+  //   combat  true: attacks only. false or absent: any check of those skills
+  //   init    true: initiative checks only
+  //   scale   'personal' or 'vehicle': only attacks with that kind of weapon
+  //   fx      [kind, amount] pairs. Kinds: boost, setback (dice removed),
+  //           upgrade (ability), downgrade (difficulty), easier (one less
+  //           difficulty die), adv, success, force (Force dice), damage,
+  //           strain (the hit deals strain), nosoak
+  //   amount  a number, 'rank', 'force' (Force dice free), 'skill:Name'
+  //           (ranks; '*' is the skill rolled), 'char:x', or 'half:x'
+  //   max     a stepper from 0 to this instead of a tick box, fx per step
+  //   when / cost  short notes in the tray
+  const CHECK_TALENTS = [
+    // Skill checks.
+    { t: 'Sleight of Mind', on: ['Stealth'], fx: [['boost', 'rank']], auto: true, when: 'Untick if the one searching is immune to Force powers' },
+    { t: 'Sense Emotions', on: ['Charm', 'Coercion', 'Deception'], fx: [['boost', 1]], auto: true, when: 'Untick if the target is immune to Force powers' },
+    { t: 'Fancy Paint Job', on: ['Charm', 'Deception', 'Negotiation'], fx: [['upgrade', 1]], when: 'Your Signature Vehicle is right there' },
+    { t: 'Signature Vehicle', on: ['Mechanics'], fx: [['upgrade', 1]], when: 'Working on your Signature Vehicle' },
+    { t: 'Congenial', on: ['Charm', 'Negotiation'], fx: [['downgrade', 1]], max: 'rank', cost: '1 strain each' },
+    { t: 'Intimidating', on: ['Coercion'], fx: [['downgrade', 1]], max: 'rank', cost: '1 strain each' },
+    { t: 'Bypass Security', on: ['Skulduggery', 'Computers'], fx: [['setback', 'rank']], when: 'Beating a lock or a security system' },
+    { t: 'Codebreaker', on: ['Computers'], fx: [['setback', 'rank'], ['easier', 1]], when: 'Breaking a code or decrypting a message' },
+    { t: 'Expert Handler', on: ['Survival'], fx: [['setback', 'rank']], when: 'Riding a beast' },
+    { t: 'Expert Tracker', on: ['Survival'], fx: [['setback', 'rank']], when: 'Finding or following tracks' },
+    { t: 'Forager', on: ['Survival'], fx: [['setback', 2]], when: 'Looking for food, water or shelter' },
+    { t: 'Planet Mapper', on: ['Streetwise', 'Survival'], fx: [['setback', 'rank']], when: 'Finding your way around a world' },
+    { t: 'Utinni!', on: ['Perception', 'Negotiation'], fx: [['setback', 'rank']], when: 'Finding or scavenging gear' },
+    { t: 'Knows the Ropes', on: ['Athletics', 'Coordination', 'Skulduggery'], fx: [['boost', 'skill:Underworld']], when: 'Getting out of binders or restraints' },
+    { t: 'Secret Lore', on: ['Lore'], fx: [['easier', 1]], auto: true },
+    { t: 'Fearsome Rep', on: ['Coercion'], fx: [['adv', 'rank']], auto: true },
+    { t: 'Mission Critical', on: ['Piloting - Planetary', 'Piloting - Space'], fx: [['success', 'skill:*']], cost: '1 Destiny Point, once a session', when: 'Trade any of the successes for advantage' },
+    { t: 'Hunter', on: 'ANY', fx: [['boost', 'rank']], when: 'Dealing with wild beasts or animals' },
+    { t: 'Force Connection', on: ['Survival', 'Xenology'], fx: [['force', 'force']], when: 'A Force point buys a success or an advantage' },
+    { t: 'Intuitive Navigation', on: ['Astrogation', 'Outer Rim'], fx: [['force', 'force']], when: 'A Force point buys a success or an advantage' },
+    { t: 'Enhanced Leader', on: ['Leadership'], fx: [['force', 'force']], when: 'A Force point buys a success or an advantage' },
+    // Initiative.
+    { t: 'Get The Drop', on: 'ANY', init: true, fx: [['success', 'skill:Stealth']], cost: 'Once a session', when: 'Your stealthy approach catches them off guard; allies may add it too' },
+    { t: 'Rapid Reaction', on: ['Cool', 'Vigilance'], init: true, fx: [['success', 1]], max: 'rank', cost: '1 strain each' },
+    { t: 'Ready for Anything', on: ['Cool', 'Vigilance'], init: true, fx: [['setback', 'rank']], auto: true },
+    // Attacks: the dice.
+    { t: 'Quick Strike', on: 'ANY', combat: true, fx: [['boost', 'rank']], when: 'The target has not acted yet this encounter' },
+    { t: 'Persistent Targeting', on: 'ANY', combat: true, fx: [['boost', 1]], when: 'You have already hit this target this encounter' },
+    { t: "Duelist's Training", on: ['Melee', 'Lightsaber'], combat: true, fx: [['boost', 1]], when: 'Engaged with just one opponent' },
+    { t: 'Multiple Opponents', on: ['Brawl', 'Melee', 'Lightsaber'], combat: true, fx: [['boost', 1]], when: 'Engaged with more than one opponent' },
+    { t: 'Prescient Shot', on: ['Ranged - Light'], combat: true, fx: [['boost', 1]], auto: true, when: 'Untick if the target is immune to Force powers' },
+    { t: 'Frenzied Attack', on: ['Brawl', 'Melee'], combat: true, fx: [['upgrade', 1]], max: 'rank', cost: '1 strain each' },
+    { t: 'True Aim', on: ['Ranged - Light', 'Ranged - Heavy', 'Gunnery'], combat: true, fx: [['upgrade', 'rank'], ['boost', 1]], cost: 'A maneuver, once a round', when: 'Counts as aiming too, so leave Aim off' },
+    { t: 'By the Book', on: 'ANY', combat: true, fx: [['adv', 'rank']], cost: '2 strain, once an encounter' },
+    { t: 'Blind Spot', on: 'ANY', combat: true, fx: [['adv', 1]], when: 'You are in cover' },
+    { t: 'Marked for Death', on: 'ANY', combat: true, fx: [['adv', 2]], when: 'Attacking the target you marked' },
+    { t: 'Intuitive Shot', on: ['Ranged - Light', 'Ranged - Heavy'], combat: true, fx: [['force', 'force']], when: 'A Force point buys a success or an advantage' },
+    { t: 'Intuitive Strike', on: 'ANY', combat: true, scale: 'vehicle', fx: [['force', 'force']], when: 'Two Force points buy a success or an advantage' },
+    { t: 'Ravage', on: 'ANY', combat: true, fx: [['force', 'force']], cost: '3 strain, once an encounter', when: 'The target is engaged with you' },
+    // Attacks: the damage.
+    { t: 'Feral Strength', on: ['Brawl', 'Melee'], combat: true, fx: [['damage', 'rank']], auto: true },
+    { t: 'Point Blank', on: ['Ranged - Light', 'Ranged - Heavy'], combat: true, fx: [['damage', 'rank']], when: 'At short range or engaged' },
+    { t: 'Barrage', on: ['Ranged - Heavy', 'Gunnery'], combat: true, scale: 'personal', fx: [['damage', 'rank']], when: 'At long or extreme range' },
+    { t: 'Prey on the Weak', on: 'ANY', combat: true, fx: [['damage', 'rank']], when: 'The target is disoriented' },
+    { t: 'Momentum', on: ['Brawl', 'Melee', 'Lightsaber'], combat: true, fx: [['damage', 1]], max: 4, when: 'One for each range band you moved this round' },
+    { t: 'Ambush', on: 'ANY', combat: true, scale: 'personal', fx: [['damage', 'skill:Stealth']], cost: 'The Ambush maneuver, from cover', when: 'The target is within short range' },
+    { t: 'Martial Grace', on: ['Brawl'], combat: true, fx: [['damage', 'skill:Coordination']], cost: '2 strain, once a round' },
+    { t: 'Falling Avalanche', on: ['Lightsaber'], combat: true, fx: [['damage', 'char:brawn']], cost: '2 strain, once a round' },
+    { t: 'Walk the Walk', on: ['Brawl'], combat: true, fx: [['damage', 'skill:Streetwise']], cost: '1 Destiny Point' },
+    { t: 'Temple Training', on: ['Lightsaber'], combat: true, fx: [['damage', 'skill:Lore']], cost: '1 Destiny Point' },
+    { t: 'Targeted Blow', on: 'ANY', combat: true, scale: 'personal', fx: [['damage', 'char:agility']], cost: '1 Destiny Point' },
+    { t: 'Soft Spot', on: 'ANY', combat: true, scale: 'personal', fx: [['damage', 'char:cunning']], cost: '1 Destiny Point' },
+    { t: 'Deathblow', on: 'ANY', combat: true, scale: 'personal', fx: [['damage', 'char:willpower']], cost: '1 Destiny Point' },
+    { t: 'Anatomy Lessons', on: 'ANY', combat: true, scale: 'personal', fx: [['damage', 'char:intellect']], cost: '1 Destiny Point' },
+    { t: 'Dead to Rights', on: 'ANY', combat: true, scale: 'vehicle', fx: [['damage', 'half:agility']], cost: '1 Destiny Point',
+      unless: ['Improved Dead to Rights', 'Dead to Rights (Improved)'] },
+    { t: 'Improved Dead to Rights', on: 'ANY', combat: true, scale: 'vehicle', fx: [['damage', 'char:agility']], cost: '1 Destiny Point' },
+    { t: 'Dead to Rights (Improved)', on: 'ANY', combat: true, scale: 'vehicle', fx: [['damage', 'char:agility']], cost: '1 Destiny Point',
+      unless: ['Improved Dead to Rights'] },
+    { t: 'Stunning Blow', on: ['Melee'], combat: true, fx: [['strain', 0]], when: 'Deal the damage as strain; soak still applies' },
+  ];
+  // Owned talents worth a reminder on any attack, though no number captures them.
+  const COMBAT_INFO = ['Crippling Blow', 'Disorient', 'Bring It Down', 'Clanker Killer', 'Embrace Your Hate',
+    "Call 'Em", 'Sniper Shot', 'Precise Aim', 'Exceed Specifications', 'Powerful Blast', 'Hindering Shot',
+    'Fire Support', "Scrap 'Em!", 'Knockdown', 'Sunder (Improved)', 'Improved Sunder', 'Lethal Blows',
+    'Imbue Item', 'Debilitating Shot', 'Pin', 'Suppressing Fire', 'Natural Marksman', 'Natural Brawler', 'Natural Blademaster'];
+  const NOT_YOUR_CHECK = /targeted by|targeting (the character|them|him|her)|against the character|after being hit|suffers a hit/;
+
+  // Text that names a skill, the way the talent descriptions write it.
+  const _mentionRe = {};
+  function mentionRe(sk) {
+    if (_mentionRe[sk.key]) return _mentionRe[sk.key];
+    const pats = [sk.name];
+    const m = sk.name.match(/^(.+?) - (.+)$/);
+    if (m) pats.push(`${m[1]} (${m[2]})`);
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return (_mentionRe[sk.key] = new RegExp('(?<![\\w-])(' + pats.map(esc).join('|') + ')(?![\\w])'));
+  }
+
+  // ctx: { combat, init, scale: 'personal' | 'vehicle', seeded: the sheet
+  // already put this skill's always-on boost dice in the pool }.
+  // Returns { opts, info }: tickable options, and the names of other owned
+  // talents that mention the skill, for the player to read.
+  function checkOptions(derived, skillName, ctx) {
+    ctx = ctx || {};
+    const out = { opts: [], info: [] };
+    if (!derived) return out;
+    const sk = getSkill(nameToKey(skillName || '') || '') || null;
+    const skKey = sk ? sk.key : '';
+    const owned = {};
+    for (const t of derived.talents || []) if (!t.inert) owned[t.name] = t.rank || 1;
+    const ranks = derived.skill_ranks || {}, chars = derived.characteristics || {};
+    const amount = (spec, rank) => {
+      if (typeof spec === 'number') return spec;
+      if (spec === 'rank') return rank;
+      if (spec === 'force') return derived.force_available || 0;
+      const [k, arg] = String(spec).split(':');
+      if (k === 'skill') return ranks[arg === '*' ? skKey : nameToKey(arg)] || 0;
+      if (k === 'char') return chars[arg] || 0;
+      if (k === 'half') return Math.ceil((chars[arg] || 0) / 2);
+      return 0;
+    };
+    const fits = d => {
+      if (d.combat && !ctx.combat) return false;
+      if (d.init && !ctx.init) return false;
+      if (d.scale && ctx.scale && d.scale !== ctx.scale) return false;
+      if (d.scale && !ctx.scale) return false;
+      if (d.on === 'ANY') return true;
+      return !!skKey && d.on.some(n => nameToKey(n) === skKey);
+    };
+    const push = (d, rank, extra) => {
+      const fx = d.fx.map(([k, a]) => [k, amount(a, rank)]);
+      // Nothing to add: a talent whose number comes from a skill without ranks.
+      if (!fx.some(([k, n]) => n > 0 || k === 'strain' || k === 'nosoak')) return;
+      const max = d.max == null ? 1 : Math.max(0, amount(d.max, rank));
+      if (!max) return;
+      out.opts.push(Object.assign({ id: d.t, name: d.t, fx, max, auto: !!d.auto,
+        when: d.when || '', cost: d.cost || '' }, extra || {}));
+    };
+    const curated = new Set();
+    for (const d of CHECK_TALENTS) {
+      curated.add(d.t);
+      const rank = owned[d.t];
+      if (!rank || !fits(d)) continue;
+      if ((d.unless || []).some(n => owned[n])) continue;
+      push(d, rank);
+    }
+    // Deadly Accuracy: the ranks of the combat skill each rank was aimed at.
+    curated.add('Deadly Accuracy');
+    if (ctx.combat && ctx.scale !== 'vehicle' && skKey && (derived.talent_choice_slots || [])
+      .some(s => s.talent === 'Deadly Accuracy' && s.chosen === skKey)) {
+      push({ t: 'Deadly Accuracy', on: 'ANY', fx: [['damage', 'skill:*']], auto: true }, 1);
+    }
+    // The always-on whole-skill talents the sheet knows. Their boost dice are
+    // already in a skill row's pool; an attack button does not seed them.
+    for (const [tname, skills] of Object.entries(BOOST_SKILL_TALENTS)) {
+      curated.add(tname);
+      if (!owned[tname] || !skKey || !skills.some(n => nameToKey(n) === skKey)) continue;
+      push({ t: tname, on: 'ANY', fx: [['boost', 'rank']], auto: true }, owned[tname], ctx.seeded ? { included: true } : null);
+    }
+    for (const [tname, skills] of Object.entries(SETBACK_SKILL_TALENTS)) {
+      curated.add(tname);
+      if (!owned[tname] || !sk) continue;
+      const hit = skills.some(n => n === 'ALL_KNOWLEDGE' ? (sk.type || '') === 'Knowledge' : nameToKey(n) === skKey);
+      if (hit) push({ t: tname, on: 'ANY', fx: [['setback', 'rank']], auto: true }, owned[tname]);
+    }
+    // Aiming is open to anyone making an attack.
+    if (ctx.combat) {
+      out.opts.push({ id: 'Aim', name: 'Aim', generic: true, fx: [['boost', 1]], max: 2, auto: false,
+        when: 'One maneuver for 1 boost, two for 2', cost: 'A maneuver each' });
+    }
+    // Everything else owned that names this skill, for the player to judge.
+    const re = sk ? mentionRe(sk) : null;
+    for (const name of Object.keys(owned).sort()) {
+      if (curated.has(name) || CAREER_SKILL_TALENTS[name] || TALENT_CHOICES[name]) continue;
+      const t = getTalent(name);
+      if (!t) continue;
+      const text = t.description || '';
+      const named = re && re.test(text) && !/Out of Turn/i.test(t.activation || '') && !NOT_YOUR_CHECK.test(text);
+      if (named || (ctx.combat && COMBAT_INFO.includes(name))) out.info.push(name);
+    }
+    return out;
+  }
+
+  // An attack's damage before successes: the weapon's own number (with
+  // Brawn for the weapons that add it) and the qualities that change what a
+  // hit does. weapon is an item from getWeapon or a vehicle mount profile.
+  function attackProfile(derived, weapon, ctx) {
+    if (!weapon) return null;
+    const dmg = typeof weapon.damage === 'number' ? weapon.damage : parseInt(weapon.damage, 10);
+    if (!Number.isFinite(dmg)) return null;
+    const vehicle = !!(ctx && ctx.scale === 'vehicle');
+    const brawn = ((derived && derived.characteristics) || {}).brawn || 0;
+    const adds = weapon.damageType === 'add';
+    const q = key => {
+      const x = (weapon.qualities || []).find(it => it.key === key);
+      return x ? Math.max(1, x.count || 1) : 0;
+    };
+    const parts = adds ? [['Brawn', brawn], ['Weapon', dmg]] : [['Weapon', dmg]];
+    return {
+      base: dmg + (adds ? brawn : 0), parts, vehicle,
+      pierce: q('PIERCE'), breach: q('BREACH'), autofire: !!q('AUTOFIRE'), linked: q('LINKED'),
+      stun: !!q('STUNDAMAGE'), stunSet: !!q('STUNSETTING'), ion: !!q('ION'), blast: q('BLAST'),
+    };
+  }
+
   return {
+    checkOptions, attackProfile, CHECK_TALENTS,
     CHAR_STATS, CHAR_ABBR,
     xpToRaise, totalCharXp,
     SKILL_MAX, SKILL_CREATION_MAX, skillCostToRaise, careerSkillSet,
