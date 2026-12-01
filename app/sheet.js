@@ -749,6 +749,7 @@ const Sheet = (() => {
     ['orange', 'Orange', '#ff8c2a'],
     ['white',  'White',  '#eef3ff'],
     ['red',    'Red',    '#ff3030'],
+    ['pink',   'Pink',   '#ff1dce'],
   ];
   function crystalPicker(state, labelled) {
     const cur = state.crystal || '';

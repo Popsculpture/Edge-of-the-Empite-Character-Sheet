@@ -9544,7 +9544,7 @@ const Wizard = (() => {
   // ── Kyber crystal ─────────────────────────────────────────────────────
   // The character's lightsaber colour (state.crystal) is put on the page as
   // --crystal, which lightsaber blades and the Settings switches read.
-  const CRYSTAL_KEYS = ['', 'blue', 'green', 'purple', 'yellow', 'orange', 'white', 'red'];
+  const CRYSTAL_KEYS = ['', 'blue', 'green', 'purple', 'yellow', 'orange', 'white', 'red', 'pink'];
   function applyCrystal() {
     const row = Sheet.CRYSTALS.find(c => c[0] === state.crystal);
     const root = document.documentElement.style;
