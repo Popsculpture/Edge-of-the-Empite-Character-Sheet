@@ -254,23 +254,36 @@ const Cloud = (() => {
     };
   }
 
-  // ── Tables ────────────────────────────────────────────────────────────
-  // A join code: eight letters and digits, none of them easy to mistake for
-  // another (no O or 0, no I, L or 1). Shown as XXXX-XXXX.
-  const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  function newCode(rand) {
-    const r = rand || Math.random;
-    let out = '';
-    for (let i = 0; i < 8; i++) out += CODE_CHARS[Math.floor(r() * CODE_CHARS.length)];
-    return out;
+  // ── Campaigns ─────────────────────────────────────────────────────────
+  // A campaign is a GM and the players who joined it with its invite link.
+  // It lasts until the GM ends it; nobody opens or closes it to play. In the
+  // cloud it is still called a table, the name it had when tables were
+  // joined with a short code for one evening. Those had 8-letter ids; a
+  // campaign's id is longer, and its invitation is a separate, long, random
+  // token, so the link can be replaced without moving the campaign.
+  const isCampaign = id => typeof id === 'string' && id.length >= 20 && id.length <= 64;
+  const isToken = t => typeof t === 'string' && /^[A-Za-z0-9-]{30,64}$/.test(t);
+  // Random enough for an invitation, from the browser's own random numbers.
+  function newToken() {
+    const c = typeof crypto !== 'undefined' ? crypto : null;
+    if (c && c.randomUUID) return c.randomUUID();
+    const b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b);
+    else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    return [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   }
-  const tidyCode = code => String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const showCode = id => (id ? id.slice(0, 4) + '-' + id.slice(4) : '');
+  const newCampaignId = () => newToken().replace(/-/g, '').slice(0, 24);
+  const DEAD_LINK = 'This invite link doesn\'t work anymore. Ask your GM for a new one.';
+  const denied = e => !!e && e.code === 'permission-denied';
 
-  // One person's seat at a table, on one device.
-  //   backend   createTable, getTable, getMember, join, publish, leave,
-  //             removeMember, closeTable, watchMembers, watchSheet,
-  //             sendAward, watchAwards, claimAward, cancelAward
+  // One person's seat at a campaign, on one device. A device sits at one
+  // campaign at a time (the app says which, with open); the person may be in
+  // several.
+  //   backend   createTable, getTable, getMember, getInvite, setInvite,
+  //             readInvite, joinCampaign, publish, resetSeat, leave, kick,
+  //             unblock, forget, closeTable, watchMembers, watchSheet,
+  //             watchInvite, watchBlocks, readShared, sendAward,
+  //             watchAwards, claimAward, cancelAward
   //   me        {uid, name}
   //   local     card() -> { member: {...}, sheet: json }: what this device's
   //             character shows the table; has(charId) -> whether this
@@ -280,38 +293,51 @@ const Cloud = (() => {
   //             another player changed a shared ship; apply(req): a change
   //             the owner allowed; ask(req) -> 'allow' | 'refuse' | null:
   //             put a new request to the owner
-  //   ui        changed() when the view changes, note(text)
-  //   remember  get() / set({id, role} | null): the table to return to
+  //   ui        changed() when the view changes, note(text),
+  //             gone(id, name, role): this person is no longer in a
+  //             campaign (removed, blocked, or the GM ended it)
   const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests', 'jobs'];
   const MESSAGES = 100;           // how many HoloNet messages a device keeps to hand
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   // ...and on a shared companion: its wounds, strain and Critical Injuries.
   const COMP_LIVE = ['wCur', 'sCur', 'crits', 'critMod'];
-  function createTable({ backend, me, local, ui, remember, rand }) {
-    let table = null;      // {id, name, role: 'gm' | 'player', gmName}
+  function createTable({ backend, me, local, ui, rand }) {
+    let table = null;      // {id, name, role: 'gm' | 'player', gmName, gm}
     let members = [], awards = [], messages = [];
     let unwatch = null, unwatchAwards = null, unwatchMessages = null, sent = '', sentFace = null;
+    let invite = '', blocks = [], unwatchGm = [];   // the GM's: the current invite token, and who is kept out
+    let opening = null;    // the campaign being sat down at, while that is under way
     const claiming = new Set();
     let shared = blankShared(), unwatchShared = [];
     let sentShares = {};            // doc id -> the JSON last sent, for this player's shared things
     const asked = new Set(), applying = new Set();
     function blankShared() { return { state: {}, initiative: [], vehicles: [], companions: [], requests: [], jobs: [] }; }
-    const GONE = 'You are no longer at that table: the GM removed you or closed it.';
     const byName = (a, b) => String(a.charName || '').localeCompare(String(b.charName || ''));
     function stop() {
       if (unwatch) { unwatch(); unwatch = null; }
       if (unwatchAwards) { unwatchAwards(); unwatchAwards = null; }
       if (unwatchMessages) { unwatchMessages(); unwatchMessages = null; }
       unwatchShared.forEach(f => f()); unwatchShared = [];
+      unwatchGm.forEach(f => f()); unwatchGm = [];
     }
-    function drop(why) {
-      stop();
+    function clearSeat() {
       table = null; members = []; awards = []; messages = []; sent = ''; sentFace = null;
       shared = blankShared(); sentShares = {}; asked.clear(); applying.clear();
-      remember.set(null);
+      invite = ''; blocks = [];
+    }
+    // Up from the campaign. lost: it went away under this person (removed,
+    // blocked, or ended by the GM), which the app is told about.
+    function drop(lost) {
+      const was = table;
+      stop();
+      clearSeat();
       ui.changed();
-      if (why) ui.note(why);
+      if (lost && was) gone(was.id, was.name, was.role);
+    }
+    function gone(id, name, role) {
+      backend.forget(id).catch(() => {});
+      if (ui.gone) ui.gone(id, name || '', role || 'player');
     }
     function watch() {
       stop();
@@ -319,12 +345,23 @@ const Cloud = (() => {
       unwatch = backend.watchMembers(at, list => {
         if (!table || table.id !== at) return;
         members = list.slice().sort(byName);
-        // A player whose seat is gone was removed, or the table was closed.
+        // A player whose seat is gone was removed, or the campaign ended.
         // (The cloud may say so by sending the list without them, or by
         // refusing to send it at all; either way the player hears the same.)
-        if (table.role === 'player' && !list.some(m => m.uid === me.uid)) { drop(GONE); return; }
+        if (table.role === 'player' && !list.some(m => m.uid === me.uid)) { drop(true); return; }
         ui.changed();
-      }, () => { if (table && table.id === at) drop(table.role === 'gm' ? 'That table is no longer there.' : GONE); });
+      }, () => { if (table && table.id === at) drop(true); });
+      // The GM's own: the invitation, and who is kept out.
+      if (table.role === 'gm') {
+        unwatchGm = [
+          backend.watchInvite(at, token => { if (table && table.id === at) { invite = token || ''; ui.changed(); } }),
+          backend.watchBlocks(at, list => {
+            if (!table || table.id !== at) return;
+            blocks = list.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+            ui.changed();
+          }),
+        ];
+      }
       // Awards: the GM follows every one still waiting; a player follows
       // those sent to them, and collects each as it arrives.
       unwatchAwards = backend.watchAwards(at, table.role === 'gm' ? null : me.uid, list => {
@@ -399,8 +436,7 @@ const Cloud = (() => {
       }
     }
     function sit(t, role) {
-      table = { id: t.id, name: t.name || 'Table', role, gmName: t.gmName || 'the GM', gm: role === 'gm' ? me.uid : t.gm || '' };
-      remember.set({ id: t.id, role });
+      table = { id: t.id, name: t.name || 'Campaign', role, gmName: t.gmName || 'the GM', gm: role === 'gm' ? me.uid : t.gm || '' };
       watch();
       ui.changed();
     }
@@ -413,41 +449,79 @@ const Cloud = (() => {
     }
     const mark = card => { sent = card.sheet + JSON.stringify(card.member); sentFace = card.member.portrait; };
 
+    // A new campaign, with its first invitation; whoever makes it is its GM.
     async function create(name) {
       const title = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      if (!title) throw new Error('Give the table a name.');
-      const id = newCode(rand);
-      await backend.createTable(id, title, me.name || 'the GM');
-      sit({ id, name: title, gmName: me.name }, 'gm');
-      await publishShares().catch(() => {});   // the table stands even if this waits
+      if (!title) throw new Error('Give the campaign a name.');
+      const id = newCampaignId(), token = newToken();
+      const gmName = String(me.name || 'the GM').slice(0, 80);
+      await backend.createTable(id, title, gmName);
+      await backend.setInvite(id, token, '', { name: title, gmName });
+      opening = null;
+      if (table) { stop(); clearSeat(); }
+      sit({ id, name: title, gmName }, 'gm');
+      invite = token;
+      await publishShares().catch(() => {});   // the campaign stands even if this waits
       return id;
     }
-    async function join(code) {
-      const id = tidyCode(code);
-      if (id.length !== 8) throw new Error('A table code has 8 letters and numbers, like K7M2-QX9P.');
-      const t = await backend.getTable(id);
-      if (!t) throw new Error('No table has that code. Check it with your GM.');
-      if (t.gm === me.uid) { sit(Object.assign({ id }, t), 'gm'); await publishShares().catch(() => {}); return 'gm'; }
-      const card = local.card();
-      sentFace = null;
-      await backend.join(id, t.name, Object.assign(patch(card), { joined: Date.now() }), card.sheet);
-      mark(card);
-      sit(Object.assign({ id }, t), 'player');
-      return 'player';
+    // Sit down at a campaign: the one the character being played is in, or
+    // the one the GM picked ('' gets up). Gives 'gm', 'player', '' (none),
+    // 'gone' (no longer in it: the app is told, and moves the character
+    // out), or null when another campaign was asked for meanwhile.
+    async function open(id) {
+      id = isCampaign(id) ? id : '';
+      if (opening === null && (table ? table.id : '') === id) return table ? table.role : '';
+      if (opening === id) return null;
+      opening = id;
+      try {
+        if (table) { stop(); clearSeat(); ui.changed(); }
+        if (!id) return '';
+        // Only its GM and its players may look at a campaign.
+        const t = await backend.getTable(id).catch(e => { if (denied(e)) return null; throw e; });
+        if (opening !== id) return null;
+        if (t && t.gm === me.uid) {
+          sit(Object.assign({ id }, t), 'gm');
+          await publishShares().catch(() => {});
+          return 'gm';
+        }
+        const seat = t ? await backend.getMember(id, me.uid) : null;
+        if (opening !== id) return null;
+        if (!seat) { gone(id, t ? t.name : '', 'player'); return 'gone'; }
+        sit(Object.assign({ id }, t), 'player');
+        await publish().catch(() => {});
+        return 'player';
+      } finally {
+        if (opening === id) opening = null;
+      }
     }
-    // Back to the table this device was last at, if it is still there and
-    // (for a player) the seat still is.
-    async function resume() {
-      const r = remember.get();
-      if (!r || !r.id) return;
-      const t = await backend.getTable(r.id);
-      if (!t) { remember.set(null); return; }
-      if (t.gm === me.uid) { sit(Object.assign({ id: r.id }, t), 'gm'); await publish(); return; }
-      // No seat any more (removed while away): do not sit back down.
-      const mine = await backend.getMember(r.id, me.uid).catch(() => null);
-      if (!mine) { remember.set(null); return; }
-      sit(Object.assign({ id: r.id }, t), 'player');
-      await publish();
+    // What an invite link leads to: the campaign's name and its GM's name,
+    // and whether this person is already in it ('gm' or 'member'). null when
+    // the link is dead: reset, or the campaign ended.
+    async function lookInvite(token) {
+      const t = String(token || '').trim();
+      if (!isToken(t)) return null;
+      const inv = await backend.getInvite(t);
+      if (!inv || !isCampaign(inv.campaign)) return null;
+      const there = await backend.getTable(inv.campaign).catch(e => { if (denied(e)) return null; throw e; });
+      const mine = there ? (there.gm === me.uid ? 'gm' : 'member') : '';
+      return { token: t, id: inv.campaign, name: String(inv.name || 'A campaign').slice(0, 60), gmName: String(inv.gmName || 'the GM').slice(0, 80), mine };
+    }
+    // Join with an invite link. Already in it (or its GM): nothing changes.
+    async function joinInvite(token) {
+      const info = await lookInvite(token);
+      if (!info) throw Object.assign(new Error(DEAD_LINK), { dead: true });
+      if (info.mine) return info;
+      try {
+        await backend.joinCampaign(info.id, info.token, info.name, { name: String(me.name || 'Player').slice(0, 80), joined: Date.now() });
+      } catch (e) {
+        if (!denied(e)) throw e;
+        // The link was good a moment ago. Still good: this person is kept out.
+        const still = await backend.getInvite(info.token).catch(() => null);
+        if (still) throw Object.assign(new Error('You can\'t join this campaign.'), { blocked: true });
+        throw Object.assign(new Error(DEAD_LINK), { dead: true });
+      }
+      info.mine = 'joined';
+      return info;
     }
     // The character changed: show the table, if what it sees is different.
     async function publish() {
@@ -495,37 +569,106 @@ const Cloud = (() => {
       shared.requests.filter(r => r.from === me.uid).forEach(r => out.push(['requests', r.id]));
       return out;
     }
-    async function leave() {
-      if (!table) return;
-      const id = table.id, role = table.role, extra = mine();
-      stop();
-      if (role === 'player') await backend.leave(id, extra);
-      drop();
+    // Leave a campaign (a player; the GM cannot leave their own). The one
+    // open here, or another: then what they left in it is looked up first.
+    async function leaveCampaign(id) {
+      if (table && table.id === id) {
+        if (table.role !== 'player') return;
+        const extra = mine();
+        stop();
+        await backend.leave(id, extra);
+        drop();
+        return;
+      }
+      if (!isCampaign(id)) return;
+      const extra = [];
+      try {
+        for (const col of ['vehicles', 'companions', 'initiative', 'requests']) {
+          (await backend.readShared(id, col)).forEach(d => {
+            if (col === 'initiative' ? d.id === me.uid : col === 'requests' ? d.from === me.uid : d.owner === me.uid) extra.push([col, d.id]);
+          });
+        }
+      } catch (e) { if (!denied(e)) throw e; }   // no longer in it: nothing of theirs to see
+      await backend.leave(id, extra);
     }
+    // The character playing here moves on (to another campaign, or to none).
+    // The player stays in this campaign, with no character in it for now.
+    async function unplay() {
+      if (!table || table.role !== 'player') return;
+      const id = table.id;
+      await unshareAll();
+      if (shared.initiative.some(x => x.id === me.uid)) await backend.deleteShared(id, 'initiative', me.uid);
+      const seat = members.find(m => m.uid === me.uid) || {};
+      await backend.resetSeat(id, { name: String(me.name || 'Player').slice(0, 80), joined: +seat.joined || Date.now() });
+      sent = ''; sentFace = null;
+    }
+    // The GM ends the campaign: everything in it goes, for everyone. The
+    // players keep their characters, which simply leave it.
     async function close() {
-      if (!table || table.role !== 'gm') return;
+      if (!isGm()) return;
       const id = table.id, who = members.map(m => m.uid), waiting = awards.map(a => a.id);
+      const token = invite || await backend.readInvite(id).catch(() => '');
       const extra = [];
       SHARED.forEach(col => {
         if (col === 'state') Object.keys(shared.state).forEach(k => extra.push([col, k]));
         else shared[col].forEach(d => extra.push([col, d.id]));
       });
+      blocks.forEach(b => extra.push(['blocks', b.uid]));
+      who.forEach(u => extra.push(['joins', u]));
+      extra.push(['private', 'invite']);
       stop();
       // Messages go first, while the rules can still tell who the GM is. The
       // GM cannot read what players send each other, so each message leaves a
       // bare marker to delete it by.
       await backend.dropMessages(id);
-      await backend.closeTable(id, who, waiting, extra);
+      await backend.closeTable(id, who, waiting, extra, token);
       drop();
+    }
+    // A new invite link: the old one stops working; nobody in the campaign
+    // is touched.
+    async function resetInvite() {
+      if (!isGm()) throw new Error('Only the GM can reset the link.');
+      const token = newToken();
+      await backend.setInvite(table.id, token, invite, { name: table.name, gmName: table.gmName });
+      invite = token;
+      ui.changed();
+      return token;
+    }
+    // What one person has left about the campaign: shares, their initiative
+    // slot, requests by or to them, awards waiting for them.
+    function leftBy(uid) {
+      const out = [];
+      shared.vehicles.filter(d => d.owner === uid).forEach(d => out.push(['vehicles', d.id]));
+      shared.companions.filter(d => d.owner === uid).forEach(d => out.push(['companions', d.id]));
+      if (shared.initiative.some(x => x.id === uid)) out.push(['initiative', uid]);
+      shared.requests.filter(r => r.from === uid || r.owner === uid).forEach(r => out.push(['requests', r.id]));
+      awards.filter(a => a.to === uid).forEach(a => out.push(['awards', a.id]));
+      return out;
+    }
+    // The GM removes a player, who may come back by the link; or blocks
+    // them, which also keeps them out until unblocked.
+    async function kick(uid, block) {
+      if (!isGm() || !uid || uid === me.uid) return;
+      const m = members.find(x => x.uid === uid);
+      const keep = block ? { name: String((m && (m.name || m.charName)) || 'Player').slice(0, 80), at: Date.now() } : null;
+      await backend.kick(table.id, uid, leftBy(uid), keep);
+    }
+    async function unblock(uid) {
+      if (isGm()) await backend.unblock(table.id, uid);
+    }
+    // The GM wipes the HoloNet, for a fresh start.
+    async function clearMessages() {
+      if (!isGm()) throw new Error('Only the GM can clear the HoloNet.');
+      await backend.dropMessages(table.id);
     }
 
     // ── HoloNet messages ──
     // to: 'all' for the whole table, or one person at it.
     async function sendMessage(to, text) {
-      if (!table) throw new Error('You are not at a table.');
+      if (!table) throw new Error('You are not in a campaign.');
       const words = String(text || '').trim().slice(0, 500);
       if (!words) throw new Error('Type a message first.');
-      if (to !== 'all' && (to === me.uid || !(to === table.gm || members.some(m => m.uid === to)))) throw new Error('They are no longer at the table.');
+      if (to !== 'all' && (to === me.uid || !(to === table.gm || members.some(m => m.uid === to)))) throw new Error('They are no longer in the campaign.');
       let name = 'GM';
       if (!isGm()) {
         const seat = members.find(m => m.uid === me.uid);
@@ -679,7 +822,7 @@ const Cloud = (() => {
       if (!Number.isInteger(x) || x < 0 || x > 1000) throw new Error('XP must be a whole number from 0 to 1,000.');
       if (!Number.isInteger(c) || c < 0 || c > 1000000) throw new Error('Credits must be a whole number from 0 to 1,000,000.');
       if (!x && !c) throw new Error('Enter some XP or credits to give.');
-      const to = members.filter(m => (uids || []).includes(m.uid));
+      const to = members.filter(m => (uids || []).includes(m.uid) && m.charId);   // someone with a character here
       if (!to.length) throw new Error('Choose who gets it.');
       const words = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       for (const m of to) {
@@ -691,9 +834,6 @@ const Cloud = (() => {
     async function cancelAward(awardId) {
       if (table && table.role === 'gm') await backend.cancelAward(table.id, awardId);
     }
-    async function remove(uid) {
-      if (table && table.role === 'gm') await backend.removeMember(table.id, uid);
-    }
     // The GM reading one player's whole sheet, live. Gives back a function
     // that stops it.
     function openSheet(uid, cb) {
@@ -701,10 +841,12 @@ const Cloud = (() => {
       return backend.watchSheet(table.id, uid, cb);
     }
     return {
-      create, join, resume, publish, leave, close, remove, openSheet, stop, award, cancelAward,
+      create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, resetInvite, kick, unblock, clearMessages,
+      openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage,
-      view: () => ({ table, members, me: me.uid, awards: table && table.role === 'gm' ? awards : [], shared, messages }),
+      view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages,
+        invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
     };
   }
 
@@ -765,13 +907,54 @@ const Cloud = (() => {
       },
       async getTable(id) { const s = await tables.doc(id).get(); return s.exists ? s.data() : null; },
       async getMember(id, who) { const s = await tables.doc(id).collection('members').doc(who).get(); return s.exists ? s.data() : null; },
-      async join(id, name, member, sheet) {
+      // Campaigns: the invitation (a top-level record, found by its token),
+      // and the GM's own note of which token is current.
+      async getInvite(token) { const s = await db.collection('invites').doc(token).get(); return s.exists ? s.data() : null; },
+      async setInvite(id, token, old, info) {
         const b = db.batch();
+        b.set(db.collection('invites').doc(token), { campaign: id, name: info.name, gmName: info.gmName });
+        b.set(tables.doc(id).collection('private').doc('invite'), { token });
+        if (old) b.delete(db.collection('invites').doc(old));
+        await b.commit();
+      },
+      async readInvite(id) { const s = await tables.doc(id).collection('private').doc('invite').get(); return s.exists ? s.data().token : ''; },
+      watchInvite(id, cb) {
+        return tables.doc(id).collection('private').doc('invite').onSnapshot(s => cb(s.exists ? s.data().token : ''), () => {});
+      },
+      watchBlocks(id, cb) {
+        return tables.doc(id).collection('blocks').onSnapshot(s => cb(s.docs.map(d => Object.assign({ uid: d.id }, d.data()))), () => {});
+      },
+      // Joining with an invitation. The token goes in a record of the
+      // player's own that only they and the GM can read (the members list is
+      // open to the whole campaign), and the rules check it there.
+      async joinCampaign(id, token, name, member) {
+        const b = db.batch();
+        b.set(tables.doc(id).collection('joins').doc(uid), { via: token });
         b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }));
-        b.set(tables.doc(id).collection('sheets').doc(uid), { data: sheet, updated: FV.serverTimestamp() });
         b.set(mine, { tables: { [id]: { name, role: 'player' } }, updated: FV.serverTimestamp() }, { merge: true });
         await b.commit();
       },
+      // The character leaves; the player stays, with no character there.
+      async resetSeat(id, member) {
+        const b = db.batch();
+        b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }));
+        b.delete(tables.doc(id).collection('sheets').doc(uid));
+        await b.commit();
+      },
+      // The GM removes a player and what they left (and, to block them,
+      // notes them as kept out).
+      async kick(id, who, extra, block) {
+        const b = db.batch();
+        (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
+        ['members', 'sheets', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(who)));
+        if (block) b.set(tables.doc(id).collection('blocks').doc(who), block);
+        await b.commit();
+      },
+      async unblock(id, who) { await tables.doc(id).collection('blocks').doc(who).delete(); },
+      // One look at a shared collection, to tidy up after this player.
+      async readShared(id, col) { const s = await tables.doc(id).collection(col).get(); return s.docs.map(d => Object.assign({ id: d.id }, d.data())); },
+      // A campaign this person is no longer in, out of their index.
+      async forget(id) { await mine.set({ tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true }); },
       async publish(id, member, sheet) {
         const b = db.batch();
         b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }), { merge: true });
@@ -781,21 +964,15 @@ const Cloud = (() => {
       async leave(id, extra) {
         const b = db.batch();
         (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
-        b.delete(tables.doc(id).collection('members').doc(uid));
-        b.delete(tables.doc(id).collection('sheets').doc(uid));
+        ['members', 'sheets', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(uid)));
         b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
         await b.commit();
       },
-      async removeMember(id, who) {
+      // Seats, waiting awards and the invitation first, the table last: the
+      // rules know the GM by the table.
+      async closeTable(id, who, waiting, extra, invite) {
         const b = db.batch();
-        b.delete(tables.doc(id).collection('members').doc(who));
-        b.delete(tables.doc(id).collection('sheets').doc(who));
-        await b.commit();
-      },
-      // Seats and waiting awards first, the table last: the rules know the
-      // GM by the table.
-      async closeTable(id, who, waiting, extra) {
-        const b = db.batch();
+        if (invite) b.delete(db.collection('invites').doc(invite));
         (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
         (who || []).forEach(w => {
           b.delete(tables.doc(id).collection('members').doc(w));
@@ -894,7 +1071,6 @@ const Cloud = (() => {
   const WANT_KEY = 'sw_cloud';             // 'on' once this device has signed in: reconnect on the next visit
   const EMAIL_KEY = 'sw_cloud_email';      // the address a sign-in link was sent to, until the link is used
   const SAVE_DELAY_MS = 3000;
-  const TABLE_KEY = 'sw_table';            // { uid, id, role }: the table this device was last at
   let hooks = null, auth = null, db = null, engine = null, unwatch = null, seat = null;
   let user = null, state = { state: 'out' }, saveTimer = 0, passTimer = 0;
   const watchers = [], tableWatchers = [];
@@ -971,6 +1147,27 @@ const Cloud = (() => {
     gmTimer = setTimeout(syncGm, 1500);
   }
 
+  // The campaigns in this person's index ({id: {name, role}}), old 8-letter
+  // tables left out.
+  let campaignIndex = {};
+  function setCampaigns(raw) {
+    const next = {};
+    Object.entries((raw && raw.tables) || {}).forEach(([id, v]) => {
+      if (isCampaign(id) && v) next[id] = { name: String(v.name || 'Campaign').slice(0, 60), role: v.role === 'gm' ? 'gm' : 'player' };
+    });
+    if (JSON.stringify(next) === JSON.stringify(campaignIndex)) return;
+    campaignIndex = next;
+    tableChanged();
+  }
+  const campaigns = () => Object.keys(campaignIndex).map(id => Object.assign({ id }, campaignIndex[id]))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  // Sit at the campaign the app wants now (hooks.want()): cheap when it is
+  // the one already open, so the app may ask often.
+  function follow() {
+    if (!seat || !hooks || !hooks.want) return;
+    seat.open(hooks.want()).catch(() => {});
+  }
+
   // Someone is signed in (or nobody is): start, or stop, everything that
   // works for them. The backend is Firebase, except in tests.
   function begin(who, backend) {
@@ -987,13 +1184,21 @@ const Cloud = (() => {
       backend, me: who,
       local: { card: hooks.card, has: hooks.hasChar, receive: hooks.receive,
                shares: hooks.shares, merge: hooks.merge, apply: hooks.apply, ask: hooks.ask },
-      ui: { changed: tableChanged, note: hooks.note },
-      remember: {
-        get() { try { const v = JSON.parse(store.get(TABLE_KEY)); return v && v.uid === who.uid ? v : null; } catch (e) { return null; } },
-        set(v) { if (v) store.set(TABLE_KEY, JSON.stringify(Object.assign({ uid: who.uid }, v))); else store.del(TABLE_KEY); },
+      ui: {
+        changed: tableChanged, note: hooks.note,
+        gone(id, name, role) {
+          const known = campaignIndex[id];
+          delete campaignIndex[id];
+          if (hooks.gone) hooks.gone(id, (known && known.name) || name, role);
+          tableChanged();
+        },
       },
     });
-    seat.resume().catch(() => {});
+    // The campaigns this person is in, from their index; then sit down at
+    // the one the app wants.
+    campaignIndex = {};
+    const mineNow = seat;
+    backend.readIndex().then(raw => { if (seat === mineNow) setCampaigns(raw); }, () => {}).then(() => { if (seat === mineNow) follow(); });
     tableChanged();
     engine = createEngine({
       local: hooks.local(who.uid), backend,
@@ -1004,7 +1209,9 @@ const Cloud = (() => {
     mine.syncAll().catch(() => {}).then(() => {
       if (engine !== mine) return;
       unwatch = backend.watchIndex(raw => {
-        if (engine !== mine || !mine.indexChanged(raw)) return;
+        if (engine !== mine) return;
+        setCampaigns(raw);
+        if (!mine.indexChanged(raw)) return;
         clearTimeout(passTimer);
         passTimer = setTimeout(() => mine.syncAll().catch(() => {}), 600);
       });
@@ -1105,18 +1312,33 @@ const Cloud = (() => {
   const needSeat = () => { if (!seat) throw new Error('Sign in first to use tables.'); return seat; };
   const fair = err => {
     const code = (err && err.code) || '';
-    if (code === 'permission-denied') return new Error('The cloud refused that. You may no longer be at this table.');
-    if (code === 'unavailable' || /offline|network|fetch/i.test((err && err.message) || '')) return new Error('No connection to the cloud just now. Try again in a moment.');
+    if (code === 'permission-denied') return new Error('The cloud refused that. You may no longer be in this campaign.');
+    if (code === 'unavailable' || /offline|network|fetch/i.test((err && err.message) || '')) return Object.assign(new Error('No connection to the cloud just now. Try again in a moment.'), { retry: true });
     return err instanceof Error ? err : new Error(String(err));
   };
   const act = fn => (...args) => Promise.resolve().then(() => fn(needSeat(), ...args)).catch(err => { throw fair(err); });
   const table = {
-    view: () => (seat ? seat.view() : { table: null, members: [], me: user && user.uid }),
-    create: act((t, name) => t.create(name)),
-    join: act((t, code) => t.join(code)),
-    leave: act(t => t.leave()),
-    close: act(t => t.close()),
-    remove: act((t, uid) => t.remove(uid)),
+    view: () => (seat ? seat.view() : { table: null, members: [], me: user && user.uid, messages: [], invite: '', blocks: [] }),
+    campaigns,
+    follow,
+    create: act((t, name) => t.create(name).then(id => { campaignIndex[id] = { name: t.view().table.name, role: 'gm' }; tableChanged(); return id; })),
+    lookInvite: act((t, token) => t.lookInvite(token)),
+    joinInvite: act((t, token) => t.joinInvite(token).then(info => {
+      if (info.mine !== 'gm') campaignIndex[info.id] = { name: info.name, role: 'player' };
+      tableChanged();
+      return info;
+    })),
+    leaveCampaign: act((t, id) => t.leaveCampaign(id).then(() => { delete campaignIndex[id]; tableChanged(); })),
+    unplay: act(t => t.unplay()),
+    close: act(t => {
+      const was = t.view().table;
+      return t.close().then(() => { if (was) delete campaignIndex[was.id]; tableChanged(); });
+    }),
+    resetInvite: act(t => t.resetInvite()),
+    remove: act((t, uid) => t.kick(uid, false)),
+    block: act((t, uid) => t.kick(uid, true)),
+    unblock: act((t, uid) => t.unblock(uid)),
+    clearMessages: act(t => t.clearMessages()),
     award: act((t, uids, xp, credits, note) => t.award(uids, xp, credits, note)),
     cancelAward: act((t, id) => t.cancelAward(id)),
     setDestiny: act((t, l, d) => t.setDestiny(l, d)),
@@ -1140,15 +1362,14 @@ const Cloud = (() => {
     publishShares: () => (seat ? seat.publishShares().catch(() => {}) : Promise.resolve()),
     openSheet: (uid, cb) => (seat ? seat.openSheet(uid, cb) : () => {}),
     onChange(cb) { tableWatchers.push(cb); },
-    showCode,
-    link: id => (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '?table=' + id,
-    // A join link was opened: the code in the address, once.
+    link: token => (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '?join=' + token,
+    // An invite link was opened: its token, once, and the address tidied.
+    // (An old ?table= code link is tidied away too; those tables are gone.)
     invited() {
       if (typeof location === 'undefined') return '';
-      const m = /[?&]table=([A-Za-z0-9-]{8,9})(?:&|$)/.exec(location.search);
-      if (!m) return '';
-      history.replaceState(null, '', location.pathname);
-      return tidyCode(m[1]);
+      const m = /[?&]join=([A-Za-z0-9-]{30,64})(?:&|$)/.exec(location.search);
+      if (m || /[?&](join|table)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+      return m ? m[1] : '';
     },
   };
   // For tests on this machine only: act as a signed-in person with a
@@ -1161,7 +1382,7 @@ const Cloud = (() => {
   }
 
   return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce,
-           createEngine, createTable, newCode, tidyCode, showCode, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
+           createEngine, createTable, isCampaign, newToken, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

@@ -40,6 +40,14 @@
       const isGm = id => !!tbl(id) && tbl(id).gm === uid;
       const isMember = id => !!(c.db.members[id] && c.db.members[id][uid]);
       const need = ok => { if (!ok) throw FakeCloud.denied(); };
+      // A campaign's own small collections: joins, blocks, private.
+      const box = (kind, id) => ((c.db[kind] = c.db[kind] || {})[id] = c.db[kind][id] || {});
+      // Delete one document of a campaign, wherever it is kept here.
+      const drop = (id, col, d) => {
+        if (col === 'awards') { if (c.db.awards[id]) delete c.db.awards[id][d]; }
+        else if (col === 'joins' || col === 'blocks' || col === 'private') delete box(col, id)[d];
+        else delete ((c.db.shared[id] || {})[col] || {})[d];
+      };
       return {
         // characters
         async readIndex() { return copy(c.db.users[uid] || {}); },
@@ -64,24 +72,82 @@
         },
         watchIndex(cb) { let last = ''; return c.watch(() => { const now = JSON.stringify(c.db.users[uid] || {}); if (now !== last) { last = now; cb(copy(c.db.users[uid] || {})); } }); },
 
-        // tables
+        // campaigns (stored as tables)
         async createTable(id, name, gmName) {
-          need(!tbl(id));
+          need(!tbl(id) && id.length >= 20);
           c.db.tables[id] = { name, gm: uid, gmName };
           user().tables[id] = { name, role: 'gm' };
           c.commit();
         },
-        async getTable(id) { return copy(tbl(id)); },                 // anyone signed in, by code
+        // Only its GM and its players may look at a campaign.
+        async getTable(id) { need(isGm(id) || isMember(id)); return copy(tbl(id)); },
         async getMember(id, who) { need(isGm(id) || isMember(id) || who === uid); return copy((c.db.members[id] || {})[who] || null); },
-        async join(id, name, member, sheet) {
-          need(!!tbl(id));
+        // Invites: anyone signed in reads one by its token; only the
+        // campaign's GM makes or removes one.
+        async getInvite(token) { return copy((c.db.invites || {})[token] || null); },
+        async setInvite(id, token, old, info) {
+          need(isGm(id) && token.length >= 30 && token.length <= 64 && typeof info.name === 'string' && typeof info.gmName === 'string');
+          const inv = (c.db.invites = c.db.invites || {});
+          if (old && inv[old]) { need(isGm(inv[old].campaign)); delete inv[old]; }
+          inv[token] = { campaign: id, name: info.name, gmName: info.gmName };
+          box('private', id).invite = { token };
+          c.commit();
+        },
+        async readInvite(id) { need(isGm(id)); return (box('private', id).invite || {}).token || ''; },
+        watchInvite(id, cb) {
+          let last;
+          return c.watch(() => {
+            if (!isGm(id)) return;
+            const t = (box('private', id).invite || {}).token || '';
+            if (t !== last) { last = t; cb(t); }
+          });
+        },
+        watchBlocks(id, cb) {
+          let last = null;
+          return c.watch(() => {
+            if (!isGm(id)) return;
+            const b = box('blocks', id), now = JSON.stringify(b);
+            if (now === last) return;
+            last = now;
+            cb(Object.keys(b).map(k => Object.assign({ uid: k }, copy(b[k]))));
+          });
+        },
+        // Joining needs a live invite to this campaign; the GM cannot, and
+        // nor can anyone the GM blocked.
+        async joinCampaign(id, token, name, member) {
+          const inv = (c.db.invites || {})[token];
+          need(!!tbl(id) && tbl(id).gm !== uid && !box('blocks', id)[uid] && !!inv && inv.campaign === id);
+          box('joins', id)[uid] = { via: token };
           (c.db.members[id] = c.db.members[id] || {})[uid] = copy(member);
-          (c.db.sheets[id] = c.db.sheets[id] || {})[uid] = sheet;
           user().tables[id] = { name, role: 'player' };
           c.commit();
         },
+        // The character leaves; the player stays, with no character there.
+        async resetSeat(id, member) {
+          need(isMember(id));
+          c.db.members[id][uid] = copy(member);
+          if (c.db.sheets[id]) delete c.db.sheets[id][uid];
+          c.commit();
+        },
+        async kick(id, who, extra, block) {
+          need(isGm(id));
+          for (const [col, d] of extra || []) drop(id, col, d);
+          if (c.db.members[id]) delete c.db.members[id][who];
+          if (c.db.sheets[id]) delete c.db.sheets[id][who];
+          delete box('joins', id)[who];
+          if (block) box('blocks', id)[who] = copy(block);
+          c.commit();
+        },
+        async unblock(id, who) { need(isGm(id)); delete box('blocks', id)[who]; c.commit(); },
+        async readShared(id, col) {
+          need(isGm(id) || isMember(id));
+          const docs = ((c.db.shared[id] || {})[col]) || {};
+          return Object.keys(docs).map(k => Object.assign({ id: k }, copy(docs[k])));
+        },
+        async forget(id) { delete user().tables[id]; c.commit(); },
+        // A seat is made by joining only: publishing never makes one.
         async publish(id, member, sheet) {
-          need(!!tbl(id));
+          need(!!tbl(id) && isMember(id));
           const seats = (c.db.members[id] = c.db.members[id] || {});
           seats[uid] = Object.assign({}, seats[uid], copy(member));   // merge: what is left out stays
           (c.db.sheets[id] = c.db.sheets[id] || {})[uid] = sheet;
@@ -91,20 +157,16 @@
           for (const [col, d] of extra || []) await this.deleteShared(id, col, d);
           if (c.db.members[id]) delete c.db.members[id][uid];
           if (c.db.sheets[id]) delete c.db.sheets[id][uid];
+          delete box('joins', id)[uid];
           delete user().tables[id];
           c.commit();
         },
-        async removeMember(id, who) {
-          need(isGm(id) || who === uid);
-          if (c.db.members[id]) delete c.db.members[id][who];
-          if (c.db.sheets[id]) delete c.db.sheets[id][who];
-          c.commit();
-        },
-        async closeTable(id, who, waiting, extra) {
+        async closeTable(id, who, waiting, extra, invite) {
           need(isGm(id));
-          for (const [col, d] of extra || []) delete ((c.db.shared[id] || {})[col] || {})[d];
+          for (const [col, d] of extra || []) drop(id, col, d);
           (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; });
           (waiting || []).forEach(a => { if (c.db.awards[id]) delete c.db.awards[id][a]; });
+          if (invite && c.db.invites && c.db.invites[invite] && c.db.invites[invite].campaign === id) delete c.db.invites[invite];
           delete c.db.tables[id];
           delete user().tables[id];
           c.commit();

@@ -74,12 +74,14 @@ test('a posted job reaches the players, and only the GM writes it', async () => 
     return Cloud.createTable({
       backend: cloud.as(uid), me: { uid, name },
       local: { card: () => ({ member: { charId: 'c-' + uid, charName: name }, sheet: '{}' }), has: () => false, receive: () => {} },
-      ui: { changed: () => {}, note: () => {} }, remember: { get: () => saved, set: v => { saved = v; } },
+      ui: { changed: () => {}, note: () => {} },
     });
   };
   const gm = seat('gm', 'GM'), ann = seat('ann', 'Ann');
   const code = await gm.create('Table');
-  await ann.join(code);
+  await tick();
+  await ann.joinInvite(gm.view().invite);
+  await ann.open(code);
   await tick();
   await gm.putJob('j1', { title: 'Run', pay: 500, status: 'open', opposition: 'secret', notes: 'secret' });
   await tick();

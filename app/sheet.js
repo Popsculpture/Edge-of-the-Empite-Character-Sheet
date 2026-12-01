@@ -1931,7 +1931,7 @@ const Sheet = (() => {
   // order they joined, and the range of the d100 that lands on them.
   function tableChart(T, mech) {
     let at = 1;
-    const rows = (T.members || []).slice().sort((a, b) => (+a.joined || 0) - (+b.joined || 0)).map(m => {
+    const rows = (T.members || []).filter(m => m.charId).sort((a, b) => (+a.joined || 0) - (+b.joined || 0)).map(m => {
       const val = Math.max(0, Math.round(+(mech === 'duty' ? m.dutyVal : m.oblMag)) || 0);
       const type = String((mech === 'duty' ? m.dutyType : m.oblType) || '').slice(0, 40);
       const row = { uid: m.uid, charName: String(m.charName || 'Unnamed').slice(0, 60), type, val, from: val ? at : 0, to: val ? at + val - 1 : 0 };
@@ -2189,6 +2189,15 @@ const Sheet = (() => {
   function memberCard(m, opts) {
     const o = opts || {};
     const face = safeFace(m.portrait);
+    // In the campaign, with no character in it (yet, or any more).
+    if (!m.charId) {
+      const who = String(m.name || 'Player').slice(0, 60);
+      return `
+      <div class="tb-member none${o.me ? ' me' : ''}"${o.gm ? ` role="button" tabindex="0" data-table-sheet="${esc(m.uid)}" aria-label="${esc(who)}: no character yet"` : ''}>
+        <span class="tb-face"><i aria-hidden="true">${esc(who.charAt(0).toUpperCase() || '?')}</i></span>
+        <span class="tb-who"><b>${esc(who)}</b>${o.me ? '<em>you</em>' : ''}<small>No character in the campaign yet</small></span>
+      </div>`;
+    }
     const name = String(m.charName || 'Unnamed').slice(0, 60);
     const bar = (cls, label, cur, max) => {
       const c = num0(cur), mx = num0(max);
@@ -2215,7 +2224,7 @@ const Sheet = (() => {
     return `
         <div class="sheet-panel-title party-title"><span>Party</span><span class="party-table">${esc(v.table.name)}</span></div>
         ${others.length ? `<div class="tb-strip">${others.map(m => memberCard(m)).join('')}</div>`
-          : '<div class="party-empty">Nobody else has joined this table yet.</div>'}`;
+          : '<div class="party-empty">Nobody else has joined this campaign yet.</div>'}`;
   }
   function partyBlock() {
     if (!document.body.classList.contains('play-mode')) return '';

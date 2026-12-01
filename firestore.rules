@@ -7,9 +7,14 @@ rules_version = '2';
 //   users/{uid}                    their index of characters and tables
 //   users/{uid}/characters/{id}    one character each
 //   users/{uid}/gm/{doc}           their Game Master prep
-// A table is a GM and the players who joined with its code:
-//   tables/{code}                  the table itself: name and who the GM is
-//   tables/{code}/members/{uid}    what the whole table sees of a player
+// A campaign (stored as a "table") is a GM and the players who joined it
+// with its invite link. It lasts until the GM ends it.
+//   invites/{token}                an invite link: which campaign, its name, its GM's name
+//   tables/{code}                  the campaign itself: name and who the GM is
+//   tables/{code}/members/{uid}    what the whole campaign sees of a player
+//   tables/{code}/joins/{uid}      the invite a player joined with: theirs and the GM's
+//   tables/{code}/blocks/{uid}     someone the GM keeps out: the GM's only
+//   tables/{code}/private/invite   which invite is current: the GM's only
 //   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
 //   tables/{code}/awards/{id}      XP and credits from the GM, until collected
 //   tables/{code}/state/{doc}      the Destiny Pool, the initiative round, the session roll
@@ -62,6 +67,23 @@ service cloud.firestore {
       }
     }
 
+    // An invite link. Whoever has it (the token is long and random) may read
+    // it, which tells them only the campaign's name and its GM's name, and
+    // use it to join. Nobody may list them. Only the campaign's GM makes or
+    // removes one; resetting the link is removing the old and making a new.
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && token.size() >= 30 && token.size() <= 64
+        && request.resource.data.keys().hasOnly(['campaign', 'name', 'gmName'])
+        && request.resource.data.campaign is string
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.gmName is string && request.resource.data.gmName.size() <= 80
+        && get(/databases/$(database)/documents/tables/$(request.resource.data.campaign)).data.gm == request.auth.uid;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/tables/$(resource.data.campaign)).data.gm == request.auth.uid;
+    }
+
     match /tables/{code} {
       function isGm() {
         return signedIn() && get(/databases/$(database)/documents/tables/$(code)).data.gm == request.auth.uid;
@@ -70,12 +92,13 @@ service cloud.firestore {
         return signedIn() && exists(/databases/$(database)/documents/tables/$(code)/members/$(request.auth.uid));
       }
 
-      // Knowing the code is the invitation: anyone signed in may look up one
-      // table by its code. Nobody may list tables.
-      allow get: if signedIn();
+      // Only its GM and its players may look at a campaign. Nobody may list
+      // them.
+      allow get: if isMember() || isGm();
       allow list: if false;
-      // Whoever creates a table is its GM, and stays its GM.
-      allow create: if signedIn()
+      // Whoever creates a campaign is its GM, and stays its GM. (Its id is
+      // long; the short-code tables of before are not made any more.)
+      allow create: if signedIn() && code.size() >= 20
         && request.resource.data.gm == request.auth.uid
         && request.resource.data.keys().hasOnly(['name', 'gm', 'gmName', 'created'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
@@ -87,26 +110,59 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() <= 60;
       allow delete: if signedIn() && resource.data.gm == request.auth.uid;
 
-      // What the table sees of a player. Players write their own; everyone
-      // at the table reads; the GM may remove a player.
+      // What the campaign sees of a player. Players write their own; everyone
+      // in the campaign reads; the GM may remove a player.
       match /members/{uid} {
-        allow read: if isMember() || isGm() || isOwner(uid);
-        allow create, update: if isOwner(uid)
-          && exists(/databases/$(database)/documents/tables/$(code))
-          && request.resource.data.keys().hasOnly(['name', 'charId', 'charName', 'species', 'career', 'wound', 'woundMax',
+        function cardOk() {
+          return request.resource.data.keys().hasOnly(['name', 'charId', 'charName', 'species', 'career', 'wound', 'woundMax',
                'strain', 'strainMax', 'soak', 'defM', 'defR', 'crits', 'portrait', 'joined', 'updated',
                'mech', 'oblType', 'oblMag', 'dutyType', 'dutyVal'])
-          && (!('portrait' in request.resource.data) || (request.resource.data.portrait is string && request.resource.data.portrait.size() <= 300000))
-          && (!('charName' in request.resource.data) || (request.resource.data.charName is string && request.resource.data.charName.size() <= 80))
-          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
+            && (!('portrait' in request.resource.data) || (request.resource.data.portrait is string && request.resource.data.portrait.size() <= 300000))
+            && (!('charName' in request.resource.data) || (request.resource.data.charName is string && request.resource.data.charName.size() <= 80))
+            && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
+        }
+        allow read: if isMember() || isGm() || isOwner(uid);
+        // Joining: with a live invite to this campaign (named in the player's
+        // own joins record, written in the same step), unless the GM blocked
+        // them. A GM is never a player in their own campaign.
+        allow create: if isOwner(uid) && cardOk()
+          && get(/databases/$(database)/documents/tables/$(code)).data.gm != request.auth.uid
+          && !exists(/databases/$(database)/documents/tables/$(code)/blocks/$(uid))
+          && get(/databases/$(database)/documents/invites/$(getAfter(/databases/$(database)/documents/tables/$(code)/joins/$(uid)).data.via)).data.campaign == code;
+        allow update: if isOwner(uid) && cardOk();
         allow delete: if isOwner(uid) || isGm();
       }
 
+      // The invite a player joined with: for that player and the GM.
+      match /joins/{uid} {
+        allow read, delete: if isOwner(uid) || isGm();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['via'])
+          && request.resource.data.via is string && request.resource.data.via.size() <= 64;
+      }
+
+      // People the GM keeps out. Only the GM sees or changes the list.
+      match /blocks/{uid} {
+        allow read, delete: if isGm();
+        allow create, update: if isGm()
+          && request.resource.data.keys().hasOnly(['name', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      }
+
+      // The GM's own record of which invite is current.
+      match /private/{doc} {
+        allow read, delete: if isGm();
+        allow create, update: if isGm()
+          && request.resource.data.keys().hasOnly(['token'])
+          && request.resource.data.token is string && request.resource.data.token.size() <= 64;
+      }
+
       // A player's whole sheet: for that player and the GM, nobody else.
+      // Only someone in the campaign keeps one there.
       match /sheets/{uid} {
         allow read: if isOwner(uid) || isGm();
         allow create, update: if isOwner(uid)
-          && exists(/databases/$(database)/documents/tables/$(code))
+          && existsAfter(/databases/$(database)/documents/tables/$(code)/members/$(uid))
           && request.resource.data.keys().hasOnly(['data', 'updated'])
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 1000000;

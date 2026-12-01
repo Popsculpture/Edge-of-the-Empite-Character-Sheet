@@ -13,6 +13,7 @@
 //   send(to, text)          a promise; to is 'all' or a person's id
 //   alert(title, text, open) the pop-up for a private message from the GM
 //   sound()                 something new arrived
+//   clear()                 the GM asks to wipe every message (confirm, then do it)
 const Holonet = (() => {
   const KEY = 'sw_holonet';   // {table, seen: [ids], told: [ids]}: what this device has shown
   const KEEP = 300;
@@ -151,7 +152,9 @@ const Holonet = (() => {
     if (!m.querySelector('.hn-log')) {
       m.innerHTML = `
         <div class="theme-modal-inner hn-inner">
-          <div class="theme-modal-header"><h3>HoloNet</h3><button type="button" class="theme-close-btn" data-hn-act="shut" aria-label="Close">&#10005;</button></div>
+          <div class="theme-modal-header"><h3>HoloNet</h3>
+            <button type="button" class="btn btn-secondary btn-sm hn-clear hidden" data-hn-act="clear">Clear all</button>
+            <button type="button" class="theme-close-btn" data-hn-act="shut" aria-label="Close">&#10005;</button></div>
           <div class="hn-threads" role="tablist" aria-label="Conversations"></div>
           <p class="cloud-note hn-about"></p>
           <div class="hn-log" aria-live="polite"></div>
@@ -186,6 +189,7 @@ const Holonet = (() => {
     input.disabled = !t.here;
     input.placeholder = current === 'all' ? 'Message everyone' : `Message ${t.name}`;
     m.querySelector('[data-hn-act="send"]').disabled = busy || !t.here;
+    m.querySelector('.hn-clear').classList.toggle('hidden', !(v.table.role === 'gm' && hooks.clear && (v.messages || []).length));
     const box = m.querySelector('.hn-err');
     box.textContent = err;
     box.classList.toggle('hidden', !err);
@@ -217,6 +221,7 @@ const Holonet = (() => {
     m.addEventListener('click', e => {
       if (e.target === m || e.target.closest('[data-hn-act="shut"]')) { close(); return; }
       if (e.target.closest('[data-hn-act="send"]')) { send(); return; }
+      if (e.target.closest('[data-hn-act="clear"]')) { if (hooks.clear) hooks.clear(); return; }
       const t = e.target.closest('[data-hn-thread]');
       if (t) { current = t.dataset.hnThread; err = ''; draw(); badge(hooks.view()); }
     });

@@ -20,7 +20,6 @@ function person(cloud, uid, name) {
       has: () => false, receive() {}, shares: () => ({ vehicles: [], companions: [] }), merge() {}, apply() {}, ask: () => null,
     },
     ui: { changed() {}, note() {} },
-    remember: { get: () => p.saved, set: v => { p.saved = v; } },
   });
   p.v = () => p.seat.view();
   p.texts = () => p.v().messages.map(m => m.text);
@@ -30,8 +29,8 @@ async function table() {
   const cloud = new FakeCloud();
   const [gm, ann, bo] = [['gm', 'Gina'], ['ann', 'Ann'], ['bo', 'Bo']].map(([u, n]) => person(cloud, u, n));
   const code = await gm.seat.create('Table');
-  await ann.seat.join(code);
-  await bo.seat.join(code);
+  await tick();
+  for (const p of [ann, bo]) { await p.seat.joinInvite(gm.v().invite); await p.seat.open(code); }
   await tick();
   return { cloud, gm, ann, bo, code };
 }
@@ -60,7 +59,7 @@ test('messages cannot be forged, sent from outside, or sent to a stranger', asyn
   await assert.rejects(cloud.as('ann').sendMessage(code, 'c', msg('ann', ['ann', 'stranger'])), no);
   await assert.rejects(cloud.as('stranger').sendMessage(code, 'd', msg('stranger', ['all'])), no);
   await assert.rejects(cloud.as('ann').dropMessages(code), no);
-  await assert.rejects(ann.seat.sendMessage('stranger', 'hi'), /no longer at the table/);
+  await assert.rejects(ann.seat.sendMessage('stranger', 'hi'), /no longer in the campaign/);
   await assert.rejects(ann.seat.sendMessage('all', '   '), /Type a message/);
 });
 
@@ -88,7 +87,7 @@ test('threads, unread counts, and which messages pop up', async () => {
   assert.equal(Holonet.toAnnounce(v, none, new Set(Holonet.unseen(v, none).map(m => m.id))).length, 0);
   assert.equal(Holonet.toAnnounce(gm.v(), none, none).length, 0);
   // Someone who leaves keeps their thread, marked gone.
-  await bo.seat.leave();
+  await bo.seat.leaveCampaign(bo.v().table.id);
   await tick();
   const gone = Holonet.threads(ann.v(), none).find(t => t.id === 'bo');
   assert.deepEqual([gone.here, gone.name], [false, "Bo's PC"]);

@@ -151,7 +151,7 @@ const GMJobs = (() => {
         <div class="jb-chips">${members.map(m => {
           const got = job.paidTo.includes(m.uid);
           return `<button type="button" class="jb-chip${!_pay.skip.has(m.uid) ? ' on' : ''}" data-jb-act="pay-who" data-uid="${esc(m.uid)}" aria-pressed="${!_pay.skip.has(m.uid)}"${got ? ' disabled' : ''}>${esc(str(m.charName || 'Player', 40))}${got ? ' &#10003; paid' : ''}</button>`;
-        }).join('') || '<span class="gm-note">Nobody has joined the table yet.</span>'}</div>
+        }).join('') || '<span class="gm-note">Nobody has joined the campaign yet.</span>'}</div>
         ${started ? `<div class="crit-note">Finishing a payment: ${crWords(sh.each)} and ${sh.xp} XP each.</div>` : `
         <div class="jb-pay-nums">
           <label><span>Credits for the crew</span><input class="contact-input" type="number" min="0" max="99999999" inputmode="numeric" data-jb-pay="credits" value="${_pay.credits}"></label>
@@ -263,7 +263,7 @@ const GMJobs = (() => {
     return `
       <div class="step-header"><h2>Jobs</h2>
         <p>Roll up work for the crew, keep what only you should know, and post it to their Job Board. Pay it out from here when it is done.</p></div>
-      ${T ? '' : '<div class="gm-note">Open a table on the Table tab to post jobs to your players and pay them. Everything else works without one.</div>'}
+      ${T ? '' : '<div class="gm-note">Open a campaign on the Table tab to post jobs to your players and pay them. Everything else works without one.</div>'}
       ${generatorHtml()}
       <div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-jb-act="blank">New blank job</button></div>
       <div class="settings-section-label">Job log<span class="sell-count">${live.length}</span></div>

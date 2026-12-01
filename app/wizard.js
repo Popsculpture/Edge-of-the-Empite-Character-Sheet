@@ -496,6 +496,7 @@ const Wizard = (() => {
       crystal:            '', // kyber crystal colour ('' = the skin's accent)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
+      campaign:           '', // the campaign this character plays in (its id), or ''
       conflict:           0,  // Conflict earned this session (Morality)
       moralityEngaged:    false, // this session's triggered Morality was engaged (doubles the change)
       init:               null,  // { round, cur, slots[] }: the fight's initiative order (HUD)
@@ -578,6 +579,7 @@ const Wizard = (() => {
     if (!CRYSTAL_KEYS.includes(s.crystal)) s.crystal = '';
     if (!s.sess || typeof s.sess !== 'object' || Array.isArray(s.sess)) s.sess = {};
     if (!s.sessMod || typeof s.sessMod !== 'object' || Array.isArray(s.sessMod)) s.sessMod = {};
+    if (typeof s.campaign !== 'string' || s.campaign.length > 64) s.campaign = '';
     for (const k of Object.keys(s.sessMod)) if (!(k === 'wound' || k === 'strain') || !(Math.abs(s.sessMod[k]) <= 8)) delete s.sessMod[k];
     if (!(s.conflict >= 0 && s.conflict <= 99)) s.conflict = 0;
     s.moralityEngaged = !!s.moralityEngaged;
@@ -735,6 +737,8 @@ const Wizard = (() => {
   //                 character itself.
   function persistState() {
     try { localStorage.setItem('sw_char_v1', JSON.stringify(state)); } catch(e) {}
+    // The campaign this device sits at follows the character (and the mode).
+    if (typeof Cloud !== 'undefined' && Cloud.table && Cloud.table.follow) Cloud.table.follow();
   }
   function saveState() {
     state.rev = Date.now();
@@ -1859,7 +1863,7 @@ const Wizard = (() => {
       } else if (inGm) {
         const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
         title.textContent = 'GAME MASTER';
-        subtitle.textContent = tv && tv.table && tv.table.role === 'gm' ? tv.table.name : 'No table open';
+        subtitle.textContent = tv && tv.table && tv.table.role === 'gm' ? tv.table.name : 'No campaign open';
         specsLine.textContent = '';
       } else {
         title.textContent = 'STAR WARS RPG';
@@ -7279,16 +7283,139 @@ const Wizard = (() => {
     swap('.sess-panel', Sheet.sessionBlock(state));
   }
 
-  // ── Table (Cloud.table) ───────────────────────────────────────────────
-  // A GM's table: the GM starts one and gets a code; players join with it.
-  // Each player's device shows the table its character as it changes; the
-  // GM's device shows every player, and any one sheet in full. The panel
-  // opens from the header's table button and works in either mode.
-  let _tableClick = null, _tableKey = null;   // the table panel's handlers, shared with the Table page
+  // ── Campaigns (Cloud.table) ───────────────────────────────────────────
+  // A GM's campaign: the GM starts one and sends its invite link; players
+  // join with it and stay in until they leave or the campaign ends. Each
+  // player's device shows the campaign the character being played is in;
+  // the GM's device shows every player, and any one sheet in full. The panel
+  // opens from the header's table button and works in every mode.
+  let _tableClick = null, _tableKey = null, _tableChange = null;   // the panel's handlers, shared with the Table page
   let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session']) };
   // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
   // skip: players the GM has left out of the next award
-  const TABLE_INVITE_KEY = 'sw_table_invite';
+  const JOIN_KEY = 'sw_join';              // an invite link's token, kept until it is used or turned down
+  const GM_PICK_KEY = 'sw_gm_campaign';    // {uid, id}: the campaign Game Master mode shows on this device
+  let _joinBusy = false, _joinLater = false, _joinToldSignIn = false;
+
+  // Which campaign this device should sit at: in Game Master mode the one
+  // the GM picked, otherwise the one the character being played is in.
+  function gmPick() {
+    if (typeof Cloud === 'undefined') return '';
+    const u = Cloud.status().user;
+    if (!u) return '';
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem(GM_PICK_KEY)); } catch (e) {}
+    if (p && p.uid === u.uid && p.id) return p.id;
+    const first = Cloud.table.campaigns().find(c => c.role === 'gm');
+    return first ? first.id : '';
+  }
+  function setGmPick(id) {
+    const u = typeof Cloud !== 'undefined' && Cloud.status().user;
+    try { localStorage.setItem(GM_PICK_KEY, JSON.stringify({ uid: u ? u.uid : '', id: id || '' })); } catch (e) {}
+  }
+  function wantCampaign() { return getPlayMode() === 'gm' ? gmPick() : (state.campaign || ''); }
+  // Take every character on this device out of a campaign.
+  function unplayLocally(id) {
+    let moved = false;
+    getRoster().forEach(e => {
+      if (e.id === state.id) return;
+      const s = readSaved(e.id);
+      if (!s || s.campaign !== id) return;
+      s.campaign = ''; s.rev = Date.now();
+      try { localStorage.setItem('sw_saved_v1_' + e.id, JSON.stringify(s)); moved = true; } catch (err) {}
+    });
+    if (state.campaign === id) { state.campaign = ''; saveState(); }
+    if (moved) Cloud.syncNow();
+    try { const p = JSON.parse(localStorage.getItem(GM_PICK_KEY)); if (p && p.id === id) localStorage.removeItem(GM_PICK_KEY); } catch (e) {}
+  }
+  // This person is no longer in a campaign: removed, blocked, or ended.
+  function campaignGone(id, name, role) {
+    unplayLocally(id);
+    const what = name ? `"${name}"` : 'that campaign';
+    askNotice(role === 'gm' ? `${what} has ended.`
+      : `You're no longer in ${what}: the GM removed you or ended the campaign. Your characters are still yours.`);
+    drawTable();
+  }
+  // Put the character being played in a campaign ('' for none). It leaves
+  // the one it was in (the player stays in that one), and another of this
+  // player's characters already in the new one leaves it.
+  async function setCharCampaign(cid) {
+    const was = state.campaign || '';
+    if (was === cid) return;
+    const v = Cloud.table.view();
+    if (was && v.table && v.table.id === was && v.table.role === 'player') await Cloud.table.unplay();
+    if (cid) unplayLocally(cid);
+    state.campaign = cid;
+    saveState();
+    render();
+  }
+
+  // ── Joining with an invite link ──
+  const pendingInvite = () => { try { return localStorage.getItem(JOIN_KEY) || ''; } catch (e) { return ''; } };
+  const clearInvite = () => { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} };
+  function processInvite() {
+    const token = pendingInvite();
+    if (!token || _joinBusy || _joinLater || typeof Cloud === 'undefined') return;
+    const s = Cloud.status();
+    if (!s.user) {
+      // Signed out: the panel says to sign in first, once.
+      if (!_joinToldSignIn) { _joinToldSignIn = true; openTablePanel(); }
+      return;
+    }
+    _joinBusy = true;
+    const done = () => { _joinBusy = false; drawTable(); };
+    Cloud.table.lookInvite(token).then(info => {
+      if (!info) { clearInvite(); done(); askNotice('This invite link doesn\'t work anymore. Ask your GM for a new one.'); return; }
+      if (info.mine === 'gm') { clearInvite(); done(); askNotice(`"${info.name}" is your own campaign. Send the link to your players.`); return; }
+      if (info.mine === 'member') { clearInvite(); done(); return; }   // already in it: nothing changes
+      const wrap = transmission('Campaign invitation',
+        `Join "${info.name}", run by ${info.gmName}?\n\nThe GM will see the whole sheet of the character you play in it, and the other players will see its name, portrait, wounds and strain.`,
+        `<button class="btn btn-secondary btn-sm" data-ask="no">Not now</button>
+          <button class="btn btn-primary btn-sm" data-ask="yes">Join</button>`);
+      wrap.addEventListener('click', e => {
+        if (e.target.closest('[data-ask="no"]')) { wrap.signOff(); clearInvite(); done(); return; }
+        if (!e.target.closest('[data-ask="yes"]')) return;
+        wrap.signOff();
+        Cloud.table.joinInvite(token).then(joined => {
+          clearInvite(); done();
+          askPlayIn(joined);
+        }, err => {
+          if (err && (err.dead || err.blocked)) { clearInvite(); done(); askNotice(err.message); }
+          else offerRetry(err, done);
+        });
+      });
+      wrap.querySelector('[data-ask="yes"]').focus();
+    }, err => offerRetry(err, done));
+  }
+  // No connection: the invitation stays on the device, to try again.
+  function offerRetry(err, done) {
+    const wrap = transmission('Campaign invitation',
+      `Couldn't reach the cloud to open your invite.\n\n${(err && err.message) || ''}`.trim(),
+      `<button class="btn btn-secondary btn-sm" data-ask="later">Later</button>
+        <button class="btn btn-primary btn-sm" data-ask="again">Try again</button>`);
+    wrap.addEventListener('click', e => {
+      if (e.target.closest('[data-ask="later"]')) { wrap.signOff(); _joinLater = true; done(); }
+      else if (e.target.closest('[data-ask="again"]')) { wrap.signOff(); done(); processInvite(); }
+    });
+  }
+  // Joined: which character plays in it? The one open now, or later.
+  function askPlayIn(info) {
+    const name = (state.name || '').trim();
+    if (!name || !state.speciesKey) {
+      askNotice(`You're in "${info.name}". Open the character you want to play in it, then pick the campaign from the table button at the top.`);
+      return;
+    }
+    const wrap = transmission(`Joined ${info.name}`,
+      `Play ${name} in "${info.name}"? You can change it any time from the table button at the top.${state.campaign && state.campaign !== info.id ? `\n\n${name} leaves the campaign it is in now.` : ''}`,
+      `<button class="btn btn-secondary btn-sm" data-ask="later">Later</button>
+        <button class="btn btn-primary btn-sm" data-ask="yes">Play ${esc(name.slice(0, 30))}</button>`);
+    wrap.addEventListener('click', e => {
+      if (e.target.closest('[data-ask="later"]')) { wrap.signOff(); return; }
+      if (!e.target.closest('[data-ask="yes"]')) return;
+      wrap.signOff();
+      tableDo(() => setCharCampaign(info.id).then(() => { if (getPlayMode() !== 'play') setPlayMode('play'); }));
+    });
+  }
   // What this device shows the table of the character being played.
   function tableCard() {
     const d = Engine.derive(state) || {};
@@ -7482,7 +7609,9 @@ const Wizard = (() => {
       </div>`;
   }
   // where: 'modal' (the pop-up) or 'page' (Game Master mode's Table tab).
-  // A GM runs the table from the page; the pop-up keeps only the code.
+  // In Game Master mode the GM runs a campaign from the page; the pop-up
+  // keeps only its link and players. Otherwise the pop-up picks the
+  // character's campaign and lists the person's campaigns.
   function tablePanelHtml(where) {
     const s = Cloud.status(), v = Cloud.table.view();
     const page = where === 'page';
@@ -7491,81 +7620,107 @@ const Wizard = (() => {
     const err = _tb.err ? `<div class="tb-err" role="alert">${esc(_tb.err)}</div>` : '';
     const dis = _tb.busy ? ' disabled' : '';
     if (!s.user) {
-      return `${head('Table')}
-        <p class="cloud-note">A table links a GM and their players: the GM sees everyone's sheet as they play, and you see how the rest of the party is holding up.</p>
-        <p class="cloud-note">${_tb.code ? `You were invited to table <b>${esc(Cloud.table.showCode(_tb.code))}</b>. ` : ''}Tables need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
+      return `${head('Campaigns')}
+        ${pendingInvite() ? '<p class="cloud-note tb-invited">You have an invitation to a campaign. Sign in to join it: it is kept on this device until you do.</p>' : ''}
+        <p class="cloud-note">A campaign links a GM and their players for as long as the game runs: the GM sees everyone's sheet as they play, and you see how the rest of the party is holding up.</p>
+        <p class="cloud-note">Campaigns need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
         <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>`;
     }
-    if (!v.table && page) {
-      return `${err}
-        <div class="settings-section-label">Start a table</div>
-        <div class="tb-row">
-          <input class="contact-input" data-table-in="name" maxlength="60" placeholder="A name for your game" aria-label="Table name" autocomplete="off">
-          <button class="btn btn-primary btn-sm" data-table-act="create"${dis}>Start as GM</button>
-        </div>
-        <p class="cloud-note">You get a code to hand to your players. They join from their own device and you see each sheet as they play. Your adversaries, encounters and notes work without a table.</p>
-        <p class="cloud-note">To join someone else's table as a player, use the Table button at the top in Play mode.</p>`;
-    }
-    if (!v.table) {
-      const me = (state.name || '').trim() || 'your current character';
-      return `${head('Table')}${err}
-        <div class="settings-section-label">Join a table</div>
-        <div class="tb-row">
-          <input class="contact-input tb-code" data-table-in="code" maxlength="9" placeholder="K7M2-QX9P" aria-label="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(_tb.code ? Cloud.table.showCode(_tb.code) : '')}">
-          <button class="btn btn-primary btn-sm" data-table-act="join"${dis}>Join</button>
-        </div>
-        <p class="cloud-note">Your GM gives you the code. You join as <b>${esc(me)}</b>: the GM will see that sheet, and the other players will see its name, portrait, wounds and strain.</p>
-        <div class="settings-section-label">Start a table</div>
-        <div class="tb-row">
-          <input class="contact-input" data-table-in="name" maxlength="60" placeholder="A name for your game" aria-label="Table name" autocomplete="off">
-          <button class="btn btn-secondary btn-sm" data-table-act="create"${dis}>Start as GM</button>
-        </div>
-        <p class="cloud-note">You become the GM and get a code to hand to your players.</p>`;
-    }
-    const t = v.table;
-    if (t.role === 'player') {
-      return `${head(esc(t.name))}${err}
-        <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. You are playing <b>${esc((state.name || '').trim() || 'Unnamed')}</b>. The GM sees this character's whole sheet; the party sees what is below.</p>
+    if (page || getPlayMode() === 'gm') return gmPanelHtml(page, v, head, shut, err, dis);
+    const mine = Cloud.table.campaigns(), playing = mine.filter(c => c.role === 'player');
+    const char = (state.name || '').trim() || 'This character';
+    const cur = state.campaign || '';
+    const t = v.table && v.table.role === 'player' ? v.table : null;
+    const pick = `
+        <div class="settings-section-label">${esc(char)}'s campaign</div>
+        <select class="contact-input tb-camp-select" data-camp-pick aria-label="Campaign for ${esc(char)}"${dis}>
+          <option value="">None</option>
+          ${playing.map(c => `<option value="${esc(c.id)}"${c.id === cur ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+          ${cur && !playing.some(c => c.id === cur) ? `<option value="${esc(cur)}" selected>${t ? esc(t.name) : 'Checking&hellip;'}</option>` : ''}
+        </select>
+        <p class="cloud-note">A character plays in one campaign at a time, and you bring one character to each.${playing.length ? '' : ' Join a campaign with the invite link your GM sends you.'}</p>`;
+    const party = t ? `
+        <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. The GM sees ${esc(char)}'s whole sheet; the party sees what is below.</p>
         <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
-        <p class="cloud-note">XP and credits the GM awards you land in your character's ledgers by themselves.</p>
-        <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="leave"${dis}>Leave this table</button></div>`;
+        <p class="cloud-note">XP and credits the GM awards land in the character's ledgers by themselves.</p>` : '';
+    const list = mine.length ? `
+        <div class="settings-section-label">Your campaigns</div>
+        <div class="tb-camps">${mine.map(c => `
+          <div class="tb-camp"><span><b>${esc(c.name)}</b><small>${c.role === 'gm' ? 'You are the GM' : 'Player'}</small></span>
+            ${c.role === 'gm' ? `<button class="btn btn-secondary btn-sm" data-table-act="gm-open" data-id="${esc(c.id)}">Run it</button>`
+              : `<button class="btn btn-secondary btn-sm" data-table-act="leave" data-id="${esc(c.id)}" data-name="${esc(c.name)}"${dis}>Leave</button>`}
+          </div>`).join('')}</div>` : '';
+    return `${head('Campaigns')}${err}${pick}${party}${list}
+        <div class="settings-section-label">Run a campaign</div>
+        <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="gm-mode">Start or run one in Game Master mode</button></div>`;
+  }
+  function gmPanelHtml(page, v, head, shut, err, dis) {
+    const mine = Cloud.table.campaigns().filter(c => c.role === 'gm');
+    const t = v.table && v.table.role === 'gm' ? v.table : null;
+    const startForm = `
+        <div class="tb-row">
+          <input class="contact-input" data-table-in="name" maxlength="60" placeholder="A name for your campaign" aria-label="Campaign name" autocomplete="off">
+          <button class="btn btn-${t ? 'secondary' : 'primary'} btn-sm" data-table-act="create"${dis}>Start as GM</button>
+        </div>`;
+    const picker = mine.length > 1 || (mine.length && !t) ? `
+        <div class="tb-row tb-camp-pick">
+          <select class="contact-input tb-camp-select" data-gm-camp aria-label="Campaign to run"${dis}>
+            ${t ? '' : '<option value="">Choose a campaign</option>'}
+            ${mine.map(c => `<option value="${esc(c.id)}"${t && t.id === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
+          </select>
+        </div>` : '';
+    if (!t) {
+      if (!page) {
+        return `${head('Campaigns')}${err}
+        <p class="cloud-note">You run your campaigns from the Table tab of Game Master mode.</p>
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-table">Open the Table tab</button></div>`;
+      }
+      return `${err}${picker}
+        <div class="settings-section-label">Start a campaign</div>${startForm}
+        <p class="cloud-note">A campaign lasts until you end it. You get an invite link to send your players; they join from their own device, and you see each sheet as they play. Your adversaries, encounters and notes work without one.</p>
+        <p class="cloud-note">To play in someone else's campaign, open the invite link they send you.</p>`;
     }
-    if (!page) {
-      return `${head(esc(t.name))}${err}
+    const link = v.invite ? Cloud.table.link(v.invite) : '';
+    const linkBox = `
         <div class="tb-codebox">
-          <span class="tb-code-lbl">Table code</span>
-          <span class="tb-code-big">${esc(Cloud.table.showCode(t.id))}</span>
-          <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(Cloud.table.link(t.id))}">Copy join link</button>
+          <span class="tb-code-lbl">Invite link</span>
+          <span class="tb-link">${link ? esc(link) : 'Making the link&hellip;'}</span>
+          <span class="tb-link-acts">
+            <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(link)}"${link ? '' : ' disabled'}>Copy link</button>
+            ${page ? `<button class="btn btn-secondary btn-sm" data-table-act="reset-link"${dis}>Reset link</button>` : ''}
+          </span>
         </div>
-        <p class="cloud-note">You are the GM. Give players the code, or send them the link. Sheets, awards, Destiny and initiative are run from Game Master mode.</p>
+        <p class="cloud-note">Anyone signed in who has this link can join, with no approval step, so share it only with your players.${page ? ' Reset it to stop the old link working; everyone already in stays.' : ''}</p>`;
+    if (!page) {
+      return `${head(esc(t.name))}${err}${linkBox}
         <div class="tb-list">${v.members.map(m => Sheet.memberCard(m)).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
-        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-mode">Open Game Master mode</button>
-          <button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-table">Open the Table tab</button></div>`;
     }
     // The GM, reading one player's sheet.
     if (_tb.sheet) {
       const m = v.members.find(x => x.uid === _tb.sheet.uid);
+      const who = m ? (m.charName || m.name || 'Player') : 'Player';
       return `<div class="theme-modal-header tb-sheet-head">
           <button class="btn btn-secondary btn-sm" data-table-act="back">&#8592; Table</button>
-          <h3>${esc(m ? m.charName : 'Player')}</h3>
-          ${shut}
+          <h3>${esc(who)}</h3>
         </div>${err}
-        ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${tableAwardHtml(v, m)}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the table.</p>'}
+        ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${m.charId ? tableAwardHtml(v, m) : ''}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the campaign.</p>'}
         <div class="tb-sheet" id="tb-sheet"></div>
-        ${m ? `<div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="remove"${dis}>Remove from the table</button></div>` : ''}`;
+        ${m ? `<div class="tb-acts">
+          <button class="btn btn-secondary btn-sm" data-table-act="remove" data-name="${esc(m.name || who)}"${dis}>Remove from the campaign</button>
+          <button class="btn btn-secondary btn-sm" data-table-act="block" data-name="${esc(m.name || who)}"${dis}>Block</button></div>` : ''}`;
     }
-    const link = Cloud.table.link(t.id);
-    return `${head(esc(t.name))}${err}
-      <div class="tb-codebox">
-        <span class="tb-code-lbl">Table code</span>
-        <span class="tb-code-big">${esc(Cloud.table.showCode(t.id))}</span>
-        <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(link)}">Copy join link</button>
-      </div>
-      <p class="cloud-note">You are the GM. Give players the code, or send them the link. Tap a player to read their sheet as they play.</p>
-      <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
+    return `${picker}${head(esc(t.name))}${err}${linkBox}
+      <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet. Send your players the link.</div>'}</div>
       ${tableAwardHtml(v)}
       ${tableWaitingHtml(v)}
-      <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close"${dis}>Close this table</button></div>`;
+      ${v.blocks.length ? `
+      <div class="settings-section-label">Blocked</div>
+      <div class="tb-camps">${v.blocks.map(b => `
+        <div class="tb-camp"><span><b>${esc(b.name || 'Player')}</b><small>Can't join, even with the link</small></span>
+          <button class="btn btn-secondary btn-sm" data-table-act="unblock" data-uid="${esc(b.uid)}"${dis}>Unblock</button></div>`).join('')}</div>` : ''}
+      <details class="tb-more"><summary>Start another campaign</summary>${startForm}</details>
+      <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close" data-name="${esc(t.name)}"${dis}>End campaign</button></div>`;
   }
   function drawTable() {
     const modal = $('#table-modal');
@@ -7650,17 +7805,25 @@ const Wizard = (() => {
   function tableAct(b) {
     const act = b.dataset.tableAct, modal = b.closest('#gm-table-host, #table-modal') || $('#table-modal');
     const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
+    const name = b.dataset.name || '';
     if (act === 'shut') closeTablePanel();
-    else if (act === 'gm-mode') { closeTablePanel(); setPlayMode('gm'); }
+    else if (act === 'gm-mode' || act === 'gm-table') { closeTablePanel(); setPlayMode('gm'); }
+    else if (act === 'gm-open') { setGmPick(b.dataset.id); closeTablePanel(); setPlayMode('gm'); }
     else if (act === 'settings') { closeTablePanel(); openThemePanel(); }
-    else if (act === 'join') { _tb.code = Cloud.tidyCode(val('code')); tableDo(() => Cloud.table.join(_tb.code).then(() => { _tb.code = ''; try { sessionStorage.removeItem(TABLE_INVITE_KEY); } catch (e) {} })); }
-    else if (act === 'create') tableDo(() => Cloud.table.create(val('name')));
-    else if (act === 'leave') askConfirm('Leave this table? The GM and the party will no longer see your character.', () => tableDo(() => Cloud.table.leave()));
-    else if (act === 'close') askConfirm('Close this table for everyone? Players keep their characters; the table and its code are gone.', () => { closeTableSheet(); tableDo(() => Cloud.table.close()); });
-    else if (act === 'back') { closeTableSheet(); _tb.flash = ''; drawTable(); }
+    else if (act === 'create') tableDo(() => Cloud.table.create(val('name')).then(id => { setGmPick(id); }));
+    else if (act === 'leave') {
+      const id = b.dataset.id;
+      askConfirm(`Leave "${name}"? Your character leaves it too, and the GM and the party no longer see it. You can rejoin with the invite link, if the GM has not changed it.`,
+        () => tableDo(() => Cloud.table.leaveCampaign(id).then(() => unplayLocally(id))));
+    } else if (act === 'close') {
+      askConfirm(`End "${name}" for everyone? The campaign, its invite link, its messages and everything shared in it are deleted. Every player keeps their characters.`,
+        () => { closeTableSheet(); tableDo(() => Cloud.table.close().then(() => setGmPick(''))); });
+    } else if (act === 'reset-link') {
+      askConfirm('Make a new invite link? The old one stops working. Everyone already in the campaign stays.', () => tableDo(() => Cloud.table.resetInvite()));
+    } else if (act === 'back') { closeTableSheet(); _tb.flash = ''; drawTable(); }
     else if (act === 'award') {
       const v = Cloud.table.view();
-      const to = b.dataset.only ? [b.dataset.only] : v.members.map(m => m.uid).filter(u => !_tb.skip.has(u));
+      const to = b.dataset.only ? [b.dataset.only] : v.members.filter(m => m.charId).map(m => m.uid).filter(u => !_tb.skip.has(u));
       const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), note = val('aw-note');
       _tb.flash = '';
       tableDo(() => Cloud.table.award(to, xp, cr, note).then(n => {
@@ -7672,11 +7835,15 @@ const Wizard = (() => {
     } else if (act === 'award-cancel') {
       const id = b.dataset.id;
       askConfirm('Take this award back? The player has not collected it yet.', () => tableDo(() => Cloud.table.cancelAward(id)));
-    }
-    else if (act === 'remove') {
+    } else if (act === 'remove' || act === 'block') {
       const uid = _tb.sheet && _tb.sheet.uid;
-      if (uid) askConfirm('Remove this player from the table? They can join again with the code.', () => { closeTableSheet(); tableDo(() => Cloud.table.remove(uid)); });
-    } else if (act === 'copy') {
+      if (!uid) return;
+      askConfirm(act === 'remove'
+        ? `Remove ${name} from the campaign? Their character leaves it. They can rejoin with the invite link.`
+        : `Block ${name}? They are removed, and can't rejoin, even with the invite link, until you unblock them.`,
+      () => { closeTableSheet(); tableDo(() => (act === 'remove' ? Cloud.table.remove(uid) : Cloud.table.block(uid))); });
+    } else if (act === 'unblock') tableDo(() => Cloud.table.unblock(b.dataset.uid));
+    else if (act === 'copy') {
       const link = b.dataset.link;
       const done = ok => flashBtn(b, ok ? 'Copied' : 'Copy failed');
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => done(true), () => done(false));
@@ -7732,18 +7899,29 @@ const Wizard = (() => {
       if (i) {
         e.preventDefault();
         const k = i.dataset.tableIn;
-        const go = modal.querySelector(`[data-table-act="${k === 'code' ? 'join' : k.startsWith('aw-') ? 'award' : 'create'}"]`);
+        const go = modal.querySelector(`[data-table-act="${k.startsWith('aw-') ? 'award' : 'create'}"]`);
         if (go) go.click();
       }
     };
     modal.addEventListener('keydown', _tableKey);
+    // The two pickers: the character's campaign, and the campaign the GM runs.
+    _tableChange = e => {
+      const p = e.target.closest('[data-camp-pick]');
+      if (p) { tableDo(() => setCharCampaign(p.value)); return; }
+      const g = e.target.closest('[data-gm-camp]');
+      if (g && g.value) { closeTableSheet(); setGmPick(g.value); Cloud.table.follow(); drawTable(); }
+    };
+    modal.addEventListener('change', _tableChange);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
     let seatWas = '', jobsWas = '';
     const follow = () => {
       const v = Cloud.table.view();
       btn.dataset.table = v.table ? v.table.role : '';
-      btn.title = v.table ? `Table: ${v.table.name}` : 'Table';
+      btn.title = v.table ? `Campaign: ${v.table.name}` : 'Campaigns';
+      btn.setAttribute('aria-label', btn.title);
+      // Game Master mode picks the first of the GM's campaigns once the list arrives.
+      if (!v.table && getPlayMode() === 'gm') Cloud.table.follow();
       if (_tb.sheet && (!v.table || v.table.role !== 'gm')) closeTableSheet();
       drawTable();
       const now = v.table ? v.table.id + v.table.role : '';
@@ -7770,6 +7948,8 @@ const Wizard = (() => {
       Holonet.init({
         view: () => Cloud.table.view(),
         send: (to, text) => Cloud.table.sendMessage(to, text),
+        clear: () => askConfirm('Clear every HoloNet message in this campaign, for everyone? This cannot be undone.',
+          () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
         sound: () => Sound.play('comm'),
         alert: holonetAlert,
       });
@@ -7782,15 +7962,14 @@ const Wizard = (() => {
       state.duty.value = Math.max(0, Math.min(100, Math.round(+f.value) || 0));
       saveState();
     });
-    Cloud.onStatus(() => drawTable());
-    // Opened from a join link: the panel, with the code filled in. The code
-    // is kept through a sign-in that reloads the page (the emailed link).
-    let invite = Cloud.table.invited();
-    try {
-      if (invite) sessionStorage.setItem(TABLE_INVITE_KEY, invite);
-      else invite = sessionStorage.getItem(TABLE_INVITE_KEY) || '';
-    } catch (e) {}
-    if (invite) { _tb.code = invite; setTimeout(openTablePanel, 600); }
+    // Opened from an invite link: keep its token on the device at once, so it
+    // survives signing in (an emailed sign-in link opens a fresh page).
+    const token = Cloud.table.invited();
+    if (token) { try { localStorage.setItem(JOIN_KEY, token); } catch (e) {} }
+    Cloud.onStatus(st => {
+      drawTable();
+      if (st.user ? st.state !== 'loading' : st.state === 'out') processInvite();
+    });
   }
 
   // A private message from the GM interrupts, once.
@@ -8088,6 +8267,7 @@ const Wizard = (() => {
     initTable();
     Cloud.start({ local: cloudLocal, card: tableCard, hasChar: tableHasChar, receive: tableReceive,
                   shares: tableShares, merge: tableMerge, apply: tableApply, ask: tableAsk,
+                  want: wantCampaign, gone: campaignGone,
                   conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail,
                   gm: { get: () => GM.exportForSync(), set: (json, rev) => GM.takeFromSync(json, rev) } });
   }
@@ -8258,11 +8438,11 @@ const Wizard = (() => {
     const c = $('#step-content');
     c.innerHTML = `
       <div class="step-header"><h2>Table</h2>
-        <p>Your players at a glance. Tap one to read their sheet as they play, and send XP and credits from here.</p></div>
+        <p>Your campaign and its players at a glance. Tap a player to read their sheet as they play, and send XP and credits from here.</p></div>
       <div id="gm-table-host" class="tb-page"></div>`;
     const host = $('#gm-table-host');
-    if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); }
-    if (typeof Cloud === 'undefined' || !Cloud.table) { host.innerHTML = '<div class="cart-empty">Tables need the app\'s cloud support, which did not load.</div>'; return; }
+    if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); host.addEventListener('change', _tableChange); }
+    if (typeof Cloud === 'undefined' || !Cloud.table) { host.innerHTML = '<div class="cart-empty">Campaigns need the app\'s cloud support, which did not load.</div>'; return; }
     drawTable();
     Cloud.warm();
   }
@@ -9609,7 +9789,7 @@ const Wizard = (() => {
       if (det.kind === 'init') {
         const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
         if (getPlayMode() === 'gm') {
-          if (!tv || !tv.table || tv.table.role !== 'gm') { askNotice('Open a table on the Table tab to keep an initiative order with your players.'); return; }
+          if (!tv || !tv.table || tv.table.role !== 'gm') { askNotice('Open a campaign on the Table tab to keep an initiative order with your players.'); return; }
           Cloud.table.initAdd({ side: 'npc', label: (_initName || 'Enemy').slice(0, 30), s: Math.round(+det.s) || 0, a: Math.round(+det.a) || 0 })
             .then(() => Sound.play('tab')).catch(err => askNotice(err.message));
           return;

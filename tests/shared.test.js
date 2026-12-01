@@ -32,7 +32,6 @@ function person(cloud, uid, name, character) {
       ask: r => { p.asked.push(r); return p.answer; },
     },
     ui: { changed: () => {}, note: t => p.notes.push(t) },
-    remember: { get: () => p.saved, set: v => { p.saved = v; } },
   });
   p.v = () => p.seat.view();
   p.sh = () => p.v().shared;
@@ -44,10 +43,11 @@ async function table() {
   const ann = person(cloud, 'ann', 'Ann');
   const bo = person(cloud, 'bo', 'Bo');
   const code = await gm.seat.create('Table');
-  await ann.seat.join(code);
-  await bo.seat.join(code);
   await tick();
-  return { cloud, gm, ann, bo, code };
+  const join = async p => { await p.seat.joinInvite(gm.v().invite); await p.seat.open(code); await tick(); };
+  await join(ann);
+  await join(bo);
+  return { cloud, gm, ann, bo, code, join };
 }
 
 test('the Destiny Pool is shared, and follows the rules for flipping', async () => {
@@ -115,7 +115,7 @@ test('the GM rolls the session check for the table', async () => {
 });
 
 test('a shared ship: everyone sees it; damage and seats are free, refits wait for the owner', async () => {
-  const { gm, ann, bo, cloud, code } = await table();
+  const { gm, ann, bo, cloud, code, join } = await table();
   ann.ships.s1 = { id: 's1', key: 'YT1300', nickname: 'Rusty Mynock', shared: true, htCur: 0, ssCur: 0 };
   ann.ships.s2 = { id: 's2', key: 'XWING', nickname: 'Not shared' };
   await ann.seat.publish();
@@ -137,7 +137,7 @@ test('a shared ship: everyone sees it; damage and seats are free, refits wait fo
   await assert.rejects(gm.seat.seat('ann_s1', 'pilot', 'pc:gm').then(() => { throw new Error('the GM can, as owner stand-in'); }), /the GM can/);
   await gm.seat.seat('ann_s1', 'pilot', 'pc:bo');   // the GM may move people; put Bo back
   const carl = person(cloud, 'carl', 'Carl');
-  await carl.seat.join(code); await tick();
+  await join(carl);
   await assert.rejects(carl.seat.seat('ann_s1', 'pilot', 'pc:carl'), /Only the ship's owner/);
   await bo.seat.seat('ann_s1', 'pilot', '');           // Bo gets out of his own seat
   await tick();
@@ -182,8 +182,7 @@ test('the owner is away: a request waits, and the GM can allow it in their place
   // Ann comes back: her device applies it and clears it, without asking.
   const back = person(cloud, 'ann', 'Ann', ann.char);
   back.ships = ann.ships;
-  back.saved = ann.saved;
-  await back.seat.resume();
+  await back.seat.open(code);
   await tick(6);
   assert.equal(back.asked.length, 0);
   assert.equal(back.ships.s1.nickname, 'GM-approved name');
@@ -259,7 +258,7 @@ test('leaving takes your shares and slot with you; closing clears everything', a
   await ann.seat.initRoll(1, 1, 'A');
   await bo.seat.initRoll(1, 1, 'B');
   await tick();
-  await ann.seat.leave();
+  await ann.seat.leaveCampaign(code);
   await tick();
   assert.equal(gm.sh().vehicles.length, 0);
   assert.deepEqual(gm.sh().initiative.map(s => s.id), ['bo']);

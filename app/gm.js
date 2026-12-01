@@ -428,7 +428,7 @@ const GM = (() => {
     const picker = d.encounters.length ? `
         <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
     const shared = T ? hooks.tools(T, ['destiny', 'init'])
-      : '<div class="gm-note">Open a table on the Table tab to share the Destiny Pool and the initiative order with your players. Enemies, damage, conditions and rounds work here either way.</div>';
+      : '<div class="gm-note">Open a campaign on the Table tab to share the Destiny Pool and the initiative order with your players. Enemies, damage, conditions and rounds work here either way.</div>';
     const foes = enc ? enc.foes.map(f => foeRow(enc, f)).join('') : '';
     const lib = d.npcs.length ? `
         <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your library">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
@@ -554,7 +554,7 @@ const GM = (() => {
       <div class="step-header"><h2>Campaign ${Reference.link('gmtools')}</h2>
         <p>The session check and your own notes. Nothing here is shown to players except the result of the check.</p></div>
       ${T ? hooks.tools(T, ['session'])
-        : '<div class="gm-note">Open a table on the Table tab to roll the group\'s Obligation or Duty check against your players\' characters.</div>'}
+        : '<div class="gm-note">Open a campaign on the Table tab to roll the group\'s Obligation or Duty check against your players\' characters.</div>'}
       <div class="settings-section-label">Session notes</div>
       <textarea class="veh-notes gm-notes" data-gm-field="notes" rows="14" maxlength="20000" placeholder="Where the last session ended, loose threads, names you made up on the spot...">${esc(d.notes)}</textarea>
       <div class="settings-section-label">Prepared encounters<span class="sell-count">${d.encounters.length}</span></div>
