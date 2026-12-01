@@ -7,14 +7,23 @@
      the page      network first; the saved copy is used only when the network
                    fails or takes longer than PAGE_TIMEOUT_MS
      ?v= files     saved copy first, since a versioned address never changes
+                   (but see "A release in progress" below)
      other files   saved copy at once, refreshed in the background
      fonts         the same, so the display typeface survives offline
 
    The list of files to keep is read out of the page itself, so there is no
    second list to forget when index.html changes. Characters live in the
-   browser's own storage and are not touched here. */
+   browser's own storage and are not touched here.
 
-const CACHE = 'swrpg-v1';
+   A release in progress: the site's file server ignores the ?v= part of an
+   address, so for a few minutes after a release it can hand back the old
+   app.js under the new app.js?v= address. Kept for good, that old file
+   breaks the app on this device for good. Every file of one release carries
+   that release's Last-Modified time, though, so a file older than the page
+   that names it is one of those: it is not kept, and one already kept is
+   fetched again. */
+
+const CACHE = 'swrpg-v2';                       // v2: drops copies a release in progress may have spoiled
 const SCOPE = self.registration.scope;          // e.g. https://playstarwarsrpg.com/
 const PAGE = SCOPE;                             // the one page, saved under the scope address
 const PAGE_TIMEOUT_MS = 4000;
@@ -37,6 +46,10 @@ function filesNamedIn(html) {
 }
 
 function storable(res) { return res && (res.ok || res.type === 'opaque'); }
+// When a response's file was released (0 when it does not say).
+function released(res) { return (res && Date.parse(res.headers.get('last-modified') || '')) || 0; }
+// A file from an older release than the page that names it.
+function olderThan(res, pageAt) { return !!pageAt && !!released(res) && released(res) < pageAt; }
 
 // The font stylesheet names the font files themselves. Save both, so the
 // display typeface is already there the first time the app starts offline.
@@ -62,7 +75,8 @@ async function saveFontFiles(cache, cssHref) {
 }
 
 // Save every file the page names, then drop older ?v= copies of those files.
-async function saveFilesFor(html) {
+// pageAt: when the page was released.
+async function saveFilesFor(html, pageAt) {
   const cache = await caches.open(CACHE);
   const wanted = filesNamedIn(html);
   await Promise.all(wanted.map(async href => {
@@ -70,7 +84,7 @@ async function saveFilesFor(html) {
     if (await cache.match(href, { ignoreVary: true })) return;
     try {
       const res = await fetch(new Request(href, { cache: 'reload' }));
-      if (storable(res)) await cache.put(href, res);
+      if (storable(res) && !olderThan(res, pageAt)) await cache.put(href, res);
     } catch (e) { /* offline or blocked: try again on the next visit */ }
   }));
   const keep = new Set(wanted);
@@ -89,8 +103,8 @@ self.addEventListener('install', event => {
     if (!res.ok) throw new Error('page unavailable');
     const html = await res.clone().text();
     const cache = await caches.open(CACHE);
-    await cache.put(PAGE, res);
-    await saveFilesFor(html);
+    await cache.put(PAGE, res.clone());
+    await saveFilesFor(html, released(res));
     await self.skipWaiting();
   })());
 });
@@ -113,8 +127,8 @@ async function servePage(event) {
       const copy = res.clone();
       event.waitUntil((async () => {
         const html = await copy.clone().text();
-        await cache.put(PAGE, copy);
-        await saveFilesFor(html);
+        await cache.put(PAGE, copy.clone());
+        await saveFilesFor(html, released(copy));
       })());
     }
     return res;
@@ -130,13 +144,26 @@ async function servePage(event) {
   }
 }
 
-// A file: the saved copy when there is one; versioned files never re-fetch.
+// A file: the saved copy when there is one; versioned files never re-fetch,
+// unless the saved one is older than the page (a release in progress).
 async function serveFile(event, versioned) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(event.request, { ignoreVary: true });
-  if (saved && versioned) return saved;
-  const fresh = fetch(event.request).then(res => {
-    if (storable(res)) {
+  if (saved && versioned) {
+    const pageAt = released(await cache.match(PAGE));
+    if (!olderThan(saved, pageAt)) return saved;
+    try {
+      const res = await fetch(new Request(event.request.url, { cache: 'reload' }));
+      if (res.ok) {
+        if (!olderThan(res, pageAt)) event.waitUntil(cache.put(event.request, res.clone()).catch(() => {}));
+        return res;
+      }
+    } catch (e) { /* offline: the saved copy is all there is */ }
+    return saved;
+  }
+  const fresh = fetch(event.request).then(async res => {
+    const pageAt = versioned ? released(await cache.match(PAGE)) : 0;
+    if (storable(res) && !olderThan(res, pageAt)) {
       const copy = res.clone();
       event.waitUntil(cache.put(event.request, copy).catch(() => {}));
     }

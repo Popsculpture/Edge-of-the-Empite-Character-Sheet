@@ -2201,7 +2201,9 @@ const Sheet = (() => {
     const name = String(m.charName || 'Unnamed').slice(0, 60);
     const bar = (cls, label, cur, max) => {
       const c = num0(cur), mx = num0(max);
-      const pct = mx ? Math.min(100, c / mx * 100) : 0;
+      // What is left before the threshold, as on the HUD: full when unhurt,
+      // empty at (or past) the threshold.
+      const pct = mx ? Math.max(0, Math.min(100, (mx - c) / mx * 100)) : 0;
       return `<span class="tb-v ${cls}${mx && c > mx ? ' over' : ''}"><i>${label}</i><b>${c}</b><small>/ ${mx}</small>
           <span class="tb-bar" aria-hidden="true"><span style="width:${pct.toFixed(0)}%"></span></span></span>`;
     };
