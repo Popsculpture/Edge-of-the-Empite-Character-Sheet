@@ -149,9 +149,13 @@ const Wizard = (() => {
   // strip of tabs with no Back/Next, so the two share that machinery
   // (stripIds); what they show is entirely separate.
   const GM_TAB_IDS = ['gm-table', 'gm-encounter', 'gm-jobs', 'gm-adversaries', 'gm-campaign', 'reference'];
-  function getPlayMode() { return localStorage.getItem(PLAY_KEY) || 'creation'; }
+  const MODES = ['creation', 'play', 'gm'];
+  // A missing or unrecognised setting reads as Creation here, so the rest of
+  // the app always has a real mode; boot shows Home over it (see canResume).
+  function getPlayMode() { const m = localStorage.getItem(PLAY_KEY); return MODES.includes(m) ? m : 'creation'; }
   const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : PLAY_TAB_IDS);
   function setPlayMode(mode) {
+    _home = false;   // choosing a mode always leaves Home
     localStorage.setItem(PLAY_KEY, mode);
     if (mode === 'gm') {
       const ix = STEPS.findIndex(s => s.id === 'gm-table');
@@ -194,6 +198,7 @@ const Wizard = (() => {
   // Play mode's mobile swipe: move dir (+1/-1) within the play tab order.
   // Clamped at either end rather than wrapping, matching the old Back/Next.
   function swipeChangeTab(dir) {
+    if (_home) return;
     const curId = STEPS[state.step] && STEPS[state.step].id;
     const idx = stripIds().indexOf(curId);
     if (idx < 0) return;
@@ -1861,6 +1866,9 @@ const Wizard = (() => {
     // A dice tray opened from the phone menu on another tab goes away on leaving it.
     if (_diceTrayStep !== state.step) { document.body.classList.remove('dc-anywhere'); _diceTrayStep = state.step; }
     const inPlay = getPlayMode() === 'play', inGm = getPlayMode() === 'gm';
+    // Home sits over whichever mode is underneath (see renderHome).
+    document.body.classList.toggle('home-open', _home);
+    renderHome();
     // GM mode wears Play's chrome: a strip of tabs, no Back/Next, the phone menu.
     document.body.classList.toggle('play-mode', inPlay || inGm);
     document.body.classList.toggle('gm-mode', inGm);
@@ -1876,7 +1884,11 @@ const Wizard = (() => {
     // specializations beneath, and the Sheet's own header card is hidden.
     const title = $('.site-title'), subtitle = $('.site-subtitle'), specsLine = $('.site-specs');
     if (title && subtitle && specsLine) {
-      if (inPlay) {
+      if (_home) {
+        title.textContent = 'STAR WARS RPG';
+        subtitle.textContent = 'Home';
+        specsLine.textContent = '';
+      } else if (inPlay) {
         const species = Engine.getSpecies(state.speciesKey);
         const specNames = Engine.ownedSpecKeys(state).map(k => (Engine.getSpec(k) || {}).name).filter(Boolean);
         title.textContent = (state.name || '').trim() || 'Unnamed Character';
@@ -1893,8 +1905,8 @@ const Wizard = (() => {
         specsLine.textContent = '';
       }
     }
-    syncTopPortrait(inPlay);
-    syncAlerts(inPlay);
+    syncTopPortrait(inPlay && !_home);
+    syncAlerts(inPlay && !_home);
     renderProgress();
     renderStep();
     renderNav();
@@ -1962,6 +1974,111 @@ const Wizard = (() => {
     renderRail();
   }
 
+  // ── Home ───────────────────────────────────────────────────────────────────
+  // The front door, and the fallback: shown at start-up whenever there is
+  // nothing to resume (no mode was ever chosen, the saved one is not a mode
+  // this version knows, or the working character is still blank), and from
+  // the mode badge at any time. It is a screen over the current mode rather
+  // than a mode of its own, so nothing else in the app has to know about it.
+  let _home = false;
+  function characterStarted(s) { return !!(s && (s.game || s.speciesKey || (s.name || '').trim())); }
+  function canResume() {
+    const saved = localStorage.getItem(PLAY_KEY);
+    if (!MODES.includes(saved)) return false;
+    return saved === 'gm' || characterStarted(state);
+  }
+  function setHome(open) {
+    _home = !!open;
+    setBenchOpen(null);
+    render();
+    window.scrollTo(0, 0);
+  }
+  // Where a character belongs: Play once it is built, else Creation, at the
+  // first build step still to do.
+  function enterCharacter() {
+    if (!creationBlocked()) { setPlayMode('play'); return; }
+    const build = buildOrder();
+    state.step = build.find(i => !STEPS[i].valid()) ?? build[0];
+    setPlayMode('creation');
+  }
+  // The mode Continue goes back to: the saved one, or wherever the character belongs.
+  function resumeMode() {
+    const saved = localStorage.getItem(PLAY_KEY);
+    if (MODES.includes(saved) && (saved === 'gm' || characterStarted(state))) return saved;
+    return characterStarted(state) ? (creationBlocked() ? 'creation' : 'play') : null;
+  }
+  // Open a saved character: in Play if it is finished, else back in Creation.
+  function openCharacter(id) {
+    const open = () => {
+      if (id !== state.id) loadFromRoster(id);
+      enterCharacter();
+    };
+    // The working character only lives in the autosave until it is saved to
+    // the roster, so loading over it gets the same warning Settings gives.
+    if (id !== state.id && characterStarted(state) && !getRoster().some(e => e.id === state.id)) {
+      askConfirm('Open this character? Your current character has not been saved to the roster and will be lost.', open);
+    } else open();
+  }
+  function homeAct(e) {
+    const b = e.target.closest('[data-home]');
+    if (!b) return;
+    const act = b.dataset.home;
+    if (act === 'continue') {
+      if (canResume()) setHome(false);
+      else enterCharacter();   // no usable saved mode: go where the character belongs
+    }
+    else if (act === 'gm') setPlayMode('gm');
+    else if (act === 'join') openTablePanel();
+    else if (act === 'settings') openThemePanel();
+    else if (act === 'open') openCharacter(b.dataset.id);
+    else if (act === 'new') {
+      if (characterStarted(state)) newCharacter();   // asks first; clears, then lands in Creation
+      else { state.step = buildOrder()[0]; setPlayMode('creation'); }
+    }
+  }
+  function renderHome() {
+    const el = $('#home');
+    if (!el) return;
+    if (!_home) { el.innerHTML = ''; return; }
+    const mode = resumeMode();
+    const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey);
+    const started = characterStarted(state);
+    const who = started ? ((state.name || '').trim() || 'Unnamed character') : '';
+    const what = [species && species.name, career && career.name].filter(Boolean).join(' · ');
+    let resume = '';
+    if (mode) {
+      resume = mode === 'gm'
+        ? `<button type="button" class="home-continue" data-home="continue">
+             <span class="home-kicker">Continue</span><b>Game Master</b><i>Back to your table and prep</i><em aria-hidden="true">&#9656;</em></button>`
+        : `<button type="button" class="home-continue" data-home="continue">
+             <span class="home-kicker">Continue in ${MODE_META[mode][0]}</span><b>${esc(who)}</b><i>${esc(what) || 'Just begun'}</i><em aria-hidden="true">&#9656;</em></button>`;
+    }
+    const roster = getRoster();
+    const rows = roster.map(r => {
+      const bits = [r.species, r.line ? String(r.line).toUpperCase() : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="home-char" data-home="open" data-id="${esc(r.id)}">
+          <b>${esc(r.name || 'Unnamed')}</b><i>${esc(bits)}</i><em>${r.id === state.id ? 'Current' : 'Open'} &#9656;</em></button>`;
+    }).join('');
+    const tile = (act, glyph, title, sub) => `
+        <button type="button" class="home-tile" data-home="${act}">
+          <i class="mode-glyph" data-mode="${glyph}" aria-hidden="true"></i><b>${title}</b><span>${sub}</span></button>`;
+    el.innerHTML = `
+      <div class="home-inner">
+        <div class="home-head"><h1>Where to?</h1>
+          <p>${resume ? 'Pick up where you left off, or start something else.' : 'Build a character, open one you have saved, or run the game.'}</p></div>
+        ${resume}
+        <div class="home-tiles">
+          ${tile('new', 'creation', 'New character', 'Build one step by step')}
+          ${tile('gm', 'gm', 'Game Master', 'Run the game for your players')}
+          ${tile('join', 'play', 'Campaigns', 'Join your GM’s table or see yours')}
+        </div>
+        <div class="home-section">Your characters</div>
+        ${rows ? `<div class="home-chars">${rows}</div>`
+               : `<p class="home-empty">No saved characters on this device yet. If you keep them in the cloud, sign in under
+                  <button type="button" class="home-link" data-home="settings">Settings</button> and they will appear here.</p>`}
+      </div>`;
+  }
+
   // ── Creation mode: the bench ───────────────────────────────────────────────
   // Creation does not wear Play's strip of tabs. Its steps run down a numbered
   // rail on the left, each showing what was chosen there, and the character as
@@ -1977,11 +2094,12 @@ const Wizard = (() => {
   function renderModeBadge() {
     const b = $('#mode-badge'), menu = $('#mode-menu');
     if (!b || !menu) return;
-    const mode = getPlayMode();
+    const mode = _home ? 'home' : getPlayMode();
+    const names = Object.assign({ home: ['Home', 'Characters, modes and campaigns'] }, MODE_META);
     b.dataset.mode = mode;
-    b.innerHTML = `<i class="mode-glyph" aria-hidden="true"></i><span class="mode-long">${MODE_META[mode][0]}</span><span class="mode-short">${mode === 'gm' ? 'GM' : MODE_META[mode][0]}</span>`;
-    b.setAttribute('aria-label', `Mode: ${MODE_META[mode][0]}. Change mode`);
-    menu.innerHTML = Object.entries(MODE_META).map(([k, m]) => `
+    b.innerHTML = `<i class="mode-glyph" aria-hidden="true"></i><span class="mode-long">${names[mode][0]}</span><span class="mode-short">${mode === 'gm' ? 'GM' : names[mode][0]}</span>`;
+    b.setAttribute('aria-label', `${names[mode][0]}. Change mode`);
+    menu.innerHTML = Object.entries(names).map(([k, m]) => `
       <button type="button" role="menuitemradio" aria-checked="${k === mode}" class="mode-opt${k === mode ? ' active' : ''}" data-mode-pick="${k}">
         <i class="mode-glyph" data-mode="${k}" aria-hidden="true"></i><span><b>${m[0]}</b><em>${m[1]}</em></span>
       </button>`).join('');
@@ -7689,6 +7807,7 @@ const Wizard = (() => {
       // A blank character has nothing to show in Play mode's trimmed tabs, so
       // drop back to Creation regardless of what the last character used.
       localStorage.setItem(PLAY_KEY, 'creation');
+      _home = false;
       state = defaultState(); resetTalentTabUi();
       // The engine's item overlays belong to the character that just went
       // away; leave them in place and the next one inherits its gear.
@@ -9393,6 +9512,9 @@ const Wizard = (() => {
     // level) are stored separately, so boot can land on a step the current
     // mode's strip does not offer; self-heal to the Sheet when that happens.
     ensurePlayStepValid();
+    // Nothing to pick up where it was left: start at Home, not in Creation.
+    _home = !canResume();
+    $('#home').addEventListener('click', homeAct);
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
@@ -9460,7 +9582,10 @@ const Wizard = (() => {
       const el = e.target.closest('[data-mode-pick]');
       if (!el) return;
       setModeMenuOpen(false);
-      if (el.dataset.modePick !== getPlayMode()) setPlayMode(el.dataset.modePick);
+      const pick = el.dataset.modePick;
+      if (pick === 'home') setHome(true);
+      else if (pick !== getPlayMode()) setPlayMode(pick);
+      else setHome(false);
     });
     document.addEventListener('click', e => {
       if (!e.target.closest('.mode-wrap')) setModeMenuOpen(false);
