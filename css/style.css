@@ -2075,6 +2075,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
   .talent-panel .talent-card { display: block !important; }
   body { background: #fff; color: #000; }
   #site-header, #progress-track, #wizard-nav, #header-xp, #header-credits { display: none; }
+  #create-rail, #create-draft, #create-stepper { display: none !important; }
   #mobile-nav { display: none !important; }
   .sheet-panel { border: 1px solid #ccc; }
   .sheet-panel-title { color: #666; border-bottom-color: #ccc; }
@@ -6404,3 +6405,182 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .hn-inner .theme-modal-header { gap: 8px; }
 .hn-inner .theme-modal-header h3 { flex: 1 1 auto; }
 .hn-clear.hidden { display: none; }
+
+/* ── Creation mode: the bench ────────────────────────────────────────────────
+   Play and Game Master are a strip of tabs over one page. Creation is a
+   different shape, so the mode is plain at a glance: its steps run down a
+   numbered rail on the left (wizard.js renderRail), the step being worked on
+   sits in the middle over a faint drafting grid, and the character so far
+   fills in on the right (renderDraft). On a narrow or phone screen the rail
+   folds into a step counter under the header and the draft into a card opened
+   from the Back/Next bar. */
+#create-rail, #create-draft, #create-stepper, #btn-draft { display: none; }
+#workbench { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.nav-mid { display: inline-flex; align-items: center; gap: 12px; }
+
+/* The header's mode badge. Each mode has its own outline as well as its own
+   word: dashed for a draft, solid fill for play, a plain ring for the GM. */
+.mode-wrap { position: relative; display: inline-flex; }
+.mode-badge {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+  border: 1px solid var(--accent-border); border-radius: 999px; background: none; color: var(--accent);
+  font: inherit; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  white-space: nowrap; cursor: pointer; transition: filter 0.15s;
+}
+.mode-badge:hover { filter: brightness(1.2); }
+.mode-short { display: none; }
+.mode-badge:focus-visible, .mode-opt:focus-visible, .rail-step:focus-visible, #create-stepper:focus-visible, .draft-todo-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mode-badge[data-mode="creation"] { border-style: dashed; }
+.mode-badge[data-mode="play"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.mode-badge[data-mode="gm"] { background: var(--surface2); border-color: var(--accent); }
+.mode-glyph { flex: none; display: inline-block; width: 9px; height: 9px; background: currentColor; }
+.mode-badge[data-mode="creation"] .mode-glyph, .mode-glyph[data-mode="creation"] { background: none; border: 2px solid currentColor; }
+.mode-badge[data-mode="play"] .mode-glyph, .mode-glyph[data-mode="play"] { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.mode-badge[data-mode="gm"] .mode-glyph, .mode-glyph[data-mode="gm"] { border-radius: 50%; }
+.mode-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 200; width: 260px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.mode-menu.hidden { display: none; }
+.mode-opt {
+  display: flex; align-items: center; gap: 11px; padding: 9px 10px; text-align: left;
+  background: none; border: 1px solid transparent; border-radius: var(--radius); color: var(--text); font: inherit; cursor: pointer;
+}
+.mode-opt:hover { background: var(--surface2); }
+.mode-opt.active { border-color: var(--accent-border); background: var(--accent-bg); }
+.mode-opt .mode-glyph { color: var(--accent); }
+.mode-opt b { display: block; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.mode-opt em { display: block; font-style: normal; font-size: 0.76rem; color: var(--muted); }
+
+@media screen {
+  body.create-mode #progress-track { display: none; }
+  body.create-mode #workbench {
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  /* The step counter (narrow screens): tap it and the rail drops down. */
+  body.create-mode #create-stepper {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 12px;
+    width: 100%; padding: 7px 16px 0; cursor: pointer;
+    background: var(--surface); border: 0; border-bottom: 1px solid var(--border); color: var(--text); font: inherit;
+  }
+  .cs-count { justify-self: end; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .cs-label { font-size: 0.92rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The menu mark, left; the step's name stays centred between it and the count. */
+  .cs-go { justify-self: start; font-size: 1.7rem; line-height: 1; color: var(--text); }
+  body.rail-open .cs-go { color: var(--accent); }
+  .cs-bar { grid-column: 1 / -1; height: 3px; margin: 5px -16px 0; background: var(--border); }
+  .cs-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+
+  /* The rail. By default (narrow) it is a drawer under the counter. */
+  body.create-mode.rail-open #create-rail {
+    display: block; position: fixed; top: var(--sticky-h, 96px); left: 0; right: 0; z-index: 95;
+    max-height: calc(100vh - var(--sticky-h, 96px) - 24px); overflow-y: auto; padding: 8px 0 12px;
+    background: var(--surface); border-bottom: 1px solid var(--accent-border); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  }
+  .rail-head { padding: 10px 17px 6px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .rail-head-2 { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .rail-step {
+    position: relative; display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 7px 12px 7px 14px;
+    background: none; border: 0; border-left: 3px solid transparent; color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+  }
+  .rail-step:hover:not(.locked):not(.active) { background: var(--surface2); color: var(--text); }
+  .rail-list .rail-step:not(:last-child)::after { content: ''; position: absolute; left: 24.5px; top: 30px; bottom: -7px; width: 1px; background: var(--border); }
+  .rail-n {
+    flex: none; position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px;
+    border: 1px solid var(--border); border-radius: 50%; background: var(--bg); font-size: 0.7rem; font-weight: 700; line-height: 1;
+  }
+  .rail-t { min-width: 0; padding-top: 2px; }
+  .rail-t b { display: block; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+  .rail-t i { display: block; font-style: normal; font-size: 0.78rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-step.done .rail-n { border-color: var(--success); color: var(--success); }
+  .rail-step.active { border-left-color: var(--accent); background: var(--accent-bg); color: var(--accent); cursor: default; }
+  .rail-step.active .rail-n { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+  .rail-step.locked { opacity: 0.45; cursor: default; }
+  .rail-step.lookup .rail-n { width: 10px; height: 10px; margin: 6px; border-radius: 2px; }
+  .rail-step.lookup.active .rail-n { background: var(--accent); }
+  .rail-list .rail-step.lookup::after { display: none; }
+
+  /* The draft. By default it is a card called up by the Draft button. */
+  body.create-mode:not(.on-sheet) #btn-draft { display: inline-flex; align-items: center; gap: 7px; }
+  .draft-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--bg); font-style: normal; font-size: 0.68rem; font-weight: 700; }
+  body.create-mode.draft-open #create-draft {
+    display: block; position: fixed; right: 16px; bottom: 76px; z-index: 95; width: 270px;
+    max-height: calc(100vh - var(--sticky-h, 96px) - 100px); overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--accent-border); border-radius: var(--radius); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  }
+  #create-draft { padding: 14px 16px 16px; }
+  .draft-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .draft-close { background: none; border: 0; color: var(--muted); font-size: 1.3rem; line-height: 1; padding: 0 4px; cursor: pointer; }
+  .draft-name { margin-top: 8px; font-size: 1.05rem; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; line-height: 1.25; }
+  .draft-name.empty { color: var(--muted); font-weight: 400; font-style: italic; }
+  .draft-sub { margin-top: 2px; font-size: 0.8rem; color: var(--text); }
+  .draft-chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+  .draft-char, .draft-stat { padding: 6px 2px 5px; text-align: center; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+  .draft-char b { display: block; font-size: 1.15rem; line-height: 1.15; color: var(--text); }
+  .draft-char span, .draft-stat span { display: block; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .draft-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+  .draft-stat b { display: block; font-size: 0.95rem; color: var(--text); }
+  .draft-meter { margin-top: 14px; }
+  .draft-meter-top { display: flex; align-items: baseline; gap: 6px; }
+  .draft-meter-top span, .draft-line span, .draft-todo-head { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .draft-meter-top b { margin-left: auto; font-size: 1.05rem; color: var(--accent); }
+  .draft-meter-top em { font-style: normal; font-size: 0.76rem; color: var(--muted); }
+  .draft-bar { height: 5px; margin-top: 4px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .draft-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+  .draft-meter.warn .draft-meter-top b { color: var(--danger); }
+  .draft-meter.warn .draft-bar i { background: var(--danger); }
+  .draft-line { display: flex; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+  .draft-line b { font-size: 0.95rem; color: var(--text); }
+  .draft-todo-head { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .draft-todo { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .draft-todo-item {
+    padding: 6px 9px; text-align: left; background: none; border: 1px dashed var(--border); border-radius: var(--radius);
+    color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer;
+  }
+  .draft-todo-item:hover { border-color: var(--accent-border); color: var(--accent); }
+  .draft-todo-item.warn { border-color: var(--danger); color: var(--danger); }
+}
+
+/* A window wide enough for the rail as a column. */
+@media screen and (min-width: 900px) {
+  html:not(.vp-mobile) body.create-mode {
+    #create-stepper { display: none; }
+    #workbench { display: grid; grid-template-columns: 212px minmax(0, 1fr); align-items: start; }
+    #create-rail, &.rail-open #create-rail {
+      display: block; position: sticky; top: var(--sticky-h, 60px); left: auto; right: auto; z-index: 1;
+      height: calc(100vh - var(--sticky-h, 60px)); max-height: none; overflow-y: auto; padding: 8px 0 80px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent); border-right: 1px solid var(--border); border-bottom: 0; box-shadow: none;
+    }
+  }
+}
+/* Wider still: the draft takes a column of its own, except on the steps that
+   need the room (the talent and Force trees, the HUD, the Holocron). */
+@media screen and (min-width: 1240px) {
+  html:not(.vp-mobile) body.create-mode:not(.bench-full) {
+    #workbench { grid-template-columns: 212px minmax(0, 1fr) 262px; }
+    #btn-draft, .draft-close { display: none; }
+    #create-draft, &.draft-open #create-draft {
+      display: block; position: sticky; top: var(--sticky-h, 60px); right: auto; bottom: auto; z-index: 1; width: auto;
+      height: calc(100vh - var(--sticky-h, 60px)); max-height: none; overflow-y: auto; padding-bottom: 80px;
+      background: color-mix(in srgb, var(--surface) 88%, transparent); border: 0; border-left: 1px solid var(--border); border-radius: 0; box-shadow: none;
+    }
+  }
+}
+/* Phone: the badge shrinks, and the draft is a sheet across the bottom. */
+html.vp-mobile {
+  .mode-badge { padding: 5px 8px; font-size: 0.6rem; letter-spacing: 0.06em; }
+  .mode-menu { position: fixed; top: 54px; right: 8px; }
+  body.create-mode.draft-open #create-draft { left: 0; right: 0; bottom: 62px; width: auto; border-radius: 12px 12px 0 0; border-width: 1px 0 0; max-height: 70vh; }
+  .nav-mid #nav-status { display: none; }
+  /* Room for the badge: it already says Creation, so the subtitle goes. */
+  body.create-mode .site-subtitle { display: none; }
+  #site-header .header-inner { min-width: 0; }
+  #site-header { gap: 6px; }
+  .mode-long { display: none; }
+  .mode-short { display: inline; }
+}

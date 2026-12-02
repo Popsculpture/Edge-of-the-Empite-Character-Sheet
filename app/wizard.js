@@ -743,6 +743,7 @@ const Wizard = (() => {
   function saveState() {
     state.rev = Date.now();
     persistState();
+    queueBench();
     if (typeof Cloud !== 'undefined') Cloud.changed();
   }
 
@@ -1847,6 +1848,11 @@ const Wizard = (() => {
     // GM mode wears Play's chrome: a strip of tabs, no Back/Next, the phone menu.
     document.body.classList.toggle('play-mode', inPlay || inGm);
     document.body.classList.toggle('gm-mode', inGm);
+    // Creation has its own page shape (the bench: see renderRail, renderDraft).
+    document.body.classList.toggle('create-mode', !inPlay && !inGm);
+    document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference'].includes(STEPS[state.step].id));
+    if (inPlay || inGm) setBenchOpen(null);
+    renderModeBadge();
     syncAutoTheme();
     applyCrystal();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
@@ -1878,6 +1884,7 @@ const Wizard = (() => {
     renderNav();
     renderHeaderXp();
     renderHeaderCredits();
+    renderDraft();
     // Arriving on a tab (not every re-render of it) plays the readout motion.
     // (Behind the start-up sequence it waits, and plays as the app appears.)
     if (_readoutStep !== state.step) {
@@ -1930,6 +1937,161 @@ const Wizard = (() => {
       requestAnimationFrame(() => act.scrollIntoView({ inline: 'center', block: 'nearest' }));
     }
     renderMobileNav();
+    renderRail();
+  }
+
+  // ── Creation mode: the bench ───────────────────────────────────────────────
+  // Creation does not wear Play's strip of tabs. Its steps run down a numbered
+  // rail on the left, each showing what was chosen there, and the character as
+  // it stands so far sits on the right (the draft). On a narrow screen the rail
+  // folds into a step counter under the header that drops it down, and the
+  // draft into a sheet opened from the Back/Next bar. The header's mode badge
+  // names the mode in all three and switches between them.
+  const MODE_META = {
+    creation: ['Creation',    'Build a character, step by step'],
+    play:     ['Play',        'Run the character at the table'],
+    gm:       ['Game Master', 'Run the game for your players'],
+  };
+  function renderModeBadge() {
+    const b = $('#mode-badge'), menu = $('#mode-menu');
+    if (!b || !menu) return;
+    const mode = getPlayMode();
+    b.dataset.mode = mode;
+    b.innerHTML = `<i class="mode-glyph" aria-hidden="true"></i><span class="mode-long">${MODE_META[mode][0]}</span><span class="mode-short">${mode === 'gm' ? 'GM' : MODE_META[mode][0]}</span>`;
+    b.setAttribute('aria-label', `Mode: ${MODE_META[mode][0]}. Change mode`);
+    menu.innerHTML = Object.entries(MODE_META).map(([k, m]) => `
+      <button type="button" role="menuitemradio" aria-checked="${k === mode}" class="mode-opt${k === mode ? ' active' : ''}" data-mode-pick="${k}">
+        <i class="mode-glyph" data-mode="${k}" aria-hidden="true"></i><span><b>${m[0]}</b><em>${m[1]}</em></span>
+      </button>`).join('');
+  }
+  function setModeMenuOpen(open) {
+    const b = $('#mode-badge'), menu = $('#mode-menu');
+    if (!b || !menu) return;
+    menu.classList.toggle('hidden', !open);
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  // What each build step has settled, for the rail's second line.
+  function railSummary(id) {
+    const nm = o => (o && o.name) || '';
+    if (id === 'details') return (state.name || '').trim();
+    if (id === 'game')    return state.game && GAMES[state.game] ? GAMES[state.game].name : '';
+    if (id === 'species') return nm(Engine.getSpecies(state.speciesKey));
+    if (id === 'career')  return nm(Engine.getCareer(state.careerKey));
+    if (id === 'spec')    return nm(Engine.getSpec(state.specKey));
+    if (id === 'skills') {
+      if (!state.specKey) return '';
+      const n = (state.freeCareerSkillPicks || []).length + (state.specBonusSkillPicks || []).length;
+      return n ? `${n} free rank${n === 1 ? '' : 's'} placed` : '';
+    }
+    if (id === 'oms') {
+      const mech = Engine.activeMechanic(state);
+      if (mech === 'morality') return [state.morality && state.morality.strength, state.morality && state.morality.weakness].filter(Boolean).join(' / ');
+      return (state[mech] && state[mech].type) || '';
+    }
+    if (id === 'chars' || id === 'talents') {
+      const d = state.speciesKey ? Engine.derive(state) : null;
+      const xp = d ? (id === 'chars' ? d.char_xp : d.talent_xp + d.spec_xp) : 0;
+      return xp ? `${xp} XP spent` : '';
+    }
+    return '';
+  }
+  function stepLabel(step) { return typeof step.label === 'function' ? step.label() : step.label; }
+  // The build steps are numbered; the HUD, Holocron and Force Powers that
+  // follow them are places to look rather than things to finish.
+  const RAIL_LOOKUPS = ['sheet', 'reference', 'force'];
+  function renderRail() {
+    const rail = $('#create-rail'), stepper = $('#create-stepper');
+    if (!rail || !stepper) return;
+    if (getPlayMode() !== 'creation') { rail.innerHTML = ''; stepper.innerHTML = ''; return; }
+    const order = creationOrder();
+    const build = order.filter(i => !RAIL_LOOKUPS.includes(STEPS[i].id));
+    const item = (i, n) => {
+      const step = STEPS[i], cur = i === state.step;
+      const done = n && !cur && step.valid() && railSummary(step.id);
+      const locked = !cur && !canJumpTo(i);
+      const sum = n ? railSummary(step.id) : '';
+      return `<button type="button" class="rail-step${cur ? ' active' : ''}${done ? ' done' : ''}${locked ? ' locked' : ''}${n ? '' : ' lookup'}" data-step="${i}"${cur ? ' aria-current="step"' : ''}${locked ? ' aria-disabled="true"' : ''}>
+          <span class="rail-n" aria-hidden="true">${done ? '&#10003;' : (n || '')}</span>
+          <span class="rail-t"><b>${stepLabel(step)}</b>${sum ? `<i>${esc(sum)}</i>` : ''}</span>
+        </button>`;
+    };
+    rail.innerHTML = `
+      <div class="rail-head">Build order</div>
+      <div class="rail-list">${build.map((i, k) => item(i, k + 1)).join('')}</div>
+      <div class="rail-head rail-head-2">Look it over</div>
+      <div class="rail-list">${order.filter(i => !build.includes(i)).map(i => item(i, 0)).join('')}</div>`;
+    const pos = build.indexOf(state.step);
+    const step = STEPS[state.step];
+    const filled = build.filter(i => STEPS[i].valid() && railSummary(STEPS[i].id)).length;
+    stepper.innerHTML = `
+      <span class="cs-go" aria-hidden="true">&#8801;</span>
+      <span class="cs-label">${step ? stepLabel(step) : ''}</span>
+      <span class="cs-count">${pos >= 0 ? `Step ${pos + 1} of ${build.length}` : 'Review'}</span>
+      <span class="cs-bar" aria-hidden="true"><i style="width:${Math.round(100 * filled / build.length)}%"></i></span>`;
+  }
+
+  // The character so far. Redrawn after every change (see saveState), so the
+  // numbers move as choices are made rather than waiting for the HUD.
+  const DRAFT_CHARS = [['brawn', 'Br'], ['agility', 'Ag'], ['intellect', 'Int'], ['cunning', 'Cun'], ['willpower', 'Will'], ['presence', 'Pr']];
+  const DRAFT_TODO = {
+    details: 'Name your character', game: 'Choose a game', species: 'Choose a species',
+    career: 'Choose a career', spec: 'Choose a specialization', skills: 'Place your free skill ranks',
+  };
+  function renderDraft() {
+    const el = $('#create-draft');
+    if (!el) return;
+    if (getPlayMode() !== 'creation') { el.innerHTML = ''; return; }
+    const d = state.speciesKey ? Engine.derive(state) : null;
+    const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey), spec = Engine.getSpec(state.specKey);
+    const line = [species && species.name, [career && career.name, spec && spec.name].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
+    const stat = (label, v) => `<div class="draft-stat"><b>${v}</b><span>${label}</span></div>`;
+    const dash = '&ndash;';
+    const todo = [];
+    for (const i of creationOrder()) {
+      const s = STEPS[i];
+      if (DRAFT_TODO[s.id] && !s.valid()) todo.push([i, DRAFT_TODO[s.id], '']);
+    }
+    const charsIx = STEPS.findIndex(s => s.id === 'chars');
+    if (d && d.xp_remaining > 0) todo.push([charsIx, `${d.xp_remaining} XP still to spend`, '']);
+    if (d && d.xp_remaining < 0) todo.push([charsIx, `${-d.xp_remaining} XP over budget`, ' warn']);
+    const pct = d && d.starting_xp > 0 ? Math.max(0, Math.min(100, Math.round(100 * d.xp_spent / d.starting_xp))) : 0;
+    el.innerHTML = `
+      <div class="draft-head"><span>Live draft</span><button type="button" class="draft-close" data-draft-close aria-label="Close the draft">&times;</button></div>
+      <div class="draft-name${(state.name || '').trim() ? '' : ' empty'}">${esc((state.name || '').trim()) || 'Unnamed'}</div>
+      <div class="draft-sub">${esc(line) || 'Nothing chosen yet'}</div>
+      <div class="draft-chars">${DRAFT_CHARS.map(([k, ab]) => `<div class="draft-char"><b>${d ? d.characteristics[k] : dash}</b><span>${ab}</span></div>`).join('')}</div>
+      <div class="draft-stats">
+        ${stat('Wounds', d ? d.wound_threshold : dash)}${stat('Strain', d ? d.strain_threshold : dash)}
+        ${stat('Soak', d ? d.soak : dash)}${stat('Defense', d ? `${d.defense_ranged} | ${d.defense_melee}` : dash)}
+      </div>
+      <div class="draft-meter${d && d.xp_remaining < 0 ? ' warn' : ''}">
+        <div class="draft-meter-top"><span>XP left</span><b>${d ? d.xp_remaining : dash}</b><em>${d ? 'of ' + d.starting_xp : ''}</em></div>
+        <div class="draft-bar"><i style="width:${pct}%"></i></div>
+      </div>
+      <div class="draft-line"><span>Credits</span><b>${d ? fmtCr(d.credits_remaining) : dash}</b></div>
+      <div class="draft-todo-head">${todo.length ? `${todo.length} thing${todo.length === 1 ? '' : 's'} left to do` : 'Nothing left to do'}</div>
+      <div class="draft-todo">${todo.map(([i, text, cls]) => `<button type="button" class="draft-todo-item${cls}" data-draft-step="${i}">${text}</button>`).join('')}</div>`;
+    const bd = $('#btn-draft');
+    if (bd) bd.innerHTML = todo.length ? `Draft <i class="draft-count">${todo.length}</i>` : 'Draft';
+  }
+  // The narrow-screen rail and draft are overlays; only one is open at a time.
+  function setBenchOpen(which) {
+    const c = document.body.classList;
+    c.toggle('rail-open', which === 'rail');
+    c.toggle('draft-open', which === 'draft');
+    const st = $('#create-stepper');
+    if (st) st.setAttribute('aria-expanded', which === 'rail' ? 'true' : 'false');
+    if (st) st.setAttribute('aria-label', which === 'rail' ? 'Close the list of steps' : 'Open the list of steps');
+  }
+  let _benchQueued = false;
+  function queueBench() {
+    if (_benchQueued || typeof requestAnimationFrame !== 'function') return;
+    _benchQueued = true;
+    requestAnimationFrame(() => {
+      _benchQueued = false;
+      if (getPlayMode() === 'creation') { renderRail(); renderDraft(); }
+    });
   }
 
   // ── Phone navigation (Play mode) ───────────────────────────────────────────
@@ -2117,7 +2279,11 @@ const Wizard = (() => {
     // The last step (Sheet) has no Next; "New Character" lives in the settings panel.
     btnNext.classList.toggle('hidden', isLast);
     if (!isLast) { btnNext.innerHTML = 'Next &#8594;'; btnNext.disabled = !STEPS[state.step].valid(); }
-    status.textContent = `Step ${(pos < 0 ? order.length - 1 : pos) + 1} of ${order.length}`;
+    // Count the build steps only, as the rail does; the HUD, Holocron and
+    // Force Powers after them are named instead.
+    const build = order.filter(i => !RAIL_LOOKUPS.includes(STEPS[i].id));
+    const bpos = build.indexOf(state.step);
+    status.textContent = bpos >= 0 ? `Step ${bpos + 1} of ${build.length}` : stepLabel(STEPS[state.step] || {});
     renderProgress();   // keep tab reachability (clickable/locked) in sync with validity
   }
 
@@ -8980,6 +9146,46 @@ const Wizard = (() => {
       const el = e.target.closest('.progress-step');
       if (el) jumpToStep(+el.dataset.step);
     });
+    // Creation's bench: the rail, its narrow-screen counter, and the draft.
+    $('#create-rail').addEventListener('click', e => {
+      const el = e.target.closest('.rail-step');
+      if (!el) return;
+      setBenchOpen(null);
+      jumpToStep(+el.dataset.step);
+    });
+    $('#create-stepper').addEventListener('click', () => setBenchOpen(document.body.classList.contains('rail-open') ? null : 'rail'));
+    $('#btn-draft').addEventListener('click', () => setBenchOpen(document.body.classList.contains('draft-open') ? null : 'draft'));
+    $('#create-draft').addEventListener('click', e => {
+      if (e.target.closest('[data-draft-close]')) { setBenchOpen(null); return; }
+      const el = e.target.closest('[data-draft-step]');
+      if (el) { setBenchOpen(null); jumpToStep(+el.dataset.draftStep); }
+    });
+    // The header's mode badge opens a three-way menu.
+    $('#mode-badge').addEventListener('click', e => {
+      e.stopPropagation();
+      setModeMenuOpen($('#mode-menu').classList.contains('hidden'));
+    });
+    $('#mode-menu').addEventListener('click', e => {
+      const el = e.target.closest('[data-mode-pick]');
+      if (!el) return;
+      setModeMenuOpen(false);
+      if (el.dataset.modePick !== getPlayMode()) setPlayMode(el.dataset.modePick);
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.mode-wrap')) setModeMenuOpen(false);
+      if (document.body.classList.contains('rail-open') && !e.target.closest('#create-rail, #create-stepper')) setBenchOpen(null);
+      else if (document.body.classList.contains('draft-open') && !e.target.closest('#create-draft, #btn-draft')) setBenchOpen(null);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      setModeMenuOpen(false);
+      setBenchOpen(null);
+    });
+    // The rail and draft stick just under the header, whatever its height.
+    if (typeof ResizeObserver === 'function') {
+      const top = $('#sticky-top');
+      new ResizeObserver(() => document.documentElement.style.setProperty('--sticky-h', top.offsetHeight + 'px')).observe(top);
+    }
     $('#mobile-nav').addEventListener('click', e => {
       const t = e.target.closest('[data-mnav],[data-mnav-step]');
       if (!t) return;

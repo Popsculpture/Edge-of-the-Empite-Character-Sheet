@@ -16,11 +16,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <!-- The chatter droids' portraits, fetched ahead so they also work offline. -->
-  <link rel="prefetch" href="icons/droids/r2.svg?v=20261231q">
-  <link rel="prefetch" href="icons/droids/t3.svg?v=20261231q">
-  <link rel="prefetch" href="icons/droids/hk47.svg?v=20261231q">
-  <link rel="prefetch" href="icons/droids/b1.svg?v=20261231q">
-  <link rel="prefetch" href="icons/droids/b2.svg?v=20261231q">
+  <link rel="prefetch" href="icons/droids/r2.svg?v=20261231r">
+  <link rel="prefetch" href="icons/droids/t3.svg?v=20261231r">
+  <link rel="prefetch" href="icons/droids/hk47.svg?v=20261231r">
+  <link rel="prefetch" href="icons/droids/b1.svg?v=20261231r">
+  <link rel="prefetch" href="icons/droids/b2.svg?v=20261231r">
   <!-- Bump ASSET VERSION below whenever app/ or data/ changes, or returning
        players keep running a cached mix of old and new files. -->
   <!-- Display typeface for the HUD's headings and numbers. If it cannot load
@@ -28,8 +28,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261231q">
-  <link rel="stylesheet" href="css/hologram.css?v=20261231q" id="fx-holo-css">
+  <link rel="stylesheet" href="css/style.css?v=20261231r">
+  <link rel="stylesheet" href="css/hologram.css?v=20261231r" id="fx-holo-css">
   <script>
     // Apply the saved Display mode to <html> before first paint so the mobile
     // layout never flashes. 'auto' (default) follows the viewport; wizard.js keeps
@@ -70,6 +70,11 @@
           <div class="site-specs"></div>
         </div>
         <div class="header-mid">
+        <!-- Which of the three modes is running, and the way to change it. -->
+        <span class="mode-wrap">
+          <button id="mode-badge" class="mode-badge" type="button" aria-haspopup="true" aria-expanded="false" title="Change mode"></button>
+          <span id="mode-menu" class="mode-menu hidden" role="menu"></span>
+        </span>
         <button id="btn-holonet" class="btn-settings btn-holonet hidden" title="HoloNet" aria-label="HoloNet"><svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v10.5h-9l-4.5 3.8V16h-3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.5 9.3h9M7.5 12.3h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="hn-count hidden" aria-hidden="true"></span></button>
         <button id="btn-table" class="btn-settings btn-table" title="Table" aria-label="Table"><svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="3.4" r="2.1" fill="currentColor"/><circle cx="20.2" cy="9.4" r="2.1" fill="currentColor"/><circle cx="17.1" cy="19" r="2.1" fill="currentColor"/><circle cx="6.9" cy="19" r="2.1" fill="currentColor"/><circle cx="3.8" cy="9.4" r="2.1" fill="currentColor"/></svg></button>
         </div>
@@ -99,6 +104,8 @@
       <div id="progress-track">
         <div id="progress-steps"></div>
       </div>
+      <!-- Creation mode on a narrow screen: the step counter that opens the rail. -->
+      <button id="create-stepper" type="button" aria-controls="create-rail" aria-expanded="false"></button>
       <div id="header-xp" class="header-xp hidden"></div>
       <div id="header-credits" class="header-credits hidden"></div>
     </div>
@@ -107,11 +114,18 @@
 
     <div id="holonet-modal" class="theme-modal hidden" role="dialog" aria-modal="true" aria-label="HoloNet"></div>
 
-    <main id="step-content"></main>
+    <!-- Creation mode lays these three out as a bench: the numbered rail, the
+         step being worked on, and the character as it stands so far. Play and
+         Game Master show only the middle one. Filled in by wizard.js. -->
+    <div id="workbench">
+      <aside id="create-rail" aria-label="Creation steps"></aside>
+      <main id="step-content"></main>
+      <aside id="create-draft" aria-label="Character so far"></aside>
+    </div>
 
     <nav id="wizard-nav">
       <button id="btn-back" class="btn btn-secondary">&#8592; Back</button>
-      <span id="nav-status"></span>
+      <span class="nav-mid"><span id="nav-status"></span><button id="btn-draft" class="btn btn-secondary btn-sm" type="button">Draft</button></span>
       <button id="btn-next" class="btn btn-primary">Next &#8594;</button>
     </nav>
   </div>
@@ -121,45 +135,45 @@
   <nav id="mobile-nav" aria-label="Sections"></nav>
 
   <!-- Data (must load before app scripts) -->
-  <script src="data/character-choices.js?v=20261231q"></script>
-  <script src="data/blurbs.js?v=20261231q"></script>
-  <script src="data/species.js?v=20261231q"></script>
-  <script src="data/skills.js?v=20261231q"></script>
-  <script src="data/talents.js?v=20261231q"></script>
-  <script src="data/careers.js?v=20261231q"></script>
-  <script src="data/specializations.js?v=20261231q"></script>
-  <script src="data/qualities.js?v=20261231q"></script>
-  <script src="data/weapons.js?v=20261231q"></script>
-  <script src="data/armor.js?v=20261231q"></script>
-  <script src="data/gear.js?v=20261231q"></script>
-  <script src="data/companions.js?v=20261231q"></script>
-  <script src="data/adversaries.js?v=20261231q"></script>
-  <script src="data/jobs.js?v=20261231q"></script>
-  <script src="data/vehicleWeapons.js?v=20261231q"></script>
-  <script src="data/vehicles.js?v=20261231q"></script>
-  <script src="data/crafting.js?v=20261231q"></script>
-  <script src="data/attachments.js?v=20261231q"></script>
-  <script src="data/signature-abilities.js?v=20261231q"></script>
-  <script src="data/critical-injuries.js?v=20261231q"></script>
-  <script src="data/critical-hits.js?v=20261231q"></script>
-  <script src="data/planets.js?v=20261231q"></script>
-  <script src="data/planet-files.js?v=20261231q"></script>
-  <script src="data/force-powers.js?v=20261231q"></script>
-  <script src="data/force-powers-plain.js?v=20261231q"></script>
+  <script src="data/character-choices.js?v=20261231r"></script>
+  <script src="data/blurbs.js?v=20261231r"></script>
+  <script src="data/species.js?v=20261231r"></script>
+  <script src="data/skills.js?v=20261231r"></script>
+  <script src="data/talents.js?v=20261231r"></script>
+  <script src="data/careers.js?v=20261231r"></script>
+  <script src="data/specializations.js?v=20261231r"></script>
+  <script src="data/qualities.js?v=20261231r"></script>
+  <script src="data/weapons.js?v=20261231r"></script>
+  <script src="data/armor.js?v=20261231r"></script>
+  <script src="data/gear.js?v=20261231r"></script>
+  <script src="data/companions.js?v=20261231r"></script>
+  <script src="data/adversaries.js?v=20261231r"></script>
+  <script src="data/jobs.js?v=20261231r"></script>
+  <script src="data/vehicleWeapons.js?v=20261231r"></script>
+  <script src="data/vehicles.js?v=20261231r"></script>
+  <script src="data/crafting.js?v=20261231r"></script>
+  <script src="data/attachments.js?v=20261231r"></script>
+  <script src="data/signature-abilities.js?v=20261231r"></script>
+  <script src="data/critical-injuries.js?v=20261231r"></script>
+  <script src="data/critical-hits.js?v=20261231r"></script>
+  <script src="data/planets.js?v=20261231r"></script>
+  <script src="data/planet-files.js?v=20261231r"></script>
+  <script src="data/force-powers.js?v=20261231r"></script>
+  <script src="data/force-powers-plain.js?v=20261231r"></script>
 
   <!-- App -->
-  <script src="app/engine.js?v=20261231q"></script>
-  <script src="app/sheet.js?v=20261231q"></script>
-  <script src="app/play.js?v=20261231q"></script>
-  <script src="app/gm.js?v=20261231q"></script>
-  <script src="app/gmjobs.js?v=20261231q"></script>
-  <script src="app/reference.js?v=20261231q"></script>
-  <script src="app/sound.js?v=20261231q"></script>
-  <script src="app/dice.js?v=20261231q"></script>
-  <script src="app/sync.js?v=20261231q"></script>
-  <script src="app/cloud.js?v=20261231q"></script>
-  <script src="app/holonet.js?v=20261231q"></script>
-  <script src="app/wizard.js?v=20261231q"></script>
+  <script src="app/engine.js?v=20261231r"></script>
+  <script src="app/sheet.js?v=20261231r"></script>
+  <script src="app/play.js?v=20261231r"></script>
+  <script src="app/gm.js?v=20261231r"></script>
+  <script src="app/gmjobs.js?v=20261231r"></script>
+  <script src="app/reference.js?v=20261231r"></script>
+  <script src="app/sound.js?v=20261231r"></script>
+  <script src="app/dice.js?v=20261231r"></script>
+  <script src="app/sync.js?v=20261231r"></script>
+  <script src="app/cloud.js?v=20261231r"></script>
+  <script src="app/holonet.js?v=20261231r"></script>
+  <script src="app/wizard.js?v=20261231r"></script>
 
   <!-- Offline copy for the installed app (see sw.js). Left off on a local
        development server, where a saved copy would hide fresh edits; add
