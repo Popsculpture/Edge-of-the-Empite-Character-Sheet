@@ -281,7 +281,7 @@ const Wizard = (() => {
     const themeEntries = Object.entries(THEMES);
     const autoKey = resolveTheme('auto');
     const viewMode = getViewMode();
-    const playMode = getPlayMode();
+    const playMode = _home ? 'home' : getPlayMode();
     modal.innerHTML = `
       <div class="theme-modal-inner">
         <div class="theme-modal-header">
@@ -302,11 +302,12 @@ const Wizard = (() => {
         </div>
         <div class="settings-section-label">Mode</div>
         <div class="view-toggle" id="mode-toggle">
+          <button class="view-mode-btn${playMode === 'home' ? ' active' : ''}" data-mode="home">Home</button>
           <button class="view-mode-btn${playMode === 'creation' ? ' active' : ''}" data-mode="creation">Creation</button>
           <button class="view-mode-btn${playMode === 'play' ? ' active' : ''}" data-mode="play">Play</button>
           <button class="view-mode-btn${playMode === 'gm' ? ' active' : ''}" data-mode="gm">Game Master</button>
         </div>
-        <div class="view-toggle-note">Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
+        <div class="view-toggle-note">Home lists your characters and the ways in. Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
         <div class="settings-section-label">Display</div>
         <div class="view-toggle" id="view-toggle">
           <button class="view-mode-btn${viewMode === 'auto' ? ' active' : ''}" data-view="auto">Auto</button>
@@ -401,7 +402,8 @@ const Wizard = (() => {
       }
       const mb = e.target.closest('[data-mode]');
       if (mb) {
-        setPlayMode(mb.dataset.mode);
+        if (mb.dataset.mode === 'home') setHome(true);
+        else setPlayMode(mb.dataset.mode);
         modal.querySelectorAll('#mode-toggle .view-mode-btn').forEach(el =>
           el.classList.toggle('active', el.dataset.mode === mb.dataset.mode));
         return;
@@ -1876,7 +1878,6 @@ const Wizard = (() => {
     document.body.classList.toggle('create-mode', !inPlay && !inGm);
     document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference', 'equip', 'vehicle', 'review'].includes(STEPS[state.step].id));
     if (inPlay || inGm) setBenchOpen(null);
-    renderModeBadge();
     syncAutoTheme();
     applyCrystal();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
@@ -1978,7 +1979,7 @@ const Wizard = (() => {
   // The front door, and the fallback: shown at start-up whenever there is
   // nothing to resume (no mode was ever chosen, the saved one is not a mode
   // this version knows, or the working character is still blank), and from
-  // the mode badge at any time. It is a screen over the current mode rather
+  // Settings > Mode at any time. It is a screen over the current mode rather
   // than a mode of its own, so nothing else in the app has to know about it.
   let _home = false;
   function characterStarted(s) { return !!(s && (s.game || s.speciesKey || (s.name || '').trim())); }
@@ -2084,33 +2085,13 @@ const Wizard = (() => {
   // rail on the left, each showing what was chosen there, and the character as
   // it stands so far sits on the right (the draft). On a narrow screen the rail
   // folds into a step counter under the header that drops it down, and the
-  // draft into a sheet opened from the Back/Next bar. The header's mode badge
-  // names the mode in all three and switches between them.
+  // draft into a sheet opened from the Back/Next bar. Modes are changed under
+  // Settings > Mode, which also leads to Home.
   const MODE_META = {
     creation: ['Creation',    'Build a character, step by step'],
     play:     ['Play',        'Run the character at the table'],
     gm:       ['Game Master', 'Run the game for your players'],
   };
-  function renderModeBadge() {
-    const b = $('#mode-badge'), menu = $('#mode-menu');
-    if (!b || !menu) return;
-    const mode = _home ? 'home' : getPlayMode();
-    const names = Object.assign({ home: ['Home', 'Characters, modes and campaigns'] }, MODE_META);
-    b.dataset.mode = mode;
-    b.innerHTML = `<i class="mode-glyph" aria-hidden="true"></i><span class="mode-long">${names[mode][0]}</span><span class="mode-short">${mode === 'gm' ? 'GM' : names[mode][0]}</span>`;
-    b.setAttribute('aria-label', `${names[mode][0]}. Change mode`);
-    menu.innerHTML = Object.entries(names).map(([k, m]) => `
-      <button type="button" role="menuitemradio" aria-checked="${k === mode}" class="mode-opt${k === mode ? ' active' : ''}" data-mode-pick="${k}">
-        <i class="mode-glyph" data-mode="${k}" aria-hidden="true"></i><span><b>${m[0]}</b><em>${m[1]}</em></span>
-      </button>`).join('');
-  }
-  function setModeMenuOpen(open) {
-    const b = $('#mode-badge'), menu = $('#mode-menu');
-    if (!b || !menu) return;
-    menu.classList.toggle('hidden', !open);
-    b.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-
   // What each build step has settled, for the rail's second line.
   function railSummary(id) {
     const nm = o => (o && o.name) || '';
@@ -7771,7 +7752,7 @@ const Wizard = (() => {
     const needs = todo.filter(t => t.level === 'need').length, others = todo.length - needs;
     c.innerHTML = `
       <div class="step-header"><h2>Review and Launch</h2>
-        <p>Look the build over, then take the character to the table. Nothing is locked: Creation is one tap away on the mode badge whenever something needs changing.</p></div>
+        <p>Look the build over, then take the character to the table. Nothing is locked: Creation is still there under Settings &gt; Mode whenever something needs changing.</p></div>
       <div class="review-rows">${rows}</div>
       <div class="review-launch${blocked ? ' blocked' : ''}">
         <div class="review-verdict">
@@ -9573,28 +9554,12 @@ const Wizard = (() => {
       const el = e.target.closest('[data-draft-step]');
       if (el) { setBenchOpen(null); jumpToStep(+el.dataset.draftStep); }
     });
-    // The header's mode badge opens a three-way menu.
-    $('#mode-badge').addEventListener('click', e => {
-      e.stopPropagation();
-      setModeMenuOpen($('#mode-menu').classList.contains('hidden'));
-    });
-    $('#mode-menu').addEventListener('click', e => {
-      const el = e.target.closest('[data-mode-pick]');
-      if (!el) return;
-      setModeMenuOpen(false);
-      const pick = el.dataset.modePick;
-      if (pick === 'home') setHome(true);
-      else if (pick !== getPlayMode()) setPlayMode(pick);
-      else setHome(false);
-    });
     document.addEventListener('click', e => {
-      if (!e.target.closest('.mode-wrap')) setModeMenuOpen(false);
       if (document.body.classList.contains('rail-open') && !e.target.closest('#create-rail, #create-stepper')) setBenchOpen(null);
       else if (document.body.classList.contains('draft-open') && !e.target.closest('#create-draft, #btn-draft')) setBenchOpen(null);
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      setModeMenuOpen(false);
       setBenchOpen(null);
     });
     // The rail and draft stick just under the header, whatever its height.
