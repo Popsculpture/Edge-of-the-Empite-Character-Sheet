@@ -100,6 +100,74 @@ test('extra Duty buys XP on an Age of Rebellion character', () => {
   assert.equal(E.derive(s).starting_xp, 120);
 });
 
+test('starting Obligation and Duty follow the size of the party', () => {
+  assert.equal(E.startingOmsValue(2), 20);
+  assert.equal(E.startingOmsValue(3), 15);
+  assert.equal(E.startingOmsValue(4), 10);
+  assert.equal(E.startingOmsValue(5), 10);
+  assert.equal(E.startingOmsValue(6), 5);
+  assert.equal(E.startingOmsValue(undefined), 10);
+});
+
+test('the Obligation options can be combined, each granting its own bonus', () => {
+  const s = makeCharacter(app);
+  s.obligation = { type: 'Debt', base: 20, magnitude: 40, options: ['xp10', 'cr2500'], bonusType: '', detail: '' };
+  let d = E.derive(s);
+  assert.equal(d.starting_xp, 120);
+  assert.equal(d.starting_credits, 3000);
+  assert.equal(E.omsOptionsCost(s.obligation.options), 20);
+
+  s.obligation.options = ['xp5', 'cr1000'];
+  d = E.derive(s);
+  assert.equal(d.starting_xp, 115);
+  assert.equal(d.starting_credits, 1500);
+
+  s.obligation.options = [];
+  d = E.derive(s);
+  assert.equal(d.starting_xp, 110);
+  assert.equal(d.starting_credits, 500);
+});
+
+test('a Force and Destiny character takes one Morality option', () => {
+  const s = makeCharacter(app, { game: 'fad', career: 'Mystic', specKey: 'advisor' });
+  const base = E.derive(s).starting_xp;
+  const cases = { xp10: [10, 500], cr2500: [0, 3000], both: [5, 1500], light: [0, 500], dark: [0, 500], '': [0, 500] };
+  for (const [option, [xp, credits]] of Object.entries(cases)) {
+    s.morality = { strength: '', weakness: '', score: 50, option };
+    const d = E.derive(s);
+    assert.equal(d.starting_xp, base + xp, option);
+    assert.equal(d.starting_credits, credits, option);
+  }
+});
+
+test('Knight-level play adds 150 XP, a higher skill cap, and gear or a lightsaber', () => {
+  const s = makeCharacter(app);
+  assert.equal(E.skillCreationMax(s), 2);
+  s.knightLevel = true;
+  s.knightGear = 'credits';
+  let d = E.derive(s);
+  assert.equal(d.starting_xp, 260);
+  assert.equal(d.starting_credits, 9500);
+  assert.equal(E.skillCreationMax(s), 3);
+  s.knightGear = 'saber';
+  d = E.derive(s);
+  assert.equal(d.starting_xp, 260);
+  assert.equal(d.starting_credits, 500);
+});
+
+test('group resources: a base adds credits, a holocron adds career skills', () => {
+  const s = makeCharacter(app, { game: 'aor' });
+  s.groupResource = { key: 'base' };
+  assert.equal(E.derive(s).starting_credits, 1500);
+  s.groupResource = { key: 'holocron', skills: ['XEN', 'SURV'] };
+  assert.equal(E.derive(s).starting_credits, 500);
+  const set = E.careerSkillSet(s);
+  assert.ok(set.has('XEN') && set.has('SURV'));
+  for (const pair of SW.creationTables.holocron) {
+    for (const name of pair) assert.ok(SW.skills.some(sk => sk.name === name), name);
+  }
+});
+
 test('Toughened adds 2 wounds and Grit 1 strain per rank', () => {
   const s = makeCharacter(app, { game: 'fad', career: 'Mystic', specKey: 'advisor' });
   const names = E.treeTalentNames(E.getSpec('advisor'));

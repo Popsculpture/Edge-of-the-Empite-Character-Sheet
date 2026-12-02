@@ -989,6 +989,75 @@ const Engine = (() => {
   }
   const BASE_STARTING_CREDITS = 500;
 
+  // ── Starting Obligation and Duty by party size ───────────────────────────
+  // "Recommended default starting Obligation per player" (EotE Core p.40,
+  // Table 2-2) and the same figures for Duty (AoR Core p.46, Table 2-1).
+  function startingOmsValue(players) {
+    const n = +players || 4;
+    return n <= 2 ? 20 : n === 3 ? 15 : n <= 5 ? 10 : 5;
+  }
+  // What a character may take for more Obligation, or less Duty (EotE Core
+  // p.40, Table 2-3; AoR Core p.46, Table 2-2). Each may be chosen once, and
+  // together they may not cost more than the starting value.
+  const OMS_OPTIONS = {
+    xp5:    { cost: 5,  xp: 5 },
+    xp10:   { cost: 10, xp: 10 },
+    cr1000: { cost: 5,  credits: 1000 },
+    cr2500: { cost: 10, credits: 2500 },
+  };
+  function omsOptionsCost(options) {
+    return (options || []).reduce((n, k) => n + (OMS_OPTIONS[k] ? OMS_OPTIONS[k].cost : 0), 0);
+  }
+  // A Force and Destiny character takes one of these (FaD Core p.49): more
+  // XP, more credits, some of each, or a Morality of 71 or 29.
+  const MORALITY_OPTIONS = {
+    xp10:   { xp: 10 },
+    cr2500: { credits: 2500 },
+    both:   { xp: 5, credits: 1000 },
+    light:  { score: 71 },
+    dark:   { score: 29 },
+  };
+  // Knight-level play (FaD Core p.104): 150 more XP, none of it for
+  // characteristics, skills to rank 3, and a basic lightsaber or 9,000
+  // credits of gear.
+  const KNIGHT_XP = 150, KNIGHT_CREDITS = 9000, KNIGHT_SKILL_MAX = 3;
+  // An Age of Rebellion group that takes a base of operations instead of a
+  // ship gives each character 1,000 more credits of gear (AoR Core p.111).
+  const BASE_OF_OPERATIONS_CREDITS = 1000;
+
+  // Extra starting XP and credits from every source above.
+  function startingBonus(state) {
+    let xp = 0, credits = 0;
+    const take = o => { if (o) { xp += o.xp || 0; credits += o.credits || 0; } };
+    const mech = activeMechanic(state);
+    if (mech === 'obligation' || mech === 'duty') {
+      const rec = state[mech] || {};
+      if (Array.isArray(rec.options)) rec.options.forEach(k => take(OMS_OPTIONS[k]));
+      else {
+        // A character saved before the options could be combined: one extra
+        // amount, traded whole for XP or for credits.
+        const extra = mech === 'obligation' ? (rec.magnitude || 10) - 10 : (rec.deficit || 0);
+        if (rec.bonusType === 'xp') xp += extra;
+        else if (rec.bonusType === 'credits') credits += creditBonusFor(extra);
+      }
+    } else if (mech === 'morality') {
+      const m = state.morality || {};
+      if (typeof m.option === 'string') take(MORALITY_OPTIONS[m.option]);
+      else {
+        // Saved under the app's earlier reading, where the score was traded for XP.
+        const score = m.score || 50;
+        if (score <= 30) xp += 10;
+        else if (score >= 70) xp -= 10;
+      }
+    }
+    if (state.knightLevel) {
+      xp += KNIGHT_XP;
+      if (state.knightGear !== 'saber') credits += KNIGHT_CREDITS;
+    }
+    if (state.groupResource && state.groupResource.key === 'base') credits += BASE_OF_OPERATIONS_CREDITS;
+    return { xp, credits };
+  }
+
   // The campaign mechanic a character actually uses. Defaults to the game line's
   // native mechanic, but a character may override it (e.g. a Force and Destiny PC
   // running on Obligation so a mixed-line party can share one mechanic).
@@ -1279,6 +1348,10 @@ const Engine = (() => {
   // raised higher than rank 2 during character creation" (EotE Core p.100).
   const SKILL_MAX = 5;
   const SKILL_CREATION_MAX = 2;
+  // Knight-level characters may train to rank 3 while being built.
+  function skillCreationMax(state) {
+    return state && state.knightLevel ? KNIGHT_SKILL_MAX : SKILL_CREATION_MAX;
+  }
 
   // "Training a career skill to the next highest rank costs five times the rank
   // it is being raised to", and "each rank of a non-career skill costs 5
@@ -1301,6 +1374,9 @@ const Engine = (() => {
       for (const sk of specBonusSkillKeys(getSpec(key), state)) out.add(sk);
     }
     for (const k of talentCareerSkillKeys(state)) out.add(k);
+    // A group's Jedi holocron makes two skills career skills (FaD Core p.109).
+    const gr = state.groupResource;
+    if (gr && gr.key === 'holocron') for (const k of (gr.skills || [])) out.add(k);
     return out;
   }
 
@@ -1328,7 +1404,7 @@ const Engine = (() => {
   // What the next rank of this skill would cost, or null at the ceiling. Pass a
   // prebuilt career set when pricing a whole table, so it is not rebuilt per row.
   function skillNextCost(state, key, creating, careerSet) {
-    const cap = creating ? SKILL_CREATION_MAX : SKILL_MAX;
+    const cap = creating ? skillCreationMax(state) : SKILL_MAX;
     const at  = skillOwnedRank(state, key);
     if (at >= cap) return null;
     const set = careerSet || careerSkillSet(state);
@@ -1400,19 +1476,8 @@ const Engine = (() => {
     const stStat = (species.strain_threshold_stat || 'Willpower').toLowerCase();
 
     const mech = activeMechanic(state);
-    let omsXpBonus = 0;
-    if (mech === 'obligation') {
-      const obl = state.obligation || {};
-      if (obl.bonusType === 'xp') omsXpBonus = (obl.magnitude || 10) - 10;
-    } else if (mech === 'duty') {
-      const duty = state.duty || {};
-      if (duty.bonusType === 'xp') omsXpBonus = duty.deficit || 0;
-    } else if (mech === 'morality') {
-      const score = (state.morality || {}).score || 50;
-      if (score <= 30) omsXpBonus = 10;
-      else if (score >= 70) omsXpBonus = -10;
-    }
-    const startingXp = (species.starting_xp || 100) + omsXpBonus;
+    const start = startingBonus(state);
+    const startingXp = (species.starting_xp || 100) + start.xp;
 
     // Talents across every owned tree, plus what the extra specializations
     // themselves cost to unlock.
@@ -1428,15 +1493,7 @@ const Engine = (() => {
     const xpRemaining = startingXp - xpSpent + (state.xpAdjustment || 0);
 
     // ── Starting credits + equipment spend ───────────────────────────────
-    let omsCreditBonus = 0;
-    if (mech === 'obligation') {
-      const obl = state.obligation || {};
-      if (obl.bonusType === 'credits') omsCreditBonus = creditBonusFor((obl.magnitude || 10) - 10);
-    } else if (mech === 'duty') {
-      const duty = state.duty || {};
-      if (duty.bonusType === 'credits') omsCreditBonus = creditBonusFor(duty.deficit || 0);
-    }
-    const startingCredits = BASE_STARTING_CREDITS + omsCreditBonus;
+    const startingCredits = BASE_STARTING_CREDITS + start.credits;
 
     // Pricing walks the CREATION layer only: play-mode commerce settles into
     // creditsAdjustment at transaction time (buys at full price, sells at
@@ -2084,7 +2141,8 @@ const Engine = (() => {
     checkOptions, attackProfile, CHECK_TALENTS,
     CHAR_STATS, CHAR_ABBR,
     xpToRaise, totalCharXp,
-    SKILL_MAX, SKILL_CREATION_MAX, skillCostToRaise, careerSkillSet,
+    SKILL_MAX, SKILL_CREATION_MAX, skillCreationMax, skillCostToRaise, careerSkillSet,
+    startingOmsValue, OMS_OPTIONS, omsOptionsCost, MORALITY_OPTIONS, KNIGHT_XP, KNIGHT_CREDITS, startingBonus,
     skillFreeRanks, skillBoughtRanks, skillOwnedRank, skillNextCost, skillXpSpent,
     skillPaidList, migrateSkillPurchases,
     TALENT_CHOICES, talentChoicePool, talentChoiceSlots, skillCharOverrides,

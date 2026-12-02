@@ -1460,7 +1460,7 @@ const Sheet = (() => {
       return `
         <div class="sheet-panel" style="grid-column:1/-1">
           <div class="sheet-panel-title">Duty ${rl('oms')}</div>
-          <div class="sheet-oms-type">${esc(state.duty.type)}${def ? ` <span class="sheet-oms-mag">(deficit: ${def})</span>` : ''}</div>
+          <div class="sheet-oms-type">${esc(state.duty.type)}${state.duty.base != null ? ` <span class="sheet-oms-mag">(starting Duty: ${state.duty.base - def})</span>` : def ? ` <span class="sheet-oms-mag">(deficit: ${def})</span>` : ''}</div>
         </div>`;
     }
     if (mech === 'morality') {
@@ -3315,7 +3315,7 @@ const Sheet = (() => {
       parts.push(`Obligation: <strong>${esc(state.obligation.type)} (${state.obligation.magnitude})</strong>`);
     } else if (mech === 'duty' && state.duty.type) {
       const def = state.duty.deficit || 0;
-      parts.push(`Duty: <strong>${esc(state.duty.type)}${def ? ` (deficit: ${def})` : ''}</strong>`);
+      parts.push(`Duty: <strong>${esc(state.duty.type)}${state.duty.base != null ? ` (starting: ${state.duty.base - def})` : def ? ` (deficit: ${def})` : ''}</strong>`);
     } else if (mech === 'morality') {
       if (state.morality.strength) parts.push(`Strength: <strong>${esc(state.morality.strength)}</strong>`);
       if (state.morality.weakness) parts.push(`Weakness: <strong>${esc(state.morality.weakness)}</strong>`);

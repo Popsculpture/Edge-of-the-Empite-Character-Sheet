@@ -2011,6 +2011,10 @@ const Wizard = (() => {
       if (mech === 'morality') return [state.morality && state.morality.strength, state.morality && state.morality.weakness].filter(Boolean).join(' / ');
       return (state[mech] && state[mech].type) || '';
     }
+    if (id === 'vehicle') {
+      const g = groupResourceDef();
+      return g ? g.name : '';
+    }
     if (id === 'chars' || id === 'talents' || id === 'force' || id === 'equip') {
       const d = state.speciesKey ? Engine.derive(state) : null;
       if (!d) return '';
@@ -2070,6 +2074,9 @@ const Wizard = (() => {
       if (DRAFT_TODO[s.id] && !s.valid()) add(s.id, DRAFT_TODO[s.id], 'need');
     }
     if (d && d.xp_remaining < 0) add('chars', `${-d.xp_remaining} XP over budget`, 'warn');
+    if (d && state.knightLevel && d.char_xp > d.starting_xp - Engine.KNIGHT_XP) {
+      add('chars', `Characteristics use ${d.char_xp - (d.starting_xp - Engine.KNIGHT_XP)} of the Knight-level XP`, 'warn');
+    }
     if (d && d.credits_remaining < 0) add('equip', `${fmtCr(-d.credits_remaining)} credits over budget`, 'warn');
     if (d && d.xp_remaining > 0) add('chars', `${d.xp_remaining} XP still to spend`, 'note');
     if (state.game) {
@@ -2935,7 +2942,8 @@ const Wizard = (() => {
       <div class="step-header"><h2>Choose Your Game</h2>
         <p>Select which Star Wars RPG system you are playing.</p></div>
       <div class="game-cards" id="game-cards"></div>
-      <div id="mechanic-override"></div>`;
+      <div id="mechanic-override"></div>
+      <div id="knight-box"></div>`;
 
     for (const [id, g] of Object.entries(GAMES)) {
       const sel = state.game === id;
@@ -2958,6 +2966,51 @@ const Wizard = (() => {
       $('#game-cards').appendChild(card);
     }
     renderMechanicOverride();
+    renderKnight();
+  }
+
+  // Knight-level play: an optional, more experienced start (Force and Destiny
+  // Core, p.104). The lightsaber is a free line on the Equipment step.
+  const KNIGHT_SABER = 'LTSABERBASIC';
+  function syncKnightSaber() {
+    const bag = (state.equipment = state.equipment || { weapon: {}, armor: {}, gear: {} }).weapon || (state.equipment.weapon = {});
+    const want = !!state.knightLevel && state.knightGear === 'saber';
+    const line = bag[KNIGHT_SABER];
+    if (want && !line) bag[KNIGHT_SABER] = { qty: 1, free: true, carry: true, show: true, equip: false, knight: true };
+    else if (!want && line && line.knight) delete bag[KNIGHT_SABER];
+  }
+  function renderKnight() {
+    const host = $('#knight-box');
+    if (!host) return;
+    if (!state.game) { host.innerHTML = ''; return; }
+    const on = !!state.knightLevel, saber = state.knightGear === 'saber';
+    const pill = (attr, val, label, active) => `<span class="arch-pill${active ? ' active' : ''}" ${attr}="${val}">${label}</span>`;
+    host.innerHTML = `
+      <div class="form-group" style="margin-top:18px;max-width:760px">
+        <div class="form-section-title">Starting Level</div>
+        <p class="oms-note">Knight-level play starts everyone as seasoned characters. It comes from Force and Destiny (Core, p.104) and is the group's choice, with the GM.</p>
+        <div class="arch-pills" id="knight-pills">${pill('data-knight', '0', 'Standard', !on)}${pill('data-knight', '1', 'Knight-level', on)}</div>
+        ${on ? `
+        <p class="oms-note" style="margin-top:12px">+${Engine.KNIGHT_XP} starting XP, none of it for characteristics. Skills may be trained to rank 3 instead of 2. Then one of:</p>
+        <div class="arch-pills" id="knight-gear">${pill('data-kgear', 'credits', `${fmtCr(Engine.KNIGHT_CREDITS)} credits of starting gear`, !saber)}${pill('data-kgear', 'saber', 'A basic lightsaber', saber)}</div>` : ''}
+      </div>`;
+    host.querySelector('#knight-pills').addEventListener('click', e => {
+      const p = e.target.closest('[data-knight]');
+      if (!p) return;
+      state.knightLevel = p.dataset.knight === '1';
+      if (state.knightLevel && !state.knightGear) state.knightGear = 'credits';
+      syncKnightSaber();
+      if (!state.knightLevel) trimSkillPurchases();
+      saveState(); render();
+    });
+    const gear = host.querySelector('#knight-gear');
+    if (gear) gear.addEventListener('click', e => {
+      const p = e.target.closest('[data-kgear]');
+      if (!p) return;
+      state.knightGear = p.dataset.kgear;
+      syncKnightSaber();
+      saveState(); render();
+    });
   }
 
   // A mixed-line party can agree to share one campaign mechanic instead of running all
@@ -3266,22 +3319,26 @@ const Wizard = (() => {
     }
 
     c.innerHTML = `
-      <div class="step-header"><h2>Assign Characteristics</h2>
-        <p>Spend your starting XP to raise characteristics. Characteristics can <strong>only</strong> be raised during character creation.</p></div>
+      <div class="step-header"><h2>Spend Experience</h2>
+        <p>Characteristics first: this is the <strong>only</strong> time XP can raise them (afterwards only the Dedication talent does), and the rulebooks advise putting most of your starting XP here. Skills are below; talents${forceCapable() ? ' and Force powers are' : ' are'} the next step${forceCapable() ? 's' : ''}.</p></div>
       <div class="chars-layout">
         <div>
           <div class="xp-bar" id="xp-bar"></div>
           <div class="char-adjusters" id="char-adj"></div>
         </div>
         <div class="derived-panel" id="der-panel"></div>
-      </div>`;
+      </div>
+      <div id="chars-train"></div>`;
 
     function refresh() {
       const d = Engine.derive(state);
 
       $('#xp-bar').innerHTML = `
         <div class="xp-item"><label>Starting XP</label><strong>${d.starting_xp}</strong></div>
-        <div class="xp-item spent"><label>Spent on Chars</label><strong>${d.xp_spent}</strong></div>
+        <div class="xp-item spent"><label>Characteristics</label><strong>${d.char_xp}</strong></div>
+        <div class="xp-item spent"><label>Skills</label><strong>${d.skill_xp}</strong></div>
+        <div class="xp-item spent"><label>Talents</label><strong>${d.talent_xp + d.spec_xp + d.signature_xp}</strong></div>
+        ${d.force_power_xp ? `<div class="xp-item spent"><label>Force</label><strong>${d.force_power_xp}</strong></div>` : ''}
         <div class="xp-item remaining${d.xp_remaining < 0 ? ' warn' : ''}"><label>Remaining</label><strong>${d.xp_remaining}</strong></div>`;
 
       const adj = $('#char-adj');
@@ -3316,6 +3373,12 @@ const Wizard = (() => {
         <div class="derived-stat"><span class="ds-label">Soak Value</span><span class="ds-value">${d.soak}</span></div>
         <div class="derived-stat"><span class="ds-label">Defense (Ranged)</span><span class="ds-value">${d.defense_ranged}</span></div>
         <div class="derived-stat"><span class="ds-label">Defense (Melee)</span><span class="ds-value">${d.defense_melee}</span></div>`;
+
+      // The same skill trainer as the Skills step, so all XP can be weighed in one place.
+      const train = $('#chars-train');
+      train.innerHTML = skillTrainingHtml(true);
+      const table = train.querySelector('.sk-train');
+      if (table) { bindSkillTraining(table); initTipListeners(table); }
     }
 
     refresh();
@@ -3335,7 +3398,7 @@ const Wizard = (() => {
       const rank = ((Engine.derive(state) || {}).skill_ranks || {})[key];
       postLedger('xp', `Skill: ${skillName(key)}${rank ? ' to rank ' + rank : ''}`, -cost);
     }
-    saveState(); renderSkills(); renderHeaderXp(); renderNav();
+    saveState(); renderStep(); renderHeaderXp(); renderNav();
   }
   function refundSkillRank(key) {
     const paid = Engine.skillPaidList(state, key).slice();
@@ -3344,7 +3407,7 @@ const Wizard = (() => {
     if (paid.length) state.skillPurchases[key] = paid;
     else delete state.skillPurchases[key];
     if (getPlayMode() === 'play') postLedger('xp', `Refunded skill rank: ${skillName(key)}`, back);
-    saveState(); renderSkills(); renderHeaderXp(); renderNav();
+    saveState(); renderStep(); renderHeaderXp(); renderNav();
   }
 
   // Free picks arrive after purchases sometimes, and a pick raises the rank
@@ -3352,7 +3415,7 @@ const Wizard = (() => {
   // allowed at this point in the character's life. Hand back the surplus ranks
   // at the price they were bought for rather than leaving an illegal rank.
   function trimSkillPurchases() {
-    const cap = getPlayMode() === 'play' ? Engine.SKILL_MAX : Engine.SKILL_CREATION_MAX;
+    const cap = getPlayMode() === 'play' ? Engine.SKILL_MAX : Engine.skillCreationMax(state);
     const trimmed = [];
     for (const key of Object.keys(state.skillPurchases || {})) {
       const free = Engine.skillFreeRanks(state, key);
@@ -3378,7 +3441,7 @@ const Wizard = (() => {
   function skillTrainingHtml(creating) {
     const d = Engine.derive(state);
     const careerSet = Engine.careerSkillSet(state);
-    const cap = creating ? Engine.SKILL_CREATION_MAX : Engine.SKILL_MAX;
+    const cap = creating ? Engine.skillCreationMax(state) : Engine.SKILL_MAX;
     const groups = {};
     for (const sk of SW.skills) (groups[sk.type || 'General'] = groups[sk.type || 'General'] || []).push(sk);
     const order = ['General', 'Combat', 'Knowledge'];
@@ -3397,7 +3460,7 @@ const Wizard = (() => {
           <span class="sk-train-name" data-tip-type="skill" data-tip-name="${esc(sk.name)}">${esc(sk.name)}</span>
           <span class="sk-train-char">${esc(sk.characteristic.slice(0,3).toUpperCase())}</span>
           <span class="sk-train-pips" title="${free} free, ${bought} bought">${pips}</span>
-          <span class="sk-train-cost">${cost === null ? (at >= cap ? (creating && at >= Engine.SKILL_CREATION_MAX ? 'creation cap' : 'max') : '') : cost + ' XP'}</span>
+          <span class="sk-train-cost">${cost === null ? (at >= cap ? (creating && at >= Engine.skillCreationMax(state) ? 'creation cap' : 'max') : '') : cost + ' XP'}</span>
           <span class="sk-train-acts">
             <button class="btn btn-secondary btn-sm" data-sk-act="down" data-sk="${esc(sk.key)}" ${bought ? '' : 'disabled'}>&minus;</button>
             <button class="btn btn-primary btn-sm" data-sk-act="up" data-sk="${esc(sk.key)}" ${afford ? '' : 'disabled'}>+</button>
@@ -3415,7 +3478,7 @@ const Wizard = (() => {
         </div>
         <p class="sk-train-note">A career skill costs five times the rank you are raising it to; anything else costs
         five more on top. ${creating
-          ? 'No skill goes past rank 2 during creation.'
+          ? `No skill goes past rank ${cap} during creation.`
           : 'Skills top out at rank 5.'} Career skills are highlighted.</p>
         <div class="sk-train-rows">${rows}</div>
       </div>`;
@@ -3638,14 +3701,79 @@ const Wizard = (() => {
   const rollBtn = (kind, die) => `<button type="button" class="btn btn-secondary btn-sm roll-btn" data-roll="${kind}">Roll ${die}</button>`;
   const rollNote = kind => `<p class="roll-note${_rollNotes[kind] ? '' : ' hidden'}" data-roll-note="${kind}" aria-live="polite">${esc(_rollNotes[kind] || '')}</p>`;
 
+  // Starting Obligation or Duty: the value by party size, and what the
+  // character takes on (or gives up) for extra XP and credits.
+  const PARTY_SIZES = [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']];
+  const OMS_OPTION_LABELS = { xp5: '+5 Starting XP', xp10: '+10 Starting XP', cr1000: '+1,000 Starting Credits', cr2500: '+2,500 Starting Credits' };
+  // Bring a record saved under the older single-choice model up to date, and
+  // keep its derived numbers (magnitude, deficit) in step with the options.
+  function omsStartSync(mech) {
+    const rec = state[mech];
+    if (!state.partySize) state.partySize = 4;
+    if (!Array.isArray(rec.options)) {
+      const extra = mech === 'obligation' ? (rec.magnitude || 10) - 10 : (rec.deficit || 0);
+      rec.options = extra >= 5 && rec.bonusType
+        ? [rec.bonusType === 'xp' ? (extra >= 10 ? 'xp10' : 'xp5') : (extra >= 10 ? 'cr2500' : 'cr1000')] : [];
+    }
+    rec.base = Engine.startingOmsValue(state.partySize);
+    while (Engine.omsOptionsCost(rec.options) > rec.base) rec.options.pop();
+    const cost = Engine.omsOptionsCost(rec.options);
+    if (mech === 'obligation') rec.magnitude = rec.base + cost; else rec.deficit = cost;
+    rec.bonusType = '';
+  }
+  function omsStartHtml(mech) {
+    const rec = state[mech], duty = mech === 'duty';
+    const word = duty ? 'Duty' : 'Obligation';
+    const cost = Engine.omsOptionsCost(rec.options);
+    const value = duty ? rec.base - cost : rec.base + cost;
+    const tiles = Object.keys(Engine.OMS_OPTIONS).map(k => {
+      const o = Engine.OMS_OPTIONS[k], on = rec.options.includes(k);
+      const locked = !on && cost + o.cost > rec.base;
+      return `<div class="oms-tile${on ? ' selected' : ''}${locked ? ' locked' : ''}" data-oms-opt="${k}"${locked ? ' aria-disabled="true"' : ''}>
+              <div class="oms-tile-title">${OMS_OPTION_LABELS[k]}</div>
+              <div class="oms-tile-sub">${duty ? '&minus;' : '+'}${o.cost} ${word}</div>
+            </div>`;
+    }).join('');
+    return `
+        <div class="form-group">
+          <div class="form-section-title">Starting ${word}: ${value}</div>
+          <p class="oms-note">The starting value depends on how many players are in the party (${duty ? 'Age of Rebellion Core, p.46' : 'Edge of the Empire Core, p.40'}).</p>
+          <div class="oms-party"><span>Players in the party</span>
+            <div class="arch-pills" id="party-pills">${PARTY_SIZES.map(([n, label]) =>
+              `<span class="arch-pill${state.partySize === n ? ' active' : ''}" data-party="${n}">${label}</span>`).join('')}</div>
+            <span class="oms-party-base">${rec.base} each</span></div>
+          <p class="oms-note">${duty
+            ? `Give up some of that Duty for a head start. Each can be taken once, and together they cannot cost more than your ${rec.base}.`
+            : `Take on more Obligation for a head start. Each can be taken once, and together they cannot add more than your ${rec.base}.`}</p>
+          <div class="oms-bonus-tiles">${tiles}</div>
+        </div>`;
+  }
+  function bindOmsStart(c, mech) {
+    const rec = state[mech];
+    const after = () => { omsStartSync(mech); saveState(); renderOMS(); renderHeaderXp(); renderHeaderCredits(); };
+    c.querySelector('#party-pills').addEventListener('click', e => {
+      const pill = e.target.closest('[data-party]');
+      if (!pill) return;
+      state.partySize = +pill.dataset.party;
+      // A group's Y-wing squadron is sized by the party.
+      syncGroupShips();
+      after();
+    });
+    c.querySelectorAll('[data-oms-opt]').forEach(tile => tile.addEventListener('click', () => {
+      const k = tile.dataset.omsOpt, at = rec.options.indexOf(k);
+      if (at >= 0) rec.options.splice(at, 1);
+      else if (Engine.omsOptionsCost(rec.options) + Engine.OMS_OPTIONS[k].cost <= rec.base) rec.options.push(k);
+      else return;
+      after();
+    }));
+  }
+
   function renderOMS() {
     const c = $('#step-content');
     const mech = Engine.activeMechanic(state);
 
     if (mech === 'obligation') {
-      const mag   = state.obligation.magnitude || 10;
-      const extra = mag - 10;
-      const btype = state.obligation.bonusType || '';
+      omsStartSync('obligation');
       c.innerHTML = `
         <div class="step-header">
           <h2>Choose Your Obligation</h2>
@@ -3661,35 +3789,7 @@ const Wizard = (() => {
           <textarea id="obl-detail" class="blurb-textarea" rows="3"
             placeholder="${esc(obligationPrompt(state.obligation.type))}">${esc(state.obligation.detail || '')}</textarea>
         </div>
-        <div class="form-group">
-          <div class="form-section-title">Starting Obligation: 10</div>
-          <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Take on additional Obligation in exchange for bonus resources at character creation.</p>
-          <div class="oms-bonus-tiles">
-            <div class="oms-tile${extra === 0 ? ' selected' : ''}" data-extra="0">
-              <div class="oms-tile-title">No Extra</div>
-              <div class="oms-tile-sub">Obligation: 10</div>
-            </div>
-            <div class="oms-tile${extra === 5 ? ' selected' : ''}" data-extra="5">
-              <div class="oms-tile-title">+5 Obligation</div>
-              <div class="oms-tile-sub">Total: 15</div>
-              <div class="oms-tile-bonus">+5 XP or +1,000 Credits</div>
-            </div>
-            <div class="oms-tile${extra === 10 ? ' selected' : ''}" data-extra="10">
-              <div class="oms-tile-title">+10 Obligation</div>
-              <div class="oms-tile-sub">Total: 20</div>
-              <div class="oms-tile-bonus">+10 XP or +2,500 Credits</div>
-            </div>
-          </div>
-          ${extra > 0 ? `
-          <div style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem;white-space:nowrap">
-              <input type="radio" name="obl-bonus" value="xp"${btype === 'xp' ? ' checked' : ''}> +${extra} Starting XP
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem;white-space:nowrap">
-              <input type="radio" name="obl-bonus" value="credits"${btype === 'credits' ? ' checked' : ''}> +${extra === 5 ? '1,000' : '2,500'} Starting Credits
-            </label>
-          </div>` : ''}
-        </div>`;
+        ${omsStartHtml('obligation')}`;
 
       c.querySelector('[data-roll="obligation"]').addEventListener('click', () => {
         const r = rollTwelve(SW.creationTables.obligation);
@@ -3708,23 +3808,10 @@ const Wizard = (() => {
         state.obligation.detail = e.target.value;
         saveState();
       });
-      c.querySelectorAll('.oms-tile[data-extra]').forEach(tile => {
-        tile.addEventListener('click', () => {
-          const ex = +tile.dataset.extra;
-          state.obligation.magnitude = 10 + ex;
-          if (ex === 0) state.obligation.bonusType = '';
-          else if (!state.obligation.bonusType) state.obligation.bonusType = 'xp';
-          saveState(); renderOMS(); renderHeaderXp();
-        });
-      });
-      if (extra > 0) {
-        c.querySelectorAll('input[name="obl-bonus"]').forEach(r =>
-          r.addEventListener('change', e => { state.obligation.bonusType = e.target.value; saveState(); renderHeaderXp(); }));
-      }
+      bindOmsStart(c, 'obligation');
 
     } else if (mech === 'duty') {
-      const deficit = state.duty.deficit || 0;
-      const btype   = state.duty.bonusType || '';
+      omsStartSync('duty');
       // A Duty saved before the list followed the rulebook keeps its place.
       const sameDuty = DUTIES.find(d => d.toLowerCase() === (state.duty.type || '').toLowerCase());
       if (sameDuty) state.duty.type = sameDuty;
@@ -3741,35 +3828,7 @@ const Wizard = (() => {
             ${dutyList.map(d => `<span class="arch-pill${state.duty.type === d ? ' active' : ''}" data-val="${d}">${d}</span>`).join('')}
           </div>
         </div>
-        <div class="form-group">
-          <div class="form-section-title">Starting Duty Adjustment</div>
-          <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Start with a Duty deficit -- owing more to the Rebellion than you have earned -- in exchange for bonus resources.</p>
-          <div class="oms-bonus-tiles">
-            <div class="oms-tile${deficit === 0 ? ' selected' : ''}" data-deficit="0">
-              <div class="oms-tile-title">No Adjustment</div>
-              <div class="oms-tile-sub">Starting Duty: 0</div>
-            </div>
-            <div class="oms-tile${deficit === 5 ? ' selected' : ''}" data-deficit="5">
-              <div class="oms-tile-title">-5 Duty</div>
-              <div class="oms-tile-sub">Starting: -5</div>
-              <div class="oms-tile-bonus">+5 XP or +1,000 Credits</div>
-            </div>
-            <div class="oms-tile${deficit === 10 ? ' selected' : ''}" data-deficit="10">
-              <div class="oms-tile-title">-10 Duty</div>
-              <div class="oms-tile-sub">Starting: -10</div>
-              <div class="oms-tile-bonus">+10 XP or +2,500 Credits</div>
-            </div>
-          </div>
-          ${deficit > 0 ? `
-          <div style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem;white-space:nowrap">
-              <input type="radio" name="duty-bonus" value="xp"${btype === 'xp' ? ' checked' : ''}> +${deficit} Starting XP
-            </label>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.88rem;white-space:nowrap">
-              <input type="radio" name="duty-bonus" value="credits"${btype === 'credits' ? ' checked' : ''}> +${deficit === 5 ? '1,000' : '2,500'} Starting Credits
-            </label>
-          </div>` : ''}
-        </div>`;
+        ${omsStartHtml('duty')}`;
 
       c.querySelector('[data-roll="duty"]').addEventListener('click', () => {
         const r = rollTwelve(DUTIES);
@@ -3787,19 +3846,7 @@ const Wizard = (() => {
         $('#duty-pills').querySelectorAll('.arch-pill').forEach(p =>
           p.classList.toggle('active', p.dataset.val === state.duty.type));
       });
-      c.querySelectorAll('.oms-tile[data-deficit]').forEach(tile => {
-        tile.addEventListener('click', () => {
-          const def = +tile.dataset.deficit;
-          state.duty.deficit = def;
-          if (def === 0) state.duty.bonusType = '';
-          else if (!state.duty.bonusType) state.duty.bonusType = 'xp';
-          saveState(); renderOMS(); renderHeaderXp();
-        });
-      });
-      if (deficit > 0) {
-        c.querySelectorAll('input[name="duty-bonus"]').forEach(r =>
-          r.addEventListener('change', e => { state.duty.bonusType = e.target.value; saveState(); renderHeaderXp(); }));
-      }
+      bindOmsStart(c, 'duty');
 
     } else {
       renderMorality(c, true);
@@ -3832,33 +3879,22 @@ const Wizard = (() => {
         </div>`
       : `<div class="form-section-title" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--border)">Force Morality <span style="font-weight:400;color:var(--muted);font-size:0.85em">(optional)</span></div>
          <p style="margin:4px 0 14px;font-size:0.82rem;color:var(--muted)">You are running on the ${otherMech} mechanic, but as a Force user you can still track light/dark standing and Conflict here. This does not change your starting XP.</p>`;
-    const scoreTiles = primary
-      ? `<div class="oms-tile${score >= 70 ? ' selected' : ''}" data-mscore="70">
-              <div class="oms-tile-title">Morality 70</div>
-              <div class="oms-tile-sub">Start light-aligned</div>
-              <div class="oms-tile-bonus oms-tile-cost">-10 Starting XP</div>
-            </div>
-            <div class="oms-tile${score > 30 && score < 70 ? ' selected' : ''}" data-mscore="50">
-              <div class="oms-tile-title">Morality 50</div>
-              <div class="oms-tile-sub">Default</div>
-            </div>
-            <div class="oms-tile${score <= 30 ? ' selected' : ''}" data-mscore="30">
-              <div class="oms-tile-title">Morality 30</div>
-              <div class="oms-tile-sub">Start dark-aligned</div>
-              <div class="oms-tile-bonus">+10 Starting XP</div>
-            </div>`
-      : `<div class="oms-tile${score >= 70 ? ' selected' : ''}" data-mscore="70">
-              <div class="oms-tile-title">Morality 70</div>
-              <div class="oms-tile-sub">Light-aligned</div>
-            </div>
-            <div class="oms-tile${score > 30 && score < 70 ? ' selected' : ''}" data-mscore="50">
-              <div class="oms-tile-title">Morality 50</div>
-              <div class="oms-tile-sub">Balanced</div>
-            </div>
-            <div class="oms-tile${score <= 30 ? ' selected' : ''}" data-mscore="30">
-              <div class="oms-tile-title">Morality 30</div>
-              <div class="oms-tile-sub">Dark-aligned</div>
+    // One of the book's five options (or none) when Morality is the campaign
+    // mechanic; just the standing when it is tracked on the side.
+    const opt = typeof state.morality.option === 'string' ? state.morality.option
+      : score >= 70 ? 'light' : score <= 30 ? 'dark' : '';
+    const mTile = (key, title, sub, bonus) => `
+            <div class="oms-tile${opt === key ? ' selected' : ''}" data-mopt="${key}">
+              <div class="oms-tile-title">${title}</div>
+              <div class="oms-tile-sub">${sub}</div>
+              ${bonus ? `<div class="oms-tile-bonus">${bonus}</div>` : ''}
             </div>`;
+    const scoreTiles = primary
+      ? mTile('', 'Morality 50', 'Nothing extra') + mTile('xp10', 'Morality 50', 'More experience', '+10 Starting XP')
+        + mTile('cr2500', 'Morality 50', 'More gear', '+2,500 Starting Credits')
+        + mTile('both', 'Morality 50', 'Some of each', '+5 XP and +1,000 Credits')
+        + mTile('light', 'Morality 71', 'Start light-aligned') + mTile('dark', 'Morality 29', 'Start dark-aligned')
+      : mTile('light', 'Morality 71', 'Light-aligned') + mTile('', 'Morality 50', 'Balanced') + mTile('dark', 'Morality 29', 'Dark-aligned');
     host.innerHTML = `
         ${header}
         <div class="form-group">
@@ -3875,7 +3911,7 @@ const Wizard = (() => {
         </div>
         <div class="form-group" style="margin-top:20px">
           <div class="form-section-title">Starting Score</div>
-          <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Morality thresholds trigger at 30 (dark side) and 70 (light side).${primary ? ' Adjust your starting position for an XP tradeoff.' : ''}</p>
+          <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Morality starts at 50; below 30 is the dark side and above 70 the light.${primary ? ' Pick one: more XP, more credits, some of each, or a head start toward the light or the dark (Force and Destiny Core, p.49).' : ''}</p>
           <div class="oms-bonus-tiles">
             ${scoreTiles}
           </div>
@@ -3901,10 +3937,14 @@ const Wizard = (() => {
       host.querySelectorAll('.morality-pair-card').forEach(cd =>
         cd.classList.toggle('selected', cd.dataset.str === state.morality.strength && cd.dataset.wk === state.morality.weakness));
     });
-    host.querySelectorAll('.oms-tile[data-mscore]').forEach(tile => {
+    host.querySelectorAll('.oms-tile[data-mopt]').forEach(tile => {
       tile.addEventListener('click', () => {
-        state.morality.score = +tile.dataset.mscore;
-        saveState(); renderOMS(); renderHeaderXp();
+        const key = tile.dataset.mopt;
+        // Tracked on the side (another mechanic runs the campaign), the
+        // options that grant XP or credits are not on offer and never stored.
+        state.morality.option = primary ? key : (key === 'light' || key === 'dark' ? key : '');
+        state.morality.score = (Engine.MORALITY_OPTIONS[key] || {}).score || 50;
+        saveState(); renderOMS(); renderHeaderXp(); renderHeaderCredits();
       });
     });
   }
@@ -6340,6 +6380,101 @@ const Wizard = (() => {
         : `<div class="cart-empty">No vehicles added yet. Browse above and click <strong>+</strong> to add a vehicle to your fleet.</div>`}`;
   }
 
+  // ── The group's starting resource ─────────────────────────────────────────
+  // The last step of creation in each core rulebook: the party (or the GM)
+  // picks one thing they all share. A ship goes into the Hangar as a craft
+  // that was not paid for; the rest are recorded here. Notes are summaries.
+  const GROUP_RESOURCES = {
+    eote: { title: 'Starting Ship', source: 'Edge of the Empire Core, p.98', list: [
+      { key: 'YT1300', ship: 'YT1300', name: 'YT-1300 light freighter', note: 'Quick, rugged and the easiest to modify: the all-rounder.' },
+      { key: 'WAYFARER', ship: 'WAYFARER', name: 'Wayfarer medium transport', note: 'Room for a large crew and plenty of cargo; tough, but no dogfighter.' },
+      { key: 'FIRESPRAY', ship: 'FIRESPRAY', name: 'Firespray patrol craft', note: 'Well armed and armoured for a small crew of hunters; little room for cargo.' },
+      { key: 'other', name: 'Another ship', note: 'Any ship of 120,000 credits or less, if the GM agrees. Add it below and leave Purchased unticked.' },
+    ] },
+    aor: { title: 'Rebellion Resources', source: 'Age of Rebellion Core, p.111', list: [
+      { key: 'ywings', ship: 'BTLS3', name: 'Y-wing squadron', note: 'BTL-S3 Y-wings, one for every two characters (rounded up).' },
+      { key: 'T4A', ship: 'T4A', name: 'Commandeered Lambda-class shuttle', note: 'A slow but sturdy Imperial transport, with forged codes to match.' },
+      { key: 'base', name: 'Base of operations', note: 'A safe haven in place of a ship. Each character starts with 1,000 more credits of gear.' },
+    ] },
+    fad: { title: 'Group Resource', source: 'Force and Destiny Core, p.109', list: [
+      { key: 'holocron', name: 'Jedi holocron', note: 'Two skills become career skills for everyone in the group.' },
+      { key: 'G9RIGGER', ship: 'G9RIGGER', name: 'Starship', note: 'A G-9 Rigger light freighter. Or swap it below for another ship of 70,000 credits or less that carries everyone.' },
+      { key: 'mentor', name: 'Mentor', note: 'Once play begins, the basic version of a Force power costs 5 XP less (upgrades do not). Take the 5 XP back with the XP ledger when you buy one.' },
+    ] },
+  };
+  function groupResourceDef() {
+    const set = GROUP_RESOURCES[state.game], gr = state.groupResource;
+    return (set && gr && set.list.find(o => o.key === gr.key)) || null;
+  }
+  const squadronSize = () => Math.ceil((state.partySize || 4) / 2);
+  // Keep the Hangar's group craft matching the chosen resource.
+  function syncGroupShips() {
+    const def = groupResourceDef();
+    const want = def && def.ship ? def.ship : null;
+    state.vehicles = (state.vehicles || []).filter(v => !v.group || v.key === want);
+    if (!want) return;
+    const v = Engine.getVehicle(want);
+    if (!v) return;
+    let entry = state.vehicles.find(e => e.key === want);
+    if (!entry) { entry = { key: want, nickname: v.name, notes: '', purchased: false, group: true }; state.vehicles.push(entry); }
+    if (entry.group) entry.notes = def.key === 'ywings' ? `Group resource: a squadron of ${squadronSize()}.` : 'Group resource.';
+  }
+  function holocronPairs() {
+    const key = name => ((SW.skills || []).find(sk => sk.name === name) || {}).key;
+    return SW.creationTables.holocron.map(pair => ({ names: pair, keys: pair.map(key) }));
+  }
+  function renderGroupResource() {
+    const host = $('#group-res');
+    if (!host) return;
+    const set = GROUP_RESOURCES[state.game];
+    if (!set) { host.innerHTML = ''; return; }
+    const gr = state.groupResource || {};
+    let extra = '';
+    if (gr.key === 'holocron') {
+      const pairs = holocronPairs();
+      const at = pairs.findIndex(p => p.keys.join() === (gr.skills || []).join());
+      extra = `
+        <div class="group-holo">
+          <label for="holo-pair">Holocron skills ${rollBtn('holocron', 'd10')}</label>
+          <select id="holo-pair" class="oms-select">
+            <option value="">-- Choose a pair, or roll --</option>
+            ${pairs.map((p, i) => `<option value="${i}"${i === at ? ' selected' : ''}>${i + 1}: ${esc(p.names.join(' and '))}</option>`).join('')}
+          </select>
+          ${rollNote('holocron')}
+        </div>`;
+    }
+    host.innerHTML = `
+      <div class="group-res">
+        <div class="form-section-title">${set.title} <span class="group-src">shared by the party &middot; ${set.source}</span></div>
+        <div class="oms-bonus-tiles group-tiles">
+          ${set.list.map(o => `
+            <div class="oms-tile${gr.key === o.key ? ' selected' : ''}" data-group="${o.key}">
+              <div class="oms-tile-title">${o.name}${o.key === 'ywings' ? ` (${squadronSize()})` : ''}</div>
+              <div class="oms-tile-sub">${o.note}</div>
+            </div>`).join('')}
+        </div>
+        ${extra}
+      </div>`;
+    const after = () => { saveState(); renderVehicle(); renderHeaderCredits(); };
+    host.querySelectorAll('[data-group]').forEach(t => t.addEventListener('click', () => {
+      const key = t.dataset.group;
+      state.groupResource = gr.key === key ? null : { key };
+      syncGroupShips();
+      after();
+    }));
+    const sel = host.querySelector('#holo-pair');
+    if (sel) {
+      const setPair = i => { state.groupResource = { key: 'holocron', skills: i === '' ? [] : holocronPairs()[+i].keys.filter(Boolean) }; };
+      sel.addEventListener('change', () => { _rollNotes.holocron = ''; setPair(sel.value); after(); });
+      host.querySelector('[data-roll="holocron"]').addEventListener('click', () => {
+        const r = rollDie(10);
+        setPair(String(r - 1));
+        _rollNotes.holocron = `Rolled ${r}: ${holocronPairs()[r - 1].names.join(' and ')}.`;
+        Sound.play('dice'); after();
+      });
+    }
+  }
+
   function renderVehicle() {
     const c = $('#step-content');
     _storeCtx = 'equip';
@@ -6351,6 +6486,7 @@ const Wizard = (() => {
         <p>Select a ship or vehicle for your character. Toggle <strong>Purchased</strong> to deduct the cost from
            your starting credits. Restricted <span class="r-badge">R</span> items require GM approval.
            Vehicles not purchased represent loaned, party-owned, or mission-assigned craft.</p></div>
+      <div id="group-res"></div>
       <div class="veh-main">
         <div class="veh-shop">
           <div class="veh-toolbar" id="veh-toolbar"></div>
@@ -6361,6 +6497,7 @@ const Wizard = (() => {
       </div>
       <div class="veh-fleet" id="veh-fleet"></div>`;
 
+    renderGroupResource();
     drawVehicleToolbar();
     drawVehicleList();
     drawVehicleStats();

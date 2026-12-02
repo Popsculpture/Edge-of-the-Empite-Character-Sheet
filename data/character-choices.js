@@ -497,6 +497,14 @@ window.SW.creationTables = {
     ['Curiosity', 'Obsession'],  ['Pride', 'Arrogance'],      ['Independence', 'Coldness'],
     ['Ambition', 'Greed'],       ['Justice', 'Cruelty'],      ['Discipline', 'Obstinance'],
   ],
+  // A group's Jedi holocron makes one pair of skills career skills: d10 (FaD
+  // Core p.109, Table 2-7). Skill names as data/skills.js has them.
+  holocron: [
+    ['Outer Rim', 'Piloting - Space'], ['Computers', 'Perception'], ['Brawl', 'Streetwise'],
+    ['Mechanics', 'Ranged - Light'], ['Astrogation', 'Gunnery'], ['Discipline', 'Medicine'],
+    ['Lore', 'Lightsaber'], ['Cool', 'Coordination'], ['Skulduggery', 'Vigilance'],
+    ['Xenology', 'Survival'],
+  ],
   motivation: {
     eote: [
       ['Ambition', ['Friendship', 'Love', 'Freedom', 'Fame', 'Greed', 'Status', 'Expertise',
