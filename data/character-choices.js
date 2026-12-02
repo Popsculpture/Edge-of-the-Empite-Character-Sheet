@@ -471,3 +471,58 @@ window.SW.specificMotivations = [
   { key: 'LOCWEIKCAST',  name: 'Caste Member',       parent: 'Location: Weik'     },
   { key: 'LOCWEIKWIDE',  name: 'Wide-Eyed Wanderer', parent: 'Location: Weik'     },
 ];
+
+// ── Random tables for character creation ────────────────────────────────────
+// The core rulebooks let a player roll for these instead of choosing. Each
+// list is in table order, so position gives the die result:
+//   obligation, duty, morality: d100, twelve results of eight each (01-08,
+//     09-16 ... 89-96); 97-00 is "roll twice".
+//   motivation: d10 for the type (1-3, 4-6, 7-9; 10 is "roll on any two"),
+//     then ten results of equal odds for the specific one (d100 in tens in
+//     Edge of the Empire and Age of Rebellion, d10 in Force and Destiny).
+// Read from the page images, not the PDFs' text layers: EotE Core p.39
+// (Table 2-1) and p.94-96 (2-5 to 2-8); AoR Core p.47 (2-3) and p.104-106
+// (2-5 to 2-8); FaD Core p.50 (2-1) and p.105-107 (2-3 to 2-6).
+// Motivation names match window.SW.motivations / specificMotivations above.
+window.SW.creationTables = {
+  obligation: ['Addiction', 'Betrayal', 'Blackmail', 'Bounty', 'Criminal', 'Debt',
+               'Dutybound', 'Family', 'Favor', 'Oath', 'Obsession', 'Responsibility'],
+  duty: ['Combat Victory', 'Counter-Intelligence', 'Intelligence', 'Internal Security',
+         'Personnel', 'Political Support', 'Recruiting', 'Resource Acquisition',
+         'Sabotage', 'Space Superiority', 'Tech Procurement', 'Support'],
+  // [emotional strength, emotional weakness]
+  morality: [
+    ['Bravery', 'Anger'],        ['Love', 'Jealousy'],        ['Caution', 'Fear'],
+    ['Enthusiasm', 'Recklessness'], ['Compassion', 'Hatred'], ['Mercy', 'Weakness'],
+    ['Curiosity', 'Obsession'],  ['Pride', 'Arrogance'],      ['Independence', 'Coldness'],
+    ['Ambition', 'Greed'],       ['Justice', 'Cruelty'],      ['Discipline', 'Obstinance'],
+  ],
+  motivation: {
+    eote: [
+      ['Ambition', ['Friendship', 'Love', 'Freedom', 'Fame', 'Greed', 'Status', 'Expertise',
+                    'Wanderlust/Novelty', 'Power', 'Religion/Spirituality']],
+      ['Cause', ['Religion/Spirituality', 'The Weak/Charity', 'Non-Human Rights', 'Local Politics',
+                 'Overthrow the Empire', 'Crime', 'Emancipation', 'Droid Rights', 'Capitalism',
+                 'Support the Empire']],
+      ['Relationship', ['Place of Origin', 'Pet', 'Childhood Friend', 'Comrades', 'Sibling/Siblings',
+                        'Mentor', 'Parents', 'Extended Family/Clan', 'Droid Companion', 'Former Nemesis']],
+    ],
+    aor: [
+      ['Belief', ['The Republic', 'Honor', 'The Jedi', 'Justice', 'Species Rights', 'Peace',
+                  'Religion/Philosophy', 'Freedom', 'Progress', 'Crime']],
+      ['Connections', ['Political', 'Family', 'Military', 'Intelligence', 'Friends', 'The Underworld',
+                       'Economic', 'Love Interest', 'No One', 'The Empire']],
+      ['Quest', ['Redemption', 'Glory', 'Vengeance', 'Influence', 'Rescue', 'The Jedi', 'Freedom',
+                 'The Sith', 'Riches', 'Thrill']],
+    ],
+    fad: [
+      ['Ambition', ['Revenge', 'Wealth', 'Power', 'Become a Jedi', 'Survival', 'Glory',
+                    'Destroy the Sith', 'Enlightenment', 'Expertise', 'Discovery']],
+      ['Cause', ['Freedom', 'Restore the Jedi', 'Galactic Peace', 'Justice', 'Stop the Rebellion',
+                 'Equality', 'Help the Helpless', 'Free Enterprise', 'Overthrow the Empire', 'Knowledge']],
+      ['Faith', ['Natural World', 'Goodness of People', 'Friends and Family', 'The Cosmic Force',
+                 'Science and Reason', 'The Jedi Code', 'Imperial Rule', 'The Rebellion',
+                 'Religious Code', 'Nothing']],
+    ],
+  },
+};

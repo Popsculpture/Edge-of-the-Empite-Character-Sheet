@@ -185,7 +185,7 @@ const Wizard = (() => {
     if (getPlayMode() === 'play') {
       if (step && PLAY_TAB_IDS.includes(step.id)) return;
     } else {
-      if (step && !step.mode) return;
+      if (step && creationOrder().includes(state.step)) return;
     }
     const sheetIx = STEPS.findIndex(s => s.id === 'sheet');
     if (sheetIx >= 0) state.step = sheetIx;
@@ -427,7 +427,7 @@ const Wizard = (() => {
     return {
       id: genId(),
       rev: 0,               // when the character last really changed (ms); see saveState
-      step: 0,
+      step: 1,                 // 'game', the first build step (see BUILD_IDS)
       // Marks a save made after cybernetics gained an Installed toggle. See
       // installOwnedCybernetics(); a save without it predates the toggle.
       cyberInstallV1: true,
@@ -1294,18 +1294,34 @@ const Wizard = (() => {
     { id: 'gm-adversaries', label: 'Adversaries', tab: 'Adversaries', valid: () => true, mode: 'gm' },
     { id: 'gm-campaign',    label: 'Campaign',    tab: 'Campaign',    valid: () => true, mode: 'gm' },
     { id: 'gm-jobs',        label: 'Jobs',        tab: 'Jobs',        valid: () => true, mode: 'gm' },
+    // APPEND: Creation's last build step (see BUILD_IDS).
+    { id: 'review',         label: 'Review',      tab: 'Review',      valid: () => true, mode: 'creation' },
   ];
-  // The creation wizard's steps, as STEPS indices in on-screen order. Not a
-  // contiguous run: Force Powers is appended after the play-only tabs (see
-  // the APPEND note above), so Next/Back and the step counter must walk this
-  // list rather than doing arithmetic on the raw index.
-  function creationOrder() {
-    return STEPS.map((_, i) => i).filter(i => !STEPS[i].mode);
+  // Creation's steps, as STEPS indices in on-screen order. The order is a
+  // list of ids, not the array order above (which is frozen: see APPEND), and
+  // follows the rulebooks: the game line and species first, then career and
+  // specialization, the campaign mechanic, experience, gear, and last the
+  // character's name and story, before a review. The build steps are what
+  // Back/Next walk and the rail numbers; the HUD and Holocron after them are
+  // places to look rather than things to finish.
+  const BUILD_IDS = ['game', 'species', 'career', 'spec', 'skills', 'oms', 'chars', 'talents',
+                     'force', 'equip', 'vehicle', 'details', 'review'];
+  const LOOKUP_IDS = ['sheet', 'reference', 'force'];
+  const stepIx = id => STEPS.findIndex(s => s.id === id);
+  // Force Powers is a build step for a character who can buy them (anyone in
+  // Force and Destiny, or with a Force rating); for the rest it is a lookup.
+  function forceCapable() {
+    if (state.game === 'fad') return true;
+    const d = state.speciesKey ? Engine.derive(state) : null;
+    return !!(d && d.force_rating > 0);
   }
-  // The last creation-mode step (nav and step counters never see play tabs).
-  function lastCreationIx() {
-    const order = creationOrder();
-    return order.length ? order[order.length - 1] : STEPS.length - 1;
+  function buildOrder() {
+    const force = forceCapable();
+    return BUILD_IDS.filter(id => id !== 'force' || force).map(stepIx).filter(i => i >= 0);
+  }
+  function creationOrder() {
+    const build = buildOrder();
+    return build.concat(LOOKUP_IDS.map(stepIx).filter(i => i >= 0 && !build.includes(i)));
   }
 
   // ── DOM helpers ────────────────────────────────────────────────────────────
@@ -1850,7 +1866,7 @@ const Wizard = (() => {
     document.body.classList.toggle('gm-mode', inGm);
     // Creation has its own page shape (the bench: see renderRail, renderDraft).
     document.body.classList.toggle('create-mode', !inPlay && !inGm);
-    document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference'].includes(STEPS[state.step].id));
+    document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference', 'equip', 'vehicle', 'review'].includes(STEPS[state.step].id));
     if (inPlay || inGm) setBenchOpen(null);
     renderModeBadge();
     syncAutoTheme();
@@ -1897,18 +1913,23 @@ const Wizard = (() => {
   // is always allowed) or every gate between here and there passes (same rule as
   // pressing Next repeatedly), so a jump never lands on an unmet-prerequisite screen.
   function canJumpTo(target) {
-    if (target <= state.step) return true;
-    // The Reference tab is static rules with no prerequisites, so it is always
-    // reachable (you should be able to check the rules at any point).
-    if (STEPS[target] && STEPS[target].id === 'reference') return true;
-    // In Play mode the tab strip only ever renders the play tabs (Sheet, Talents,
-    // Gear, Fleet, Reference), which are all valid()=>true already; skip the gate
-    // walk so an incomplete build step hidden behind them can never lock one out.
+    if (target === state.step) return true;
+    const id = STEPS[target] && STEPS[target].id;
+    // The Holocron is static rules with no prerequisites, and a name can be
+    // given at any point, so both are always reachable.
+    if (id === 'reference' || id === 'details') return true;
+    // Play and Game Master tabs have no gates.
     if (getPlayMode() !== 'creation') return true;
-    for (let k = state.step; k < target; k++) {
-      if (!STEPS[k].valid()) return false;
+    const build = buildOrder();
+    const a = build.indexOf(state.step), b = build.indexOf(target);
+    // A lookup (the HUD) needs the build done, bar the name.
+    if (b < 0) return build.every(i => STEPS[i].id === 'details' || STEPS[i].valid());
+    if (a >= 0 && b <= a) return true;
+    for (let k = Math.max(a, 0); k < b; k++) {
+      if (STEPS[build[k]].id !== 'details' && !STEPS[build[k]].valid()) return false;
     }
-    return true;
+    // The review is the one step that also wants the name.
+    return id !== 'review' || STEPS[stepIx('details')].valid();
   }
 
   function renderProgress() {
@@ -1919,13 +1940,14 @@ const Wizard = (() => {
     // for the linear creation order, so Play mode marks just the active tab.
     const indices = inPlay
       ? stripIds().map(id => STEPS.findIndex(s => s.id === id)).filter(i => i >= 0)
-      : STEPS.map((_, i) => i).filter(i => !STEPS[i].mode);
-    container.innerHTML = indices.map(i => {
+      : creationOrder();
+    const curPos = indices.indexOf(state.step);
+    container.innerHTML = indices.map((i, pos) => {
       const step = STEPS[i];
       // Require valid() too, not just position: Play mode's forced jump to Sheet
       // (setPlayMode) can leave state.step past build steps that were never
       // actually filled in, and "done" should never contradict "not valid yet".
-      const cls = i === state.step ? 'active' : inPlay ? '' : (i < state.step && step.valid() ? 'done' : '');
+      const cls = i === state.step ? 'active' : inPlay ? '' : (pos < curPos && step.valid() ? 'done' : '');
       const reach = i === state.step ? '' : canJumpTo(i) ? 'clickable' : 'locked';
       const tab = typeof step.tab === 'function' ? step.tab() : step.tab;
       return `<div class="progress-step ${cls} ${reach}" data-step="${i}">${tab}</div>`;
@@ -1989,23 +2011,22 @@ const Wizard = (() => {
       if (mech === 'morality') return [state.morality && state.morality.strength, state.morality && state.morality.weakness].filter(Boolean).join(' / ');
       return (state[mech] && state[mech].type) || '';
     }
-    if (id === 'chars' || id === 'talents') {
+    if (id === 'chars' || id === 'talents' || id === 'force' || id === 'equip') {
       const d = state.speciesKey ? Engine.derive(state) : null;
-      const xp = d ? (id === 'chars' ? d.char_xp : d.talent_xp + d.spec_xp) : 0;
+      if (!d) return '';
+      if (id === 'equip') return d.credits_spent ? `${fmtCr(d.credits_spent)} cr spent` : '';
+      const xp = id === 'chars' ? d.char_xp : id === 'force' ? d.force_power_xp : d.talent_xp + d.spec_xp;
       return xp ? `${xp} XP spent` : '';
     }
     return '';
   }
   function stepLabel(step) { return typeof step.label === 'function' ? step.label() : step.label; }
-  // The build steps are numbered; the HUD, Holocron and Force Powers that
-  // follow them are places to look rather than things to finish.
-  const RAIL_LOOKUPS = ['sheet', 'reference', 'force'];
   function renderRail() {
     const rail = $('#create-rail'), stepper = $('#create-stepper');
     if (!rail || !stepper) return;
     if (getPlayMode() !== 'creation') { rail.innerHTML = ''; stepper.innerHTML = ''; return; }
     const order = creationOrder();
-    const build = order.filter(i => !RAIL_LOOKUPS.includes(STEPS[i].id));
+    const build = buildOrder();
     const item = (i, n) => {
       const step = STEPS[i], cur = i === state.step;
       const done = n && !cur && step.valid() && railSummary(step.id);
@@ -2038,6 +2059,29 @@ const Wizard = (() => {
     details: 'Name your character', game: 'Choose a game', species: 'Choose a species',
     career: 'Choose a career', spec: 'Choose a specialization', skills: 'Place your free skill ranks',
   };
+  // What is still open on this character. `need` holds up the review, `warn`
+  // breaks a budget, `note` is a reminder. The draft shows all but the
+  // reminders that are fine to leave (unspent credits).
+  function creationTodo(d) {
+    const out = [];
+    const add = (id, text, level, draft) => out.push({ step: stepIx(id), text, level, draft: draft !== false });
+    for (const i of buildOrder()) {
+      const s = STEPS[i];
+      if (DRAFT_TODO[s.id] && !s.valid()) add(s.id, DRAFT_TODO[s.id], 'need');
+    }
+    if (d && d.xp_remaining < 0) add('chars', `${-d.xp_remaining} XP over budget`, 'warn');
+    if (d && d.credits_remaining < 0) add('equip', `${fmtCr(-d.credits_remaining)} credits over budget`, 'warn');
+    if (d && d.xp_remaining > 0) add('chars', `${d.xp_remaining} XP still to spend`, 'note');
+    if (state.game) {
+      const mech = Engine.activeMechanic(state);
+      if (mech === 'morality' ? !(state.morality && state.morality.strength) : !(state[mech] && state[mech].type)) {
+        add('oms', { obligation: 'Choose an Obligation', duty: 'Choose a Duty', morality: 'Choose a Morality' }[mech], 'note');
+      }
+    }
+    if (state.speciesKey && !state.motivationType) add('details', 'Choose a Motivation', 'note');
+    if (d && d.credits_remaining > 0) add('equip', `${fmtCr(d.credits_remaining)} credits unspent (they carry into play)`, 'note', false);
+    return out;
+  }
   function renderDraft() {
     const el = $('#create-draft');
     if (!el) return;
@@ -2047,14 +2091,7 @@ const Wizard = (() => {
     const line = [species && species.name, [career && career.name, spec && spec.name].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
     const stat = (label, v) => `<div class="draft-stat"><b>${v}</b><span>${label}</span></div>`;
     const dash = '&ndash;';
-    const todo = [];
-    for (const i of creationOrder()) {
-      const s = STEPS[i];
-      if (DRAFT_TODO[s.id] && !s.valid()) todo.push([i, DRAFT_TODO[s.id], '']);
-    }
-    const charsIx = STEPS.findIndex(s => s.id === 'chars');
-    if (d && d.xp_remaining > 0) todo.push([charsIx, `${d.xp_remaining} XP still to spend`, '']);
-    if (d && d.xp_remaining < 0) todo.push([charsIx, `${-d.xp_remaining} XP over budget`, ' warn']);
+    const todo = creationTodo(d).filter(t => t.draft).map(t => [t.step, t.text, t.level === 'warn' ? ' warn' : '']);
     const pct = d && d.starting_xp > 0 ? Math.max(0, Math.min(100, Math.round(100 * d.xp_spent / d.starting_xp))) : 0;
     el.innerHTML = `
       <div class="draft-head"><span>Live draft</span><button type="button" class="draft-close" data-draft-close aria-label="Close the draft">&times;</button></div>
@@ -2245,6 +2282,7 @@ const Wizard = (() => {
   function goToStep(target) {
     const from = state.step;
     const apply = () => {
+      _rollNotes = {};
       state.step = target; persistState(); render(); window.scrollTo(0, 0);
       droidSay(STEPS[target] && STEPS[target].id, 0.12);
     };
@@ -2269,22 +2307,31 @@ const Wizard = (() => {
     const btnNext = $('#btn-next');
     const status  = $('#nav-status');
     // Nav only exists in Creation mode (Play hides #wizard-nav entirely).
-    // Position comes from creationOrder(), not the raw index, because the
-    // play-only steps sit between Reference and Force Powers in STEPS.
-    const order   = creationOrder();
-    const pos     = order.indexOf(state.step);
-    const isLast  = state.step >= lastCreationIx();
-
-    btnBack.classList.toggle('hidden', state.step === 0);
-    // The last step (Sheet) has no Next; "New Character" lives in the settings panel.
-    btnNext.classList.toggle('hidden', isLast);
-    if (!isLast) { btnNext.innerHTML = 'Next &#8594;'; btnNext.disabled = !STEPS[state.step].valid(); }
-    // Count the build steps only, as the rail does; the HUD, Holocron and
-    // Force Powers after them are named instead.
-    const build = order.filter(i => !RAIL_LOOKUPS.includes(STEPS[i].id));
-    const bpos = build.indexOf(state.step);
-    status.textContent = bpos >= 0 ? `Step ${bpos + 1} of ${build.length}` : stepLabel(STEPS[state.step] || {});
+    // Back/Next walk the build steps; on a lookup (the HUD, the Holocron)
+    // there is only Back, to the build step last worked on.
+    const build = buildOrder();
+    const pos   = build.indexOf(state.step);
+    if (pos >= 0) _lastBuild = state.step;
+    const onReview = STEPS[state.step].id === 'review';
+    btnBack.classList.toggle('hidden', pos === 0);
+    btnNext.classList.toggle('hidden', pos < 0);
+    if (onReview) { btnNext.innerHTML = 'Begin play &#9656;'; btnNext.disabled = creationBlocked(); }
+    else if (pos >= 0) { btnNext.innerHTML = 'Next &#8594;'; btnNext.disabled = !canJumpTo(build[pos + 1]); }
+    status.textContent = pos >= 0 ? `Step ${pos + 1} of ${build.length}` : stepLabel(STEPS[state.step] || {});
     renderProgress();   // keep tab reachability (clickable/locked) in sync with validity
+  }
+  let _lastBuild = -1;
+  // True while a build step that gates the others (species, career, the free
+  // skill ranks, a name ...) is unfinished.
+  function creationBlocked() {
+    return buildOrder().some(i => !STEPS[i].valid());
+  }
+  // The end of Creation: hand the character to Play mode.
+  function beginPlay() {
+    if (creationBlocked()) return;
+    Sound.play('ignite');
+    setPlayMode('play');
+    window.scrollTo(0, 0);
   }
 
   function renderHeaderXp() {
@@ -2868,7 +2915,7 @@ const Wizard = (() => {
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
                   crafting: renderCrafting, force: renderForcePowers, social: renderSocial,
-                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab, 'gm-jobs': renderGmTab };
+                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab, 'gm-jobs': renderGmTab, review: renderReview };
     // The sheet a GM was reading closes when they leave the Table tab.
     if (STEPS[state.step].id !== 'gm-table' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
     fns[STEPS[state.step].id]();
@@ -3552,18 +3599,44 @@ const Wizard = (() => {
   function obligationPrompt(type) {
     return OBLIGATION_BLURBS[type] || 'Choose an Obligation type above, then describe its specifics in your own words.';
   }
-  const DUTIES = ['Combat Victory','Counter-intelligence','Espionage','Internal Affairs',
-    'Political Influence','Recruiting','Sabotage','Space Superiority','Tech Procurement'];
-  const MORALITY_PAIRS = [
-    ['Bravery','Fear'],        ['Brilliance','Obsession'],  ['Caution','Cowardice'],
-    ['Charisma','Manipulation'],['Clarity','Coldness'],     ['Compassion','Pity'],
-    ['Confidence','Arrogance'],['Creativity','Instability'],['Discipline','Rigidity'],
-    ['Enthusiasm','Recklessness'],['Generosity','Wastefulness'],['Humanity','Sentimentality'],
-    ['Ingenuity','Deception'], ['Kindness','Weakness'],     ['Loyalty','Betrayal'],
-    ['Mercy','Passivity'],     ['Patience','Apathy'],       ['Resilience','Stubbornness'],
-    ['Righteousness','Judgment'],['Selflessness','Martyrdom'],['Sensitivity','Vulnerability'],
-    ['Serenity','Detachment'], ['Wisdom','Doubt'],          ['Zeal','Fanaticism'],
-  ];
+  // The core rulebooks' own lists (data/character-choices.js), so a roll on
+  // the book's table always lands on something the step can show.
+  const DUTIES = SW.creationTables.duty;
+  const MORALITY_PAIRS = SW.creationTables.morality;
+
+  // ── Rolling instead of choosing ────────────────────────────────────────
+  // What the last roll on this step came to, kept so a redraw still shows it.
+  let _rollNotes = {};
+  const rollDie = n => 1 + Math.floor(Math.random() * n);
+  const pad2 = r => (r === 100 ? '00' : String(r).padStart(2, '0'));
+  // The Obligation, Duty and Morality tables: twelve results of eight each,
+  // and 97-00 is "roll twice" (two different results).
+  function rollTwelve(list) {
+    const roll = rollDie(100);
+    if (roll <= 96) return { roll, picks: [list[Math.floor((roll - 1) / 8)]] };
+    const a = rollDie(12) - 1;
+    let b = rollDie(12) - 1;
+    while (b === a) b = rollDie(12) - 1;
+    return { roll, picks: [list[a], list[b]] };
+  }
+  // The Motivation tables: a d10 for the type (10 is "any two types"), then
+  // one of ten equal results for the specific Motivation.
+  function rollMotivation() {
+    const table = SW.creationTables.motivation[state.game] || SW.creationTables.motivation.eote;
+    const d100 = state.game !== 'fad';
+    const specific = type => {
+      const r = rollDie(d100 ? 100 : 10);
+      return { type: type[0], roll: d100 ? pad2(r) : r, name: type[1][d100 ? Math.floor((r - 1) / 10) : r - 1] };
+    };
+    const roll = rollDie(10);
+    if (roll <= 9) return { roll, picks: [specific(table[Math.floor((roll - 1) / 3)])] };
+    const a = rollDie(3) - 1;
+    let b = rollDie(3) - 1;
+    while (b === a) b = rollDie(3) - 1;
+    return { roll, picks: [specific(table[a]), specific(table[b])] };
+  }
+  const rollBtn = (kind, die) => `<button type="button" class="btn btn-secondary btn-sm roll-btn" data-roll="${kind}">Roll ${die}</button>`;
+  const rollNote = kind => `<p class="roll-note${_rollNotes[kind] ? '' : ' hidden'}" data-roll-note="${kind}" aria-live="polite">${esc(_rollNotes[kind] || '')}</p>`;
 
   function renderOMS() {
     const c = $('#step-content');
@@ -3579,7 +3652,8 @@ const Wizard = (() => {
           <p>Every Edge of the Empire character carries an Obligation -- a debt, crime, or responsibility that shadows their life. The GM rolls each session; when your Obligation comes up it creates complications for the group.</p>
         </div>
         <div class="form-group">
-          <div class="form-section-title">Obligation Type</div>
+          <div class="form-section-title">Obligation Type ${rollBtn('obligation', 'd100')}</div>
+          ${rollNote('obligation')}
           <select id="obl-type" class="oms-select">
             <option value="">-- Select an Obligation --</option>
             ${OBLIGATIONS.map(o => `<option value="${o}"${state.obligation.type === o ? ' selected' : ''}>${o}</option>`).join('')}
@@ -3617,6 +3691,14 @@ const Wizard = (() => {
           </div>` : ''}
         </div>`;
 
+      c.querySelector('[data-roll="obligation"]').addEventListener('click', () => {
+        const r = rollTwelve(SW.creationTables.obligation);
+        state.obligation.type = r.picks[0];
+        _rollNotes.obligation = r.picks.length === 1
+          ? `Rolled ${pad2(r.roll)}: ${r.picks[0]}.`
+          : `Rolled ${pad2(r.roll)}: roll twice. ${r.picks[0]} and ${r.picks[1]}. ${r.picks[0]} is set as the type; split the starting Obligation evenly between the two, and note ${r.picks[1]} in the description.`;
+        Sound.play('dice'); saveState(); renderOMS();
+      });
       $('#obl-type').addEventListener('change', e => {
         state.obligation.type = e.target.value;
         $('#obl-detail').setAttribute('placeholder', obligationPrompt(state.obligation.type));
@@ -3643,15 +3725,20 @@ const Wizard = (() => {
     } else if (mech === 'duty') {
       const deficit = state.duty.deficit || 0;
       const btype   = state.duty.bonusType || '';
+      // A Duty saved before the list followed the rulebook keeps its place.
+      const sameDuty = DUTIES.find(d => d.toLowerCase() === (state.duty.type || '').toLowerCase());
+      if (sameDuty) state.duty.type = sameDuty;
+      const dutyList = !state.duty.type || sameDuty ? DUTIES : [...DUTIES, state.duty.type];
       c.innerHTML = `
         <div class="step-header">
           <h2>Choose Your Duty</h2>
           <p>Every Age of Rebellion character has a Duty -- a specific responsibility to the Rebellion. When the group's combined Duty reaches 100, your Duty triggers and the Alliance rewards the effort.</p>
         </div>
         <div class="form-group">
-          <div class="form-section-title">Duty Type</div>
+          <div class="form-section-title">Duty Type ${rollBtn('duty', 'd100')}</div>
+          ${rollNote('duty')}
           <div class="arch-pills" id="duty-pills">
-            ${DUTIES.map(d => `<span class="arch-pill${state.duty.type === d ? ' active' : ''}" data-val="${d}">${d}</span>`).join('')}
+            ${dutyList.map(d => `<span class="arch-pill${state.duty.type === d ? ' active' : ''}" data-val="${d}">${d}</span>`).join('')}
           </div>
         </div>
         <div class="form-group">
@@ -3684,6 +3771,14 @@ const Wizard = (() => {
           </div>` : ''}
         </div>`;
 
+      c.querySelector('[data-roll="duty"]').addEventListener('click', () => {
+        const r = rollTwelve(DUTIES);
+        state.duty.type = r.picks[0];
+        _rollNotes.duty = r.picks.length === 1
+          ? `Rolled ${pad2(r.roll)}: ${r.picks[0]}.`
+          : `Rolled ${pad2(r.roll)}: roll twice. ${r.picks[0]} and ${r.picks[1]}. The Duty is split equally between the two, and success in either raises it; ${r.picks[0]} is set as the type.`;
+        Sound.play('dice'); saveState(); renderOMS();
+      });
       $('#duty-pills').addEventListener('click', e => {
         const pill = e.target.closest('.arch-pill');
         if (!pill) return;
@@ -3726,6 +3821,9 @@ const Wizard = (() => {
     const strength = state.morality.strength || '';
     const weakness = state.morality.weakness || '';
     const score    = state.morality.score || 50;
+    // A pair saved before the list followed the rulebook keeps its place.
+    const pairList = !strength || MORALITY_PAIRS.some(([a, b]) => a === strength && b === weakness)
+      ? MORALITY_PAIRS : [...MORALITY_PAIRS, [strength, weakness]];
     const otherMech = ({ obligation: 'Obligation', duty: 'Duty' })[Engine.activeMechanic(state)] || 'chosen';
     const header = primary
       ? `<div class="step-header">
@@ -3764,10 +3862,11 @@ const Wizard = (() => {
     host.innerHTML = `
         ${header}
         <div class="form-group">
-          <div class="form-section-title">Emotional Strength &amp; Weakness</div>
+          <div class="form-section-title">Emotional Strength &amp; Weakness ${rollBtn('morality', 'd100')}</div>
+          ${rollNote('morality')}
           <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Select the emotional pair that defines your character's inner nature. The strength guides your highest moments; the weakness pulls at you under pressure.</p>
           <div class="morality-pairs">
-            ${MORALITY_PAIRS.map(([str, wk]) => `
+            ${pairList.map(([str, wk]) => `
               <div class="morality-pair-card${strength === str && weakness === wk ? ' selected' : ''}" data-str="${str}" data-wk="${wk}">
                 <div class="morality-pair-strength">${str}</div>
                 <div class="morality-pair-weakness">/ ${wk}</div>
@@ -3782,6 +3881,16 @@ const Wizard = (() => {
           </div>
         </div>`;
 
+    host.querySelector('[data-roll="morality"]').addEventListener('click', () => {
+      const r = rollTwelve(MORALITY_PAIRS);
+      const name = p => `${p[0]} and ${p[1]}`;
+      state.morality.strength = r.picks[0][0];
+      state.morality.weakness = r.picks[0][1];
+      _rollNotes.morality = r.picks.length === 1
+        ? `Rolled ${pad2(r.roll)}: ${name(r.picks[0])}.`
+        : `Rolled ${pad2(r.roll)}: roll twice. ${name(r.picks[0])}, and ${name(r.picks[1])}. The character has both; the first pair is selected.`;
+      Sound.play('dice'); saveState(); renderOMS();
+    });
     host.querySelector('.morality-pairs').addEventListener('click', e => {
       const card = e.target.closest('.morality-pair-card');
       if (!card) return;
@@ -3870,11 +3979,12 @@ const Wizard = (() => {
           <select id="f-reason">${opts(SW.hooks||[], state.reasonForAdventure)}</select>
           <textarea id="f-reason-text" class="blurb-textarea" placeholder="Auto-fills from your Reason for Adventure choice -- edit freely">${esc(state.reasonText)}</textarea></div>
         <div class="details-layout">
-          <div class="form-group"><label>Motivation Type</label>
+          <div class="form-group"><label>Motivation Type ${rollBtn('motivation', 'd10')}</label>
             <select id="f-motiv-type">${opts(SW.motivations||[], state.motivationType)}</select></div>
           <div class="form-group"><label>Motivation</label>
             <select id="f-motiv-specific">${specificOpts(motivName, state.motivationSpecific)}</select></div>
         </div>
+        ${rollNote('motivation')}
         <div class="form-group">
           <textarea id="f-motiv-text" class="blurb-textarea" placeholder="Auto-fills from your Motivation choice -- edit freely">${esc(state.motivationText)}</textarea></div>
 
@@ -3919,6 +4029,19 @@ const Wizard = (() => {
     });
     $('#f-reason-text').addEventListener('input', e => { state.reasonText = e.target.value; saveState(); });
 
+    $('[data-roll="motivation"]').addEventListener('click', () => {
+      const r = rollMotivation();
+      const oldBlurb = getMotivBlurb();
+      const first = r.picks[0];
+      state.motivationType = ((SW.motivations || []).find(m => m.name === first.type) || {}).key || '';
+      state.motivationSpecific = ((SW.specificMotivations || []).find(x => x.parent === first.type && x.name === first.name) || {}).key || '';
+      if (!state.motivationText || state.motivationText === oldBlurb) state.motivationText = getMotivBlurb();
+      const one = p => `${p.type} (${p.roll}: ${p.name})`;
+      _rollNotes.motivation = r.picks.length === 1
+        ? `Rolled ${r.roll}: ${first.type}. Rolled ${first.roll}: ${first.name}.`
+        : `Rolled 10: two types. ${one(first)} and ${one(r.picks[1])}. The first is filled in; work the second into the text.`;
+      Sound.play('dice'); saveState(); renderDetails();
+    });
     $('#f-motiv-type').addEventListener('change', e => {
       const oldBlurb = getMotivBlurb();
       state.motivationType = e.target.value;
@@ -7373,6 +7496,44 @@ const Wizard = (() => {
   // Play mode's Social tab: Obligation (or Duty, or Morality), contacts and
   // notes. Typing in any of them is handled by the step's delegated input
   // listener, the same as when they lived on the sheet.
+  // Creation's last step: what is done, what is not, and the way into Play.
+  function renderReview() {
+    const c = $('#step-content');
+    const d = state.speciesKey ? Engine.derive(state) : null;
+    const todo = creationTodo(d);
+    const blocked = creationBlocked();
+    const rows = buildOrder().filter(i => STEPS[i].id !== 'review').map(i => {
+      const step = STEPS[i];
+      const open = todo.filter(t => t.step === i);
+      const need = open.some(t => t.level === 'need'), warn = open.some(t => t.level === 'warn');
+      const sum = railSummary(step.id);
+      return `<button type="button" class="review-row${need ? ' need' : warn ? ' warn' : open.length ? ' note' : ' done'}" data-review-step="${i}">
+          <span class="review-mark" aria-hidden="true">${need || warn ? '!' : open.length ? '&middot;' : '&#10003;'}</span>
+          <span class="review-what"><b>${stepLabel(step)}</b>${sum ? `<i>${esc(sum)}</i>` : ''}</span>
+          <span class="review-open">${open.map(t => `<em class="${t.level}">${esc(t.text)}</em>`).join('')}</span>
+        </button>`;
+    }).join('');
+    const needs = todo.filter(t => t.level === 'need').length, others = todo.length - needs;
+    c.innerHTML = `
+      <div class="step-header"><h2>Review and Launch</h2>
+        <p>Look the build over, then take the character to the table. Nothing is locked: Creation is one tap away on the mode badge whenever something needs changing.</p></div>
+      <div class="review-rows">${rows}</div>
+      <div class="review-launch${blocked ? ' blocked' : ''}">
+        <div class="review-verdict">
+          <b>${blocked ? `${needs} step${needs === 1 ? '' : 's'} to finish first` : others ? 'Ready, with a few loose ends' : 'Ready for the table'}</b>
+          <span>${blocked ? 'The steps marked ! above have to be done before play.' : others ? 'The reminders above can wait; none of them stops you playing.' : 'Every step is done and both budgets balance.'}</span>
+        </div>
+        <button type="button" class="btn btn-secondary" data-review-hud${stepIx('sheet') >= 0 && canJumpTo(stepIx('sheet')) ? '' : ' disabled'}>Look over the HUD</button>
+        <button type="button" class="btn btn-primary review-go" data-review-go${blocked ? ' disabled' : ''}>Begin play &#9656;</button>
+      </div>`;
+    c.querySelector('.review-rows').addEventListener('click', e => {
+      const row = e.target.closest('[data-review-step]');
+      if (row) jumpToStep(+row.dataset.reviewStep);
+    });
+    c.querySelector('[data-review-hud]').addEventListener('click', () => jumpToStep(stepIx('sheet')));
+    c.querySelector('[data-review-go]').addEventListener('click', beginPlay);
+  }
+
   function renderSocial() {
     const c = $('#step-content');
     Sheet.renderSocial(c, state);
@@ -8576,26 +8737,19 @@ const Wizard = (() => {
   }
 
   function next() {
-    // Never step past the last creation tab: the appended play-only steps
-    // are reachable through the Play tab strip, not the wizard's Next.
-    if (state.step >= lastCreationIx()) { newCharacter(); return; }
-    if (!STEPS[state.step].valid()) return;
-    // Walk the creation order, which skips the play-only steps.
-    const order = creationOrder();
-    const pos = order.indexOf(state.step);
+    const build = buildOrder();
+    const pos = build.indexOf(state.step);
     if (pos < 0) return;
-    goToStep(order[pos + 1]);
+    if (STEPS[state.step].id === 'review') { beginPlay(); return; }
+    if (pos + 1 < build.length && canJumpTo(build[pos + 1])) goToStep(build[pos + 1]);
   }
 
   function back() {
-    if (state.step === 0) return;
-    const order = creationOrder();
-    const pos = order.indexOf(state.step);
-    // Off the creation order entirely (should not happen): fall back to the
-    // last creation step before this index.
-    const prev = pos > 0 ? order[pos - 1] : order.filter(i => i < state.step).pop();
-    if (prev == null) return;
-    goToStep(prev);
+    const build = buildOrder();
+    const pos = build.indexOf(state.step);
+    if (pos > 0) { goToStep(build[pos - 1]); return; }
+    // From a lookup: back to the build step last worked on, else the review.
+    if (pos < 0) goToStep(build.includes(_lastBuild) ? _lastBuild : stepIx('review'));
   }
 
   // ── Game Master mode's pages ──────────────────────────────────────────

@@ -222,3 +222,27 @@ test('every Force power and upgrade has its plain-words text', () => {
   }
   none(missing);
 });
+
+test('the creation roll tables are whole and name real Motivations', () => {
+  const T = SW.creationTables;
+  // Twelve results of eight each fill 01-96 of a d100.
+  assert.equal(T.obligation.length, 12);
+  assert.equal(T.duty.length, 12);
+  assert.equal(T.morality.length, 12);
+  none(duplicates([...T.obligation]));
+  none(duplicates([...T.duty]));
+  none(duplicates(T.morality.map(p => p[0])));
+  const problems = [];
+  for (const game of ['eote', 'aor', 'fad']) {
+    const types = T.motivation[game];
+    if (!types || types.length !== 3) { problems.push(`${game}: needs three Motivation types`); continue; }
+    for (const [type, list] of types) {
+      if (!SW.motivations.some(m => m.name === type)) problems.push(`${game}: no Motivation type "${type}"`);
+      if (list.length !== 10) problems.push(`${game} ${type}: ${list.length} results, not 10`);
+      for (const name of list) {
+        if (!SW.specificMotivations.some(s => s.parent === type && s.name === name)) problems.push(`${game} ${type}: no "${name}"`);
+      }
+    }
+  }
+  none(problems);
+});
