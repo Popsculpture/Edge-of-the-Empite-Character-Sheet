@@ -691,7 +691,10 @@ const Dice = (() => {
     if (ctxType !== 'force' || !fpKey || !fpProvider || typeof ForcePlan === 'undefined') return;
     const plan = fpProvider(fpKey);
     if (!plan) return;
-    fp = { plan, roll: { lt: t.lt || 0, dk: t.dk || 0 }, picks: { base: plan.base.passive ? 0 : 1 }, dark: 0, netS, mixed, paid: false };
+    // The basic power starts picked when the light pips pay for it.
+    const roll = { lt: t.lt || 0, dk: t.dk || 0 };
+    const startBase = ForcePlan.canAdd(plan, roll, {}, 0, plan.base);
+    fp = { plan, roll, picks: { base: startBase ? 1 : 0 }, dark: 0, netS, mixed, paid: false };
   }
   const fpSym = s => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(esc(s)) : esc(s);
   function fpCostChips(r) {
@@ -702,15 +705,34 @@ const Dice = (() => {
     if (r.check) c.push(`<i class="fps-chip check">${esc(r.check.skills.join(' / '))}${r.check.opposed ? ' opposed' : ''} check</i>`);
     return c.join('');
   }
+  // Why a part can't be used (more), for the control's tooltip.
+  function fpWhy(r, p) {
+    const needBase = r.id !== 'base' && !p.base.passive && !(fp.picks.base | 0);
+    return needBase ? 'Use the basic power first' : r.commit && !r.fp ? 'Not enough free Force dice to commit'
+      : r.fp ? 'Not enough Force points left' : 'Once per check';
+  }
+  // A part whose only price is a fixed number of committed dice (Duration,
+  // mostly) is a tick box: commit them or don't.
+  const fpIsTick = r => !!r.commit && !r.fp && !r.commitVar;
+  function fpTickHtml(r, p, withName) {
+    const on = (fp.picks[r.id] | 0) > 0;
+    const ok = !fp.paid && (on ? ForcePlan.canDrop(p, fp.picks, r) : ForcePlan.canAdd(p, fp.roll, fp.picks, fp.dark, r));
+    const dice = `${r.commit} Force ${r.commit === 1 ? 'die' : 'dice'}`;
+    return `<label class="fps-tick${on ? ' on' : ''}${ok ? '' : ' off'}"${ok || on ? '' : ` title="${fpWhy(r, p)}"`}>
+        <input type="checkbox" data-dc-fp="tick" data-id="${r.id}"${on ? ' checked' : ''}${ok ? '' : ' disabled'}>
+        <span>Commit ${dice}${withName ? ` <i>(${esc(r.name)})</i>` : ''}</span></label>`;
+  }
   function fpRowHtml(r, p) {
     const k = fp.picks[r.id] | 0;
-    const max = r.commitVar ? Math.max(0, p.free) : 9;
-    return `<div class="fps-row${k ? ' on' : ''}">
-        <div class="fps-ctl">
-          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="-1" aria-label="Use ${esc(r.name)} less"${k ? '' : ' disabled'}>&minus;</button>
+    const more = !fp.paid && ForcePlan.canAdd(p, fp.roll, fp.picks, fp.dark, r);
+    const less = !fp.paid && ForcePlan.canDrop(p, fp.picks, r);
+    const ctl = fpIsTick(r) ? fpTickHtml(r, p, false) : `<div class="fps-ctl">
+          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="-1" aria-label="Use ${esc(r.name)} less"${less ? '' : ' disabled'}>&minus;</button>
           <b>${k}</b>
-          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="1" aria-label="Use ${esc(r.name)} more"${k < max ? '' : ' disabled'}>+</button>
-        </div>
+          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="1" aria-label="Use ${esc(r.name)} more"${more ? '' : ` disabled title="${fpWhy(r, p)}"`}>+</button>
+        </div>`;
+    return `<div class="fps-row${k ? ' on' : ''}${fpIsTick(r) ? ' tick' : ''}">
+        ${ctl}
         <div class="fps-txt"><span class="fps-name">${esc(r.name)}${r.n > 1 ? ` <b>&times;${r.n}</b>` : ''}${fpCostChips(r)}</span>
           <span class="fps-words">${fpSym(ForcePlan.words(r, p))}</span></div>
       </div>`;
@@ -729,9 +751,9 @@ const Dice = (() => {
     if (fp.roll.dk) {
       out.push(`<div class="fps-dark">
         <span class="fps-dark-l">Dark side pips used</span>
-        <span class="fps-ctl"><button type="button" class="dc-mini" data-dc-fp="dark" data-d="-1" aria-label="Use fewer dark side pips"${fp.dark ? '' : ' disabled'}>&minus;</button>
+        <span class="fps-ctl"><button type="button" class="dc-mini" data-dc-fp="dark" data-d="-1" aria-label="Use fewer dark side pips"${!fp.paid && ForcePlan.canDropDark(p, fp.roll, fp.picks, fp.dark) ? '' : ' disabled'}>&minus;</button>
           <b>${fp.dark}</b> of ${fp.roll.dk}
-          <button type="button" class="dc-mini" data-dc-fp="dark" data-d="1" aria-label="Use more dark side pips"${fp.dark < fp.roll.dk ? '' : ' disabled'}>+</button></span>
+          <button type="button" class="dc-mini" data-dc-fp="dark" data-d="1" aria-label="Use more dark side pips"${!fp.paid && fp.dark < fp.roll.dk ? '' : ' disabled'}>+</button></span>
         <span class="fps-dark-note">${fp.dark
           ? `Costs a light Destiny Point flipped to dark, ${fp.dark} strain${p.fad ? ` and ${fp.dark} Conflict` : ''}.`
           : `Each one used is another Force point, at a price: a Destiny Point flipped to dark, 1 strain${p.fad ? ' and 1 Conflict' : ''} per pip.`}</span>
@@ -742,45 +764,90 @@ const Dice = (() => {
       out.push(`<details class="fps-always"><summary>Always on (${always.length})</summary><ul>${always.map(r =>
         `<li><b>${esc(r.name)}</b> ${fpSym(ForcePlan.words(r, p))}</li>`).join('')}</ul></details>`);
     }
-    // What it all comes to.
-    const lines = [];
-    T.used.forEach(u => lines.push(`<li><b>${esc(u.row.name)}</b>${u.k > 1 ? ` &times;${u.k}${u.row.commitVar ? ' dice' : ''}` : ''}</li>`));
-    if (T.rangeTo) lines.push(`<li><b>Reach</b> ${T.rangeTo === T.rangeFrom ? `${esc(T.rangeTo)} range` : `${esc(T.rangeFrom)} &rarr; ${esc(T.rangeTo)} range`}</li>`);
-    const warn = [];
-    if (T.over) warn.push(`You need ${T.spent - T.points} more Force point${T.spent - T.points === 1 ? '' : 's'}${fp.roll.dk > fp.dark ? ', or use dark side pips' : ''}.`);
-    if (T.overCommit) warn.push(`Only ${p.free} Force ${p.free === 1 ? 'die is' : 'dice are'} free to commit.`);
-    const price = [];
-    if (T.flip) price.push('flip a Destiny Point to dark');
-    if (T.strain) price.push(`${T.strain} strain`);
-    if (T.conflict) price.push(`${T.conflict} Conflict`);
-    if (T.commit) price.push(`commit ${T.commit} Force ${T.commit === 1 ? 'die' : 'dice'}`);
-    out.push(`<div class="fps-result"><div class="fps-result-h">Using</div>
-      ${lines.length ? `<ul>${lines.join('')}</ul>` : '<div class="dc-tip-note">Nothing picked yet.</div>'}
-      ${warn.map(w => `<div class="fps-warn">${w}</div>`).join('')}
-      ${price.length ? `<button type="button" class="dc-btn dc-apply" data-dc-fp="apply"${fp.paid || T.over || T.overCommit ? ' disabled' : ''}>${fp.paid ? 'Applied' : 'Apply: ' + price.join(', ')}</button>` : ''}
-    </div>`);
     return out.join('');
   }
+  // The price of the picks, in words: what Commit will do to the sheet.
+  function fpPrice(T) {
+    const price = [];
+    if (T.flip) price.push('a light Destiny Point flips to dark');
+    if (T.strain) price.push(`you suffer ${T.strain} strain`);
+    if (T.conflict) price.push(`you gain ${T.conflict} Conflict`);
+    if (T.commit) price.push(`${T.commit} Force ${T.commit === 1 ? 'die stays' : 'dice stay'} committed`);
+    return price;
+  }
+  // Beside the dice: what the power does with the picks as they stand, and
+  // a tick box for each part that commits dice, and the Apply button that
+  // settles it all (green until pressed, then grey).
+  function fpFxHtml() {
+    const p = fp.plan;
+    const E = ForcePlan.effects(p, fp.roll, fp.picks, fp.dark, fp.mixed ? fp.netS > 0 : undefined);
+    const T = E.T;
+    // The plain numbers each part comes to, under its wording.
+    const sumHtml = l => l.sum && l.sum.length && !l.fails
+      ? `<span class="fpx-sum">${l.sum.map(g => `<span class="fpx-sum-g">${g.sec ? `<b>${esc(g.sec)}${l.times ? ` &times;${l.times}` : ''}:</b> ` : ''}${esc(g.items.join(', '))}</span>`).join('')}</span>` : '';
+    const lines = E.lines.map(l => `<li class="${l.fails ? 'fails' : ''}"><b>${esc(l.name)}${l.times ? ` &times;${l.times}` : ''}</b>
+        ${fpSym(l.text)}${l.fails ? ' <em>Does not happen: the check failed.</em>' : ''}${sumHtml(l)}</li>`);
+    if (T.rangeTo) lines.push(`<li class="reach"><b>Reach</b> ${T.rangeTo === T.rangeFrom ? `${esc(T.rangeTo)} range` : `${esc(T.rangeFrom)} &rarr; ${esc(T.rangeTo)} range`}</li>`);
+    const price = fpPrice(T);
+    const warn = [];
+    if (T.over) warn.push(`That needs ${T.spent - T.points} more Force point${T.spent - T.points === 1 ? '' : 's'}.`);
+    if (T.overCommit) warn.push(`Only ${p.free} Force ${p.free === 1 ? 'die is' : 'dice are'} free to commit.`);
+    const blocked = T.over || T.overCommit;
+    const label = fp.paid ? 'Applied &#10003;' : 'Apply';
+    const ticks = [p.base, ...p.rows].filter(fpIsTick);
+    return `<div class="fpx-h">${esc(p.name)}: effect</div>
+      ${lines.length ? `<ul class="fpx-list">${lines.join('')}</ul>` : '<div class="fpx-none">Nothing used: the power does nothing this time.</div>'}
+      ${ticks.length ? `<div class="fpx-ticks">${ticks.map(r => fpTickHtml(r, p, true)).join('')}</div>` : ''}
+      ${price.length ? `<div class="fpx-price"><b>Cost:</b> ${price.join(', ')}.</div>` : ''}
+      ${warn.map(w => `<div class="fps-warn">${w}</div>`).join('')}
+      <button type="button" class="fpx-apply${fp.paid ? ' done' : ''}" data-dc-fp="apply"${fp.paid || blocked ? ' disabled' : ''}
+        title="${fp.paid ? 'Done' : price.length ? 'Pay the cost and finish the power' : 'Finish the power'}">${label}</button>`;
+  }
   function fpRedraw() {
+    if (!fp) return;
     const el = document.getElementById('dc-fp');
-    if (el && fp) el.innerHTML = fpPanelHtml();
+    if (el) el.innerHTML = fpPanelHtml();
+    const fx = document.getElementById('dc-fpfx');
+    if (fx) fx.innerHTML = fpFxHtml();
   }
   function fpAct(btn) {
     if (!fp || btn.disabled) return;
     const act = btn.dataset.dcFp;
-    if (fp.paid && act !== 'apply') return;
+    if (fp.paid) return;
+    const p = fp.plan;
     if (act === 'step') {
-      const id = btn.dataset.id;
-      fp.picks[id] = Math.max(0, (fp.picks[id] | 0) + (+btn.dataset.d || 0));
+      const id = btn.dataset.id, d = +btn.dataset.d || 0;
+      const row = [p.base, ...p.rows].find(r => r.id === id);
+      if (!row) return;
+      if (d > 0 && !ForcePlan.canAdd(p, fp.roll, fp.picks, fp.dark, row)) return;
+      if (d < 0 && !ForcePlan.canDrop(p, fp.picks, row)) return;
+      fp.picks[id] = Math.max(0, (fp.picks[id] | 0) + (d > 0 ? 1 : -1));
     } else if (act === 'dark') {
-      fp.dark = Math.max(0, Math.min(fp.roll.dk, fp.dark + (+btn.dataset.d || 0)));
+      const d = +btn.dataset.d || 0;
+      if (d < 0 && !ForcePlan.canDropDark(p, fp.roll, fp.picks, fp.dark)) return;
+      fp.dark = Math.max(0, Math.min(fp.roll.dk, fp.dark + (d > 0 ? 1 : -1)));
+    } else if (act === 'tick') {
+      const id = btn.dataset.id;
+      const row = [p.base, ...p.rows].find(r => r.id === id);
+      if (!row) return;
+      const on = (fp.picks[id] | 0) > 0;
+      if (!on && ForcePlan.canAdd(p, fp.roll, fp.picks, fp.dark, row)) fp.picks[id] = 1;
+      else if (on && ForcePlan.canDrop(p, fp.picks, row)) fp.picks[id] = 0;
     } else if (act === 'apply') {
-      if (fp.paid) return;
-      const p = fp.plan, T = ForcePlan.tally(p, fp.roll, fp.picks, fp.dark);
+      const E = ForcePlan.effects(p, fp.roll, fp.picks, fp.dark, fp.mixed ? fp.netS > 0 : undefined);
+      const T = E.T;
       if (T.over || T.overCommit) return;
-      const sustain = T.used.filter(u => u.row.commit).map(u => ({
-        label: u.row.id === 'base' ? p.name : `${p.name}: ${u.row.name}`,
-        n: u.row.commitVar ? u.k : u.row.commit * u.k,
+      // What the cast does, kept with any dice it commits so the held-effects
+      // bar can say what they are holding.
+      const fx = E.lines.filter(l => !l.fails).map(l => {
+        const sum = (l.sum || []).map(g => (g.sec ? g.sec + ' ' : '') + g.items.join(', ')).join('; ');
+        const head = `${l.name}${l.times ? ` ×${l.times}` : ''}: `;
+        const tail = sum ? ` (${sum.slice(0, 120)})` : '';
+        return (head + l.text).slice(0, 300 - tail.length) + tail;
+      });
+      if (T.rangeTo && T.rangeTo !== T.rangeFrom) fx.push(`Reach: ${T.rangeTo} range`);
+      const sustain = E.lines.filter(l => l.commit && !l.fails).map(l => ({
+        label: l.id === 'base' ? p.name : `${p.name}: ${l.name}`, n: l.commit, fx: fx.slice(0, 6),
       }));
       document.dispatchEvent(new CustomEvent('sw:force-apply', { detail: {
         key: p.key, name: p.name, strain: T.strain, conflict: T.conflict, flip: T.flip, sustain } }));
@@ -899,7 +966,7 @@ const Dice = (() => {
     // An attack with a known weapon says how much damage it does.
     const dmgBox = ctxType === 'combat' && !forceOnly && !!hit;
     lastNet = dmgBox ? { s: netS } : null;
-    res.innerHTML = `
+    const main = `
       <div class="dc-vrow">${scope}
       <div class="dc-verdict">
         <span class="dc-vmain ${cls}">${vmain}</span>
@@ -908,8 +975,11 @@ const Dice = (() => {
       ${dmgBox ? '<div class="dc-dmg" id="dc-dmg"></div>' : ''}
       ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash — nothing happens</span></div>'}
       <div class="dc-perdie">${strip}</div>
-      <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>
-      ${tipsHtml(t, netA)}`;
+      <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>`;
+    // A Force power's roll puts its effect and Commit button beside the dice.
+    res.innerHTML = (fp && ctxType === 'force'
+      ? `<div class="dc-fpgrid"><div class="dc-fpmain">${main}</div><div class="dc-fpfx" id="dc-fpfx">${fpFxHtml()}</div></div>`
+      : main) + tipsHtml(t, netA);
     res.style.setProperty('--land', land + 'ms');
     renderDamage();
     res.classList.add('show');

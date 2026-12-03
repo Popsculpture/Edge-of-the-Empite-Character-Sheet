@@ -155,7 +155,148 @@ const ForcePlan = (() => {
     };
   }
 
-  return { cost, plan, words, tally, skillPool, BANDS };
+  // How many more times a part can be used: never past the Force points the
+  // roll gave (light pips, plus any dark ones taken), never committing more
+  // dice than are free, and once only for a part with no Force point cost
+  // (a strain price, a check, a fixed commitment). commitVar rows count dice.
+  function room(p, roll, picks, dark, row) {
+    if (!row || row.passive) return 0;
+    // Upgrades change the basic power, so they need it used first.
+    if (row.id !== 'base' && !p.base.passive && !((picks && picks.base) | 0)) return 0;
+    const T = tally(p, roll, picks, dark);
+    const k = Math.max(0, (picks && picks[row.id]) | 0);
+    const freeDice = Math.max(0, p.free) - T.commit;
+    if (row.commitVar) return Math.max(0, freeDice);
+    let n = row.fp ? Math.floor(Math.max(0, T.left) / row.fp) : Math.max(0, 1 - k);
+    if (row.commit) n = Math.min(n, Math.floor(Math.max(0, freeDice) / row.commit));
+    return Math.max(0, n);
+  }
+  const canAdd = (p, roll, picks, dark, row) => room(p, roll, picks, dark, row) > 0;
+  // A part can be put back unless it is the basic power with upgrades still
+  // picked on top of it.
+  function canDrop(p, picks, row) {
+    const k = Math.max(0, (picks && picks[row.id]) | 0);
+    if (!k) return false;
+    if (row.id === 'base' && k === 1) return !p.rows.some(r => ((picks && picks[r.id]) | 0) > 0);
+    return true;
+  }
+  // Dark pips can only be put back while what they pay for still fits.
+  function canDropDark(p, roll, picks, dark) {
+    if ((dark | 0) <= 0) return false;
+    return tally(p, roll, picks, (dark | 0) - 1).left >= 0;
+  }
+
+  // What a part does, without what it costs: "Spend [FORCEPOINT]: heal ..."
+  // becomes "Heal ...". Only a leading price comes off.
+  function effectText(text) {
+    let t = String(text || '');
+    const m = t.match(/^(?:Spend|Commit|Suffer)\b[^:]{0,160}:\s*/);
+    if (m) t = t.slice(m[0].length);
+    // "Commit [FORCE][FORCE] to keep ..." says what it does after "to".
+    else t = t.replace(/^(?:After the power works, )?commit (?:\[FORCE\])+ to /i, '');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  // "one more target ... for each Magnitude upgrade you own", with N such
+  // upgrades counted (times uses), becomes "N more targets": every number in
+  // the clause before the phrase is multiplied, and the noun after it made
+  // plural. Wording it can't do that to keeps the phrase as "(×N)".
+  const NOUNS = /^(band|target|round|day|object|detail|copy|item|ally|illusion|minute|step|silhouette|wound|injury|creature|enemy)$/;
+  const plural = w => /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(s|x|ch|sh)$/.test(w) ? w + 'es' : w + 's';
+  function scaleClause(clause, N) {
+    return clause.replace(/\b(one|\d+)((?: more)?)((?: [A-Za-z]+){0,2})/g, (m, num, more, rest) => {
+      const n = (num === 'one' ? 1 : +num) * N;
+      if (n === 1) return m;
+      const ws = rest.split(' ');
+      for (let i = 1; i < ws.length; i++) if (NOUNS.test(ws[i])) { ws[i] = plural(ws[i]); break; }
+      return `${n}${more}${ws.join(' ')}`;
+    });
+  }
+  function scaleText(t, p, k, fixedK) {
+    const re = /\s*\b(?:for each|per) ([A-Z][a-z]+) upgrade you own\b/;
+    let scaled = false;
+    for (let guard = 0, m; guard < 4 && (m = t.match(re)); guard++) {
+      scaled = true;
+      const N = (p.ranks[m[1]] || 0) * (fixedK ? 1 : k);
+      const before = t.slice(0, m.index), after = t.slice(m.index + m[0].length);
+      const cs = Math.max(before.lastIndexOf(': '), before.lastIndexOf('. '), before.lastIndexOf('; ')) + 1;
+      const clause = before.slice(cs);
+      if (/\bonce\s*,?$/.test(before) || !/\b(one|\d+)\b/.test(clause.replace(/\[[A-Z]+\]/g, ''))) {
+        t = `${before} (×${N})${after}`;
+      } else {
+        t = (before.slice(0, cs) + scaleClause(clause, N) + after).replace(/,\s*([.,;])/g, '$1');
+        if (N > 1) t = t.replace('(or minute)', '(or minutes)');
+      }
+    }
+    return { t, scaled };
+  }
+
+  // The plain numbers a part comes to over k uses (each ability can be used
+  // more than once unless it says otherwise: EotE Core p.286). Read from the
+  // wording with the character's numbers already filled in: "heal wounds
+  // equal to your Intellect (3)" used three times is "9 wounds healed".
+  // Grouped under the heading a choice of effects has ("Heal ...: ...
+  // Harm: ..."), so each reads apart: [{sec: 'Heal', items: ['9 wounds healed']}].
+  const DONE = { heal: 'healed', deal: 'dealt', recover: 'recovered', suffer: 'suffered', gain: 'gained', give: 'gained', inflict: 'dealt', inflicting: 'dealt' };
+  const NUMW = { one: 1, two: 2, three: 3 };
+  const AMOUNT = /\b(heals?|deals?|recovers?|suffers?|gains?|gives you|inflict(?:s|ing)?)\s+(?:(\d+|one|two|three) (more )?((?:system )?strain|wounds?|Conflict|damage)\b|((?:system )?strain|wounds?|damage) equal to your [A-Z][a-z]+(?: rating)? \((\d+)\))/g;
+  function totals(text, k) {
+    const heads = [];
+    const hre = /(?:^|[.:] )([A-Z][a-z]+)(?: \([^)]*\))?: /g;
+    for (let h; (h = hre.exec(text));) heads.push({ at: h.index, sec: h[1] });
+    const groups = [];
+    AMOUNT.lastIndex = 0;
+    for (let m; (m = AMOUNT.exec(text));) {
+      let verb = m[1].toLowerCase().replace(/ you$/, '');
+      verb = verb === 'inflicting' ? verb : verb.replace(/s$/, '');
+      // "... 1 wound for each Force point you spent (4)" counts the points,
+      // not the uses.
+      const per = text.slice(AMOUNT.lastIndex, AMOUNT.lastIndex + 60).match(/^[^.]*?\bfor each Force point you spent \((\d+)\)/);
+      const n = (m[2] ? (NUMW[m[2]] || +m[2]) : +m[6]) * (per ? +per[1] : Math.max(1, k | 0));
+      let noun = m[4] || m[5];
+      if (/^wounds?$/.test(noun)) noun = n === 1 ? 'wound' : 'wounds';
+      const head = heads.filter(h => h.at <= m.index).pop();
+      const sec = head ? head.sec : '';
+      let g = groups.find(x => x.sec === sec);
+      if (!g) groups.push(g = { sec, items: [] });
+      g.items.push(`${n} ${m[3] ? 'more ' : ''}${noun} ${DONE[verb] || verb}`);
+    }
+    return groups;
+  }
+
+  // The wording without the sentences that don't apply to this roll: "If you
+  // used any dark side pips, ..." when none were, or "If you used no dark
+  // side pips, ..." when some were. For the totals only; the text stays whole.
+  function onlyIf(text, usedDark) {
+    return String(text).split(/(?<=\.)\s+/).filter(s => usedDark
+      ? !/\b[Ii]f you used no dark side pips\b/.test(s)
+      : !/\b[Ii]f you used (?:any )?dark side pips\b/.test(s)).join(' ');
+  }
+
+  // The effects of the parts picked, in the character's own numbers. A part
+  // used k times that scales with its upgrades says the total, so Magnitude
+  // used twice with one Magnitude upgrade reads "2 more targets". checkOk:
+  // false when the paired skill check failed, so parts that need it are marked.
+  function effects(p, roll, picks, dark, checkOk) {
+    const T = tally(p, roll, picks, dark);
+    const out = [];
+    for (const u of T.used) {
+      const r = u.row;
+      const sc = scaleText(effectText(r.text), p, u.k, r.commitVar);
+      const scaled = sc.scaled;
+      const t = words({ text: sc.t }, p)
+        .replace(/\bfor each Force point you spent\b/g, m => `${m} (${T.spent})`);
+      const times = !scaled && u.k > 1 && !r.commitVar ? u.k : 0;
+      const fails = !!(r.check && checkOk === false);
+      out.push({
+        id: r.id, name: r.name, text: t, times, fails, sum: totals(onlyIf(t, T.dark > 0), times || 1),
+        commit: r.commitVar ? u.k : r.commit * u.k,
+      });
+    }
+    return { lines: out, T };
+  }
+
+  return { cost, plan, words, tally, skillPool, room, canAdd, canDrop, canDropDark, effectText, effects, totals, BANDS };
 })();
 
 if (typeof window !== 'undefined') window.ForcePlan = ForcePlan;

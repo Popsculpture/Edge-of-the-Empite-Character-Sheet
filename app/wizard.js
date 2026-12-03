@@ -595,7 +595,8 @@ const Wizard = (() => {
     if (!(s.conflict >= 0 && s.conflict <= 99)) s.conflict = 0;
     s.fpSustain = (Array.isArray(s.fpSustain) ? s.fpSustain : [])
       .filter(x => x && typeof x === 'object' && typeof x.id === 'string' && x.n >= 1 && x.n <= 20)
-      .map(x => ({ id: x.id, key: String(x.key || '').slice(0, 40), label: String(x.label || 'Force effect').slice(0, 80), n: Math.round(x.n), t: +x.t || 0 }))
+      .map(x => ({ id: x.id, key: String(x.key || '').slice(0, 40), label: String(x.label || 'Force effect').slice(0, 80), n: Math.round(x.n), t: +x.t || 0,
+        fx: (Array.isArray(x.fx) ? x.fx : []).filter(l => typeof l === 'string').slice(0, 6).map(l => l.slice(0, 300)) }))
       .slice(-12);
     s.moralityEngaged = !!s.moralityEngaged;
     if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
@@ -1920,6 +1921,7 @@ const Wizard = (() => {
     }
     syncTopPortrait(inPlay && !_home);
     syncAlerts(inPlay && !_home);
+    syncHeld(inPlay && !_home);
     renderProgress();
     renderStep();
     renderNav();
@@ -10718,7 +10720,8 @@ const Wizard = (() => {
       if (!n || n > free) continue;
       state.forceCommitted = (state.forceCommitted | 0) + n;
       if (!Array.isArray(state.fpSustain)) state.fpSustain = [];
-      state.fpSustain.push({ id: genId(), key: String(det.key || ''), label: String(x.label || det.name || 'Force effect').slice(0, 80), n, t: Date.now() });
+      state.fpSustain.push({ id: genId(), key: String(det.key || ''), label: String(x.label || det.name || 'Force effect').slice(0, 80), n, t: Date.now(),
+        fx: (Array.isArray(x.fx) ? x.fx : []).filter(l => typeof l === 'string').slice(0, 6).map(l => l.slice(0, 300)) });
       parts.push(`${n} Force ${n === 1 ? 'die' : 'dice'} committed`);
     }
     if (state.fpSustain && state.fpSustain.length > 12) state.fpSustain.splice(0, state.fpSustain.length - 12);
@@ -10728,13 +10731,57 @@ const Wizard = (() => {
   }
   function forceEnd(id) {
     const list = Array.isArray(state.fpSustain) ? state.fpSustain : [];
-    const i = list.findIndex(x => x.id === id);
-    if (i < 0) return;
-    const [x] = list.splice(i, 1);
-    state.forceCommitted = Math.max(0, (state.forceCommitted | 0) - x.n);
+    if (id === 'loose') {
+      // Dice committed by hand on the Force Pool tracker, with no effect named.
+      const loose = Math.max(0, (state.forceCommitted | 0) - list.reduce((n, x) => n + x.n, 0));
+      if (!loose) return;
+      state.forceCommitted = Math.max(0, (state.forceCommitted | 0) - loose);
+    } else {
+      const i = list.findIndex(x => x.id === id);
+      if (i < 0) return;
+      const [x] = list.splice(i, 1);
+      state.forceCommitted = Math.max(0, (state.forceCommitted | 0) - x.n);
+      _heldOpen.delete(id);
+    }
     Sound.play('force');
     saveState();
     render();
+  }
+
+  // Effects held with committed Force dice, under the header on every Play
+  // tab: what each one is, what it does, and how many dice it holds. An
+  // ongoing effect lasts until the Force user ends it, as an incidental at the
+  // end of any later turn of theirs, or until the GM rules it over (EotE Core
+  // p.287); End covers both, and gives the dice back.
+  const _heldOpen = new Set();
+  function syncHeld(inPlay) {
+    const el = document.getElementById('fp-held');
+    if (!el) return;
+    const list = inPlay && Array.isArray(state.fpSustain) ? state.fpSustain : [];
+    const committed = inPlay ? Math.max(0, state.forceCommitted | 0) : 0;
+    const loose = Math.max(0, committed - list.reduce((n, x) => n + x.n, 0));
+    if (!list.length && !loose) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    const sym = s => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(esc(s)) : esc(s);
+    const dice = n => `${n} Force ${n === 1 ? 'die' : 'dice'}`;
+    const endTip = 'End the effect and take its Force dice back: as an incidental at the end of any later turn of yours, or when the GM says it is over.';
+    const items = list.map(x => {
+      const open = _heldOpen.has(x.id);
+      const fx = Array.isArray(x.fx) ? x.fx : [];
+      return `<div class="fhl-item${open ? ' open' : ''}">
+        <div class="fhl-row">
+          <span class="fhl-ico" aria-hidden="true">${sym('[FORCE]')}</span>
+          <button type="button" class="fhl-name" data-fp-more="${esc(x.id)}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} what it does">${esc(x.label)} <i>${dice(x.n)}</i>${fx.length ? `<span class="fhl-caret" aria-hidden="true">${open ? '&#9652;' : '&#9662;'}</span>` : ''}</button>
+          <button type="button" class="fhl-end" data-fp-end="${esc(x.id)}" title="${endTip}">End</button>
+        </div>
+        ${open && fx.length ? `<ul class="fhl-fx">${fx.map(l => `<li>${sym(l)}</li>`).join('')}</ul>` : ''}
+      </div>`;
+    });
+    if (loose) items.push(`<div class="fhl-item loose"><div class="fhl-row">
+        <span class="fhl-ico" aria-hidden="true">${sym('[FORCE]')}</span>
+        <span class="fhl-name">Committed by hand <i>${dice(loose)}</i></span>
+        <button type="button" class="fhl-end" data-fp-end="loose" title="Take these Force dice back">End</button></div></div>`);
+    el.innerHTML = `<span class="fhl-label">Committed</span>${items.join('')}`;
+    el.classList.remove('hidden');
   }
 
   function initDiceApply() {
@@ -10748,7 +10795,13 @@ const Wizard = (() => {
     document.addEventListener('sw:force-apply', e => forceApply(e.detail || {}));
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-fp-end]');
-      if (b) { e.stopPropagation(); forceEnd(b.dataset.fpEnd); }
+      if (b) { e.stopPropagation(); forceEnd(b.dataset.fpEnd); return; }
+      const m = e.target.closest && e.target.closest('[data-fp-more]');
+      if (m) {
+        const id = m.dataset.fpMore;
+        if (_heldOpen.has(id)) _heldOpen.delete(id); else _heldOpen.add(id);
+        syncHeld(getPlayMode() === 'play' && !_home);
+      }
     });
     document.addEventListener('sw:dice-apply', e => {
       const det = e.detail || {};
