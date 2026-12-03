@@ -1698,7 +1698,8 @@ body.swiping-tabs { overflow-x: hidden; }
    ring only turns about the middle of the icon (276.5, 276.5 in its viewBox).
    A thin outer ring (.port-housing) never turns: it is the socket the
    mechanism sits in. */
-.settings-icon { display: block; width: 34px; height: 34px; overflow: visible; }
+/* Same box as the HoloNet and Campaigns icons beside it (.table-icon). */
+.settings-icon { display: block; width: 1.25em; height: 1.25em; overflow: visible; }
 .port-rings { display: none; }
 .btn-settings.spin .port-base { display: none; }
 .btn-settings.spin .port-rings { display: inline; }
@@ -6380,7 +6381,8 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .job-past-h .tb-tag { margin-left: 8px; }
 
 /* ── HoloNet: messages at a table (app/holonet.js) ───────────────────────── */
-.header-mid { display: flex; align-items: center; gap: 8px; }
+/* margin-left: auto keeps the cluster against the Settings button on the right. */
+.header-mid { display: flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 8px; }
 .btn-holonet { position: relative; }
 .btn-holonet.hidden, .hn-count.hidden, .hn-err.hidden { display: none; }
 .hn-count {
