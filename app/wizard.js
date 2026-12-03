@@ -8880,7 +8880,6 @@ const Wizard = (() => {
           () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
         sound: () => Sound.play('comm'),
         alert: holonetAlert,
-        icon: () => window.SW.icon('holonet', ''),
       });
       Cloud.table.onChange(Holonet.update);
     }
@@ -11801,104 +11800,40 @@ const Wizard = (() => {
   // Long enough to read: a tip stays up longer than a quip.
   const readMs = (line, beeps) => Math.max(beeps ? 5200 : 5000, Math.min(11000, 2400 + 48 * String(beeps ? line[1] : line).length));
 
-  // ── Tip heads ──
-  // Folded, the heads sit in one overlapping stack, newest on top, carrying
-  // the count of unread tips. Tap the stack and it fans out with that
-  // droid's tips beside it; tap another head to switch, the open one (or
-  // anywhere else) to fold the stack again. Drag the folded stack to the X
-  // to dismiss every head, or one head from the fanned-out row to dismiss
-  // just that droid. Dropped anywhere else, the stack moves there.
-  const HEAD = 52, HEAD_GAP = 10, HEAD_PEEK = 9;   // px; keep in step with .droid-head
+  // ── Tip heads (the stack itself is app/chatheads.js) ──
+  // Tap the stack and it fans out with that droid's tips beside it; tap
+  // another head to switch, the open one (or anywhere else) to fold it.
   const TIP_KEEP = 8;               // tips kept per droid
   const _threads = {};              // who -> {tips: [line], unread, at}
-  let _dockOpen = false;            // fanned out (true) or folded into a stack
-  function dockPos() {
-    try {
-      const v = JSON.parse(localStorage.getItem(DOCK_KEY));
-      if (v && (v.side === 'left' || v.side === 'right') && typeof v.y === 'number') return v;
-    } catch (e) { /* unreadable: the default spot */ }
-    return { side: 'right', y: 0.42 };
-  }
-  const dockOrder = () => Object.keys(_threads).sort((a, b) => _threads[b].at - _threads[a].at);
-  const headStep = () => _dockOpen ? HEAD + HEAD_GAP : HEAD_PEEK;
-  // The saved spot, kept under the header and clear of the bottom bar,
-  // for the stack as it stands (folded or fanned out).
-  function placeDock(d, n) {
-    const bar = document.getElementById('site-header');
-    const minY = (bar ? bar.getBoundingClientRect().bottom : 60) + 8;
-    const h = HEAD + (n - 1) * headStep();
-    d.style.top = Math.max(minY, Math.min(window.innerHeight - h - 100, dockPos().y * window.innerHeight)) + 'px';
-  }
-  // Each head's own count shows when fanned out; folded, the top head
-  // carries the total.
-  function refreshBadges(d) {
-    const all = Object.values(_threads).reduce((n, t) => n + t.unread, 0);
-    [...d.children].forEach((b, i) => {
-      b.querySelectorAll('.droid-head-n').forEach(x => x.remove());
-      const t = _threads[b.dataset.droidHead];
-      if (t && t.unread) b.insertAdjacentHTML('beforeend', `<span class="droid-head-n">${t.unread}</span>`);
-      if (i === 0 && all) b.insertAdjacentHTML('beforeend', `<span class="droid-head-n droid-head-all">${all}</span>`);
-    });
-  }
-  function renderDock() {
-    const order = dockOrder();
-    let d = document.getElementById('droid-dock');
-    if (!order.length) { if (d) d.remove(); _dockOpen = false; return; }
-    if (!d) { d = document.createElement('div'); d.id = 'droid-dock'; d.className = 'droid-dock'; document.body.appendChild(d); }
-    d.classList.toggle('left', dockPos().side === 'left');
-    d.classList.toggle('open', _dockOpen);
-    d.style.left = d.style.right = '';
-    placeDock(d, order.length);
-    const had = new Set([...d.querySelectorAll('[data-droid-head]')].map(b => b.dataset.droidHead));
-    d.innerHTML = order.map((k, i) => {
+  const tipStack = ChatHeads.stack({
+    id: 'droid-dock', key: DOCK_KEY, side: 'right', y: 0.42, cls: 'droid-dock', label: 'Droid tips', inside: '#droid-thread',
+    onTap: who => openTipThread(who),
+    onDismiss: keys => { Sound.play('toggle'); keys.forEach(k => delete _threads[k]); renderTips(); },
+    onFold: () => { closeTipThread(); document.querySelectorAll('.droid-pop').forEach(b => b.remove()); },
+  });
+  function renderTips() {
+    tipStack.render(Object.keys(_threads).sort((a, b) => _threads[b].at - _threads[a].at).map(k => {
       const n = _threads[k].tips.length;
-      return `<button type="button" class="droid-head droid-${k}${had.has(k) ? '' : ' new'}" data-droid-head="${k}" style="z-index:${order.length - i}"
-        aria-label="${DROIDS[k].name}: ${n} tip${n === 1 ? '' : 's'}. Tap to read, drag to the X at the bottom to dismiss.">
-        <img src="${DROIDS[k].img}?v=${DROID_IMG_V}" alt="" draggable="false"></button>`;
-    }).join('');
-    refreshBadges(d);
-  }
-  // Fan out or fold without rebuilding the heads, so they slide.
-  function setDockOpen(open) {
-    if (_dockOpen === open) return;
-    _dockOpen = open;
-    const d = document.getElementById('droid-dock');
-    if (d) { d.classList.toggle('open', open); placeDock(d, d.children.length); }
-  }
-  // Beside head i, where it stands once any fan-out has finished, on the
-  // open side and kept on screen.
-  function placeBeside(el, i) {
-    const d = document.getElementById('droid-dock');
-    const left = dockPos().side === 'left';
-    el.classList.toggle('from-left', left);
-    el.style.left = left ? (8 + HEAD + 10) + 'px' : 'auto';
-    el.style.right = left ? 'auto' : (8 + HEAD + 10) + 'px';
-    const top = (d ? parseFloat(d.style.top) : 100) + i * headStep();
-    const h = el.getBoundingClientRect().height;
-    el.style.top = Math.max(8, Math.min(top, window.innerHeight - h - 12)) + 'px';
+      return { key: k, img: `${DROIDS[k].img}?v=${DROID_IMG_V}`, unread: _threads[k].unread, cls: 'ch-droid droid-' + k,
+        label: `${DROIDS[k].name}: ${n} tip${n === 1 ? '' : 's'}. Tap to read, drag to the X at the bottom to dismiss.` };
+    }));
   }
   function closeTipThread() {
     const p = document.getElementById('droid-thread');
     if (p) p.remove();
-    document.querySelectorAll('.droid-head.open').forEach(h => h.classList.remove('open'));
-    return !!p;
+    tipStack.flag(null, 'open', false);
   }
-  function foldDock() { closeTipThread(); setDockOpen(false); }
-  // Tap a head: the stack fans out with that droid's tips, newest at the
-  // bottom. Tap the same head again to fold it all away.
+  // That droid's tips, newest at the bottom. The same head again folds it all.
   function openTipThread(who) {
     const t = _threads[who];
     const was = document.getElementById('droid-thread');
-    if (!t || (was && was.dataset.who === who)) { foldDock(); Sound.play('menu', { open: false }); return; }
+    if (!t || (was && was.dataset.who === who)) { tipStack.fold(); Sound.play('menu', { open: false }); return; }
     closeTipThread();
-    document.querySelectorAll('.droid-bubble.droid-docked').forEach(b => b.remove());
+    document.querySelectorAll('.droid-pop').forEach(b => b.remove());
     t.unread = 0;
-    setDockOpen(true);
-    const d = document.getElementById('droid-dock');
-    if (!d) return;
-    refreshBadges(d);
-    const headEl = d.querySelector(`[data-droid-head="${who}"]`);
-    headEl.classList.add('open');
+    tipStack.open();
+    renderTips();
+    tipStack.flag(who, 'open', true);
     const p = document.createElement('div');
     p.id = 'droid-thread';
     p.className = 'droid-thread';
@@ -11909,24 +11844,26 @@ const Wizard = (() => {
         <button type="button" class="droid-thread-x" data-droid-drop="${who}">Dismiss</button></div>
       <div class="droid-thread-list">${t.tips.map(l => `<div class="droid-thread-tip">${droidLineHtml(who, l)}</div>`).join('')}</div>`;
     document.body.appendChild(p);
-    placeBeside(p, [...d.children].indexOf(headEl));
+    tipStack.beside(p, who);
     const list = p.querySelector('.droid-thread-list');
     list.scrollTop = list.scrollHeight;
     Sound.play('menu', { open: true });
   }
   function dropTipHead(who) {
     delete _threads[who];
-    closeTipThread();
-    _dockOpen = false;
-    document.querySelectorAll('.droid-bubble.droid-docked.droid-' + who).forEach(b => b.remove());
-    renderDock();
+    tipStack.fold();
+    renderTips();
   }
   function clearTipHeads() {
     Object.keys(_threads).forEach(k => delete _threads[k]);
-    closeTipThread();
+    tipStack.fold();
     document.querySelectorAll('.droid-bubble').forEach(b => b.remove());
-    renderDock();
+    renderTips();
   }
+  document.addEventListener('click', e => {
+    const x = e.target.closest && e.target.closest('[data-droid-drop]');
+    if (x) { Sound.play('toggle'); dropTipHead(x.dataset.droidDrop); }
+  });
   // A tip pops out beside the stack, its droid's head now on top, then folds
   // back into it. Tapping it folds it at once (and counts it as read); left
   // alone, it folds when there has been time to read it, and the stack keeps
@@ -11936,26 +11873,22 @@ const Wizard = (() => {
     t.tips = t.tips.filter(x => x !== line).concat([line]).slice(-TIP_KEEP);
     t.unread++;
     t.at = Date.now();
-    closeTipThread();
-    _dockOpen = false;
-    renderDock();
+    tipStack.fold();
+    renderTips();
     const el = document.createElement('div');
-    el.className = 'droid-bubble droid-docked droid-' + who;
+    el.className = 'ch-pop droid-pop droid-' + who;
     el.setAttribute('role', 'status');
     el.innerHTML = `<div class="droid-text"><span class="droid-name">${DROIDS[who].name}<span class="droid-tipmark">Tip</span></span>${droidLineHtml(who, line)}</div>`;
     document.body.appendChild(el);
-    placeBeside(el, 0);
-    const headEl = document.querySelector(`[data-droid-head="${who}"]`);
-    if (headEl) headEl.classList.add('talking');
+    tipStack.beside(el, who);
+    tipStack.flag(who, 'talking', true);
     Sound.play('droid', { who });
     let done = false;
     const fold = read => {
       if (done) return;
       done = true;
-      const d = document.getElementById('droid-dock');
-      if (read && _threads[who] && _threads[who].unread) { _threads[who].unread--; if (d) refreshBadges(d); }
-      const h = document.querySelector(`[data-droid-head="${who}"]`);
-      if (h) h.classList.remove('talking');
+      if (read && _threads[who] && _threads[who].unread) { _threads[who].unread--; renderTips(); }
+      tipStack.flag(who, 'talking', false);
       if (!el.isConnected) return;
       el.classList.add('fold');
       setTimeout(() => el.remove(), 300);
@@ -11963,77 +11896,6 @@ const Wizard = (() => {
     el.addEventListener('click', () => fold(true));
     setTimeout(() => fold(false), readMs(line, DROIDS[who].beeps) + 1500);
   }
-  // Dragging: past a small wobble the stack (folded) or the one head
-  // (fanned out) follows the finger and the X appears; let go on the X to
-  // dismiss, anywhere else to move the stack there.
-  let _headDrag = null;
-  document.addEventListener('pointerdown', e => {
-    const h = e.target.closest && e.target.closest('[data-droid-head]');
-    if (!h) {
-      if (!(e.target.closest && e.target.closest('#droid-thread'))) foldDock();
-      return;
-    }
-    const stack = !_dockOpen, el = stack ? h.parentNode : h;
-    const r = el.getBoundingClientRect();
-    _headDrag = { who: h.dataset.droidHead, el, stack, id: e.pointerId, x0: e.clientX, y0: e.clientY,
-      dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
-    try { h.setPointerCapture(e.pointerId); } catch (err) { /* older browsers: document events still arrive */ }
-  });
-  document.addEventListener('pointermove', e => {
-    const g = _headDrag;
-    if (!g || e.pointerId !== g.id) return;
-    if (!g.moved) {
-      if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 8) return;
-      g.moved = true;
-      closeTipThread();
-      document.querySelectorAll('.droid-bubble.droid-docked').forEach(b => b.remove());
-      const dock = document.getElementById('droid-dock');
-      if (dock) dock.classList.add('dragging');
-      if (g.stack) g.el.style.right = 'auto';
-      else g.el.classList.add('dragging');
-      g.drop = document.createElement('div');
-      g.drop.className = 'droid-drop';
-      g.drop.innerHTML = '<span aria-hidden="true">&times;</span>';
-      document.body.appendChild(g.drop);
-    }
-    const dr = g.drop.getBoundingClientRect(), cx = dr.left + dr.width / 2, cy = dr.top + dr.height / 2;
-    const near = Math.hypot(e.clientX - cx, e.clientY - cy) < 70;
-    if (near !== !!g.near) { g.near = near; g.drop.classList.toggle('near', near); }
-    // Close to the X the head (the top one, for the stack) is pulled onto it.
-    g.el.style.left = (near ? cx - HEAD / 2 : e.clientX - g.dx) + 'px';
-    g.el.style.top = (near ? cy - HEAD / 2 : e.clientY - g.dy) + 'px';
-  });
-  function endHeadDrag(e) {
-    const g = _headDrag;
-    if (!g || e.pointerId !== g.id) return;
-    _headDrag = null;
-    if (g.drop) g.drop.remove();
-    const dock = document.getElementById('droid-dock');
-    if (dock) dock.classList.remove('dragging');
-    if (!g.moved) { if (e.type === 'pointerup') openTipThread(g.who); return; }
-    if (g.near) { Sound.play('toggle'); if (g.stack) clearTipHeads(); else dropTipHead(g.who); return; }
-    const side = e.clientX < window.innerWidth / 2 ? 'left' : 'right';
-    localStorage.setItem(DOCK_KEY, JSON.stringify({ side, y: Math.max(0, e.clientY - g.dy) / window.innerHeight }));
-    _dockOpen = false;
-    renderDock();
-  }
-  document.addEventListener('pointerup', endHeadDrag);
-  document.addEventListener('pointercancel', endHeadDrag);
-  document.addEventListener('click', e => {
-    const x = e.target.closest && e.target.closest('[data-droid-drop]');
-    if (x) { Sound.play('toggle'); dropTipHead(x.dataset.droidDrop); return; }
-    // From the keyboard (a click with no pointer behind it): open or close.
-    const h = e.target.closest && e.target.closest('[data-droid-head]');
-    if (h && e.detail === 0) openTipThread(h.dataset.droidHead);
-  });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') foldDock(); });
-  // A turned phone, not a browser bar sliding away: tidy the stack.
-  let _dockW = window.innerWidth;
-  window.addEventListener('resize', () => {
-    if (window.innerWidth === _dockW) return;
-    _dockW = window.innerWidth;
-    if (Object.keys(_threads).length) { closeTipThread(); _dockOpen = false; renderDock(); }
-  });
 
   // force: show it now, whatever the chance, the cooldown or the switch
   // (used when the player brings a droid aboard in Settings, to hear it).

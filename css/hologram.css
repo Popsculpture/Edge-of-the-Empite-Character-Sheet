@@ -110,6 +110,15 @@
     box-shadow: 0 0 14px rgba(var(--holo-rgb), 0.6);
   }
   .site-portrait .hp-projection { mask-image: none; -webkit-mask-image: none; filter: drop-shadow(0 0 6px rgba(var(--holo-rgb), 0.45)); }
+  /* HoloNet chat heads (app/chatheads.js): each person's holo portrait,
+     small, or their character's initials lit hologram blue. */
+  .ch-head.person { border-color: rgba(var(--holo-rgb), 0.6); box-shadow: 0 0 14px rgba(var(--holo-rgb), 0.35), 0 6px 16px rgba(0, 0, 0, 0.55); }
+  .ch-head.person:is(.open, .talking) { border-color: var(--holo); box-shadow: 0 0 18px var(--holo), 0 6px 16px rgba(0, 0, 0, 0.55); }
+  .ch-head.person > i { color: var(--holo); text-shadow: 0 0 9px rgba(var(--holo-rgb), 0.7); }
+  .ch-head.person.face img { filter: grayscale(1) contrast(1.25) brightness(1.15); }
+  .ch-head.person.face::before, .ch-head.person.face::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 50%; pointer-events: none; }
+  .ch-head.person.face::before { background: var(--holo); mix-blend-mode: multiply; }
+  .ch-head.person.face::after { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px); animation: holo-scan 0.9s linear infinite; }
   @keyframes hp-glitch {
     0%, 100% { transform: none; }
     95.5% { transform: translateX(2px) skewX(-3deg); }
@@ -120,6 +129,6 @@
   @media (prefers-reduced-motion: reduce) {
     :is(.sveh-card, .pf-card, .comp-card, .holo), body.play-mode .header-inner,
     :is(.sveh-card, .pf-card, .comp-card, .holo)::before, body.play-mode #site-header::after { animation: none; }
-    .hp-projection, .hp-scan { animation: none; }
+    .hp-projection, .hp-scan, .ch-head.person.face::after { animation: none; }
   }
 }

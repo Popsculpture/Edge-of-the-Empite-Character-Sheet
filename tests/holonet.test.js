@@ -104,3 +104,20 @@ test('a toast goes to live messages not yet read and not given the GM pop-up', (
   const out = Holonet.toToast(fresh, new Set(['read']), [{ id: 'gm' }], since);
   assert.deepEqual(out.map(m => m.id), ['new']);
 });
+
+test('chat heads: a holo portrait, or the character\'s initials', () => {
+  assert.equal(Holonet.initials('Mannix Veyro'), 'MV');
+  assert.equal(Holonet.initials('  Kess  '), 'K');
+  assert.equal(Holonet.initials('Dash van der Rook'), 'DR', 'first and last name');
+  assert.equal(Holonet.initials(''), '?');
+  const pic = 'data:image/png;base64,iVBORw0KGgo=';
+  const v = { table: { gm: 'gm' }, members: [
+    { uid: 'ann', name: 'Ann', charName: 'Mannix Veyro', portrait: pic },
+    { uid: 'bo', name: 'Bo', charName: 'Kess Daru', portrait: 'javascript:alert(1)' },
+  ] };
+  assert.deepEqual({ ...Holonet.faceOf(v, 'ann') }, { name: 'Mannix Veyro', img: pic, text: 'MV' });
+  assert.equal(Holonet.faceOf(v, 'bo').img, '', 'only a plain picture is shown');
+  assert.equal(Holonet.faceOf(v, 'bo').text, 'KD');
+  assert.equal(Holonet.faceOf(v, 'gm').text, 'GM');
+  assert.equal(Holonet.faceOf(v, 'gone', 'Old Tam').text, 'OT', 'someone who left keeps their initials');
+});

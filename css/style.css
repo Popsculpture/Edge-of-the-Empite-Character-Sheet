@@ -5206,35 +5206,6 @@ html.vp-mobile .hud-fold > .sheet-panel-title { gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .droid-bubble, .droid-bubble.out, .droid-dome i { animation: none; } }
 @media print { .droid-bubble { display: none; } }
 
-/* ── HoloNet toast (app/holonet.js toast()) ───────────────────────────────
-   Top right, under the header, so it never sits on the dice tray; on phones
-   it spans the top. Tap it to open the thread. */
-.hn-toast {
-  position: fixed; top: 76px; right: 16px; z-index: 1250; width: min(340px, calc(100vw - 32px));
-  display: flex; align-items: stretch;
-  background: var(--surface); border: 1px solid var(--accent-border); border-left: 3px solid var(--accent);
-  border-radius: var(--card-radius, 0);
-  box-shadow: 0 0 18px var(--accent-bg), 0 12px 30px rgba(0, 0, 0, 0.5);
-  animation: droid-in 0.35s cubic-bezier(.2, .9, .3, 1.2) both;
-}
-.hn-toast.out { animation: droid-out 0.28s ease-in both; }
-.hn-toast-open {
-  flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 10px;
-  padding: 10px 4px 10px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
-}
-.hn-toast-ico { flex: none; color: var(--accent); }
-.hn-toast-ico svg { width: 26px; height: 26px; display: block; }
-.hn-toast-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.hn-toast-head { font: 700 0.72rem/1.2 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.hn-toast-where { color: var(--muted); font-weight: 400; }
-.hn-toast-more { margin-left: 6px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: #0a0e15; }
-.hn-toast-text { font-size: 0.84rem; line-height: 1.35; color: var(--text); overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.hn-toast-x { flex: none; align-self: flex-start; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 8px 10px; font-size: 0.8rem; }
-.hn-toast-x:hover { color: var(--accent); }
-@media (max-width: 640px) { .hn-toast { top: 8px; left: 8px; right: 8px; width: auto; } }
-@media (prefers-reduced-motion: reduce) { .hn-toast, .hn-toast.out { animation: none; } }
-@media print { .hn-toast { display: none; } }
 html.vp-mobile .ji-in-planet { flex: 1 1 100%; }
 .wpn-card .crystal-lbl { flex: 0 0 100%; }
 /* On a phone the folded Destiny tokens take a row of their own, below the
@@ -5286,44 +5257,69 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 .droid-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .droid-mix-ico { width: 44px; height: 44px; display: grid; place-items: center; font: 800 1.4rem/1 var(--font-display, inherit); color: var(--accent); }
 
-/* ── Droid tips as chat heads (wizard.js popTip) ───────────────────────────
-   A tip pops out beside the stack of droid heads on the screen edge, then
-   folds into it. Folded, the heads overlap (9px of each shows); tapped,
-   they fan out. .droid-head's 52px, the 10px gap and the 9px peek are
-   mirrored in HEAD / HEAD_GAP / HEAD_PEEK. */
-.droid-dock { position: fixed; right: 8px; z-index: 1150; display: flex; flex-direction: column; transition: top 0.22s ease; }
-.droid-dock.left { right: auto; left: 8px; }
-.droid-dock.dragging { z-index: 1260; transition: none; }
-.droid-dock .droid-head + .droid-head { margin-top: 10px; transition: margin-top 0.22s ease; }
-.droid-dock:not(.open) .droid-head + .droid-head { margin-top: -43px; }
-.droid-dock:not(.open) .droid-head-n:not(.droid-head-all), .droid-dock.open .droid-head-all { display: none; }
-.droid-head {
-  position: relative; width: 52px; height: 52px; padding: 4px; border-radius: 50%; cursor: grab;
+/* ── Chat heads (app/chatheads.js): droid tips and HoloNet chats ──────────
+   Round heads on the screen edge. Folded, a stack overlaps (9px of each
+   head shows) with the unread total on top; tapped, it fans out. A new tip
+   or message pops out beside the stack (.ch-pop), then folds into it.
+   .ch-head's 52px, the 10px gap and the 9px peek are mirrored in
+   chatheads.js (HEAD, GAP, PEEK). */
+.ch-dock { position: fixed; right: 8px; z-index: 1150; display: flex; flex-direction: column; transition: top 0.22s ease; }
+.ch-dock.left { right: auto; left: 8px; }
+.ch-dock.dragging { z-index: 1260; transition: none; }
+.ch-head {
+  position: relative; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; cursor: grab;
+  display: grid; place-items: center;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   background: radial-gradient(circle at 50% 40%, var(--surface2), var(--bg)); border: 2px solid var(--accent-border);
   box-shadow: 0 0 14px var(--accent-bg), 0 6px 16px rgba(0, 0, 0, 0.55);
 }
-.droid-head.new { animation: droid-head-in 0.4s cubic-bezier(.2, .9, .3, 1.4) backwards; }
-.droid-head img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
-.droid-head.open, .droid-head.talking { border-color: var(--accent); box-shadow: 0 0 18px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.55); }
-.droid-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.droid-head.dragging { position: fixed; cursor: grabbing; transform: scale(1.1); }
-.droid-head-n {
-  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+.ch-dock .ch-head + .ch-head { margin-top: 10px; transition: margin-top 0.22s ease; }
+.ch-dock:not(.open) .ch-head + .ch-head { margin-top: -43px; }
+.ch-head.new { animation: droid-head-in 0.4s cubic-bezier(.2, .9, .3, 1.4) backwards; }
+.ch-head img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.ch-head.ch-droid { padding: 4px; }
+.ch-head.ch-droid img { border-radius: 0; object-fit: contain; }
+.ch-head > i { font: 800 1.05rem/1 var(--font-display, inherit); font-style: normal; letter-spacing: 0.04em; color: var(--accent); pointer-events: none; }
+.ch-head.person { background: #05080d; }
+.ch-mark {
+  position: absolute; z-index: 2; bottom: -6px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 7px;
+  background: var(--accent); color: #0a0e15; font: 700 0.55rem/14px var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase;
+  pointer-events: none;
+}
+.ch-dock:not(.open) .ch-head:not(:first-child) .ch-mark { display: none; }
+.ch-head.open, .ch-head.talking { border-color: var(--accent); box-shadow: 0 0 18px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.55); }
+.ch-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ch-head.dragging { position: fixed; cursor: grabbing; transform: scale(1.1); }
+.ch-dock.open .ch-head.dragging { margin-top: 0; }
+.ch-head-n {
+  position: absolute; z-index: 3; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
   background: #e0313b; color: #fff; font: 700 0.66rem/18px var(--font-display, inherit); text-align: center;
 }
-.droid-dock.left .droid-head-n { right: auto; left: -4px; }
-.droid-drop {
+.ch-dock.left .ch-head-n { right: auto; left: -4px; }
+.ch-dock:not(.open) .ch-head-n:not(.ch-head-all), .ch-dock.open .ch-head-all { display: none; }
+.ch-drop {
   position: fixed; left: 50%; bottom: 110px; z-index: 1255; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%;
   display: grid; place-items: center; background: rgba(10, 14, 21, 0.85); border: 2px solid var(--border);
   color: var(--text); font-size: 1.9rem; line-height: 1; pointer-events: none;
   transition: transform 0.15s, border-color 0.15s, background 0.15s; animation: droid-head-in 0.25s ease-out backwards;
 }
-.droid-drop.near { transform: scale(1.25); border-color: #e0313b; background: rgba(224, 49, 59, 0.35); }
-.droid-bubble.droid-docked { max-width: min(320px, calc(100vw - 92px)); padding: 10px 14px; border-radius: 18px 4px 18px 18px; }
-.droid-bubble.droid-docked.from-left { border-radius: 4px 18px 18px 18px; animation-name: droid-in-l; }
-.droid-bubble.droid-docked.fold { animation: droid-fold 0.28s ease-in both; transform-origin: right top; }
-.droid-bubble.droid-docked.from-left.fold { animation-name: droid-fold-l; transform-origin: left top; }
+.ch-drop.near { transform: scale(1.25); border-color: #e0313b; background: rgba(224, 49, 59, 0.35); }
+.ch-pop {
+  position: fixed; z-index: 1200; max-width: min(320px, calc(100vw - 92px)); display: flex; flex-direction: column; gap: 3px;
+  padding: 10px 14px; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--accent-border); border-radius: 18px 4px 18px 18px;
+  box-shadow: 0 0 18px var(--accent-bg), 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: droid-in 0.35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.ch-pop.from-left { border-radius: 4px 18px 18px 18px; animation-name: droid-in-l; }
+.ch-pop.fold { animation: droid-fold 0.28s ease-in both; transform-origin: right top; }
+.ch-pop.from-left.fold { animation-name: droid-fold-l; transform-origin: left top; }
+/* A HoloNet message's pop-out: who, where, and the start of what they said. */
+.hn-pop { width: min(300px, calc(100vw - 92px)); }
+.hn-pop-head { font: 700 0.72rem/1.2 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hn-pop-where { color: var(--muted); font-weight: 400; }
+.hn-pop-text { font-size: 0.84rem; line-height: 1.35; color: var(--text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .droid-thread {
   position: fixed; z-index: 1210; width: min(320px, calc(100vw - 92px)); max-height: min(60vh, 420px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--accent-border); border-radius: 14px;
@@ -5343,10 +5339,10 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 @keyframes droid-fold { to { opacity: 0; transform: translateX(24px) scale(0.3); } }
 @keyframes droid-fold-l { to { opacity: 0; transform: translateX(-24px) scale(0.3); } }
 @media (prefers-reduced-motion: reduce) {
-  .droid-head.new, .droid-drop, .droid-thread, .droid-bubble.droid-docked, .droid-bubble.droid-docked.fold { animation: none; }
-  .droid-dock, .droid-dock .droid-head + .droid-head { transition: none; }
+  .ch-head.new, .ch-drop, .droid-thread, .ch-pop, .ch-pop.fold { animation: none; }
+  .ch-dock, .ch-dock .ch-head + .ch-head { transition: none; }
 }
-@media print { .droid-dock, .droid-thread, .droid-drop { display: none; } }
+@media print { .ch-dock, .ch-pop, .droid-thread, .ch-drop { display: none; } }
 
 /* ── Holocron: grouped, folding rules with search ─────────────────────────
    reference.js. Each group is a panel; each rule in it folds open like a
