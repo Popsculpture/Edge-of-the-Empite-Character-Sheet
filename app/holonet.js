@@ -13,6 +13,11 @@
 //   send(to, text)          a promise; to is 'all' or a person's id
 //   alert(title, text, open) the pop-up for a private message from the GM
 //   sound()                 something new arrived
+//   icon()                  optional: the HoloNet icon's SVG, for the toast
+//
+// A message that arrives while the app is open, in a thread not on screen,
+// gets a toast in the corner (tap it to read). The GM's private messages
+// to a player keep their full pop-up instead.
 //   clear()                 the GM asks to wipe every message (confirm, then do it)
 const Holonet = (() => {
   const KEY = 'sw_holonet';   // {table, seen: [ids], told: [ids]}: what this device has shown
@@ -60,10 +65,20 @@ const Holonet = (() => {
     return unseen(v, seen).filter(m => m.from === v.table.gm && (m.who || [])[0] !== 'all' && !told.has(m.id));
   }
 
+  // Messages worth a toast: new to this device, sent since the page opened
+  // (older ones are counted on the badge), and not given the GM's pop-up.
+  function toToast(fresh, seen, announced, since) {
+    const skip = new Set((announced || []).map(m => m.id));
+    return fresh.filter(m => !seen.has(m.id) && !skip.has(m.id) && !(m.at < since));
+  }
+
   // ── In the browser ────────────────────────────────────────────────────
   let hooks = null, open = false, current = 'all', tableId = '', shownThread = '', err = '', busy = false;
   let seen = new Set(), told = new Set();
   const heard = new Set(), drafts = {};
+  // Messages sent a little before the page opened still count as live.
+  const since = Date.now() - 15000;
+  let toastTimer = 0;
 
   function load(id) {
     tableId = id; seen = new Set(); told = new Set(); heard.clear();
@@ -112,13 +127,54 @@ const Holonet = (() => {
       const more = announce.length > 1 ? `\n\n(${announce.length - 1} more waiting.)` : '';
       hooks.alert('Transmission from the GM', last.text + more, () => show(v.table.gm));
     } else if (fresh.length) hooks.sound();
+    const pop = toToast(fresh, seen, announce, since);
+    if (pop.length) toast(v, pop);
     badge(v);
+  }
+
+  // The corner card for new messages: the latest one, and how many more.
+  function toast(v, list) {
+    hideToast(true);
+    const m = list[list.length - 1], thread = threadOf(m, v.me);
+    const who = m.from === v.table.gm ? 'GM' : String(m.fromName || 'Someone').slice(0, 60);
+    const where = thread === 'all' ? 'Everyone' : 'Private';
+    const text = String(m.text || '');
+    const el = document.createElement('div');
+    el.className = 'hn-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <button type="button" class="hn-toast-open" data-hn-toast="${esc(thread)}">
+        <span class="hn-toast-ico">${hooks.icon ? hooks.icon() : ''}</span>
+        <span class="hn-toast-body">
+          <span class="hn-toast-head">${esc(who)} <span class="hn-toast-where">&middot; ${where}</span>${list.length > 1 ? `<span class="hn-toast-more">+${list.length - 1}</span>` : ''}</span>
+          <span class="hn-toast-text">${esc(text.length > 140 ? text.slice(0, 139) + '…' : text)}</span>
+        </span>
+      </button>
+      <button type="button" class="hn-toast-x" aria-label="Dismiss">&#10005;</button>`;
+    // Kept from the page's own click handlers, which would read a tap on a
+    // card that has just gone as a tap outside the HoloNet and shut it.
+    el.querySelector('.hn-toast-open').addEventListener('click', e => { e.stopPropagation(); show(thread); });
+    el.querySelector('.hn-toast-x').addEventListener('click', () => hideToast());
+    // A pointer resting on it keeps it up.
+    el.addEventListener('mouseenter', () => clearTimeout(toastTimer));
+    el.addEventListener('mouseleave', () => { toastTimer = setTimeout(hideToast, 3000); });
+    document.body.appendChild(el);
+    toastTimer = setTimeout(hideToast, 7000);
+  }
+  function hideToast(now) {
+    clearTimeout(toastTimer);
+    document.querySelectorAll('.hn-toast').forEach(el => {
+      if (now) { el.remove(); return; }
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 300);
+    });
   }
 
   function show(thread) {
     const m = modal();
     if (!m) return;
     open = true;
+    hideToast(true);
     if (thread) current = thread;
     else {
       const v = hooks.view();
@@ -236,7 +292,7 @@ const Holonet = (() => {
     update();
   }
 
-  return { init, update, show, close, threadOf, threads, unseen, toAnnounce, MAX_TEXT };
+  return { init, update, show, close, threadOf, threads, unseen, toAnnounce, toToast, MAX_TEXT };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Holonet;

@@ -5104,6 +5104,36 @@ html.vp-mobile .hud-fold > .sheet-panel-title { gap: 8px; }
 @keyframes droid-out { to { opacity: 0; transform: translateX(24px); } }
 @media (prefers-reduced-motion: reduce) { .droid-bubble, .droid-bubble.out, .droid-dome i { animation: none; } }
 @media print { .droid-bubble { display: none; } }
+
+/* ── HoloNet toast (app/holonet.js toast()) ───────────────────────────────
+   Top right, under the header, so it never sits on the dice tray; on phones
+   it spans the top. Tap it to open the thread. */
+.hn-toast {
+  position: fixed; top: 76px; right: 16px; z-index: 1250; width: min(340px, calc(100vw - 32px));
+  display: flex; align-items: stretch;
+  background: var(--surface); border: 1px solid var(--accent-border); border-left: 3px solid var(--accent);
+  border-radius: var(--card-radius, 0);
+  box-shadow: 0 0 18px var(--accent-bg), 0 12px 30px rgba(0, 0, 0, 0.5);
+  animation: droid-in 0.35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.hn-toast.out { animation: droid-out 0.28s ease-in both; }
+.hn-toast-open {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 4px 10px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.hn-toast-ico { flex: none; color: var(--accent); }
+.hn-toast-ico svg { width: 26px; height: 26px; display: block; }
+.hn-toast-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hn-toast-head { font: 700 0.72rem/1.2 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hn-toast-where { color: var(--muted); font-weight: 400; }
+.hn-toast-more { margin-left: 6px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: #0a0e15; }
+.hn-toast-text { font-size: 0.84rem; line-height: 1.35; color: var(--text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hn-toast-x { flex: none; align-self: flex-start; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 8px 10px; font-size: 0.8rem; }
+.hn-toast-x:hover { color: var(--accent); }
+@media (max-width: 640px) { .hn-toast { top: 8px; left: 8px; right: 8px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .hn-toast, .hn-toast.out { animation: none; } }
+@media print { .hn-toast { display: none; } }
 html.vp-mobile .ji-in-planet { flex: 1 1 100%; }
 .wpn-card .crystal-lbl { flex: 0 0 100%; }
 /* On a phone the folded Destiny tokens take a row of their own, below the

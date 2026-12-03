@@ -8570,6 +8570,7 @@ const Wizard = (() => {
           () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
         sound: () => Sound.play('comm'),
         alert: holonetAlert,
+        icon: () => window.SW.icon('holonet', ''),
       });
       Cloud.table.onChange(Holonet.update);
     }

@@ -92,3 +92,15 @@ test('threads, unread counts, and which messages pop up', async () => {
   const gone = Holonet.threads(ann.v(), none).find(t => t.id === 'bo');
   assert.deepEqual([gone.here, gone.name], [false, "Bo's PC"]);
 });
+
+test('a toast goes to live messages not yet read and not given the GM pop-up', () => {
+  const since = 1000;
+  const fresh = [
+    { id: 'old', at: 500 },          // there before the page opened
+    { id: 'read', at: 2000 },        // read already (its thread is open)
+    { id: 'gm', at: 2000 },          // the GM's pop-up shows this one
+    { id: 'new', at: 2000 },
+  ];
+  const out = Holonet.toToast(fresh, new Set(['read']), [{ id: 'gm' }], since);
+  assert.deepEqual(out.map(m => m.id), ['new']);
+});
