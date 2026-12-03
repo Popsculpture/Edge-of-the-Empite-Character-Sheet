@@ -264,6 +264,8 @@ const Wizard = (() => {
     const modal = $('#theme-modal');
     // Drop any handler from a previous open so re-opening never stacks listeners.
     if (modal._settingsHandler) { modal.removeEventListener('click', modal._settingsHandler); modal._settingsHandler = null; }
+    // The character in hand always shows in the list, even if never saved.
+    if (hasCharacter() && !getRoster().some(e => e.id === state.id)) saveToRoster();
     const current = getThemePref();
     const swatch = (key, t) => `
             <div class="theme-swatch${key === current ? ' ts-active' : ''}" data-theme="${key}">
@@ -293,12 +295,10 @@ const Wizard = (() => {
         <div class="settings-section-label">Characters</div>
         <div class="roster-bar">
           <select class="roster-select" id="roster-select">${rosterOptionsHtml()}</select>
-          <button class="btn btn-secondary btn-sm" data-settings-act="load">Load</button>
-          <button class="btn btn-secondary btn-sm" data-settings-act="new">New</button>
-          <button class="btn btn-primary btn-sm" data-settings-act="save">Save</button>
-          <button class="btn btn-secondary btn-sm" data-settings-act="del">Delete</button>
-          <button class="btn btn-secondary btn-sm" data-settings-act="export">Export</button>
-          <button class="btn btn-secondary btn-sm" data-settings-act="import">Import</button>
+          <button class="btn btn-secondary btn-sm roster-half" data-settings-act="import">&#x2912; Import</button>
+          <button class="btn btn-secondary btn-sm roster-half" data-settings-act="export">&#x2913; Export</button>
+          <button class="btn btn-secondary btn-sm roster-full" data-settings-act="manage">Manage Characters</button>
+          <button class="btn btn-primary btn-sm roster-full" data-settings-act="new">New Character</button>
         </div>
         <div class="settings-section-label">Mode</div>
         <div class="view-toggle" id="mode-toggle">
@@ -413,10 +413,8 @@ const Wizard = (() => {
       const act = e.target.closest('[data-settings-act]');
       if (act) {
         const which = act.dataset.settingsAct;
-        if (which === 'load')   { rosterLoad(modal, close); return; }
         if (which === 'new')    { close(); newCharacter(); return; }
-        if (which === 'save')   { if (saveToRoster()) { refreshRosterSelect(); flashBtn(act, 'Saved ✓'); } return; }
-        if (which === 'del')    { rosterDelete(modal); return; }
+        if (which === 'manage') { close(); openCrew(); return; }
         if (which === 'export') { close(); exportCharacterJson(); return; }
         if (which === 'import') { close(); importCharacterJson(); return; }
       }
@@ -425,6 +423,9 @@ const Wizard = (() => {
     modal.classList.remove('hidden');
     modal._settingsHandler = handler;
     modal.addEventListener('click', handler);
+    // Picking a character from the list switches to it (see rosterSwitch).
+    const pick = modal.querySelector('#roster-select');
+    if (pick) pick.addEventListener('change', () => rosterSwitch(pick.value, modal, close));
     // Have sign-in ready before it is asked for (see Cloud.warm).
     if (typeof Cloud !== 'undefined') Cloud.warm();
   }
@@ -7838,7 +7839,8 @@ const Wizard = (() => {
 
   // ── Navigation ────────────────────────────────────────────────────────────
   function newCharacter() {
-    askConfirm('Start a new character? Current character will be cleared.', () => {
+    askConfirm(hasCharacter() ? 'Start a new character? Your current one is kept in your saved characters.' : 'Start a new character?', () => {
+      if (hasCharacter()) saveToRoster();
       // A blank character has nothing to show in Play mode's trimmed tabs, so
       // drop back to Creation regardless of what the last character used.
       localStorage.setItem(PLAY_KEY, 'creation');
@@ -8345,6 +8347,7 @@ const Wizard = (() => {
     if (modal && !modal.classList.contains('hidden')) drawTableInto(modal, 'modal');
     const page = $('#gm-table-host');
     if (page) drawTableInto(page, 'page');
+    drawCrew();
   }
   function drawTableInto(modal, where) {
     const inner = modal.querySelector('.tb-inner');
@@ -8909,6 +8912,7 @@ const Wizard = (() => {
   function refreshRosterSelect() {
     const sel = document.getElementById('roster-select');
     if (sel) sel.innerHTML = rosterOptionsHtml();
+    drawCrew();
   }
   function flashBtn(btn, text) {
     if (!btn) return;
@@ -8948,26 +8952,252 @@ const Wizard = (() => {
     saveState(); render(); window.scrollTo(0, 0);
   }
 
-  function rosterLoad(modal, close) {
-    const sel = modal.querySelector('#roster-select');
-    const id = sel && sel.value;
-    if (!id) { askNotice('Pick a saved character to load.'); return; }
-    if (id === state.id) { close(); return; }   // already the working character
-    askConfirm('Load this character? Any unsaved changes to your current character will be lost.',
-      () => { close(); loadFromRoster(id); });
+  // Is there anything to keep? A blank character (no game line picked) is not.
+  function hasCharacter() { return !!state.game; }
+
+  // Switch to another saved character. The one being left is saved first, so
+  // there is no separate Save step to forget.
+  function rosterSwitch(id, modal, close) {
+    if (!id || id === state.id) return;
+    if (hasCharacter() && !saveToRoster()) { refreshRosterSelect(); return; }
+    close();
+    loadFromRoster(id);
   }
 
-  function rosterDelete(modal) {
-    const sel = modal.querySelector('#roster-select');
-    const id = sel && sel.value;
-    if (!id) { askNotice('Pick a saved character to delete.'); return; }
-    const ent = getRoster().find(e => e.id === id);
-    askConfirm('Delete the saved character "' + ((ent && ent.name) || 'Unnamed') + '"? This cannot be undone.', () => {
-      try { localStorage.removeItem('sw_saved_v1_' + id); } catch (e) {}
-      setRoster(getRoster().filter(e => e.id !== id));
+  // ── Crew Manifest: the Manage Characters screen ──
+  // Every saved character in one list: rename, pick its campaign, open,
+  // export or delete it, one at a time or a ticked batch at once. Below, the
+  // campaigns this account is in.
+  const _crew = { sel: new Set() };
+  // The character as saved; the one in hand is read live.
+  const crewChar = id => (id === state.id ? state : readSaved(id));
+  function crewHtml() {
+    const ix = getRoster();
+    const ids = new Set(ix.map(e => e.id));
+    _crew.sel.forEach(id => { if (!ids.has(id)) _crew.sel.delete(id); });
+    const n = _crew.sel.size, all = ix.length && n === ix.length;
+    const signed = typeof Cloud !== 'undefined' && Cloud.status().user;
+    const camps = signed && Cloud.table ? Cloud.table.campaigns() : [];
+    const playing = camps.filter(c => c.role === 'player');
+    const rows = ix.map(e => {
+      const c = crewChar(e.id) || {};
+      const cur = e.id === state.id;
+      const career = (Engine.getCareer(c.careerKey) || {}).name || '';
+      const spec = (Engine.getSpec(c.specKey) || {}).name || '';
+      const line = (c.game || e.line || '').toUpperCase();
+      const meta = [line, e.species, career, spec].filter(Boolean).map(esc).join(' · ') || 'Not started';
+      const cid = c.campaign || '';
+      const campSel = signed ? `
+            <select class="crew-camp" data-crew-camp="${esc(e.id)}" aria-label="Campaign for ${esc(e.name || 'Unnamed')}">
+              <option value="">No campaign</option>
+              ${playing.map(p => `<option value="${esc(p.id)}"${p.id === cid ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}
+              ${cid && !playing.some(p => p.id === cid) ? `<option value="${esc(cid)}" selected>Another campaign</option>` : ''}
+            </select>` : '';
+      return `
+          <div class="crew-row${cur ? ' current' : ''}${_crew.sel.has(e.id) ? ' picked' : ''}">
+            <input type="checkbox" class="crew-pick" data-crew-pick="${esc(e.id)}"${_crew.sel.has(e.id) ? ' checked' : ''} aria-label="Select ${esc(e.name || 'Unnamed')}">
+            <div class="crew-id">
+              <input class="crew-name" data-crew-name="${esc(e.id)}" value="${esc(c.name || '')}" placeholder="Unnamed" maxlength="60" aria-label="Name" autocomplete="off">
+              <span class="crew-meta">${meta}</span>
+            </div>
+            ${campSel}
+            <div class="crew-acts">
+              ${cur ? '<span class="crew-live" title="The character open now">Active</span>'
+                    : `<button class="crew-btn" data-crew-act="open" data-id="${esc(e.id)}">Open</button>`}
+              <button class="crew-btn crew-ico" data-crew-act="export" data-id="${esc(e.id)}" title="Export" aria-label="Export ${esc(e.name || 'Unnamed')}">&#x2913;</button>
+              <button class="crew-btn crew-ico crew-del" data-crew-act="del" data-id="${esc(e.id)}"${cur ? ' disabled title="Open another character first"' : ` title="Delete" aria-label="Delete ${esc(e.name || 'Unnamed')}"`}>&#x2715;</button>
+            </div>
+          </div>`;
+    }).join('');
+    const campRows = camps.map(c => `
+          <div class="crew-camp-row">
+            <span class="crew-camp-name">${esc(c.name)}</span>
+            <span class="crew-camp-role">${c.role === 'gm' ? 'Game Master' : 'Player'}</span>
+            ${c.role === 'gm' ? `<button class="crew-btn" data-crew-act="run" data-id="${esc(c.id)}">Run it</button>`
+              : `<button class="crew-btn" data-crew-act="leave" data-id="${esc(c.id)}" data-name="${esc(c.name)}">Leave</button>`}
+          </div>`).join('');
+    return `
+      <div class="crew-inner">
+        <div class="crew-head">
+          <h3><span class="crew-glyph" aria-hidden="true">&#x25C8;</span> Crew Manifest</h3>
+          <span class="crew-count">${ix.length} ${ix.length === 1 ? 'record' : 'records'} on file</span>
+          <button class="crew-btn crew-close" data-crew-act="close">&#x2715; Close</button>
+        </div>
+        <div class="crew-bar">
+          <button class="crew-btn" data-crew-act="import">&#x2912; Import</button>
+          <button class="crew-btn" data-crew-act="export-sel"${n ? '' : ' disabled'}>&#x2913; Export selected${n ? ' (' + n + ')' : ''}</button>
+          <button class="crew-btn crew-del" data-crew-act="del-sel"${n ? '' : ' disabled'}>&#x2715; Delete selected${n ? ' (' + n + ')' : ''}</button>
+          <span class="crew-gap"></span>
+          <button class="crew-btn" data-crew-act="all"${ix.length ? '' : ' disabled'}>${all ? 'Select none' : 'Select all'}</button>
+        </div>
+        <div class="crew-sec">Your characters (${ix.length})</div>
+        <div class="crew-list">${rows || '<div class="crew-empty">No characters on file yet.</div>'}</div>
+        <div class="crew-sec">Your campaigns (${camps.length})</div>
+        <div class="crew-camps">${signed ? (campRows || '<div class="crew-empty">Not in a campaign yet. Join one with your GM\'s invite link.</div>')
+          : '<div class="crew-empty">Sign in under Settings &gt; Cloud saves to play in campaigns.</div>'}</div>
+        <div class="crew-foot">
+          <button class="crew-btn crew-primary" data-crew-act="new">+ New Character</button>
+          ${signed ? '<button class="crew-btn" data-crew-act="new-camp">+ New campaign</button>' : ''}
+        </div>
+      </div>`;
+  }
+  function drawCrew() {
+    const m = $('#crew-modal');
+    if (!m || m.classList.contains('hidden')) return;
+    // Never redraw under a name being typed.
+    const f = document.activeElement;
+    if (f && m.contains(f) && f.dataset && f.dataset.crewName) return;
+    const inner = m.querySelector('.crew-inner');
+    const top = inner ? inner.scrollTop : 0;
+    m.innerHTML = crewHtml();
+    const now = m.querySelector('.crew-inner');
+    if (now) now.scrollTop = top;
+  }
+  function openCrew() {
+    const m = $('#crew-modal');
+    if (!m) return;
+    if (hasCharacter() && !getRoster().some(e => e.id === state.id)) saveToRoster();
+    _crew.sel.clear();
+    m.classList.remove('hidden');
+    drawCrew();
+    if (!m._bound) {
+      m._bound = true;
+      m.addEventListener('click', e => {
+        if (e.target === m) { closeCrew(); return; }
+        const b = e.target.closest('[data-crew-act]');
+        if (b && !b.disabled) crewAct(b);
+      });
+      m.addEventListener('change', e => {
+        const t = e.target;
+        if (t.dataset.crewPick) { if (t.checked) _crew.sel.add(t.dataset.crewPick); else _crew.sel.delete(t.dataset.crewPick); drawCrew(); }
+        else if (t.dataset.crewName) crewRename(t.dataset.crewName, t.value);
+        else if (t.dataset.crewCamp !== undefined) crewCampaign(t.dataset.crewCamp, t.value);
+      });
+      m.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeCrew();
+        else if (e.key === 'Enter' && e.target.dataset.crewName) e.target.blur();
+      });
+    }
+  }
+  function closeCrew() { const m = $('#crew-modal'); if (m) m.classList.add('hidden'); }
+  // Rename in place: the list keeps its order.
+  function crewRename(id, name) {
+    name = String(name || '').trim().slice(0, 60);
+    if (id === state.id) {
+      state.name = name;
+      saveToRoster();
+      render();
+    } else {
+      const c = readSaved(id);
+      if (!c) return;
+      c.name = name; c.rev = Date.now();
+      try { localStorage.setItem('sw_saved_v1_' + id, JSON.stringify(c)); } catch (err) { askNotice('Could not save the new name (browser storage may be full).'); return; }
+      if (typeof Cloud !== 'undefined') Cloud.syncNow();
+    }
+    setRoster(getRoster().map(e => (e.id === id ? Object.assign({}, e, { name: name || 'Unnamed' }) : e)));
+    refreshRosterSelect();
+  }
+  // A character plays in one campaign; another of yours already in it leaves.
+  function crewCampaign(id, cid) {
+    if (id === state.id) { tableDo(() => setCharCampaign(cid).then(drawCrew)); return; }
+    const c = readSaved(id);
+    if (!c) return;
+    if (cid) unplayLocally(cid);
+    c.campaign = cid; c.rev = Date.now();
+    try { localStorage.setItem('sw_saved_v1_' + id, JSON.stringify(c)); } catch (err) {}
+    if (typeof Cloud !== 'undefined') Cloud.syncNow();
+    drawCrew();
+  }
+  function crewDelete(ids) {
+    ids = ids.filter(id => id !== state.id);
+    if (!ids.length) { askNotice('The character open now cannot be deleted. Open another one first.'); return; }
+    const names = ids.map(id => ((getRoster().find(e => e.id === id) || {}).name || 'Unnamed'));
+    const what = ids.length === 1 ? `"${names[0]}"` : `${ids.length} characters (${names.join(', ')})`;
+    askConfirm(`Delete ${what}? This cannot be undone. Export first if you might want ${ids.length === 1 ? 'it' : 'them'} back.`, () => {
+      ids.forEach(id => {
+        try { localStorage.removeItem('sw_saved_v1_' + id); } catch (e) {}
+        if (typeof Cloud !== 'undefined') Cloud.removed(id);
+        _crew.sel.delete(id);
+      });
+      setRoster(getRoster().filter(e => !ids.includes(e.id)));
       refreshRosterSelect();
-      if (id !== state.id && typeof Cloud !== 'undefined') Cloud.removed(id);
+      drawCrew();
     });
+  }
+  function crewAct(b) {
+    const act = b.dataset.crewAct, id = b.dataset.id;
+    if (act === 'close') closeCrew();
+    else if (act === 'open') {
+      if (hasCharacter() && !saveToRoster()) return;
+      closeCrew(); loadFromRoster(id);
+    }
+    else if (act === 'export') { const c = crewChar(id); if (c) downloadCharacters([c]); }
+    else if (act === 'export-sel') downloadCharacters([..._crew.sel].map(crewChar).filter(Boolean));
+    else if (act === 'del') crewDelete([id]);
+    else if (act === 'del-sel') crewDelete([..._crew.sel]);
+    else if (act === 'all') {
+      const ix = getRoster();
+      if (_crew.sel.size === ix.length) _crew.sel.clear(); else ix.forEach(e => _crew.sel.add(e.id));
+      drawCrew();
+    }
+    else if (act === 'import') importCharacterFiles();
+    else if (act === 'new') { closeCrew(); newCharacter(); }
+    else if (act === 'new-camp') { closeCrew(); setPlayMode('gm'); const t = stepIx('gm-table'); if (t >= 0) goToStep(t); }
+    else if (act === 'run') { setGmPick(id); closeCrew(); setPlayMode('gm'); }
+    else if (act === 'leave') {
+      const name = b.dataset.name || 'this campaign';
+      askConfirm(`Leave "${name}"? Your character leaves it too, and the GM and the party no longer see it. You can rejoin with the invite link, if the GM has not changed it.`,
+        () => tableDo(() => Cloud.table.leaveCampaign(id).then(() => { unplayLocally(id); drawCrew(); })));
+    }
+  }
+  // One file for one character (the old format), one file for several.
+  function downloadCharacters(list) {
+    if (!list.length) return;
+    try {
+      const one = list.length === 1;
+      const envelope = one
+        ? { app: 'eote-character-sheet', version: 1, savedAt: new Date().toISOString(), character: list[0] }
+        : { app: 'eote-character-sheet', version: 1, savedAt: new Date().toISOString(), characters: list };
+      const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const base = one ? ((list[0].name || 'character').trim().replace(/[^\w]+/g, '_') || 'character') + '_character' : `crew_${list.length}_characters`;
+      const a = document.createElement('a');
+      a.href = url; a.download = base + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+    } catch (err) {
+      console.error(err);
+      askNotice('Could not export: ' + ((err && err.message) || err));
+    }
+  }
+  const CHAR_SIG = ['game', 'characteristics', 'careerKey', 'speciesKey', 'equipment', 'talentPurchases'];
+  const looksLikeChar = c => !!c && typeof c === 'object' && CHAR_SIG.some(k => k in c);
+  // Import one or more files into the list, each as a new character, without
+  // touching the one open now.
+  function importCharacterFiles() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.multiple = true;
+    input.accept = '.json,application/json';
+    input.addEventListener('change', async () => {
+      const files = [...(input.files || [])];
+      let added = 0, bad = 0;
+      for (const f of files) {
+        let data;
+        try { data = JSON.parse(await f.text()); } catch (e) { bad++; continue; }
+        const list = data && Array.isArray(data.characters) ? data.characters : [data && data.character ? data.character : data];
+        list.forEach(raw => {
+          if (!looksLikeChar(raw)) { bad++; return; }
+          const c = Object.assign(defaultState(), raw);
+          c.id = genId(); c.campaign = ''; c.rev = Date.now();
+          repairState(c); installOwnedCybernetics(raw, c); migrateDetails(c);
+          if (writeSaved(c)) added++;
+        });
+      }
+      if (added && typeof Cloud !== 'undefined') Cloud.syncNow();
+      drawCrew();
+      if (bad) askNotice(`${added ? `Imported ${added}. ` : ''}${bad === 1 ? 'One file or entry was' : bad + ' files or entries were'} not a saved character.`);
+    });
+    input.click();
   }
 
   // Download the current character as a JSON save file (backup / share / transfer).

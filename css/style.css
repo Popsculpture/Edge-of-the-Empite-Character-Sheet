@@ -1805,6 +1805,8 @@ body.swiping-tabs { overflow-x: hidden; }
 }
 .roster-bar .roster-select:focus { border-color: var(--accent-border); }
 .roster-bar .btn { flex: 1 1 auto; }
+.roster-bar .btn.roster-half { flex: 1 1 calc(50% - 4px); }
+.roster-bar .btn.roster-full { flex: 1 1 100%; }
 .settings-section-label {
   font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em;
   color: var(--muted); font-weight: 700; margin-bottom: 8px;
@@ -3960,6 +3962,8 @@ html.vp-mobile {
   .theme-swatches { grid-template-columns: repeat(2, 1fr); }
   .roster-bar .roster-select { flex: 1 1 100%; min-height: 40px; }
   .roster-bar .btn, .settings-actions .btn { flex: 1 1 calc(33.333% - 6px); min-height: 40px; }
+  .roster-bar .btn.roster-half { flex-basis: calc(50% - 4px); }
+  .roster-bar .btn.roster-full { flex-basis: 100%; }
 
   /* Skill pool + talent tree legibility */
   .skill-dice { max-width: 55%; }
@@ -3974,6 +3978,7 @@ html.vp-xnarrow {
   .chars-display { grid-template-columns: repeat(2, 1fr); }
   .dc-diff button { flex: 1 1 45%; }
   .roster-bar .btn, .settings-actions .btn { flex: 1 1 calc(50% - 6px); }
+  .roster-bar .btn.roster-full { flex-basis: 100%; }
 }
 /* Phones 360 to 374px wide: slightly smaller tile icons so the longest subtitles fit. */
 @media (min-width: 360px) and (max-width: 374px) {
@@ -6669,3 +6674,77 @@ html.vp-mobile .home-tile .home-ico { grid-column: 1; grid-row: 1 / span 2; }
 .map-page .journal-panel .card-summary { display: block; margin-bottom: 8px; }
 .map-page [data-map-area] { max-width: min(100%, 78vh); margin: 0 auto; }
 .map-page [data-map-area] .gmap-wrap { max-width: none; margin: 4px auto 10px; }
+
+/* ── Crew Manifest (Manage Characters) ─────────────────────────────────── */
+.crew-modal { align-items: flex-start; }
+.crew-inner {
+  width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 48px); overflow: auto;
+  margin: 24px auto; background: var(--bg, #080b12); border: 1px solid var(--accent-border, var(--border));
+  border-radius: var(--radius); box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 0 32px color-mix(in srgb, var(--accent) 8%, transparent);
+  padding: 0 0 16px; position: relative;
+}
+.crew-inner::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+}
+.crew-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.crew-head h3 { margin: 0; font-size: 1.05rem; letter-spacing: .14em; text-transform: uppercase; color: var(--text); }
+.crew-glyph { color: var(--accent); margin-right: 4px; }
+.crew-count { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.crew-close { margin-left: auto; }
+.crew-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.crew-gap { flex: 1 1 auto; }
+.crew-btn {
+  font: inherit; font-size: .74rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--accent); background: transparent; border: 1px solid var(--accent-border, var(--accent));
+  padding: 7px 12px; cursor: pointer; white-space: nowrap;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.crew-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.crew-btn:disabled { opacity: .35; cursor: not-allowed; }
+.crew-btn.crew-primary { background: var(--accent); color: #111; }
+.crew-btn.crew-ico { padding: 7px 10px; min-width: 36px; }
+.crew-sec {
+  display: flex; align-items: center; gap: 10px; margin: 16px 18px 8px;
+  font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+}
+.crew-sec::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.crew-list, .crew-camps { display: flex; flex-direction: column; gap: 8px; padding: 0 18px; }
+.crew-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius);
+}
+.crew-row.current { border-color: var(--accent-border, var(--accent)); box-shadow: inset 3px 0 0 var(--accent); }
+.crew-row.picked { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.crew-pick { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; }
+.crew-id { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.crew-name {
+  font: inherit; font-size: .95rem; font-weight: 700; color: var(--text); background: transparent;
+  border: 1px solid transparent; border-bottom-color: var(--border); padding: 4px 6px; width: 100%;
+}
+.crew-name:focus { outline: none; border-color: var(--accent-border, var(--accent)); background: rgba(0,0,0,.2); }
+.crew-meta { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-left: 6px; }
+.crew-camp {
+  flex: 0 1 180px; min-width: 120px; font: inherit; font-size: .8rem; color: var(--text);
+  background: var(--bg, #080b12); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px;
+}
+.crew-acts { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.crew-live {
+  font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
+  border: 1px solid var(--accent-border, var(--accent)); padding: 6px 10px; min-width: 64px; text-align: center;
+}
+.crew-acts .crew-btn:not(.crew-ico) { min-width: 64px; }
+.crew-camp-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.crew-camp-name { flex: 1 1 auto; font-weight: 700; }
+.crew-camp-role { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.crew-empty { color: var(--muted); font-size: .85rem; padding: 6px 2px; }
+.crew-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 18px 0; }
+html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; max-height: 100vh; min-height: 100vh; border-radius: 0; }
+@media (max-width: 640px) {
+  .crew-inner { margin: 0; width: 100vw; max-height: 100vh; min-height: 100vh; border-radius: 0; }
+  .crew-row { flex-wrap: wrap; }
+  .crew-id { flex-basis: calc(100% - 40px); }
+  .crew-camp { flex: 1 1 auto; margin-left: 30px; }
+  .crew-head { flex-wrap: wrap; }
+  .crew-count { order: 3; flex-basis: 100%; }
+}
