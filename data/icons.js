@@ -7,7 +7,7 @@ window.SW = window.SW || {};
 // game-master, new-character, campaigns); each viewBox is cropped to its art.
 //   compass    header button: the Galaxy Map page
 //   holonet    header button: HoloNet messages
-//   galaxy     the Galaxy Map's tile in the phone menu and its page title
+//   galaxy     the Galaxy Map's tile in the phone menu
 //   gm         Game Master (Home tile)
 //   newchar    New character (Home tile)
 //   campaigns  Campaigns (Home tile)

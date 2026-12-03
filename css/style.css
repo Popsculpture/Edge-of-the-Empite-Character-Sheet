@@ -6687,7 +6687,6 @@ html.vp-mobile body:is(.create-mode, .home-open) .site-subtitle { display: none;
 .home-tile .home-ico { display: block; margin-top: 0; color: var(--accent); }
 .home-ico-svg { width: 42.5px; height: 42.5px; display: block; }
 .map-head h2 { display: flex; align-items: center; gap: 10px; }
-.map-title-ico { width: 1.2em; height: 1.2em; flex: none; color: var(--accent); }
 html.vp-mobile .home-ico-svg { width: 32.5px; height: 32.5px; }
 html.vp-mobile .home-tile .home-ico { grid-column: 1; grid-row: 1 / span 2; }
 /* The Galaxy Map page: the map has the room, and its summary stays in view. */

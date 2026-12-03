@@ -1252,7 +1252,7 @@ const Sheet = (() => {
   // its journal, always open. It was a card on the Dossier until it got a page.
   function renderMap(container, state) {
     container.innerHTML = `
-      <div class="step-header map-head"><h2>${window.SW.icon('compass', 'map-title-ico')}Galaxy Map</h2>
+      <div class="step-header map-head"><h2>Galaxy Map</h2>
         <p>Plot a jump, log where the crew has been, and pin notes to the stars.</p></div>
       <div class="sheet-root social-root map-page">${journalBlock(state, true) || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">The map opens in Play mode.</div></div>'}</div>`;
   }
