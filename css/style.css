@@ -1398,6 +1398,40 @@ body.swiping-tabs { overflow-x: hidden; }
 .talent-foot:empty,
 .talent-card[data-talent-toggle]:not(.open) .talent-foot { display: none; }
 
+/* Using an active talent: its own numbers in the rules text, then the Use
+   box (timing, limit, cost, check, and the button that pays). Open cards only. */
+.talent-desc .tu-n { color: var(--accent); font-weight: 700; }
+.tu-box {
+  margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); display: flex; flex-direction: column; gap: 6px; font-size: 0.76rem;
+}
+.talent-card[data-talent-toggle]:not(.open) .tu-box { display: none; }
+.tu-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.tu-chip {
+  font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px;
+}
+.tu-chip.tu-lim { color: var(--accent); border-color: var(--accent); }
+.tu-chip.tu-lim.used { color: var(--muted); border-color: var(--border); text-decoration: line-through; }
+.tu-chip.tu-quiet, .tu-quiet { color: var(--muted); text-transform: none; letter-spacing: 0; }
+.tu-row { display: flex; gap: 8px; align-items: baseline; }
+.tu-k { flex: 0 0 4.6em; color: var(--muted); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.tu-v b { color: var(--accent); }
+.tu-step { display: inline-flex; align-items: center; gap: 5px; }
+.tu-stepb {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border);
+  background: transparent; color: var(--text); cursor: pointer; line-height: 1; padding: 0;
+}
+.tu-stepb:disabled { opacity: 0.35; cursor: default; }
+.tu-rolls { display: flex; flex-wrap: wrap; gap: 6px; }
+.tu-roll span { color: var(--accent); font-size: 0.64rem; text-transform: uppercase; margin-left: 4px; }
+.tu-note { color: var(--muted); }
+.tu-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tu-does, .tu-spent { color: var(--muted); font-size: 0.7rem; }
+.tu-done { color: var(--text); font-size: 0.7rem; }
+.tu-resets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 0.72rem; color: var(--muted); }
+.talent-panel[data-tab="passive"] .tu-resets { display: none; }
+
 /* Source book chip, after the source chip in an open card's foot. Tap it for the page. */
 .talent-book {
   display: inline-flex; align-items: center; gap: 4px;

@@ -2315,6 +2315,97 @@ const Sheet = (() => {
     }
   }
 
+  // ── Using an active talent ────────────────────────────────────────────
+  // The Use box on an active talent's card: when it is used, what it costs,
+  // its once-per limit and whether that is spent, the check it calls for
+  // (a button that seeds the dice tray), and a button that pays the price.
+  // TalentPlan (app/talentplan.js) reads all of it from the rules text;
+  // wizard.js does the paying (data-tu="use") and keeps the marks.
+  const _tuPick = new Map();   // talent name -> strain chosen, for "up to N strain"
+  function tuPick(name, dir, max) {
+    const v = Math.max(1, Math.min(max || 1, (_tuPick.get(name) || 1) + (dir | 0)));
+    _tuPick.set(name, v);
+    return v;
+  }
+  function tuPicked(name, max) { return Math.max(1, Math.min(max || 1, _tuPick.get(name) || 1)); }
+  // The counters a once-per mark is made under (see TalentPlan.used).
+  function tuNow(state) {
+    const n = (state && state.tuNow) || {};
+    const it = state && state.init;
+    const fight = it && Array.isArray(it.slots) && it.slots.length;
+    return { sess: n.sess | 0, enc: n.enc | 0, round: fight ? (it.round | 0) : 0 };
+  }
+  // The dice for one of the talent's checks: the skill's own pool, or the
+  // skill rolled with another characteristic ("Lightsaber (Intellect)").
+  function tuPool(skillName, charName, d, state) {
+    const sp = typeof ForcePlan !== 'undefined' ? ForcePlan.skillPool(skillName, d, state) : null;
+    if (!sp || !charName) return sp;
+    const c = Math.max(0, ((d && d.characteristics) || {})[charName.toLowerCase()] || 0);
+    const prof = Math.min(c, sp.ranks);
+    return Object.assign({}, sp, { ability: Math.max(c, sp.ranks) - prof, prof });
+  }
+  const TU_DIFF = ['Simple', 'Easy', 'Average', 'Hard', 'Daunting', 'Formidable'];
+  function talentUseBox(t, tu, d, state) {
+    if (!tu || !tu.active) return '';
+    const inTray = Engine.CHECK_TALENTS && Engine.CHECK_TALENTS.some(c => c.t === t.name);
+    const name = t.name;
+    const chips = [];
+    if (tu.timing) chips.push(`<span class="tu-chip">${esc(tu.timing)}</span>`);
+    if (tu.outOfTurn) chips.push('<span class="tu-chip">Out of turn</span>');
+    const now = tuNow(state);
+    const mark = ((state && state.tuMarks) || {})[name];
+    const spent = TalentPlan.used(mark, tu.limit, now);
+    if (tu.limit) chips.push(`<span class="tu-chip tu-lim${spent ? ' used' : ''}">${esc(TalentPlan.LIMIT_WORD[tu.limit])}${spent ? ': used' : ''}</span>`);
+    if (tu.limit === 'round' && !now.round) chips.push('<span class="tu-chip tu-quiet" title="Start the Initiative tracker to have rounds counted">rounds not tracked</span>');
+    if (inTray) {
+      return `<div class="tu-box"><div class="tu-chips">${chips.join('')}</div>
+        <div class="tu-note">Use this from the dice tray: it shows up as an option when you roll a check it works with.</div></div>`;
+    }
+    const strain = tu.strain || (tu.strainMax ? tuPicked(name, tu.strainMax) : 0);
+    const cost = [];
+    if (tu.strainMax) {
+      cost.push(`<span class="tu-step"><button type="button" class="tu-stepb" data-tu="pick" data-tu-name="${esc(name)}" data-dir="-1" data-max="${tu.strainMax}" aria-label="Less strain"${strain <= 1 ? ' disabled' : ''}>&minus;</button>
+        <b>${strain}</b> strain <button type="button" class="tu-stepb" data-tu="pick" data-tu-name="${esc(name)}" data-dir="1" data-max="${tu.strainMax}" aria-label="More strain"${strain >= tu.strainMax ? ' disabled' : ''}>+</button>
+        <span class="tu-quiet">up to ${tu.strainMax}</span></span>`);
+    } else if (strain) cost.push(`<b>${strain}</b> strain`);
+    if (tu.destiny) cost.push(`<b>${tu.destiny}</b> light side Destiny Point${tu.destiny > 1 ? 's' : ''}`);
+    const lines = [];
+    if (cost.length) lines.push(`<div class="tu-row"><span class="tu-k">Cost</span><span class="tu-v">${cost.join(' &middot; ')}</span></div>`);
+    if (tu.recover) lines.push(`<div class="tu-row"><span class="tu-k">You get</span><span class="tu-v"><b>${tu.recover}</b> strain back</span></div>`);
+    // The check, with a button for each skill it allows.
+    if (tu.check) {
+      const c = tu.check;
+      const how = c.opposed ? 'Opposed' : TU_DIFF[c.diff] || c.level;
+      const force = c.force ? Math.max(0, (d.force_rating || 0) - (state.forceCommitted | 0)) : 0;
+      const btns = c.skills.map(sk => {
+        const sp = tuPool(sk, c.char, d, state);
+        if (!sp) return '';
+        return `<button type="button" class="btn btn-secondary btn-sm tu-roll" data-dice-ability="${sp.ability}" data-dice-prof="${sp.prof}" data-dice-boost="${sp.boost}" data-dice-adv="${sp.adv}"
+            data-dice-difficulty="${c.diff}" data-dice-force="${force}" data-dice-context="skill" data-dice-skill="${esc(sp.name)}"
+            data-dice-label="${esc(name)}: ${esc(sp.name)}${c.char ? ` (${esc(c.char)})` : ''}" title="Send the dice to the dice tray${c.opposed ? '. Add the target&#39;s dice before rolling.' : ''}">Roll ${esc(sp.name)}${c.char ? ` <span>${esc(c.char)}</span>` : ''}</button>`;
+      }).join('');
+      const per = c.perRank ? ' <span class="tu-quiet">(eased by your ranks)</span>' : '';
+      lines.push(`<div class="tu-row"><span class="tu-k">Check</span><span class="tu-v">${esc(how)}${c.opposed ? '' : ' difficulty'}${per}${c.force ? ` &middot; adds ${force} Force ${force === 1 ? 'die' : 'dice'}` : ''}</span></div>
+        <div class="tu-rolls">${btns}</div>`);
+    }
+    // The button: what pressing it does, in so many words.
+    const does = [];
+    if (strain) does.push(`suffer ${strain} strain`);
+    if (tu.destiny) does.push(`flip ${tu.destiny === 1 ? 'a' : tu.destiny} Destiny Point${tu.destiny > 1 ? 's' : ''}`);
+    if (tu.recover) does.push(`recover ${tu.recover} strain`);
+    if (tu.limit) does.push(`mark it used this ${tu.limit}`);
+    const undo = state && state.tuUndo && state.tuUndo.name === name ? state.tuUndo : null;
+    const act = spent
+      ? `<span class="tu-spent">Already used this ${esc(tu.limit)}.</span>`
+      : `<button type="button" class="btn btn-primary btn-sm tu-use" data-tu="use" data-tu-name="${esc(name)}"${does.length ? '' : ' disabled'}>${does.length ? 'Use' : 'Nothing to pay'}</button>
+         ${does.length ? `<span class="tu-does">${esc(does.join(', '))}</span>` : ''}`;
+    return `<div class="tu-box">
+        <div class="tu-chips">${chips.join('')}</div>
+        ${lines.join('')}
+        <div class="tu-acts">${act}${undo ? `<span class="tu-done">${esc(undo.msg)}</span><button type="button" class="btn btn-secondary btn-sm" data-tu="undo">Undo</button>` : ''}</div>
+      </div>`;
+  }
+
   function talentsBlock(d, species, state) {
     const game = state && state.game;
     const list = (d && d.talents) || [];
@@ -2322,7 +2413,7 @@ const Sheet = (() => {
     const gearCards = gearBonusCards(d, game);
     if (!list.length && !speciesCards && !gearCards) return '';
 
-    let activeCount = 0;
+    let activeCount = 0, limited = false;
     const cards = list.map(t => {
       const isActive = !!t.activation && !t.activation.toLowerCase().includes('passive');
       if (isActive) activeCount++;
@@ -2332,9 +2423,13 @@ const Sheet = (() => {
         ? '<span class="talent-source gear">From gear</span>'
         : (t.source === 'species' || t.source === 'both')
           ? '<span class="talent-source">Species</span>' : '';
+      // The rules text with the character's own numbers written in.
+      const TP = typeof TalentPlan !== 'undefined' ? TalentPlan : null;
       const desc     = t.description
-        ? `<div class="talent-desc">${esc(t.description)}</div>`
+        ? `<div class="talent-desc">${TP ? TP.withNumbers(t, d, state) : esc(t.description)}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
+      const use = isActive && TP && document.body.classList.contains('play-mode') ? talentUseBox(t, TP.info(t, d, state), d, state) : '';
+      if (use && /tu-lim/.test(use)) limited = true;
       // Dedication: each rank's characteristic and the tree it was bought in.
       let ded = '';
       if (t.name === 'Dedication') {
@@ -2361,6 +2456,7 @@ const Sheet = (() => {
           <div class="talent-name"><span title="${esc(t.name)}">${esc(t.name)}</span>${rankTag}${CHEVRON}</div>
           <div class="talent-chips">${typeTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}</div>
           ${desc}
+          ${use}
           ${ded}
           <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
         </div>`;
@@ -2378,6 +2474,9 @@ const Sheet = (() => {
       <div class="sheet-panel talent-panel" style="grid-column:1/-1" data-tab="${tab}">
         <div class="sheet-panel-title">Talents &amp; Abilities ${rl('talents')} ${list.length ? `<span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${list.length} talent${list.length === 1 ? '' : 's'})</span>` : ''}</div>
         <div class="equip-tabs talent-tabs" role="tablist">${tabBtn('active', 'Active', activeCount)}${tabBtn('passive', 'Passive', passiveCount)}</div>
+        ${limited ? `<div class="tu-resets"><span>Once-per limits:</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-tu="enc" title="Clears once-per-round and once-per-encounter marks (End the fight on the Initiative panel does this too)">New encounter</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-tu="sess" title="Clears every once-per mark">New session</button></div>` : ''}
         <div class="talent-cards">${speciesCards}${cards}${gearCards}</div>
         <div class="talent-tab-empty">No ${tab} talents yet.</div>
       </div>`;
@@ -3420,7 +3519,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };

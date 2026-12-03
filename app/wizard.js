@@ -10151,6 +10151,9 @@ const Wizard = (() => {
         book.setAttribute('aria-pressed', String(open));
         return;
       }
+      // An active talent's Use box (Sheet.talentUseBox).
+      const tuBtn = e.target.closest('[data-tu]');
+      if (tuBtn) { talentUse(tuBtn); return; }
       // Talents & Abilities tabs: Active or Passive. Switched in place, since
       // every card is already on the page and the panel's data-tab hides the rest.
       const tTab = e.target.closest('[data-talent-tab]');
@@ -10663,6 +10666,10 @@ const Wizard = (() => {
     } else if (act === 'end') {
       askConfirm('End the fight and clear the initiative order?', () => {
         state.init = null;
+        // A new encounter for once-per-round and once-per-encounter talents.
+        state.tuNow = Object.assign({ sess: 0, enc: 0 }, state.tuNow);
+        state.tuNow.enc = (state.tuNow.enc | 0) + 1;
+        state.tuUndo = null;
         saveState();
         renderSheet();
       });
@@ -10685,6 +10692,92 @@ const Wizard = (() => {
   // The dice tray's Force power panel: pay what the chosen spends cost.
   // Dark side pips flip a light Destiny Point to dark and cost strain (and
   // Conflict, for a Morality character); Duration upgrades commit dice.
+  // Flip one light side Destiny Point to dark: the table's pool when at a
+  // table, otherwise this character's own. Says what happened.
+  function flipLightDestiny() {
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    if (tv && tv.table) {
+      const light = +((tv.shared && tv.shared.state && tv.shared.state.destiny) || {}).light || 0;
+      if (!light) return { ok: false, msg: 'no light Destiny Point to flip (tell the GM)' };
+      Cloud.table.flipDestiny().then(ok => { if (ok) Sound.play('flip'); }).catch(err => askNotice(err.message));
+      return { ok: true, table: true, msg: 'a Destiny Point flipped' };
+    }
+    const pool = Array.isArray(state.destiny) ? state.destiny : (state.destiny = []);
+    const i = pool.indexOf('L');
+    if (i < 0) return { ok: false, msg: 'no light Destiny Point to flip' };
+    pool[i] = 'D';
+    Sound.play('flip');
+    return { ok: true, at: i, msg: 'a Destiny Point flipped' };
+  }
+
+  // The Use box on an active talent (Sheet.talentUseBox): pay its price,
+  // take back what it gives, mark its once-per limit; or step the strain
+  // picker, undo the last use, or start a new encounter or session.
+  function talentUse(btn) {
+    const act = btn.dataset.tu;
+    const now = () => (state.tuNow = Object.assign({ sess: 0, enc: 0 }, state.tuNow));
+    if (act === 'pick') { Sheet.tuPick(btn.dataset.tuName, +btn.dataset.dir, +btn.dataset.max); renderSheet(); return; }
+    if (act === 'enc') { now().enc = (state.tuNow.enc | 0) + 1; state.tuUndo = null; Sound.play('tab'); saveState(); renderSheet(); return; }
+    if (act === 'sess') {
+      askConfirm('Start a new session? This clears every once-per-session, encounter and round talent mark.', () => {
+        now().sess = (state.tuNow.sess | 0) + 1; state.tuNow.enc = 0; state.tuUndo = null;
+        Sound.play('tab'); saveState(); renderSheet();
+      });
+      return;
+    }
+    if (act === 'undo') {
+      const u = state.tuUndo;
+      if (!u) return;
+      state.strainCur = u.strainCur;
+      if (!state.tuMarks) state.tuMarks = {};
+      if (u.mark) state.tuMarks[u.name] = u.mark; else delete state.tuMarks[u.name];
+      if (u.flipAt != null && Array.isArray(state.destiny) && state.destiny[u.flipAt] === 'D') state.destiny[u.flipAt] = 'L';
+      if (u.table) askNotice('The Destiny Point flipped at the table stays flipped: ask the GM to flip it back.');
+      state.tuUndo = null;
+      Sound.play('toggle'); saveState(); renderSheet();
+      return;
+    }
+    if (act !== 'use') return;
+    const name = btn.dataset.tuName;
+    const d = Engine.derive(state) || {};
+    const t = (d.talents || []).find(x => x.name === name);
+    if (!t || typeof TalentPlan === 'undefined') return;
+    const tu = TalentPlan.info(t, d, state);
+    const n = Object.assign({ round: 0 }, now());
+    if (state.init && Array.isArray(state.init.slots) && state.init.slots.length) n.round = state.init.round | 0;
+    const marks = state.tuMarks || (state.tuMarks = {});
+    if (TalentPlan.used(marks[name], tu.limit, n)) return;
+    const undo = { name, strainCur: Math.max(0, state.strainCur || 0), mark: marks[name] || null };
+    const parts = [];
+    const strain = tu.strain || (tu.strainMax ? Math.max(1, Math.min(tu.strainMax, +Sheet.tuPick(name, 0, tu.strainMax))) : 0);
+    const lim = d.strain_threshold || 0;
+    if (tu.destiny) {
+      const f = flipLightDestiny();
+      if (!f.ok) { askNotice(`${name} needs a light side Destiny Point, and the pool has none${f.msg.includes('GM') ? ': ask the GM' : ''}.`); return; }
+      if (f.at != null) undo.flipAt = f.at;
+      if (f.table) undo.table = true;
+      parts.push(f.msg);
+    }
+    if (strain) {
+      const before = Math.max(0, state.strainCur || 0);
+      state.strainCur = Math.min(lim * 2 || 99, before + strain);
+      parts.push(`suffered ${strain} strain`);
+      if (before <= lim && state.strainCur > lim) Sound.play('alarm');
+    }
+    if (tu.recover) {
+      const before = Math.max(0, state.strainCur || 0);
+      state.strainCur = Math.max(0, before - tu.recover);
+      parts.push(`recovered ${before - state.strainCur} strain`);
+      if (before - state.strainCur) Sound.play('heal');
+    }
+    if (tu.limit) { marks[name] = { sess: n.sess, enc: n.enc, round: n.round }; parts.push(`used this ${tu.limit}`); }
+    undo.msg = parts.length ? parts.join(', ').replace(/^./, c => c.toUpperCase()) + '.' : 'Done.';
+    state.tuUndo = undo;
+    if (!tu.recover && !tu.destiny) Sound.play('toggle');
+    saveState();
+    renderSheet();
+  }
+
   function forceApply(det) {
     const d = Engine.derive(state) || {};
     const rating = d.force_rating || 0;
