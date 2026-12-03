@@ -6758,3 +6758,6 @@ html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; ma
   .crew-head { flex-wrap: wrap; }
   .crew-count { order: 3; flex-basis: 100%; }
 }
+
+/* Settings: replay the start-up sequence. */
+.fx-row .fx-preview { flex: 0 0 auto; margin-left: auto; margin-right: -4px; }

@@ -319,6 +319,7 @@ const Wizard = (() => {
         ${Object.entries(FX).map(([name, f]) => `
         <div class="fx-row">
           <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
+          ${name === 'boot' ? '<button type="button" class="btn btn-secondary btn-sm fx-preview" data-settings-act="boot-preview">Preview</button>' : ''}
           ${saberSwitch(name, f.label, fxOn(name))}
         </div>`).join('')}
         <div class="fx-row">
@@ -415,6 +416,7 @@ const Wizard = (() => {
         const which = act.dataset.settingsAct;
         if (which === 'new')    { close(); newCharacter(); return; }
         if (which === 'manage') { close(); openCrew(); return; }
+        if (which === 'boot-preview') { close(); document.documentElement.classList.add('boot'); runBoot(); return; }
         if (which === 'export') { close(); exportCharacterJson(); return; }
         if (which === 'import') { close(); importCharacterJson(); return; }
       }
