@@ -11341,7 +11341,9 @@ const Wizard = (() => {
     ov.className = 'boot-overlay';
     ov.setAttribute('aria-hidden', 'true');
     ov.innerHTML = `
-      <svg class="boot-port" viewBox="-30 -30 613 613"><circle cx="276.5" cy="276.5" r="294" fill="none" stroke="currentColor" stroke-width="16"/><use href="#port-art" fill="currentColor"/></svg>
+      <svg class="boot-port" viewBox="-30 -30 613 613"><circle cx="276.5" cy="276.5" r="294" fill="none" stroke="currentColor" stroke-width="16"/>
+        <g fill="currentColor">${['core', 'a', 'b', 'c', 'd'].map(k =>
+          `<g class="${k === 'core' ? 'port-core' : 'port-ring port-' + k}" clip-path="url(#port-clip-${k})"><use href="#port-art"/></g>`).join('')}</g></svg>
       <div class="boot-lines">${lines.map((l, i) =>
         `<div class="boot-line${i === lines.length - 1 ? ' boot-ready' : ''}" style="--i:${i}"><span class="boot-caret">&gt;</span> ${esc(l)}</div>`).join('')}</div>
       <div class="boot-bar"><span></span></div>`;
