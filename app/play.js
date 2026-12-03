@@ -199,6 +199,10 @@ const Play = (() => {
           <div class="att-base">${esc(def.base)}</div>
           ${def.mods && def.mods.length
             ? `<div class="att-mod-cost">Next mod: ${Engine.difficultyName(cost.difficulty)} Mechanics, ${Sheet.CREDIT_ICON}${fmtCr(cost.credits)}</div>
+               ${opts.includes('att-mod-open') ? `<div class="att-mod-how">Tap Roll, then record how it went. The credits buy parts and are spent
+                 win or lose. On a failure that option can never go on this ${esc(def.name)}; a failure with
+                 Despair ruins the whole attachment. Each mod installed makes the next one 1 step harder and
+                 100 credits dearer${api.gearheadRanks() ? '; your Gearhead halves the credits' : ''}.</div>` : ''}
                <ul class="att-mods">${opts}</ul>`
             : '<div class="att-mod-cost">No modification options.</div>'}
         </div>`;

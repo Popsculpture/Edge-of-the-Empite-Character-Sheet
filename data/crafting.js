@@ -11,9 +11,11 @@
 // a triumph substitutes for the whole advantage cost and a despair for the
 // whole threat cost, exactly as the printed tables read.
 //
-// Sources: weapons, gadgets, and cybernetics from Special Modifications;
+// Sources: weapons, gadgets, cybernetics, and droids from Special Modifications;
 // armor from Keeping the Peace; lightsabers from Endless Vigil. Nothing here
-// is homebrew. Vehicles, droids, alchemy, and fortifications are not yet
+// is homebrew. Droids are from Special Modifications too: a chassis is built
+// like any template, then programmed with a directive set in a second check.
+// Vehicles, alchemy, and fortifications are not yet
 // covered; their result shapes do not map onto this app's inventory yet.
 window.SW = window.SW || {};
 
@@ -416,6 +418,119 @@ window.SW.crafting = {
           { name: 'Wear and Tear', text: 'Your tools are damaged one step.' } ] },
         { des: 2, options: [
           { name: 'Severe Feedback', text: 'Every check made with the cybernetic costs the user 1 strain.' } ] },
+      ],
+    },
+
+    // ── Droids (two steps: chassis, then directives) ─────────────────────
+    {
+      key: 'droid', label: 'Droids', produces: 'gear',
+      source: 'Special Modifications, p. 80-83',
+      intro: 'A droid takes two checks. First build the chassis with Mechanics, as with any template. The finished shell does nothing until you program it: pick a directive set and make its Computers check. A failed programming check costs only the time, so you can try again. These rules make NPC droids; a droid player character is built with the normal character rules.',
+      note: 'The chassis table gives the Specialist Chassis 3 days, printed beside 56 hours; this app uses 72 hours, which is 3 days.',
+      templates: [
+        { key: 'CRAFT_DROID_MONO', name: 'Monotask Chassis', price: 600, rarity: 2, difficulty: 2, skills: ['Mechanics'], hours: 24,
+          examples: 'Mouse droid, power droid, courier',
+          profile: { encumbrance: 0, effect: 'Minion. Brawn 1, Agility 1, Intellect 1, Cunning 1, Willpower 1, Presence 1. Soak 2, wound threshold 3, Silhouette 0.',
+                     droid: { tier: 'minion', ch: { br: 1, ag: 1, int: 1, cun: 1, will: 1, pr: 1 }, soak: 2, wounds: 3, defM: 0, defR: 0, silhouette: 0 } } },
+        { key: 'CRAFT_DROID_LABOR', name: 'Labor Chassis', price: 3500, rarity: 3, difficulty: 2, skills: ['Mechanics'], hours: 48,
+          examples: 'Loader, binary load lifter, construction droid',
+          profile: { encumbrance: 0, effect: 'Minion. Brawn 3, Agility 1, Intellect 2, Cunning 1, Willpower 1, Presence 1. Soak 4, wound threshold 7, Silhouette 1.',
+                     droid: { tier: 'minion', ch: { br: 3, ag: 1, int: 2, cun: 1, will: 1, pr: 1 }, soak: 4, wounds: 7, defM: 0, defR: 0, silhouette: 1 } } },
+        { key: 'CRAFT_DROID_COMBAT', name: 'Combat Chassis', price: 3250, rarity: 4, restricted: true, difficulty: 3, skills: ['Mechanics'], hours: 48,
+          examples: 'Security droid, sentry, battle droid',
+          profile: { encumbrance: 0, effect: 'Minion. Brawn 2, Agility 2, Intellect 1, Cunning 1, Willpower 1, Presence 1. Soak 4, wound threshold 4, Silhouette 1.',
+                     droid: { tier: 'minion', ch: { br: 2, ag: 2, int: 1, cun: 1, will: 1, pr: 1 }, soak: 4, wounds: 4, defM: 0, defR: 0, silhouette: 1 } } },
+        { key: 'CRAFT_DROID_SPEC', name: 'Specialist Chassis', price: 4500, rarity: 3, difficulty: 4, skills: ['Mechanics'], hours: 72,
+          examples: 'Astromech, protocol droid, medical droid',
+          profile: { encumbrance: 0, effect: 'Rival. Brawn 1, Agility 1, Intellect 2, Cunning 2, Willpower 2, Presence 2. Soak 3, wound threshold 11, Silhouette 1.',
+                     droid: { tier: 'rival', ch: { br: 1, ag: 1, int: 2, cun: 2, will: 2, pr: 2 }, soak: 3, wounds: 11, defM: 0, defR: 0, silhouette: 1 } } },
+        { key: 'CRAFT_DROID_ADVCOMBAT', name: 'Advanced Combat Chassis', price: 32500, rarity: 7, restricted: true, difficulty: 5, skills: ['Mechanics'], hours: 240,
+          examples: 'Assassin droid, droideka-class war machine',
+          profile: { encumbrance: 0, effect: 'Nemesis. Brawn 4, Agility 3, Intellect 3, Cunning 3, Willpower 1, Presence 1. Soak 7, wound threshold 19, strain threshold 10, defense 0 melee and 1 ranged, Silhouette 1.',
+                     droid: { tier: 'nemesis', ch: { br: 4, ag: 3, int: 3, cun: 3, will: 1, pr: 1 }, soak: 7, wounds: 19, strain: 10, defM: 0, defR: 1, silhouette: 1 } } },
+      ],
+      improvements: [
+        { adv: 1, options: [
+          { name: 'Practice Makes Perfect', text: 'Boost die on your next check with this skill this session.' },
+          { name: 'Reinforced Chassis', text: '+1 wound threshold.' },
+          { name: 'Unobtrusive', text: 'The droid gains Indistinguishable 1. Once.', once: true } ] },
+        { adv: 2, options: [
+          { name: 'Lessons Learned', text: 'Your next crafting check is 1 difficulty easier.' },
+          { name: 'Deflective Carapace', text: '+1 melee defense, to a maximum of 2.' },
+          { name: 'Narrow Profile', text: '+1 ranged defense, to a maximum of 2.' } ] },
+        { adv: 3, options: [
+          { name: 'Armor Plating', text: '+1 soak. Once.', once: true },
+          { name: 'Unusual Size', text: 'One silhouette larger or smaller, not below 0. Once.', once: true, pick: 'size' },
+          { name: 'Modular Hardware', text: 'Comes with one cybernetic implant of your choice fitted at no cost. Once.', once: true } ] },
+        { adv: 4, options: [
+          { name: 'Chassis Schematic', text: 'Permanently reduce this chassis’s difficulty by 1, to a minimum of Simple.' },
+          { name: 'Superior Hardware', text: '+1 to one characteristic, to a maximum of 6.', pick: 'char' } ] },
+        { tri: 2, options: [
+          { name: 'Doppelganger', text: 'A second, identical droid comes off the bench too. It needs its own programming.' } ] },
+      ],
+      flaws: [
+        { thr: 1, options: [
+          { name: 'Exhausting Effort', text: 'You suffer 3 strain when construction finishes.' },
+          { name: 'Specialized Hardware', text: 'Setback die on its checks with skills it has no ranks in.' } ] },
+        { thr: 2, options: [
+          { name: 'Difficult to Customize', text: 'Installing cybernetics in it is 1 difficulty harder.' } ] },
+        { thr: 3, options: [
+          { name: 'Wear and Tear', text: 'Your tools are damaged one step.' } ] },
+        { thr: 4, options: [
+          { name: 'Delicate Mechanisms', text: 'Checks to repair it are 1 difficulty harder.' },
+          { name: 'Erratic Power Core', text: 'Once a session the GM can spend a Despair from its check to shut it down for the encounter. Once.', once: true } ] },
+        { des: 2, options: [
+          { name: 'Volatile Power Core', text: 'Its Critical Injuries roll +50; if one destroys it, it explodes for 10 damage to everyone engaged. Once.', once: true } ] },
+      ],
+      // Step 4: Program Directives, made on a finished chassis.
+      directives: [
+        { key: 'DIR_LABOR', name: 'Labor Directives', difficulty: 1, skills: ['Computers'], hours: 8,
+          pick: [{ type: 'General', ranks: 2, n: 1 }], grants: [], talents: [],
+          text: 'One job done single-mindedly: 2 ranks in a General skill of your choice. Poor at conversation.' },
+        { key: 'DIR_COMBAT', name: 'Combat Directives', difficulty: 2, skills: ['Computers'], hours: 16,
+          pick: [{ type: 'Combat', ranks: 1, n: 3 }], grants: [], talents: [['Body Guard', 1]],
+          text: 'A guard or soldier: 1 rank in three different Combat skills, and Body Guard 1.' },
+        { key: 'DIR_TRANSLATE', name: 'Translation Directives', difficulty: 3, skills: ['Computers'], hours: 24,
+          pick: [{ type: 'Knowledge', ranks: 1, n: 3 }], grants: [['Charm', 1]], talents: [['Convincing Demeanor', 1], ['Kill with Kindness', 1]],
+          text: 'A protocol droid: 1 rank in three different Knowledge skills and Charm 1, with Convincing Demeanor 1 and Kill with Kindness 1.' },
+        { key: 'DIR_REPAIR', name: 'Repair Directives', difficulty: 3, skills: ['Computers'], hours: 24,
+          grants: [['Computers', 1], ['Mechanics', 2]], talents: [['Gearhead', 1], ['Solid Repairs', 1]],
+          text: 'A mechanic: Computers 1 and Mechanics 2, with Gearhead 1 and Solid Repairs 1.' },
+        { key: 'DIR_NAV', name: 'Navigation Directives', difficulty: 3, skills: ['Computers'], hours: 72,
+          grants: [['Astrogation', 2], ['Computers', 1], ['Piloting (Space)', 1]], talents: [['Galaxy Mapper', 1], ['Technical Aptitude', 1]],
+          text: 'A navigator: Astrogation 2, Computers 1 and Piloting (Space) 1, with Galaxy Mapper 1 and Technical Aptitude 1.' },
+        { key: 'DIR_HEAL', name: 'Healing Directives', difficulty: 4, skills: ['Computers'], hours: 72,
+          grants: [['Knowledge (Xenology)', 1], ['Medicine', 2]], talents: [['Bacta Specialist', 1], ['Surgeon', 1]],
+          text: 'A medical droid: Knowledge (Xenology) 1 and Medicine 2, with Bacta Specialist 1 and Surgeon 1.' },
+        { key: 'DIR_ELIM', name: 'Elimination Directives', difficulty: 5, skills: ['Computers'], hours: 168, nemesis: true,
+          pick: [{ type: 'Combat', ranks: 4, n: 3 }], grants: [['Cool', 2], ['Knowledge (Xenology)', 1], ['Mechanics', 2], ['Stealth', 2]],
+          talents: [['Adversary', 2], ['Lethal Blows', 3]],
+          text: 'An assassin: 4 ranks in three different Combat skills, Cool 2, Knowledge (Xenology) 1, Mechanics 2 and Stealth 2, with Adversary 2 and Lethal Blows 3. Any chassis becomes a nemesis, with a strain threshold equal to its wound threshold.' },
+      ],
+      programImprovements: [
+        { adv: 1, options: [
+          { name: 'Random Positive Quirk', text: 'Roll a positive personality trait for it. Once.', once: true },
+          { name: 'Archival Functions', text: 'A new Knowledge skill at rank 1 (a group skill for a minion). Once.', once: true, pick: 'skill:Knowledge' } ] },
+        { adv: 2, options: [
+          { name: 'Adaptive Programming', text: '+1 rank in a skill it already has. Not for minions.', pick: 'skill:have', noMinion: true },
+          { name: 'Broad Utility', text: 'A new General skill at rank 1 (a group skill for a minion). Once.', once: true, pick: 'skill:General' },
+          { name: 'Positive Quirk', text: 'Give it a positive personality trait of your choice. Once.', once: true, pick: 'trait:pos' } ] },
+        { adv: 3, options: [
+          { name: 'Defense Programming', text: 'A new Combat skill at rank 1 (a group skill for a minion). Once.', once: true, pick: 'skill:Combat' },
+          { name: 'Behavioral Optimization', text: '+1 rank in a ranked talent it has. Once.', once: true, pick: 'talent:have' } ] },
+        { tri: 2, options: [
+          { name: 'Program Pattern', text: 'Permanently reduce this directive’s difficulty by 1, to a minimum of Simple.' } ] },
+      ],
+      programFlaws: [
+        { thr: 1, options: [
+          { name: '"Eccentric"', text: 'Roll a negative personality trait for it. Once.', once: true } ] },
+        { thr: 2, options: [
+          { name: 'Poor Listening Skills', text: 'Checks to give it orders add 2 Setback dice. Once.', once: true } ] },
+        { thr: 3, options: [
+          { name: 'Negative Quirk', text: 'The GM gives it a negative personality trait. Once.', once: true, pick: 'trait:neg' },
+          { name: 'Limited Programming', text: 'Checks with skills it has no ranks in are upgraded once.' } ] },
+        { des: 2, options: [
+          { name: 'Unknown Flaw', text: 'The GM gives it a secret negative trait and decides when it shows.' } ] },
       ],
     },
 

@@ -490,6 +490,9 @@ const Wizard = (() => {
       ledger:             [], // [{ts, kind, label, amount}] play transaction log, capped
       customItems:        {}, // key -> player-crafted item, shaped like a catalog entry
       craftProjects:      [], // [{id, templateKey, name}] materials bought, check not yet resolved
+      craftSchematics:    {}, // template or directive key -> difficulty steps taken off by schematics
+      craftLessons:       0,  // Lessons Learned: steps off the next crafting check
+      droidPlans:         {}, // crafted droid item key -> the directive set picked for it
       creditsAdjustment:  0,   // net credits gained/spent during play, on top of the starting allotment
       xpAdjustment:       0,   // net XP awarded during play, on top of the starting allotment
       notes:              '', // freeform session notes (Play mode)
@@ -521,7 +524,7 @@ const Wizard = (() => {
   // has to forget it or the next one opens on a stale tree or mid-purchase.
   function resetTalentTabUi() {
     _ttSpec = null; _ttPicker = false; _ttQuery = ''; _ttEdit = false;
-    _craftCat = 'melee'; _craftFinishing = null; _attachFor = null;
+    _craftCat = 'melee'; _craftFinishing = null; _attachFor = null; _programFinishing = null;
   }
 
   function repairState(s) {
@@ -534,6 +537,9 @@ const Wizard = (() => {
     if (!Array.isArray(s.companions))   s.companions   = [];
     if (!Array.isArray(s.ledger))       s.ledger       = [];
     if (!Array.isArray(s.craftProjects)) s.craftProjects = [];
+    if (!s.craftSchematics || typeof s.craftSchematics !== 'object') s.craftSchematics = {};
+    if (!(s.craftLessons >= 0)) s.craftLessons = 0;
+    if (!s.droidPlans || typeof s.droidPlans !== 'object') s.droidPlans = {};
     if (!Array.isArray(s.juryRigged)) s.juryRigged = [];
     if (!s.customItems || typeof s.customItems !== 'object') s.customItems = {};
     // Crafted items are looked up through the engine like catalog gear, so the
@@ -3025,6 +3031,24 @@ const Wizard = (() => {
       else if (e.target.closest('[data-ask="yes"]')) yes();
     });
     wrap.querySelector('[data-ask="yes"]').focus();
+  }
+
+  // askConfirm with more than one way to say yes: choices [{label, fn,
+  // primary}]. Cancel always closes it.
+  function askChoice(message, choices) {
+    const wrap = transmission('Incoming transmission', message,
+      '<button class="btn btn-secondary btn-sm" data-ask="no">Cancel</button>' +
+      choices.map((ch, i) => `<button class="btn ${ch.primary ? 'btn-primary' : 'btn-secondary'} btn-sm" data-ask-i="${i}">${esc(ch.label)}</button>`).join(''));
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', e => {
+      if (e.target === wrap || e.target.closest('[data-ask="no"]')) { close(); return; }
+      const b = e.target.closest('[data-ask-i]');
+      if (b) { close(); choices[+b.dataset.askI].fn(); }
+    });
+    const first = wrap.querySelector('.btn-primary') || wrap.querySelector('[data-ask-i]');
+    if (first) first.focus();
   }
 
   // Same reason askConfirm exists: a browser told to stop showing this page's
@@ -7428,11 +7452,14 @@ const Wizard = (() => {
   }
 
   // ── Step: Crafting (Play mode) ────────────────────────────────────────────
-  // Pick a template, buy its materials, then make one construction check.
-  // The app tracks the money and the resulting item; the dice and the reading
-  // of the result stay at the table, so the player reports how it went.
+  // Pick a template, get its materials, then make one construction check
+  // (Special Modifications p.74-75). A droid chassis then takes a second
+  // check to program it. The app tracks the money, the time, the results
+  // that land on the crafter, and the item that comes out; the dice stay at
+  // the table, and the player records how it went.
   let _craftCat = 'melee';
   let _craftFinishing = null;   // project id whose result is being recorded
+  let _programFinishing = null; // droid item key whose programming result is being recorded
 
   // Best pool the character can bring to a template's check, across whichever
   // skills that template allows.
@@ -7454,23 +7481,40 @@ const Wizard = (() => {
     return best;
   }
 
+  // The difficulty this character faces: schematics and a lesson learned
+  // take steps off the printed one.
+  const craftDiff = t => CraftPlan.difficulty(t, state);
+  function craftDiffNote(t) {
+    const d = craftDiff(t), bits = [];
+    if (d.schematic) bits.push(`schematic -${d.schematic}`);
+    if (d.lessons) bits.push(`lesson learned -${d.lessons}`);
+    return bits.length ? ` (printed ${Engine.difficultyName(d.base)}; ${bits.join(', ')})` : '';
+  }
+  const craftCheckText = t => `${Engine.difficultyName(craftDiff(t).diff)} ${(t.skills || []).join(' or ')}`;
+  const anA = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+
   function startCraftProject(templateKey) {
     const found = Engine.craftTemplate(templateKey);
     if (!found) return;
     const { template, category } = found;
     const price = template.price || 0;
-    if (blockedByBudget(price)) return;
-    const diff = Engine.difficultyName(template.difficulty);
-    askConfirm(`Buy materials for a ${template.name}?\n\n` +
-               `${fmtCr(price)} credits, rarity ${template.rarity}. ` +
-               `Construction is a ${diff} ${(template.skills || []).join(' or ')} check taking ${template.hours} hours.\n\n` +
-               `Materials are spent now, and lost if the check fails.`, () => {
-      state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
-      postLedger('buy', 'Materials: ' + template.name, -price);
+    const begin = paid => {
+      if (paid) {
+        if (blockedByBudget(price)) return;
+        state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
+        postLedger('buy', 'Materials: ' + template.name, -price);
+      }
       if (!Array.isArray(state.craftProjects)) state.craftProjects = [];
-      state.craftProjects.push({ id: genId(), templateKey, name: template.name, categoryKey: category.key });
+      state.craftProjects.push({ id: genId(), templateKey, name: template.name, categoryKey: category.key, salvaged: !paid });
       saveState(); render();
-    });
+    };
+    askChoice(`Start a ${template.name}?\n\n` +
+      `Materials: ${fmtCr(price)} credits at rarity ${template.rarity}. If the GM agrees, you can find, salvage or be given them instead.\n\n` +
+      `Construction: ${anA(craftCheckText(template))} check${craftDiffNote(template)} taking ${template.hours} hours. ` +
+      `If it fails, the materials are lost.` +
+      (category.directives ? '\n\nProgramming: the finished chassis is a lifeless shell until you give it a directive set with a second check, Computers this time.' : ''),
+      [{ label: 'Found or salvaged', fn: () => begin(false) },
+       { label: `Buy for ${fmtCr(price)}`, primary: true, fn: () => begin(true) }]);
   }
 
   function abandonCraftProject(id) {
@@ -7490,23 +7534,74 @@ const Wizard = (() => {
     if (!found) return;
     const dice = craftSkillDice(found.template.skills, Engine.derive(state));
     Dice.setPoolFromUpgrade(`Crafting: ${found.template.name}`, dice.ability, dice.prof,
-                            found.template.difficulty, 'craft:' + found.template.key, dice.name);
+                            craftDiff(found.template).diff, 'craft:' + found.template.key, dice.name);
   }
 
   function failCraftProject(id) {
     const p = (state.craftProjects || []).find(x => x.id === id);
     const found = p && Engine.craftTemplate(p.templateKey);
     if (!found) return;
-    askConfirm(`Record the ${found.template.name} as a failed build?\n\nThe materials are lost.`, () => {
+    const lesson = state.craftLessons > 0;
+    askConfirm(`Record the ${found.template.name} as a failed build?\n\nThe materials are lost.` +
+               (lesson ? ' The lesson you learned last time is used up on this check.' : ''), () => {
       state.craftProjects = state.craftProjects.filter(x => x.id !== id);
+      state.craftLessons = 0;
       postLedger('sell', 'Failed build: ' + found.template.name, 0);
       _craftFinishing = null;
       saveState(); render();
     });
   }
 
+  // The options and choices a result form recorded.
+  function readResultForm(panel) {
+    const chosen = [];
+    panel.querySelectorAll('[data-opt-name]').forEach(el => {
+      const n = Math.max(0, parseInt(el.value, 10) || 0);
+      for (let i = 0; i < n; i++) {
+        chosen.push({ name: el.dataset.optName, text: el.dataset.optText, kind: el.dataset.optKind });
+      }
+    });
+    const picks = {};
+    panel.querySelectorAll('[data-pick-for]').forEach(el => {
+      (picks[el.dataset.pickFor] = picks[el.dataset.pickFor] || []).push(el.value);
+    });
+    return { chosen, picks };
+  }
+
+  // Apply the results that land on the crafter; returns lines saying so.
+  function applyCrafterEffects(fx, t) {
+    const lines = [];
+    state.craftLessons = 0;   // any lesson learned was spent on this check
+    if (fx.refund) {
+      state.creditsAdjustment = (state.creditsAdjustment || 0) + fx.refund;
+      postLedger('sell', 'Leftover supplies: ' + t.name, fx.refund);
+      lines.push(`Efficient Construction: you keep ${fmtCr(fx.refund)} credits of supplies.`);
+    }
+    if (fx.extraCost) {
+      state.creditsAdjustment = (state.creditsAdjustment || 0) - fx.extraCost;
+      postLedger('buy', 'More supplies: ' + t.name, -fx.extraCost);
+      lines.push(`Supply Shortage: ${fmtCr(fx.extraCost)} more credits spent to finish.`);
+    }
+    if (fx.strain) {
+      const lim = (Engine.derive(state) || {}).strain_threshold || 0;
+      state.strainCur = Math.min(lim * 2 || 99, (state.strainCur || 0) + fx.strain);
+      lines.push(`Exhausting Effort: you suffer ${fx.strain} strain.`);
+    }
+    if (fx.schematic) {
+      if (!state.craftSchematics) state.craftSchematics = {};
+      state.craftSchematics[t.key] = (state.craftSchematics[t.key] || 0) + fx.schematic;
+      lines.push(`Schematic: ${t.name} is now ${Engine.difficultyName(craftDiff(t).diff)} for you, for good.`);
+    }
+    if (fx.lessons) {
+      state.craftLessons = fx.lessons;
+      lines.push(`Lessons Learned: your next crafting check is ${fx.lessons} difficulty easier.`);
+    }
+    return lines.concat(fx.notes);
+  }
+
   // Committing a successful build: the options taken on the check are part of
-  // what the item IS, so they are collected here and folded into it.
+  // what the item IS, so they are collected here and folded into it. The
+  // ones that land on the crafter are applied to the character instead.
   function commitCraftProject(id) {
     const p = (state.craftProjects || []).find(x => x.id === id);
     const found = p && Engine.craftTemplate(p.templateKey);
@@ -7516,27 +7611,84 @@ const Wizard = (() => {
     if (!panel) return;
     const name = (panel.querySelector('#craft-name').value || '').trim() || template.name;
     const charSel = panel.querySelector('#craft-charmod');
-    const chosen = [];
-    panel.querySelectorAll('[data-opt-name]').forEach(el => {
-      const n = Math.max(0, parseInt(el.value, 10) || 0);
-      for (let i = 0; i < n; i++) {
-        chosen.push({ name: el.dataset.optName, text: el.dataset.optText, kind: el.dataset.optKind });
-      }
-    });
-    const key = 'CRAFT-' + genId();
+    const { chosen, picks } = readResultForm(panel);
+    const fx = CraftPlan.crafterEffects(chosen, template);
+    const itemOpts = chosen.filter(c => !CraftPlan.isCrafterSide(c.name));
+    const droid = !!(template.profile && template.profile.droid);
     if (!state.customItems) state.customItems = {};
-    const item = Engine.craftedItemFrom(template, category, key, name, charSel ? charSel.value : '');
-    Engine.applyCraftOptions(item, chosen);
-    state.customItems[key] = item;
+    const made = [];
+    // Duplicate and Doppelganger bring a second, identical item off the bench.
+    for (let i = 0; i <= fx.copies; i++) {
+      const key = 'CRAFT-' + genId();
+      const nm = i ? `${name} (${i + 1})` : name;
+      const item = Engine.craftedItemFrom(template, category, key, nm, charSel ? charSel.value : '');
+      Engine.applyCraftOptions(item, itemOpts);
+      if (droid) item.companion = CraftPlan.droidFromChassis(template, itemOpts, picks);
+      state.customItems[key] = item;
+      // A finished item enters the play layer, since it was made during play.
+      playBag(category.produces)[key] = { qty: 1, carry: true, show: true, equip: false };
+      made.push(nm);
+    }
     Engine.setCustomItems(state.customItems);
     Engine.setJuryRig(state);   // the overlay sits on top of custom items
-    // A finished item enters the play layer, since it was made during play.
-    playBag(category.produces)[key] = { qty: 1, carry: true, show: true, equip: false };
-    if (Engine.isCompanionItem(category.produces, item)) syncCompanions();
+    if (droid || category.produces === 'gear') syncCompanions();
     state.craftProjects = state.craftProjects.filter(x => x.id !== id);
     postLedger('buy', 'Crafted: ' + name, 0);
+    const lines = applyCrafterEffects(fx, template);
     _craftFinishing = null;
     saveState(); render();
+    askNotice(`${made.join(' and ')} ${made.length > 1 ? 'are' : 'is'} in your gear.` +
+      (droid ? `\n\nA droid comes off the bench as a lifeless shell. Program it under "To program" at the top of the Crafting tab.` : '') +
+      (lines.length ? '\n\n' + lines.join('\n') : ''));
+  }
+
+  // The roll as the tray last saw it for this template, and the time the job
+  // takes from its successes.
+  function craftTimeText(t, s) {
+    const h = CraftPlan.hours(t, s, (SW.crafting || {}).universal);
+    return `Takes ${h} hour${h === 1 ? '' : 's'}` + (h < t.hours ? `: ${t.hours} printed, ${t.hours - h} saved by the extra successes.` : '.');
+  }
+  function craftRollHtml(t) {
+    const r = Dice.lastCraft && Dice.lastCraft();
+    const mine = r && r.key === t.key ? r : null;
+    const s = mine ? Math.max(1, mine.s) : 1;
+    const parts = mine ? [
+      mine.s > 0 ? `${mine.s} success${mine.s > 1 ? 'es' : ''}` : 'no net success',
+      mine.a > 0 ? `${mine.a} advantage` : mine.a < 0 ? `${-mine.a} threat` : '',
+      mine.tr ? `${mine.tr} triumph` : '', mine.de ? `${mine.de} despair` : ''].filter(Boolean) : [];
+    return `<div class="craft-fin-roll">
+        ${mine ? `<div class="craft-fin-last">Your last roll: <b>${parts.join(', ')}</b>.
+          ${mine.a > 0 || mine.tr ? 'You spend the advantage and triumph on improvements.' : ''}
+          ${mine.a < 0 || mine.de ? 'The GM spends the threat and despair on flaws.' : ''}</div>
+          ${mine.s <= 0 ? '<div class="craft-warn">That roll failed. Use It failed instead, unless the GM rules otherwise.</div>' : ''}` : ''}
+        <label class="craft-fin-name">Successes rolled
+          <input type="number" min="1" max="20" value="${s}" class="craft-fin-s" data-hours="${t.hours}" inputmode="numeric"></label>
+        <div class="craft-fin-time" data-craft-time>${craftTimeText(t, s)}</div>
+      </div>`;
+  }
+
+  // One list of results with a count each, and a choice where the result
+  // needs one. stats: the droid as it stands, for "a skill it has".
+  function resultRowsHtml(groups, kind, stats) {
+    return (groups || []).map(g => {
+      const n = g.adv || g.tri || g.thr || g.des;
+      const sym = g.tri ? 'Triumph' : g.des ? 'Despair' : kind === 'imp' ? 'Advantage' : 'Threat';
+      const label = `${n} ${sym}${n > 1 ? 's' : ''}${(g.tri || g.des) ? '' : ` or 1 ${kind === 'imp' ? 'Triumph' : 'Despair'}`}`;
+      return `<div class="craft-fin-group"><div class="craft-opt-cost">${label}</div>
+        ${g.options.map(o => {
+          const choices = o.pick ? CraftPlan.pickChoices(o.pick, SW.skills, stats) : [];
+          const barred = o.noMinion && stats && stats.tier === 'minion';
+          return `
+          <label class="craft-fin-opt${barred ? ' barred' : ''}">
+            <input type="number" min="0" max="${barred ? 0 : o.once ? 1 : 9}" value="0" class="craft-fin-n" inputmode="numeric"${barred ? ' disabled' : ''}
+              data-opt-name="${esc(o.name)}" data-opt-text="${esc(o.text)}" data-opt-kind="${kind}">
+            <span><strong>${esc(o.name)}.</strong> ${esc(o.text)}${CraftPlan.isCrafterSide(o.name) && !/^(Duplicate|Doppelganger)$/.test(o.name) ? ' <em class="craft-you">Applies to you</em>' : ''}</span>
+          </label>
+          ${o.pick && !barred ? (choices.length ? `<div class="craft-fin-pick"><select class="contact-input" data-pick-for="${esc(o.name)}" aria-label="${esc(o.name)}: choose">
+            ${choices.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select></div>`
+            : '<div class="craft-fin-pick crit-note">Nothing to choose from yet.</div>') : ''}`;
+        }).join('')}</div>`;
+    }).join('');
   }
 
   // The panel shown after a successful check: name the item and record which
@@ -7546,21 +7698,10 @@ const Wizard = (() => {
     if (!found) return '';
     const { template, category } = found;
     const p = template.profile || {};
-    const rows = (groups, kind) => (groups || []).map(g => {
-      const n = g.adv || g.tri || g.thr || g.des;
-      const sym = g.tri ? 'Triumph' : g.des ? 'Despair' : kind === 'imp' ? 'Advantage' : 'Threat';
-      const label = `${n} ${sym}${n > 1 ? 's' : ''}${(g.tri || g.des) ? '' : ` or 1 ${kind === 'imp' ? 'Triumph' : 'Despair'}`}`;
-      return `<div class="craft-fin-group"><div class="craft-opt-cost">${label}</div>
-        ${g.options.map(o => `
-          <label class="craft-fin-opt">
-            <input type="number" min="0" max="9" value="0" class="craft-fin-n"
-              data-opt-name="${esc(o.name)}" data-opt-text="${esc(o.text)}" data-opt-kind="${kind}">
-            <span><strong>${esc(o.name)}.</strong> ${esc(o.text)}</span>
-          </label>`).join('')}</div>`;
-    }).join('');
     return `
       <div class="craft-finish" id="craft-finish">
         <div class="craft-fin-head">Finish the ${esc(template.name)}</div>
+        ${craftRollHtml(template)}
         <label class="craft-fin-name">Name it
           <input type="text" id="craft-name" value="${esc(template.name)}" maxlength="60" spellcheck="false">
         </label>
@@ -7569,16 +7710,132 @@ const Wizard = (() => {
             `<option value="${ch}">${ch.charAt(0).toUpperCase() + ch.slice(1)}</option>`).join('')}</select>
         </label>` : ''}
         <p class="craft-fin-hint">Set a count for anything you took. Numbers are applied to the item;
-          everything else is recorded on it as written.</p>
+          everything else is recorded on it as written. Results marked "Applies to you" act on you instead.</p>
         <div class="craft-fin-cols">
-          <div><div class="craft-opt-h">Improvements you bought</div>${rows(category.improvements, 'imp')}</div>
-          <div><div class="craft-opt-h">Flaws the GM imposed</div>${rows(category.flaws, 'flaw')}</div>
+          <div><div class="craft-opt-h">Improvements you bought</div>${resultRowsHtml(category.improvements, 'imp')}</div>
+          <div><div class="craft-opt-h">Flaws the GM imposed</div>${resultRowsHtml(category.flaws, 'flaw')}</div>
         </div>
         <div class="craft-proj-acts">
           <button class="btn btn-primary btn-sm" data-craft-act="commit">Add it to my gear</button>
           <button class="btn btn-secondary btn-sm" data-craft-act="cancel-finish">Back</button>
         </div>
       </div>`;
+  }
+
+  // ── Droid programming (Step 4) ──────────────────────────────────────────
+  // Finished chassis the character still owns that have no directives yet.
+  function droidShells() {
+    return Object.values(state.customItems || {}).filter(it =>
+      it && it.companion && it.companion.programmed === false && mergedQty('gear', it.key) > 0);
+  }
+  function shellDirective(it) {
+    const cat = Engine.craftCategory(it.categoryKey || 'droid') || Engine.craftCategory('droid');
+    const dirs = (cat && cat.directives) || [];
+    const dir = dirs.find(x => x.key === (state.droidPlans || {})[it.key]) || dirs[0];
+    return { dirs, dir, cat };
+  }
+  function rollProgramCheck(key) {
+    const it = (state.customItems || {})[key];
+    const dir = it && shellDirective(it).dir;
+    if (!dir) return;
+    const dice = craftSkillDice(dir.skills, Engine.derive(state));
+    Dice.setPoolFromUpgrade(`Programming: ${dir.name}`, dice.ability, dice.prof,
+                            craftDiff(dir).diff, 'craft:' + dir.key, dice.name);
+  }
+  function failProgram(key) {
+    const it = (state.customItems || {})[key];
+    if (!it) return;
+    const lesson = state.craftLessons > 0;
+    askConfirm(`Record a failed programming check for ${it.name}?\n\nOnly the time is lost. The shell is unharmed, and you can try again when you are ready.` +
+               (lesson ? ' The lesson you learned is used up on this check.' : ''), () => {
+      state.craftLessons = 0;
+      _programFinishing = null;
+      saveState(); render();
+    });
+  }
+  function programFinishPanel(it, dir) {
+    const slots = CraftPlan.directiveSlots(dir);
+    const TYPE = { General: 'General', Combat: 'Combat', Knowledge: 'Knowledge' };
+    const slotHtml = slots.map((sl, i) => {
+      const ch = CraftPlan.pickChoices('skill:' + sl.type, SW.skills);
+      return `<label class="craft-fin-name">${TYPE[sl.type] || sl.type} skill ${slots.length > 1 ? i + 1 : ''} (${sl.ranks} rank${sl.ranks > 1 ? 's' : ''})
+        <select class="contact-input" data-slot>${ch.map(([v, l], j) => `<option value="${esc(v)}"${j === i ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+    }).join('');
+    // The droid as the directive leaves it, for "a skill or talent it has".
+    const preview = CraftPlan.programDroid(it.companion, dir,
+      slots.map((sl, i) => (CraftPlan.pickChoices('skill:' + sl.type, SW.skills)[i] || [])[0]), [], {}, () => 0);
+    const cat = shellDirective(it).cat || {};
+    return `
+      <div class="craft-finish" id="program-finish">
+        <div class="craft-fin-head">Program ${esc(it.name)}: ${esc(dir.name)}</div>
+        ${craftRollHtml(dir)}
+        <p class="craft-fin-hint">${esc(dir.text)}</p>
+        ${slotHtml ? `<div class="craft-fin-slots">${slotHtml}</div>` : ''}
+        <p class="craft-fin-hint">Set a count for anything you took. Rolled traits are rolled for you when you finish.</p>
+        <div class="craft-fin-cols">
+          <div><div class="craft-opt-h">Improvements you bought</div>${resultRowsHtml(cat.programImprovements, 'imp', preview)}</div>
+          <div><div class="craft-opt-h">Flaws the GM imposed</div>${resultRowsHtml(cat.programFlaws, 'flaw', preview)}</div>
+        </div>
+        <div class="craft-proj-acts">
+          <button class="btn btn-primary btn-sm" data-shell-act="commit">Bring it online</button>
+          <button class="btn btn-secondary btn-sm" data-shell-act="cancel-finish">Back</button>
+        </div>
+      </div>`;
+  }
+  function commitProgram(key) {
+    const it = (state.customItems || {})[key];
+    const panel = $('#program-finish');
+    if (!it || !panel) return;
+    const { dir } = shellDirective(it);
+    const slots = [...panel.querySelectorAll('[data-slot]')].map(s => s.value);
+    if (new Set(slots).size < slots.length) {
+      askNotice('Pick a different skill for each choice: the directive set names different skills.');
+      return;
+    }
+    const { chosen, picks } = readResultForm(panel);
+    // One set of dice for the traits, so a companion record with edited
+    // stats rolls the same traits as the item.
+    const seq = Array.from({ length: 8 }, () => Math.random());
+    const rnd = () => { let i = 0; return () => seq[i++ % seq.length]; };
+    const opts = chosen.filter(c => !CraftPlan.isCrafterSide(c.name));
+    it.companion = CraftPlan.programDroid(it.companion, dir, slots, opts, picks, rnd());
+    for (const r of state.companions || []) {
+      if (r.itemKey === key && r.stats) r.stats = CraftPlan.programDroid(r.stats, dir, slots, opts, picks, rnd());
+    }
+    Engine.setCustomItems(state.customItems);
+    Engine.setJuryRig(state);
+    if (state.droidPlans) delete state.droidPlans[key];
+    const lines = applyCrafterEffects(CraftPlan.crafterEffects(chosen, dir), dir);
+    const traits = it.companion.abilities.filter(a => /trait/.test(a.name)).map(a => `${a.name}: ${a.text}`);
+    postLedger('buy', `Programmed: ${it.name}`, 0);
+    _programFinishing = null;
+    saveState(); render();
+    askNotice(`${it.name} is online with ${dir.name}. Its stat block is on its companion card.` +
+      (traits.length ? '\n\n' + traits.join('\n') : '') + (lines.length ? '\n\n' + lines.join('\n') : ''));
+  }
+  function shellCardHtml(it, d) {
+    const { dirs, dir } = shellDirective(it);
+    if (!dir) return '';
+    const dice = craftSkillDice(dir.skills, d);
+    return `
+        <div class="craft-project craft-proj-card craft-shell" data-shell="${esc(it.key)}">
+          <div class="craft-proj-head">
+            <span class="pf-tag">To program</span>
+            <strong>${esc(it.name)}</strong>
+            <span class="craft-proj-check">${esc(craftCheckText(dir))} &middot; ${dir.hours} hours</span>
+          </div>
+          ${_programFinishing === it.key ? programFinishPanel(it, dir) : `
+          <label class="craft-fin-name">Directive set
+            <select class="contact-input" data-shell-dir>${dirs.map(x =>
+              `<option value="${esc(x.key)}"${x.key === dir.key ? ' selected' : ''}>${esc(x.name)}: ${esc(Engine.difficultyName(craftDiff(x).diff))}, ${x.hours}h</option>`).join('')}</select></label>
+          <div class="craft-dir-text">${esc(dir.text)}${craftDiffNote(dir) ? ` <em>${esc(craftDiffNote(dir).trim())}</em>` : ''}</div>
+          <div class="craft-dir-text">Your pool: ${dice.ability} ability + ${dice.prof} proficiency (${esc(dice.name)}).</div>
+          <div class="craft-proj-acts">
+            <button class="btn btn-primary btn-sm" data-shell-act="roll">Roll the check</button>
+            <button class="btn btn-secondary btn-sm" data-shell-act="done">It worked</button>
+            <button class="btn btn-secondary btn-sm" data-shell-act="failed">It failed</button>
+          </div>`}
+        </div>`;
   }
 
   // The open half of a crafting card, shared by the template rows and the
@@ -7596,18 +7853,20 @@ const Wizard = (() => {
         + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
       : cat.produces === 'armor'
       ? stat('Soak', '+' + p.soak) + stat('Defense', '+' + p.defense) + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
+      : p.droid ? stat('Wounds', p.droid.wounds) + stat('Soak', p.droid.soak) + stat('Silhouette', p.droid.silhouette)
       : stat('Encumbrance', p.encumbrance);
     const section = (title, body) => body
       ? `<div class="sheet-eq-desc-title">${title}</div><div class="sheet-eq-desc">${esc(body)}</div>` : '';
     return `
       <div class="eq-detail-stats">${profile}
-        ${stat('Check', `${Engine.difficultyName(t.difficulty)} ${(t.skills || []).join(' or ')}`)}
+        ${stat('Check', craftCheckText(t))}
         ${stat('Time', `${t.hours} hours`)}
         ${stat('Your pool', `${dice.ability} ability + ${dice.prof} proficiency`)}
         <div class="eq-detail-stat"><span>Price</span><strong>${Sheet.CREDIT_ICON}${fmtCr(t.price)}${t.restricted ? ' (R)' : ''}</strong></div></div>
+      ${craftDiffNote(t) ? `<div class="craft-dir-text"><em>${esc(craftDiffNote(t).trim())}</em></div>` : ''}
       ${cat.produces === 'weapon' && (p.qualities || []).length ? `<div class="eq-detail-quals">${(p.qualities || []).map(q =>
         `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}
-      ${section('Effect', p.effect)}
+      ${section(p.droid ? 'Chassis' : 'Effect', p.effect)}
       ${section('Examples', t.examples)}
       ${section('Note', t.note)}`;
   }
@@ -7626,7 +7885,7 @@ const Wizard = (() => {
         ${esc(x.label)}<span class="equip-tab-count">${(x.templates || []).length}</span>
       </button>`).join('');
 
-    // Projects with materials bought but the check not yet resolved.
+    // Projects with materials in hand but the check not yet resolved.
     const projects = (state.craftProjects || []).map(p => {
       const f = Engine.craftTemplate(p.templateKey);
       if (!f) return '';
@@ -7641,7 +7900,7 @@ const Wizard = (() => {
           <div class="craft-proj-head">
             <span class="pf-tag">In progress</span>
             <strong>${esc(p.name)}</strong>
-            <span class="craft-proj-check">${esc(Engine.difficultyName(f.template.difficulty))} ${esc(dice.name)} &middot; ${f.template.hours} hours</span>
+            <span class="craft-proj-check">${esc(Engine.difficultyName(craftDiff(f.template).diff))} ${esc(dice.name)} &middot; ${f.template.hours} hours</span>
             ${tg.chev}
           </div>
           ${p.id === _craftFinishing ? `<div data-no-toggle>${craftFinishPanel(p)}</div>` : `
@@ -7653,7 +7912,7 @@ const Wizard = (() => {
           </div>`}
           <div class="card-detail craft-proj-detail">${craftDetailHtml(f.template, f.category, d)}</div>
         </div>`;
-    }).join('');
+    }).join('') + droidShells().map(it => shellCardHtml(it, d)).join('');
 
     const rows = (cat.templates || []).map(t => {
       const dice = craftSkillDice(t.skills, d);
@@ -7668,8 +7927,11 @@ const Wizard = (() => {
               `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}`
         : cat.produces === 'armor'
         ? `${statChip('Soak', '+' + p.soak)}${statChip('Def', '+' + p.defense)}${statChip('Enc', p.encumbrance)}${statChip('HP', p.hp)}`
+        : p.droid
+        ? `<span class="eq-skill">${esc(p.droid.tier.charAt(0).toUpperCase() + p.droid.tier.slice(1))}</span>${statChip('Wounds', p.droid.wounds)}${statChip('Soak', p.droid.soak)}${statChip('Sil', p.droid.silhouette)}`
         : `${statChip('Enc', p.encumbrance)}`;
       const afford = (t.price || 0) <= d.credits_remaining;
+      const eased = craftDiff(t).diff < (t.difficulty | 0);
       // Each template is a card like the Market's rows: closed, the name, the
       // check and the stat chips; open (chevron, or a tap on its empty space),
       // the full profile, what it does, examples and notes.
@@ -7679,7 +7941,7 @@ const Wizard = (() => {
           <div class="craft-main">
             <div class="craft-name">${esc(t.name)}
               ${t.restricted ? '<span class="r-badge" title="Restricted - normally requires GM approval">R</span>' : ''}
-              <span class="craft-check">${esc(Engine.difficultyName(t.difficulty))} ${esc((t.skills || []).join(' or '))} &middot; ${t.hours}h</span>
+              <span class="craft-check${eased ? ' eased' : ''}">${esc(craftCheckText(t))} &middot; ${t.hours}h</span>
               ${tg.chev}
             </div>
             <div class="eq-stats card-summary">${stats}</div>
@@ -7704,13 +7966,16 @@ const Wizard = (() => {
         <ul class="dc-tip-list">${g.options.map(o =>
           `<li><i class="dc-tip-cost">${kind === 'imp' ? '+' : '!'}</i><strong>${esc(o.name)}.</strong>&nbsp;${esc(o.text)}</li>`).join('')}</ul></div>`;
     }).join('');
+    const dirList = (cat.directives || []).map(x =>
+      `<li><strong>${esc(x.name)}.</strong>&nbsp;${esc(Engine.difficultyName(craftDiff(x).diff))} Computers, ${x.hours} hours. ${esc(x.text)}</li>`).join('');
 
     c.innerHTML = `
       <div class="step-header"><h2>Crafting</h2>
-        <p>Choose a template, buy its materials, then make one construction check. Success builds
-        exactly the profile below; failure loses the materials. Every success past the first cuts
-        two hours off the job, down to one. You spend advantage and triumph on improvements, and
-        the GM spends threat and despair on flaws.</p></div>
+        <p>Choose a template, then get its materials: buy them, or find or salvage them if the GM agrees.
+        Then make one construction check. Success builds exactly the profile below; failure loses the
+        materials. Every success past the first cuts two hours off the job, down to one. You spend
+        advantage and triumph on improvements, and the GM spends threat and despair on flaws.</p></div>
+      ${state.craftLessons > 0 ? `<div class="craft-lesson">Lessons Learned: your next crafting check is ${state.craftLessons} difficulty easier. The checks below already show it.</div>` : ''}
       ${projects ? `<div class="craft-projects">${projects}</div>` : ''}
       <div class="equip-tabs">${tabs}</div>
       <div class="craft-body">
@@ -7719,13 +7984,24 @@ const Wizard = (() => {
           ${cat.note ? `<div class="craft-note">${esc(cat.note)}</div>` : ''}
           ${rows}
         </div>
+        ${dirList ? `<details class="craft-options">
+          <summary>Directive sets: programming a finished chassis</summary>
+          <ul class="dc-tip-list craft-dir-list">${dirList}</ul>
+        </details>` : ''}
         <details class="craft-options">
-          <summary>Spending your results on a ${esc(cat.label.toLowerCase().replace(/s$/, ''))} build</summary>
+          <summary>Spending your results on a ${esc(cat.label.toLowerCase().replace(/s$/, ''))} ${cat.directives ? 'chassis' : 'build'}</summary>
           <div class="craft-opt-cols">
             <div><div class="craft-opt-h">Improvements you choose</div>${optList(cat.improvements, 'imp')}</div>
             <div><div class="craft-opt-h">Flaws the GM chooses</div>${optList(cat.flaws, 'flaw')}</div>
           </div>
         </details>
+        ${cat.programImprovements ? `<details class="craft-options">
+          <summary>Spending your results on programming</summary>
+          <div class="craft-opt-cols">
+            <div><div class="craft-opt-h">Improvements you choose</div>${optList(cat.programImprovements, 'imp')}</div>
+            <div><div class="craft-opt-h">Flaws the GM chooses</div>${optList(cat.programFlaws, 'flaw')}</div>
+          </div>
+        </details>` : ''}
         <div class="craft-src">${esc(cat.source)}</div>
       </div>`;
 
@@ -7738,18 +8014,45 @@ const Wizard = (() => {
       if (b) startCraftProject(b.dataset.craftStart);
     });
     const projEl = c.querySelector('.craft-projects');
-    if (projEl) projEl.addEventListener('click', e => {
-      const b = e.target.closest('[data-craft-act]');
-      if (!b) return;
-      const id = b.closest('[data-project]').dataset.project;
-      const act = b.dataset.craftAct;
-      if (act === 'roll') rollCraftCheck(id);
-      else if (act === 'done') { _craftFinishing = id; renderCrafting(); }
-      else if (act === 'cancel-finish') { _craftFinishing = null; renderCrafting(); }
-      else if (act === 'commit') commitCraftProject(id);
-      else if (act === 'failed') failCraftProject(id);
-      else if (act === 'scrap') abandonCraftProject(id);
-    });
+    if (projEl) {
+      projEl.addEventListener('click', e => {
+        const sb = e.target.closest('[data-shell-act]');
+        if (sb) {
+          const key = sb.closest('[data-shell]').dataset.shell;
+          const act = sb.dataset.shellAct;
+          if (act === 'roll') rollProgramCheck(key);
+          else if (act === 'done') { _programFinishing = key; renderCrafting(); }
+          else if (act === 'cancel-finish') { _programFinishing = null; renderCrafting(); }
+          else if (act === 'commit') commitProgram(key);
+          else if (act === 'failed') failProgram(key);
+          return;
+        }
+        const b = e.target.closest('[data-craft-act]');
+        if (!b) return;
+        const id = b.closest('[data-project]').dataset.project;
+        const act = b.dataset.craftAct;
+        if (act === 'roll') rollCraftCheck(id);
+        else if (act === 'done') { _craftFinishing = id; renderCrafting(); }
+        else if (act === 'cancel-finish') { _craftFinishing = null; renderCrafting(); }
+        else if (act === 'commit') commitCraftProject(id);
+        else if (act === 'failed') failCraftProject(id);
+        else if (act === 'scrap') abandonCraftProject(id);
+      });
+      projEl.addEventListener('change', e => {
+        const sel = e.target.closest('[data-shell-dir]');
+        if (!sel) return;
+        if (!state.droidPlans) state.droidPlans = {};
+        state.droidPlans[sel.closest('[data-shell]').dataset.shell] = sel.value;
+        saveState(); renderCrafting();
+      });
+      // The time readout follows the successes typed in.
+      projEl.addEventListener('input', e => {
+        const inp = e.target.closest('.craft-fin-s');
+        if (!inp) return;
+        const out = inp.closest('.craft-fin-roll').querySelector('[data-craft-time]');
+        if (out) out.textContent = craftTimeText({ hours: +inp.dataset.hours || 0 }, Math.max(1, parseInt(inp.value, 10) || 1));
+      });
+    }
     initTipListeners(c.querySelector('.craft-list'));
   }
 

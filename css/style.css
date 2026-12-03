@@ -2905,6 +2905,36 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
   color: var(--text); font: inherit; padding: 2px 4px; text-align: center;
 }
 
+/* The roll as the tray saw it, the time it takes, and the choices a result needs */
+.craft-fin-roll {
+  background: var(--surface2); border-radius: var(--radius);
+  padding: 8px 10px; margin-bottom: 10px;
+}
+.craft-fin-roll .craft-fin-name { margin-bottom: 4px; }
+.craft-fin-roll .craft-fin-name input { flex: 0 0 64px; text-align: center; }
+.craft-fin-last { font-size: 0.78rem; margin-bottom: 6px; line-height: 1.4; }
+.craft-fin-time { font-size: 0.78rem; color: var(--accent); }
+.craft-warn { font-size: 0.76rem; color: #e0784f; margin-bottom: 6px; }
+.craft-fin-pick { margin: 2px 0 6px 52px; }
+.craft-fin-pick select, .craft-fin-slots select, .craft-shell select { max-width: 100%; font-size: 0.8rem; padding: 4px 8px; }
+.craft-fin-slots { margin-bottom: 6px; }
+.craft-fin-opt.barred { opacity: 0.45; cursor: default; }
+.craft-you {
+  font-style: normal; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--accent); border: 1px solid var(--accent-border, var(--border)); border-radius: 3px;
+  padding: 0 4px; margin-left: 4px; white-space: nowrap;
+}
+.craft-lesson {
+  font-size: 0.8rem; margin-bottom: 12px; max-width: 960px;
+  border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--surface);
+}
+.craft-check.eased { color: #6fcf8f; }
+.craft-shell .craft-fin-name select { flex: 1 1 220px; }
+.craft-dir-text { font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
+.craft-dir-list li { margin-bottom: 6px; }
+.cstat-shell { color: #e0b04f; }
+.att-mod-how { font-size: 0.72rem; color: var(--muted); line-height: 1.4; margin-bottom: 6px; }
+
 .craft-options { margin-top: 14px; }
 .craft-options summary {
   cursor: pointer; font-size: 0.8rem; color: var(--accent);

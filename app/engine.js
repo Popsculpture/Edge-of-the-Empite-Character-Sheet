@@ -738,6 +738,15 @@ const Engine = (() => {
     }
     return null;
   }
+  // A droid directive set (Step 4 of droid crafting), shaped like a template
+  // lookup so the dice tray can offer the programming results as spend tips.
+  function craftDirective(key) {
+    for (const c of craftingCategories()) {
+      const t = (c.directives || []).find(x => x.key === key);
+      if (t) return { template: t, category: { key: c.key, label: c.label, improvements: c.programImprovements, flaws: c.programFlaws } };
+    }
+    return null;
+  }
   // Mod difficulty escalates without limit, so past Formidable name the
   // overflow rather than silently capping the label at the top of the table.
   function difficultyName(n) {
@@ -2179,7 +2188,7 @@ const Engine = (() => {
     setCustomItems, setJuryRig, juryEntries, JURY_EFFECTS, baseItem,
     attachmentList, getAttachment, attachmentsFor,
     hardPointsUsed, hardPointsFree, modCost, rebuildInstance,
-    craftingCategories, craftCategory, craftTemplate, difficultyName, craftedItemFrom,
+    craftingCategories, craftCategory, craftTemplate, craftDirective, difficultyName, craftedItemFrom,
     applyCraftOptions,
     derive,
   };

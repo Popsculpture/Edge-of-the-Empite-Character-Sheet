@@ -61,6 +61,7 @@ const Dice = (() => {
   const soakIn = { p: '', v: '' };
   const soakKey = () => (hit && hit.vehicle ? 'v' : 'p');
   let lastNet = null;  // the shown roll's {s, a, tr}, for the damage line
+  let lastCraft = null; // the last crafting roll {key, s, a, tr, de}, for the finish form
   // A Critical Injury (or a ship's Critical Hit) from the shown attack: how
   // many the target already has (typed, kept per scale like soak), whether
   // it is a droid (for droid-only Vicious), how many times this hit bought
@@ -826,11 +827,20 @@ const Dice = (() => {
   // crafter takes improvements with advantage and triumph, the GM imposes
   // flaws with threat and despair. A triumph pays any advantage cost outright,
   // and a despair any threat cost, exactly as the printed tables read.
-  function craftTipsHtml(t, netA) {
+  function craftTipsHtml(t, netA, netS) {
     // Engine is a top-level const, not a window property, so probe it by name.
     const found = typeof Engine !== 'undefined' && Engine.craftTemplate
-      ? Engine.craftTemplate(ctxCraft) : null;
+      ? (Engine.craftTemplate(ctxCraft) || (Engine.craftDirective && Engine.craftDirective(ctxCraft))) : null;
     if (!found) return '';
+    const programming = found.template.key.slice(0, 4) === 'DIR_';
+    // A failed check builds nothing, so there is nothing to improve or flaw.
+    if (netS <= 0) {
+      return `<div class="dc-tips"><div class="dc-tip-note">${programming ? 'Programming' : 'Building'}: ${found.template.name}</div>
+        <div class="dc-tip-sec"><ul class="dc-tip-list"><li>${programming
+          ? 'The check failed. Only the time is lost: the shell is unharmed and you can try again.'
+          : 'The check failed. Nothing is built and the materials are lost.'}
+          Record it with <b>It failed</b> on the Crafting tab.</li></ul></div></div>`;
+    }
     const netH = -netA;
     const groups = (list, kind) => (list || []).filter(g => {
       if (kind === 'imp') return (g.adv && (netA >= g.adv || t.tr >= 1)) || (g.tri && t.tr >= g.tri);
@@ -848,9 +858,9 @@ const Dice = (() => {
     const flaw = groups(found.category.flaws, 'flaw');
     if (!imp && !flaw) return '';
     return `<div class="dc-tips">
-      <div class="dc-tip-note">Building: ${found.template.name}</div>
+      <div class="dc-tip-note">${programming ? 'Programming' : 'Building'}: ${found.template.name}</div>
       ${imp}${flaw}
-      <div class="dc-tip-note">Each success past the first cuts 2 hours off the build, to a minimum of 1.</div>
+      <div class="dc-tip-note">Each success past the first cuts 2 hours off the job, to a minimum of 1. Record what you take with <b>It worked</b> on the Crafting tab.</div>
     </div>`;
   }
 
@@ -1199,8 +1209,8 @@ const Dice = (() => {
       <div class="dc-tip-note">Initiative is a Simple check: no difficulty dice. The HUD's Initiative panel puts your slot in order.</div></div></div>`;
   }
 
-  function tipsHtml(t, netA) {
-    if (ctxType === 'craft') return craftTipsHtml(t, netA);
+  function tipsHtml(t, netA, netS) {
+    if (ctxType === 'craft') return craftTipsHtml(t, netA, netS);
     if (ctxType === 'init') return initTipsHtml(t);
     if (ctxType === 'force') return fp ? `<div class="dc-tips dc-fp" id="dc-fp">${fpPanelHtml()}</div>` : forceTipsHtml(t);
     if (ctxType === 'recover') return recoverTipsHtml(t);
@@ -1289,6 +1299,7 @@ const Dice = (() => {
     // An attack with a known weapon says how much damage it does.
     const dmgBox = ctxType === 'combat' && !forceOnly && !!hit;
     lastNet = dmgBox ? { s: netS, a: netA, tr: t.tr } : null;
+    if (ctxType === 'craft' && !forceOnly) lastCraft = { key: ctxCraft, s: netS, a: netA, tr: t.tr || 0, de: t.de || 0 };
     critTimes = 1; critRes = null;
     const main = `
       <div class="dc-vrow">${scope}
@@ -1303,7 +1314,7 @@ const Dice = (() => {
     // A Force power's roll puts its effect and Commit button beside the dice.
     res.innerHTML = (fp && ctxType === 'force'
       ? `<div class="dc-fpgrid"><div class="dc-fpmain">${main}</div><div class="dc-fpfx" id="dc-fpfx">${fpFxHtml()}</div></div>`
-      : main) + tipsHtml(t, netA);
+      : main) + tipsHtml(t, netA, netS);
     res.style.setProperty('--land', land + 'ms');
     renderDamage();
     res.classList.add('show');
@@ -1427,7 +1438,7 @@ const Dice = (() => {
     return out;
   }
 
-  return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
+  return { lastCraft: () => lastCraft, init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
     setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider };
 })();
 

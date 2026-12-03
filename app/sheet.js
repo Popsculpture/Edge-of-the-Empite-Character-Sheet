@@ -2686,7 +2686,10 @@ const Sheet = (() => {
   function companionStats(rec) {
     if (rec && rec.stats && typeof rec.stats === 'object') return rec.stats;
     const book = rec && (SW.companionStats || {})[rec.itemKey];
-    return book || null;
+    if (book) return book;
+    // A droid built at the bench carries its own numbers on the item.
+    const it = rec && Engine.getGear(rec.itemKey);
+    return (it && it.companion) || null;
   }
   // Tidy a stat block from an edit or from the table before it is kept.
   function cleanCompStats(x) {
@@ -2960,6 +2963,8 @@ const Sheet = (() => {
             ${st.silhouette != null ? `<span class="cstat-sil">Silhouette ${st.silhouette}</span>` : ''}
             ${custom ? '<span class="cstat-custom" title="Changed from the book">Modified</span>' : ''}
           </div>
+          ${st.programmed === false ? '<div class="crit-note cstat-shell">A lifeless shell until it is programmed: give it a directive set in the Crafting tab.</div>' : ''}
+          ${st.directive ? `<div class="crit-note">Built by you: ${esc(st.chassis || 'custom chassis')}, ${esc(st.directive)}.</div>` : ''}
           <div class="cstat-chars">${chars}</div>
           <div class="cstat-derived">
             <div${kit.soak ? ' class="up" title="Includes ' + kit.soak + ' from armor"' : ''}><b>${(st.soak || 0) + kit.soak}</b><span>Soak</span></div>
