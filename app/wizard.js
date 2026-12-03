@@ -11359,7 +11359,7 @@ const Wizard = (() => {
       setTimeout(() => ov.remove(), 400);
     };
     ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, finish, true));
-    setTimeout(finish, 1500);
+    setTimeout(finish, 2600);   // the port's full 2.4s turn, then a beat
   }
 
   // cloudLocal is exposed so the cloud layer's handling of this device's
