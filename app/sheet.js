@@ -176,8 +176,13 @@ const Sheet = (() => {
   // The strip is position: sticky under the site header. Once the page has
   // scrolled it up to that line it gains .stuck, which compacts it to about
   // half its height while keeping the wound, strain and Force buttons live.
-  // A bottom margin equal to the height it lost keeps everything below it
-  // exactly where it was, so the page does not jump as it compacts.
+  // The change of height is animated, so what is below follows the strip's
+  // bottom edge up (or down, on the way back) instead of jumping or leaving
+  // a gap. Two cases keep a spacer below it instead (a bottom margin the
+  // height it lost, so nothing below moves): reduced motion, and a page too
+  // short to stay scrolled where it is once the strip is shorter.
+  const STRIP_MS = 260;
+  let _stripTimer = 0;
   function stickyTop() {
     const head = document.getElementById('sticky-top');
     const h = head ? Math.round(head.getBoundingClientRect().height) : 0;
@@ -187,16 +192,42 @@ const Sheet = (() => {
   }
   function syncStickyStrip(force) {
     const strip = document.querySelector('.derived-strip');
-    if (!strip) return;
+    if (!strip) { document.documentElement.style.overflowAnchor = ''; return; }   // another tab
     const top = stickyTop();
     const stuck = window.scrollY > 0 && strip.getBoundingClientRect().top <= top + 1;
-    if (!force && stuck === strip.classList.contains('stuck')) return;
-    strip.classList.remove('stuck');
-    strip.style.marginBottom = '';
-    if (!stuck) return;
+    const was = strip.classList.contains('stuck');
+    if (!force && stuck === was) return;
+    const root = document.documentElement;
+    const from = strip.offsetHeight;   // mid-animation, where it has got to
+    clearTimeout(_stripTimer);
+    // Scroll anchoring would hold the content below in place by scrolling
+    // the page as the strip changes height, which unpins it again (and,
+    // after a redraw, scrolls the page by itself). It is off from before the
+    // change and stays off while the strip is pinned.
+    root.style.overflowAnchor = 'none';
+    const settle = () => { root.style.overflowAnchor = strip.isConnected && strip.classList.contains('stuck') ? 'none' : ''; };
+    strip.style.transition = strip.style.height = strip.style.marginBottom = '';
+    strip.classList.remove('stuck', 'swap');
     const full = strip.offsetHeight;
-    strip.classList.add('stuck');
-    strip.style.marginBottom = Math.max(0, full - strip.offsetHeight) + 'px';
+    strip.classList.toggle('stuck', stuck);
+    const to = strip.offsetHeight;
+    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (stuck && (still || root.scrollHeight - window.innerHeight < window.scrollY - 0.5)) {
+      strip.style.marginBottom = Math.max(0, full - to) + 'px';
+      requestAnimationFrame(settle);
+      return;
+    }
+    if (force || still || from === to) { requestAnimationFrame(settle); return; }
+    strip.style.height = from + 'px';
+    void strip.offsetHeight;
+    strip.classList.add('swap');
+    strip.style.transition = `height ${STRIP_MS}ms cubic-bezier(.25, .8, .25, 1)`;
+    strip.style.height = to + 'px';
+    _stripTimer = setTimeout(() => {
+      strip.style.transition = strip.style.height = '';
+      strip.classList.remove('swap');
+      settle();
+    }, STRIP_MS + 40);
   }
   let _stripFrame = 0;
   const queueStripSync = force => {

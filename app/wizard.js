@@ -157,6 +157,7 @@ const Wizard = (() => {
   const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : PLAY_TAB_IDS);
   function setPlayMode(mode) {
     _home = false;   // choosing a mode always leaves Home
+    _tabHist = [];   // Back does not cross into another mode's tabs
     localStorage.setItem(PLAY_KEY, mode);
     if (mode === 'gm') {
       const ix = STEPS.findIndex(s => s.id === 'gm-table');
@@ -2433,6 +2434,7 @@ const Wizard = (() => {
   let _wiping = false;
   function goToStep(target) {
     const from = state.step;
+    noteTab(from, target);
     const apply = () => {
       _rollNotes = {};
       state.step = target; persistState(); render(); window.scrollTo(0, 0);
@@ -2452,6 +2454,93 @@ const Wizard = (() => {
     try { vt = document.startViewTransition(apply); }
     catch (e) { delete root.dataset.wipe; _wiping = false; apply(); return; }
     vt.finished.catch(() => {}).finally(() => { delete root.dataset.wipe; _wiping = false; });
+  }
+
+  // ── The phone's Back button ───────────────────────────────────────────
+  // Back steps back through the app instead of leaving it. It closes what
+  // is open on top (a pop-up, the phone menu, the dice tray, Home shown over
+  // a character), then goes back through the tabs visited. With nothing left
+  // to go back to it says so, and the next Back leaves as usual.
+  // Browsers only offer this through history: the app keeps one entry of its
+  // own on top of the page and, when Back takes it, takes the step and puts
+  // the entry back. Chrome skips entries a page adds before anyone has
+  // touched it, so the entry goes on at a touch or key press.
+  const TAB_HIST_MAX = 40;
+  let _tabHist = [], _backing = false, _backArmed = false;
+  function noteTab(from, to) {
+    if (_backing || from === to) return;
+    _tabHist.push({ step: from, mode: getPlayMode() });
+    if (_tabHist.length > TAB_HIST_MAX) _tabHist.shift();
+  }
+  const shownEl = el => !el.closest('.hidden') && el.getClientRects().length > 0;
+  function backOne() {
+    // The pop-up on top (the last one in the page) gets an Escape, which
+    // every one of them closes on; its close button if it stays.
+    const pops = [...document.querySelectorAll('[aria-modal="true"], [role="alertdialog"], #droid-thread')].filter(shownEl);
+    const top = pops[pops.length - 1];
+    if (top) {
+      top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      if (top.isConnected && shownEl(top) && !top.closest('.closing')) {
+        const x = top.querySelector('.theme-close-btn, [data-hn-act="shut"], [data-rule-close], [aria-label="Close"]');
+        if (x) x.click();
+      }
+      return true;
+    }
+    if (document.querySelector('.ch-dock.open')) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    }
+    if (_mnavOpen) { setMobileNavOpen(false); return true; }
+    if (document.body.classList.contains('rail-open') || document.body.classList.contains('draft-open')) { setBenchOpen(null); return true; }
+    if (document.documentElement.classList.contains('vp-mobile') && typeof Dice !== 'undefined' && Dice.isOpen()) {
+      Dice.close();
+      return true;
+    }
+    if (_home) {
+      if (!canResume()) return false;
+      setHome(false);
+      return true;
+    }
+    while (_tabHist.length) {
+      const prev = _tabHist.pop();
+      if (prev.mode !== getPlayMode() || prev.step === state.step || !STEPS[prev.step] || !canJumpTo(prev.step)) continue;
+      _backing = true;
+      try { goToStep(prev.step); } finally { _backing = false; }
+      return true;
+    }
+    return false;
+  }
+  function armBack() {
+    if (_backArmed) return;
+    _backArmed = true;
+    try { history.pushState({ swBack: 1 }, ''); } catch (e) { _backArmed = false; }
+  }
+  function backToast(text) {
+    let t = document.getElementById('back-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'back-toast';
+      t.className = 'back-toast';
+      t.setAttribute('role', 'status');
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function initBackNav() {
+    window.addEventListener('popstate', e => {
+      if (e.state && e.state.swBack) { _backArmed = true; return; }   // Forward, back onto the app's entry
+      if (!_backArmed) return;
+      _backArmed = false;
+      if (backOne()) { armBack(); return; }
+      backToast('Press Back again to leave');
+    });
+    document.addEventListener('pointerdown', armBack, true);
+    document.addEventListener('keydown', armBack, true);
   }
 
   function renderNav() {
@@ -10117,6 +10206,7 @@ const Wizard = (() => {
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
+    initBackNav();
     // Aurebesh ornament: panel titles get their own words repeated beneath
     // them in Aurebesh (drawn by CSS from data-aure; see style.css). Titles
     // are re-rendered from many places, so an observer tags each new one

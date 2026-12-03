@@ -1250,6 +1250,12 @@ body.swiping-tabs { overflow-x: hidden; }
   grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr));
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
 }
+/* While sheet.js animates the strip's height between the two forms, the new
+   form's cells fade in as the box shrinks or grows round them. */
+.derived-strip.swap { align-content: start; }
+.derived-strip.swap > * { animation: strip-swap 0.26s ease-out both; }
+@keyframes strip-swap { from { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .derived-strip.swap > * { animation: none; } }
 .derived-strip.stuck .derived-strip-label,
 .derived-strip.stuck .derived-cell-sub,
 .derived-strip.stuck .enhance-note,
@@ -3974,7 +3980,19 @@ html.vp-mobile {
   .dc-diff button { padding: 9px 12px; font-size: 0.8rem; min-height: 40px; flex: 1 1 28%; }
   .dc-actions { width: 100%; }
   .dc-actions .dc-btn { flex: 1 1 auto; }
-  .dc-results { max-height: 32vh; }
+  /* After an attack (talent options, pool, difficulty, result) the tray can
+     be taller than the screen, which pushed its hide tab off the top. It
+     stops under the header instead and scrolls inside, result and all. */
+  .dc-inner {
+    max-height: calc(100vh - var(--sticky-h, 0px) - 44px);
+    max-height: calc(100dvh - var(--sticky-h, 0px) - 44px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  body.play-mode .dc-inner {
+    max-height: calc(100vh - var(--sticky-h, 0px) - var(--mnav-h) - 44px);
+    max-height: calc(100dvh - var(--sticky-h, 0px) - var(--mnav-h) - 44px);
+  }
+  .dc-results { max-height: none; overflow: visible; }
   body.on-sheet #app { padding-bottom: 300px; }
 
   /* Phone navigation (Play mode): the tab rail is replaced by a bar pinned to
@@ -5343,6 +5361,15 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
   .ch-dock, .ch-dock .ch-head + .ch-head { transition: none; }
 }
 @media print { .ch-dock, .ch-pop, .droid-thread, .ch-drop { display: none; } }
+
+/* The phone's Back button with nothing left to go back to (wizard.js). */
+.back-toast {
+  position: fixed; left: 50%; bottom: calc(var(--mnav-h, 0px) + 24px); z-index: 1300; transform: translate(-50%, 12px);
+  padding: 9px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  font-size: 0.82rem; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.back-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ── Holocron: grouped, folding rules with search ─────────────────────────
    reference.js. Each group is a panel; each rule in it folds open like a

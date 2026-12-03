@@ -1322,6 +1322,11 @@ const Dice = (() => {
     res.style.setProperty('--land', land + 'ms');
     renderDamage();
     res.classList.add('show');
+    // On a phone a tall tray scrolls inside: bring the result into view.
+    const inner = res.closest ? res.closest('.dc-inner') : null;
+    if (inner && inner.scrollHeight > inner.clientHeight + 1) {
+      inner.scrollTop += res.getBoundingClientRect().top - inner.getBoundingClientRect().top - 6;
+    }
     dramatize(t, land, forceOnly);
   }
 
