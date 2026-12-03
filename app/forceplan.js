@@ -101,11 +101,11 @@ const ForcePlan = (() => {
     return `${pre ? pre + ' ' : ''}${part}${note}`;
   }
 
-  // Which parts can be used only once per check. The rulebooks say for each
-  // ability (F&D Core pp.284-305, EotE Core pp.286-293): most basic powers
-  // and one-off Control effects can't be repeated; Range, Magnitude,
-  // Strength, Duration and Number upgrades can, as can adding [SUCCESS] to a
-  // paired check and a few others the book allows.
+  // Which parts can be used only once per check. Each power's own answer,
+  // checked against its write-up, is in data/force-rules.js (power.repeat);
+  // this reading of the wording is only for a power that file doesn't list:
+  // most basic powers and one-off Control effects can't be repeated; Range,
+  // Magnitude, Strength, Duration and Number upgrades can.
   const MULTI_BASE = new Set(['fp_influence', 'fp_enhance', 'fp_manipulate']);
   const SCALE = /^(Range|Magnitude|Strength|Duration|Number)$/;
   const MULTI_WORDS = /\badd \[SUCCESS\]|\bremove one condition|\bheal someone wounds|\bread the surface thoughts|\btrack one more target|\bhide or create extra things|\bseveral times\b/;
@@ -119,7 +119,7 @@ const ForcePlan = (() => {
     return true;
   }
   // Conflict a part gives its user each time ("Harm gives you 1 Conflict").
-  const selfConflict = t => { const m = String(t).match(/\b(?:gives you|[Yy]ou (?:both )?gain) (\d+) Conflict\b/); return m ? +m[1] : 0; };
+  const selfConflict = t => { const m = String(t).match(/\b(?:gives you|[Yy]ou (?:both |and they each )?gain) (\d+) Conflict\b/); return m ? +m[1] : 0; };
 
   // Everything the spend panel needs for one power: its basic form and each
   // owned upgrade (same name and wording grouped, so Range x2 is one row),
@@ -135,8 +135,13 @@ const ForcePlan = (() => {
     if (sides.length) side = sides.includes(side) ? side : sides[0];
     else side = '';
     const tx = t => side ? sideText(t, side, sides) : String(t || '');
-    const mk = (id, name, text, base) => Object.assign({ id, name, text, n: 1 }, cost(text),
-      { once: isOnce(power.key, name, text, base), conflict: selfConflict(text) });
+    // i: the cell's index, or -1 for the basic power.
+    const rep = power.repeat;
+    const once = (i, name, text) => rep
+      ? (i < 0 ? rep.base : rep.cells[i]) === 'once'
+      : isOnce(power.key, name, text, i < 0);
+    const mk = (id, name, text, i) => Object.assign({ id, name, text, n: 1 }, cost(text),
+      { once: once(i, name, text), conflict: selfConflict(text) });
     const rows = [];
     const by = new Map();
     (power.cells || []).forEach((c, i) => {
@@ -145,10 +150,18 @@ const ForcePlan = (() => {
       if (!text) return;
       const k = c.name + '\u0000' + text;
       if (by.has(k)) { by.get(k).n++; return; }
-      const row = mk('u' + i, c.name, text, false);
+      const row = mk('u' + i, c.name, text, i);
       by.set(k, row);
       rows.push(row);
     });
+    // A box that lowers what another of its name commits ("takes only
+    // [FORCE] committed instead of [FORCE][FORCE]", Imbue's second Duration).
+    for (const r of rows) {
+      const m = r.text.match(/\bonly ((?:\[FORCE\])+) committed instead of ((?:\[FORCE\])+)/);
+      if (!m) continue;
+      const to = count(m[1], 'FORCE'), from = count(m[2], 'FORCE');
+      rows.forEach(o => { if (o !== r && o.name === r.name && o.commit === from) o.commit = to; });
+    }
     // Ranks of the same upgrade name count together ("for each Range upgrade
     // you own"), even where the wording differs (Control rarely repeats).
     const ranks = {};
@@ -162,7 +175,7 @@ const ForcePlan = (() => {
     const fad = !!(state && (state.game === 'fad' || state.mechanic === 'morality'));
     return {
       key: power.key, name: power.name, rating, free, fad, sides, side,
-      base: mk('base', side || 'Basic power', tx(power.baseText), true),
+      base: mk('base', side || 'Basic power', tx(power.baseText), -1),
       rows, ranks, stats, d, state,
       band: bandM ? BANDS.indexOf(bandM[1]) : -1,
     };
@@ -252,7 +265,7 @@ const ForcePlan = (() => {
   // becomes "Heal ...". Only a leading price comes off.
   function effectText(text) {
     let t = String(text || '');
-    const m = t.match(/^(?:Spend|Commit|Suffer)\b[^:]{0,160}:\s*/);
+    const m = t.match(/^(?:After the power works, )?(?:[Ss]pend|[Cc]ommit|Suffer)\b[^:]{0,160}:\s*/);
     if (m) t = t.slice(m[0].length);
     // "Commit [FORCE][FORCE] to keep ..." says what it does after "to".
     else t = t.replace(/^(?:After the power works, )?commit (?:\[FORCE\])+ to /i, '').replace(/^Spend (?:\[FORCEPOINT\])+ to /, '');
@@ -374,26 +387,45 @@ const ForcePlan = (() => {
   // a named rival can resist (Unleash is an attack, so it doesn't count).
   const HOSTILE = { fp_bind: 1, fp_influence: 1, fp_misdirect: 1, fp_move: 1, fp_sense: 1, fp_heal_harm: 'Harm' };
   const plural1 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  function resist(p, roll, picks, dark) {
+  // An opposed check's dice from the opposing character's numbers (EotE Core
+  // p.27): the higher of the characteristic and the skill ranks in
+  // [DIFFICULTY], upgraded to [CHALLENGE] once for each point of the lower.
+  function oppDice(stat, ranks) {
+    const a = Math.max(0, stat | 0), b = Math.max(0, ranks | 0);
+    const hi = Math.max(a, b), lo = Math.min(a, b);
+    return { difficulty: hi - lo, challenge: lo };
+  }
+  // What the target sets against the power, and what the player can type in
+  // to work it out: resist() says it in words; contest() gives the same
+  // checks as data ({kind: 'opposed', mine, theirs, stat} or {kind: 'attack',
+  // mine, diff, damage, crit, defence, soak}) for the dice tray's fields.
+  function resist(p, roll, picks, dark) { return judge(p, roll, picks, dark).lines; }
+  function contest(p, roll, picks, dark) { return judge(p, roll, picks, dark).vs; }
+  function judge(p, roll, picks, dark) {
     const T = tally(p, roll, picks, dark);
     const uses = (name, re) => T.used.filter(u => u.row.name === name && (!re || re.test(u.row.text))).reduce((n, u) => n + u.k, 0);
     const owns = (name, re) => [p.base, ...p.rows].some(r => r.name === name && (!re || re.test(r.text)));
     const R = n => p.ranks[n] || 0, W = p.stats;
     const ranksIn = s => { const sp = skillPool(s, p.d, p.state); return sp ? sp.ranks : 0; };
     const base = uses(p.base.name) > 0, dk = T.dark > 0;
-    const out = [];
+    const out = [], vs = [];
     const add = t => { if (t) out.push(t); };
+    const versus = (mine, theirs, stat, why) => {
+      if (!vs.some(v => v.kind === 'opposed' && v.mine === mine && v.theirs === theirs)) vs.push({ kind: 'opposed', mine, theirs, stat, why });
+    };
     let opposed = false;
     switch (p.key) {
       case 'fp_bind': {
-        if (base) add(`No roll to resist: the target can't move until the end of your next turn${dk ? `, and takes ${T.spent} wounds that ignore soak` : ''}.`);
+        // Immobilized: no maneuvers, though it can still act (F&D Core p.286).
+        if (base) add(`No roll to resist: the target is immobilized (it can't take maneuvers) until the end of your next turn${dk ? `, and takes ${T.spent} wounds that ignore soak` : ''}.`);
         const st = uses('Strength') * R('Strength');
         if (st) add(`Disoriented for ${plural1(st, 'round', 'rounds')}: it adds [SETBACK] to every check.`);
         if (uses('Control', /strain equal to your Willpower/)) add(`Each action it takes costs it ${W.Willpower} strain.`);
-        if (uses('Duration')) add('It stays held, with no new roll, while your dice stay committed and it stays in range.');
+        if (uses('Duration')) add('It stays held, with no new roll, while your dice stay committed; one that leaves range goes free.');
         if (uses('Mastery')) {
           opposed = true;
-          add(`${opp('Discipline', 'Discipline', 'Willpower')} If you win, ${dk ? `it suffers a Critical Injury at +${10 * T.spent}` : 'it is staggered until the end of its next turn'}.`);
+          versus('Discipline', 'Discipline', 'Willpower', 'Mastery');
+          add(`${opp('Discipline', 'Discipline', 'Willpower')} If the power works and you win, ${dk ? `it suffers a Critical Injury at +${10 * T.spent}` : 'it is staggered (no actions) until the end of your next turn'}.`);
         }
         break;
       }
@@ -402,10 +434,12 @@ const ForcePlan = (() => {
         const n = (W.Intellect || 0) + extra + uses('Strength') * R('Strength');
         if (base && p.side === 'Heal') add(`Heals ${n} wounds. It counts as a stimpack on the target: no one gains from more than five a day, Heal and stimpacks together.`);
         if (base && p.side === 'Harm') add(`${n} wounds that ignore soak; the target has no roll to resist.`);
-        if (p.side === 'Harm' && uses('Control', /opposed by Resilience/)) {
+        if (p.side === 'Harm' && uses('Control', /Resilience/)) {
           opposed = true;
-          add(`${opp('Medicine', 'Resilience', 'Brawn')} If you win, the target suffers a Critical Injury, +10 for each [ADVANTAGE][ADVANTAGE].`);
+          versus('Medicine', 'Resilience', 'Brawn', 'the Critical Injury');
+          add(`${opp('Medicine', 'Resilience', 'Brawn')} If you wound it and win, it suffers a Critical Injury, +10 for each [ADVANTAGE][ADVANTAGE] you spend.`);
         }
+        if (p.side === 'Harm' && uses('Control', /heal one engaged/)) add('Whoever you heal with it counts it as a stimpack use and gains 1 Conflict; each use heals someone different.');
         break;
       }
       case 'fp_influence': {
@@ -415,32 +449,62 @@ const ForcePlan = (() => {
         const minds = 1 + uses('Magnitude') * R('Magnitude');
         if (uses('Control', /opposed Discipline/)) {
           opposed = true;
+          versus('Discipline', 'Discipline', 'Willpower', 'the emotion or belief');
           add(opp('Discipline', 'Discipline', 'Willpower'));
           if (minds > 1) add(`With ${minds} minds, the check is opposed by the one with the most Discipline, or the GM sets one difficulty for them all.`);
           const e = uses('Duration') * R('Duration');
-          add(`If you win, it lasts ${plural1(1 + e, 'round', 'rounds')} in combat, or ${5 + e} minutes out of it.`);
+          add(`If you win, it lasts ${plural1(1 + e, 'round', 'rounds')} in combat, or ${5 + e} minutes out of it. Light side pips can only shape a good feeling and dark side pips a bad one; a neutral one (confusion) takes either.`);
         }
         break;
       }
       case 'fp_misdirect': {
-        if (base && owns('Control', /looks|not there/)) add('An illusion (a changed look, or something that is not there) needs you to win an opposed check: your Deception against the target\'s Vigilance, set by its Willpower and Vigilance ranks.');
+        // Only the phantom needs the opposed check (F&D Core p.297).
+        if (uses('Control', /phantom/)) {
+          opposed = true;
+          versus('Deception', 'Vigilance', 'Willpower', 'the phantom');
+          add(`${opp('Deception', 'Vigilance', 'Willpower')} The phantom works only if you win${dk ? `, and each target suffers ${T.spent} strain` : ''}.`);
+        }
         const n = uses('Control', /\[THREAT\]/);
-        if (n) add(`Attacks against you add ${n} [THREAT].`);
+        if (n) add(`Combat checks against you add ${n} [THREAT].`);
         break;
       }
       case 'fp_move':
-        if (uses('Control', /Hurl/)) add('Hurling: your Discipline check, with difficulty equal to the object\'s silhouette. Damage is 10 times its silhouette (5 for silhouette 0).');
+        if (uses('Control', /Hurl/)) {
+          // A ranged attack, so the GM's opposed check doesn't apply (F&D p.283).
+          opposed = true;
+          vs.push({ kind: 'attack', mine: 'Discipline', sil: true, defence: 'ranged', soak: true, crit: 0 });
+          add('A ranged attack: difficulty equal to the object\'s silhouette, [SETBACK] for the target\'s ranged defence, soak applies. Damage is 10 times its silhouette (5 for silhouette 0), plus net [SUCCESS]; the object takes it too.');
+        }
+        if (base && uses('Control', /grip/)) add('Against a player character, a nemesis or a named rival, holding on is an opposed check: their Athletics (with Brawn) against your Discipline.');
         break;
       case 'fp_protect_unleash': {
         const st = uses('Strength') * R('Strength');
+        const more = uses('Magnitude') * R('Magnitude');
         if (base && p.side === 'Unleash') {
+          // A ranged attack (F&D Core p.301): net [SUCCESS] add damage, defence and soak apply.
+          opposed = true;
           const q = T.used.map(u => (u.row.text.match(/\b(Ensnare|Burn) 2\b/) || [])[0]).filter(Boolean);
           const crit = uses('Mastery') ? 1 : 4;
-          add(`A ranged attack at short range: Average ([DIFFICULTY][DIFFICULTY]) Discipline instead of the range difficulty, with [SETBACK] for the target's ranged defence. Damage ${(W.Willpower || 0) + st}, Crit ${crit}${q.length ? ', ' + q.join(', ') : ''}; soak applies.`);
+          const dmg = (W.Willpower || 0) + st;
+          vs.push({ kind: 'attack', mine: 'Discipline', diff: 2, damage: dmg, crit, quals: q, defence: 'ranged', soak: true });
+          add(`A ranged attack at short range: Average ([DIFFICULTY][DIFFICULTY]) Discipline instead of the range difficulty, with [SETBACK] for the target's ranged defence. Damage ${dmg} plus net [SUCCESS], Crit ${crit}${q.length ? ', ' + q.join(', ') : ''}; soak applies.`);
+          if (more) add(`Also hits ${plural1(more, 'more enemy', 'more enemies')} engaged with the target, for the same damage; none is hit twice.`);
+          if (owns('Control', /strain/)) add('Each [ADVANTAGE] you spend on it: 1 strain to the target, ignoring soak.');
         }
-        if (base && p.side === 'Protect') add(`Cuts one hit by ${(W.Willpower || 0) + st}, plus 1 for each [SUCCESS] on the Discipline check.`);
+        if (base && p.side === 'Protect') {
+          const every = uses('Duration') && !dk;
+          const kind = uses('Control', /every kind of attack/) ? 'hit' : 'energy hit';
+          add(`Until the start of your next turn, ${every ? `every ${kind}` : `the first ${kind}`} on ${more ? `any of ${1 + more} characters` : 'the protected character'} loses ${(W.Willpower || 0) + st} damage, plus 1 for each [SUCCESS] on the Discipline check.`);
+        }
         break;
       }
+      case 'fp_seek':
+        if (base) {
+          versus('Vigilance', 'Discipline', 'Willpower', 'seeing through it');
+          add('Seeing through a Force user\'s illusion is an opposed check: your Vigilance against their Discipline (otherwise Average ([DIFFICULTY][DIFFICULTY]) Vigilance).');
+        }
+        if (uses('Control', /Pierce/)) add(`Your attacks ignore ${(W.Cunning || 0) + ranksIn('Perception')} more of the target's soak (Pierce).`);
+        break;
       case 'fp_sense':
         if (uses('Control', /when you are attacked/)) {
           const twice = owns('Strength', /twice/);
@@ -449,15 +513,36 @@ const ForcePlan = (() => {
         }
         break;
       case 'fp_suppress': {
-        if (base) add(`Force power checks against you and allies within short range add ${1 + uses('Strength') * R('Strength')} automatic [FAILURE].`);
+        // The [FAILURE] only bites on a skill check in a hostile power's roll (Keeping the Peace p.38).
+        if (base) add(`An enemy who adds a skill check to a Force power aimed at you or allies within short range adds ${1 + uses('Strength') * R('Strength')} automatic [FAILURE] to it.`);
         const n = uses('Control', /fewer Force point/);
         if (n) add(`An enemy's Force power on you has ${plural1(n, 'fewer Force point', 'fewer Force points')}.`);
-        if (uses('Control', /opposed Discipline/)) { opposed = true; add(`${opp('Discipline', 'Discipline', 'Willpower')} If you win, it loses all its committed Force dice.`); }
-        if (base && owns('Control', /draws on dark side pips/)) add(`An enemy who uses dark side pips for a hostile power on someone you protect suffers ${ranksIn('Discipline')} strain.`);
+        if (uses('Mastery', /opposed Discipline/)) { opposed = true; versus('Discipline', 'Discipline', 'Willpower', 'ending its powers'); add(`${opp('Discipline', 'Discipline', 'Willpower')} If you win, it loses all its committed Force dice.`); }
+        if (base && owns('Control', /dark side pips/)) add(`An enemy who uses dark side pips for a hostile power on you or anyone under your Suppress suffers ${ranksIn('Discipline')} strain.`);
         break;
       }
-      case 'fp_alter':
-        if (uses('Control', /upgrade the difficulty/)) add('Opponents\' checks inside the area: difficulty upgraded once.');
+      case 'fp_alter': {
+        const spared = uses('Strength') * R('Strength');
+        const but = spared ? ` (${plural1(spared, 'target you choose ignores', 'targets you choose ignore')} it)` : '';
+        if (base && p.side === 'Difficult') add(`Everyone in the area moves through difficult terrain: twice the maneuvers to move${but}.`);
+        if (uses('Control', /concealment/)) add(`Concealment${but}: ranged attacks and Perception against those inside add [SETBACK]; their Stealth adds [BOOST].`);
+        const walls = uses('Control', /impassable/);
+        if (walls) add(`${plural1(walls, 'patch', 'patches')} of ground nobody can cross.`);
+        const air = uses('Control', /corrosive/);
+        if (air) add(`Corrosive air (${plural1(air, 'spot', 'spots')}), rating ${p.rating}: whoever is in it suffers ${p.rating} wounds at the start of each of their turns.`);
+        if (uses('Control', /upgrade the difficulty/)) add(`Opponents' checks inside the area: difficulty upgraded once${but}.`);
+        break;
+      }
+      case 'fp_ebb_flow':
+        if (base && p.side === 'Ebb') {
+          const left = uses('Magnitude') * R('Magnitude');
+          add(`Everyone else ${uses('Range') ? 'within short range' : 'engaged with you'}${left ? `, except the ${left === 1 ? 'one' : left} you leave out,` : ''} suffers ${1 + uses('Strength', /strain/)} strain: no roll, no soak.`);
+        }
+        if (p.side === 'Ebb' && uses('Control', /\[THREAT\]/)) add(`Engaged opponents add ${1 + uses('Strength', /\[THREAT\]/)} [THREAT] to every check until the end of your next turn.`);
+        if (p.side === 'Ebb' && uses('Control', /\[FAILURE\]/)) add(`Engaged opponents add ${1 + uses('Strength', /\[FAILURE\]/)} [FAILURE] to every check until the end of your next turn.`);
+        break;
+      case 'fp_manipulate':
+        if (uses('Control', /When you attack a droid/)) add(`The machine you hit also suffers ${uses('Control', /When you attack a droid/)} strain or system strain.`);
         break;
       case 'fp_battle_meditation':
         if (base && dk) add('Each affected ally\'s Willpower is 1 lower (minimum 1) for the rest of the encounter.');
@@ -466,12 +551,13 @@ const ForcePlan = (() => {
     }
     const hostile = HOSTILE[p.key];
     if (base && !opposed && hostile && (hostile === 1 || hostile === p.side)) {
+      vs.push({ kind: 'opposed', mine: 'Discipline', theirs: '', stat: '', why: 'a player character, nemesis or rival', gm: true });
       add(`Against a player character, a nemesis or a named rival, the GM makes this an opposed check: you add a skill to your Force dice (usually Discipline${p.key === 'fp_move' ? '; Resilience resists being thrown, Athletics keeps hold of a weapon' : ''}), the target's opposing skill sets the difficulty, and you need at least one net [SUCCESS] as well as the Force points.`);
     }
-    return out;
+    return { lines: out, vs };
   }
 
-  return { cost, plan, words, tally, skillPool, room, canAdd, canDrop, canDropDark, effectText, effects, totals, resist, BANDS };
+  return { cost, plan, words, tally, skillPool, room, canAdd, canDrop, canDropDark, effectText, effects, totals, resist, contest, oppDice, BANDS };
 })();
 
 if (typeof window !== 'undefined') window.ForcePlan = ForcePlan;

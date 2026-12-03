@@ -5805,6 +5805,24 @@ html.vp-mobile .dc-odds { order: 0; }
 .fpx-res-h { font: 700 0.62rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: #ff9ca0; margin-bottom: 2px; }
 .fpx-res ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
 .fpx-res li { line-height: 1.4; }
+/* The target's numbers, typed in to work out an opposed check or a Force
+   attack, and the dice they come to once rolled. */
+.fpx-vs { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 5px; }
+.fpx-vs-h { font-weight: 700; }
+.fpx-vs-h span { font-weight: 400; font-size: 0.68rem; color: var(--muted); margin-left: 4px; }
+.fpx-vs-in { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.fpx-vs-in label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+.fpx-vs-in input { width: 52px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+  font: inherit; font-weight: 700; text-align: center; }
+.fpx-vs-in input:disabled { opacity: 0.55; }
+.fpx-vs-note { font-size: 0.7rem; color: var(--muted); }
+.fpx-vs-dice { display: flex; flex-wrap: wrap; gap: 4px; }
+.fpx-pd .dc-sym { font-size: 0.98rem; }
+.fpx-vs-v b.ok { color: var(--success, #4bd5a0); }
+.fpx-vs-v b.no { color: #ff9ca0; }
+.fpx-vs-roll { align-self: flex-start; padding: 5px 14px; border: 1px solid var(--accent-border); border-radius: var(--ctl-radius, 4px); background: var(--surface2);
+  color: var(--text); font: 700 0.74rem var(--font-display, inherit); letter-spacing: 0.04em; cursor: pointer; }
+.fpx-vs-roll:hover { border-color: var(--accent); }
 .fpx-sum { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .fpx-sum-g { display: inline-block; padding: 1px 8px; border: 1px solid rgba(75, 213, 160, 0.45); border-radius: 10px;
   color: var(--success, #4bd5a0); font-weight: 700; font-size: 0.72rem; }

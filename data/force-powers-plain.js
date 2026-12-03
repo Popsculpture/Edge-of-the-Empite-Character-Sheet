@@ -21,15 +21,15 @@
   const PLAIN = {
     fp_alter: {
       summary: 'Reshape the ground and the air around you.',
-      base: 'Spend [FORCEPOINT]: all ground within short range of you becomes difficult terrain until the end of your next turn. Or spend [FORCEPOINT] to make difficult ground there normal instead.',
+      base: 'You must be touching the ground, and it only works on loose natural ground such as dirt, sand, mud or thick plants. Difficult: spend [FORCEPOINT] to turn all the ground within short range of you into difficult terrain until the end of your next turn. Normal: spend [FORCEPOINT] to make all the ground within short range of you normal terrain until the end of your next turn.',
       up: {
         Control: [
           'Spend [FORCEPOINT] and pass an Average ([DIFFICULTY][DIFFICULTY]) Survival check: you find food, water or other vital supplies within extreme range at once.',
-          'Spend [FORCEPOINT]: everyone within short range of you is concealed by mist, dust or shadow, adding [SETBACK] or [BOOST] to checks as fits.',
+          'Spend [FORCEPOINT]: everyone within short range of you gains concealment while the power lasts. Ranged attacks and Perception checks against them add [SETBACK]; their Stealth checks add [BOOST].',
           'Spend [FORCEPOINT]: share the senses of the animals in the area. Add [BOOST] to your Perception and Vigilance checks, plus whatever else the GM allows.',
           'The power also works on solid ground: packed earth, stone or ice.',
-          'Spend [FORCEPOINT][FORCEPOINT]: a small patch of ground inside the area cannot be crossed at all.',
-          'Spend [FORCEPOINT][FORCEPOINT]: the air in a small spot (up to 3 metres across) inside the area turns corrosive.',
+          'Spend [FORCEPOINT][FORCEPOINT]: a patch of ground inside the area, up to 3 metres across, becomes impassable while the power lasts. You can do this again for another patch.',
+          'Spend [FORCEPOINT][FORCEPOINT]: the air in a spot up to 3 metres across inside the area turns corrosive while the power lasts, with a rating equal to your Force rating. You can do this again for another spot.',
           'Spend [FORCEPOINT][FORCEPOINT]: upgrade the difficulty of every check your opponents make inside the area once.',
         ],
         Range: RANGE2,
@@ -46,7 +46,7 @@
         Range: RANGE,
         Control: [
           'Add an Easy ([DIFFICULTY]) Leadership check to the roll. If the power works and the check succeeds, you can also send simple orders to everyone affected.',
-          'Suffer 4 strain: the power and its Range upgrades work at planetary scale, reaching across a battlefield or between ships.',
+          'Suffer 4 strain before you roll: for this use only, the power starts at close range on the planetary scale instead of engaged, and each Range upgrade adds planetary-scale range bands.',
         ],
         Strength: 'Spend [FORCEPOINT][FORCEPOINT]: affected allies add a second automatic [SUCCESS].',
         Duration: 'Commit [FORCE][FORCE][FORCE] to keep the effect on each ally for as long as they stay in range.',
@@ -55,7 +55,7 @@
     },
     fp_bind: {
       summary: 'Hold an enemy in place.',
-      base: 'Spend [FORCEPOINT]: one target within short range is immobilized (it cannot move) until the end of your next turn. If you used any dark side pips, the target also suffers 1 wound, ignoring soak, for each Force point you spent.',
+      base: 'Spend [FORCEPOINT]: one target within short range is immobilized (it cannot take maneuvers) until the end of your next turn. If you used any dark side pips, it also suffers 1 wound, ignoring soak, for each Force point you spent.',
       up: {
         Range: RANGE,
         Magnitude: 'Spend [FORCEPOINT][FORCEPOINT]: hold one more target in range for each Magnitude upgrade you own.',
@@ -64,23 +64,23 @@
           'Spend [FORCEPOINT]: each time a held target takes an action, it suffers strain equal to your Willpower.',
           'Spend [FORCEPOINT]: move the target one range band closer or further away.',
         ],
-        Duration: 'Commit [FORCE][FORCE][FORCE] to keep every held target held.',
-        Mastery: 'If the check is not already opposed, you may add an opposed Discipline check against one target. If it succeeds with no dark side pips, the target is staggered until the end of its next turn. If it succeeds with dark side pips, the target suffers a Critical Injury, +10 to the roll for each Force point spent.',
+        Duration: 'After the power works, commit [FORCE][FORCE][FORCE]: every target you immobilized or staggered stays that way for as long as the dice stay committed and it stays in range.',
+        Mastery: 'If the check is not already opposed, you may add an opposed Discipline check against one target. If the power works and you win: with no dark side pips the target is staggered until the end of your next turn; with any dark side pips it suffers a Critical Injury, +10 to the roll for each Force point spent.',
       },
     },
     fp_conjure: {
       summary: 'Call a weapon or a tool out of thin air.',
-      base: 'Spend [FORCEPOINT]: a spectral copy of a Brawl or Melee weapon appears within reach. It vanishes at the end of your next turn. If the GM agrees, you can conjure a simple low-tech tool or item of encumbrance 1 or less instead.',
+      base: 'Spend [FORCEPOINT]: a spectral Brawl or Melee weapon appears near you (within short range by the write-up, within reach by the tree). It has Damage +3, Critical 3, Range Engaged and Cortosis, and works like a normal weapon. It vanishes at the end of your next turn, or at once if it goes beyond short range of you. If the GM agrees, you can make a simple low-tech tool or item of encumbrance 1 or less instead.',
       up: {
-        Duration: 'Commit [FORCE] to keep one conjured item for each Duration upgrade you own, for as long as it stays within medium range.',
+        Duration: 'After the power works, commit [FORCE]: one conjured item for each Duration upgrade you own stays in existence for as long as it remains within short range of you. Any that goes further vanishes.',
         Number: 'Spend [FORCEPOINT][FORCEPOINT]: create one more identical copy for each Number upgrade you own.',
-        Magnitude: 'Spend [FORCEPOINT]: the item can have 2 more encumbrance for each Magnitude upgrade you own.',
+        Magnitude: 'Spend [FORCEPOINT]: the item can have 2 more encumbrance for each Magnitude upgrade you own. When conjuring a creature with Mastery, it can instead be one silhouette larger for each Magnitude upgrade you own.',
         Control: [
-          'Spend [FORCEPOINT]: the item gains one of these qualities: Defensive 1, Deflection 1 or Stun 4.',
-          'Spend [FORCEPOINT]: the item gains one of these qualities: Burn 3, Pierce 3 or Vicious 3.',
+          'Spend [FORCEPOINT]: one conjured weapon gains Defensive 1, Deflection 1 or Stun 4. You can do this again for a different one of these qualities, but not the same one twice.',
+          'Spend [FORCEPOINT]: one conjured weapon gains Burn 3, Pierce 3 or Vicious 3. You can do this again for a different one of these qualities, but not the same one twice.',
         ],
         Range: 'Spend [FORCEPOINT]: conjure and keep the item one range band further away, out to extreme.',
-        Mastery: 'Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: conjure a creature of silhouette 1 or smaller instead. It obeys you without thought until the end of your next turn. If you raise it from that creature\'s own corpse it lasts the whole encounter, but you gain 7 Conflict.',
+        Mastery: 'Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: conjure a creature of silhouette 1 or smaller instead of an item, using the profile of a minion of your choice. It obeys you until the end of your next turn; spend a maneuver to have it take an action and a maneuver. If you have a corpse of silhouette 1 or smaller, you can animate it instead with its own profile, but you gain 7 Conflict (the tree box says it then lasts the whole encounter, the full text says until the end of your next turn).',
       },
     },
     fp_ebb_flow: {
@@ -95,11 +95,11 @@
           'Spend [FORCEPOINT]: the [SUCCESS] or [FAILURE] added by the upgrade before this one goes up by 1.',
         ],
         Control: [
-          'Once per encounter, spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: ask the GM one yes-or-no question.',
-          'Ebb: spend [FORCEPOINT] to add [THREAT] to checks by engaged opponents until your next turn. Flow: spend [FORCEPOINT] to add [ADVANTAGE] to checks with the same skill until the end of your next turn.',
-          'Ebb: spend [FORCEPOINT] to add [FAILURE] to checks by engaged opponents until your next turn. Flow: spend [FORCEPOINT] to add [SUCCESS] to checks with the same skill until the end of your next turn.',
+          'Once per encounter, spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: ask the GM one yes-or-no question about current events. The GM must answer truthfully, though the answer can still mislead.',
+          'Ebb: spend [FORCEPOINT] to add [THREAT] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [ADVANTAGE] to your own checks with the same skill until the end of your next turn.',
+          'Ebb: spend [FORCEPOINT] to add [FAILURE] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [SUCCESS] to your own checks with the same skill until the end of your next turn.',
           'Commit [FORCE] for the rest of the encounter: roll a Force die with every skill check. Each pip, light or dark, adds [SUCCESS] or [ADVANTAGE]. Each dark pip also costs you 1 strain and 1 Conflict.',
-          'Once per session. Ebb: a target that took 5 or more strain from this power adds [DESPAIR] to its next check. Flow: if you recovered 5 or more strain from it, add [TRIUMPH] to your next check.',
+          'Once per session. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character\'s next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check.',
         ],
       },
     },
@@ -107,12 +107,15 @@
       summary: 'Push through a Critical Injury as if it were not there.',
       base: 'When you suffer a Critical Injury of Easy ([DIFFICULTY]) severity, you can commit [FORCE] at once, even out of turn, to ignore it: it has no effect and does not add +10 to later injury rolls. When you take the die back, the injury hits you in full, unless it has been treated.',
       up: {
-        Strength: 'Endure works on injuries one severity step worse for each Strength upgrade you own.',
+        Strength: [
+          'Endure works on injuries one severity step worse for each Strength upgrade you own.',
+          'Endure can also hold off a Dead result, but only until the end of the encounter or until you take the die back. A Dead result can\'t be treated or healed.',
+        ],
         Control: 'Commit one more [FORCE] to ignore one more Critical Injury, once for each Control upgrade you own.',
         Duration: 'As an incidental, use Endure on an injury you already have, if it is one Endure could affect.',
         Magnitude: 'Use Endure for an ally within short range. It ends if they move further away.',
         Range: 'Use Endure for an ally within medium range. It ends if they move further away.',
-        Mastery: 'When you use Endure, roll a Discipline check against the injury\'s severity with your Force dice added. If it succeeds and you roll Force points equal to the severity, the injury never happens.',
+        Mastery: 'When you use Endure you may roll a Discipline check instead of committing [FORCE]: its difficulty is the injury\'s severity, with Force dice added up to your Force rating. If it succeeds and you roll at least as many Force points as the severity has [DIFFICULTY], you never suffer the injury. This can\'t stop a Dead result.',
       },
     },
     fp_enhance: {
@@ -143,7 +146,7 @@
           'Spend [FORCEPOINT]: see through one object within medium range.',
           'Spend [FORCEPOINT]: make out fine detail on one object within medium range.',
           'Roll this together with a Vigilance or Perception check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] to it.',
-          'After the power works, commit [FORCE]: you count as having 1 more rank in Perception for as long as you hold it.',
+          'After the power works, commit [FORCE]: you gain 1 rank in Perception (to a maximum of 5) for as long as you hold the die.',
           'Spend [FORCEPOINT][FORCEPOINT]: see in every direction at once.',
         ],
         Duration: 'Spend [FORCEPOINT]: the sight lasts one more round (or minute) for each Duration upgrade you own.',
@@ -157,7 +160,7 @@
       up: {
         Control: [
           'Roll this together with your initiative check. Spend [FORCEPOINT] to add [SUCCESS] to it.',
-          'Everyone affected has +2 melee and ranged defence in the first round of combat.',
+          'When rolled with initiative, everyone affected has +2 melee and ranged defence in the first round of combat.',
           'When rolled with initiative, spend [FORCEPOINT]: everyone affected takes one free maneuver before the first round starts.',
         ],
         Strength: 'Spend [FORCEPOINT]: pick out one specific detail for each Strength upgrade you own.',
@@ -168,18 +171,18 @@
     },
     fp_heal_harm: {
       summary: 'Mend a living body, or tear at it.',
-      base: 'Heal (light side users only): spend [FORCEPOINT] to heal wounds equal to your Intellect on one living creature you are engaged with, or on yourself. Harm: spend [FORCEPOINT] to deal wounds equal to your Intellect, ignoring soak, to one engaged living target. Harm gives you 1 Conflict.',
+      base: 'Heal (light side users only): spend [FORCEPOINT] to heal wounds equal to your Intellect on one living creature you are engaged with, or on yourself. This counts as one stimpack use on that target. Harm: spend [FORCEPOINT] to deal wounds equal to your Intellect, ignoring soak, to one engaged living target. Harm gives you 1 Conflict.',
       up: {
         Range: RANGE,
         Magnitude: 'Spend [FORCEPOINT][FORCEPOINT]: affect one more target in range for each Magnitude upgrade you own.',
         Control: [
-          'Heal: if you used no dark side pips, the target also recovers strain equal to the wounds healed. Harm: if you used dark side pips, you recover strain equal to the wounds dealt.',
-          'Heal: spend [FORCEPOINT] to remove one condition from the target. Harm: spend [FORCEPOINT] to heal someone wounds equal to those you dealt; whoever is healed gains 1 Conflict.',
+          'Heal: if you used no dark side pips, the target also recovers strain equal to the wounds healed. Harm: if you used any dark side pips, you recover strain equal to the wounds you dealt to one target.',
+          'Heal: spend [FORCEPOINT] to end staggered, immobilized or disoriented on one target. Harm: spend [FORCEPOINT] to heal one engaged living creature (you may pick yourself) by the wounds you dealt to one target; it counts as a stimpack use and that character gains 1 Conflict. Each use must heal someone different.',
           'Heal or deal extra wounds equal to your ranks in Medicine.',
-          'Heal: add a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check to the roll. If it succeeds, one target you heal also loses one Critical Injury. Harm: add a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check, opposed by Resilience. If it succeeds, one target you wound also suffers a Critical Injury, +10 for every [ADVANTAGE][ADVANTAGE].',
+          'Heal: add a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check to the roll. If you heal a target at least 1 wound and the check succeeds, that target also loses one Critical Injury. Harm: if the check is not already opposed, add an opposed Medicine check against the target\'s Resilience. If you wound the target and win, it also suffers a Critical Injury, +10 to the roll for each [ADVANTAGE][ADVANTAGE] you spend.',
         ],
         Strength: 'Spend [FORCEPOINT]: heal or deal 1 more wound for each Strength upgrade you own.',
-        Mastery: 'Once per session. Heal: spend [FORCEPOINT][FORCEPOINT][FORCEPOINT][FORCEPOINT] to bring back one target who died since the end of your last turn. Harm: when this power kills, bring back one engaged character who died this encounter; you both gain 7 Conflict.',
+        Mastery: 'Once per session. Heal: spend [FORCEPOINT][FORCEPOINT][FORCEPOINT][FORCEPOINT] to revive one target of the power who died since the end of your last turn; the injury that killed them is removed. Harm: when this power kills a sentient living target, revive one engaged character who died this encounter; the injury that killed them is removed, and you and they each gain 7 Conflict.',
       },
     },
     fp_imbue: {
@@ -187,10 +190,13 @@
       base: 'Spend [FORCEPOINT][FORCEPOINT]: raise one characteristic of another engaged character by 1 (up to 6) until the end of your next turn. Once per character per encounter. If you used dark side pips, raise a second characteristic too, but you and the target each suffer 3 strain.',
       up: {
         Strength: 'With no dark side pips: Critical Injuries the target suffers or deals roll 10 lower for each Strength upgrade you own. With no light side pips: they roll 10 higher instead.',
-        Control: 'Spend [FORCEPOINT]: the target counts as having your ranks in one skill.',
+        Control: 'Spend [FORCEPOINT]: while the boost lasts, the target counts as having your ranks in one skill that uses the characteristic you raised.',
         Range: RANGE2,
         Mastery: 'The boost is +2 (up to 7) instead of +1.',
-        Duration: 'Commit [FORCE] to keep the boost going for as long as the target stays in range.',
+        Duration: [
+          'After the power works, commit [FORCE][FORCE] to keep the boost going for as long as the target stays in range.',
+          'Keeping the boost going takes only [FORCE] committed instead of [FORCE][FORCE].',
+        ],
       },
     },
     fp_influence: {
@@ -212,10 +218,10 @@
       base: 'Spend [FORCEPOINT]: one vehicle or starship you are engaged with recovers 1 system strain. You can do this several times in one use.',
       up: {
         Control: [
-          'Commit [FORCE]: one damaged weapon or item works as if undamaged for as long as you hold it.',
+          'Commit [FORCE]: one damaged weapon or item works as if undamaged for as long as the die stays committed. Commit another [FORCE] for each further item.',
           'Commit [FORCE]: the system strain threshold of one engaged vehicle is 3 higher for each die committed.',
           'Roll this together with a Mechanics check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] to it.',
-          'Spend [FORCEPOINT]: an engaged droid heals wounds equal to your Intellect.',
+          'Spend [FORCEPOINT]: an engaged droid heals wounds equal to your Intellect. This counts as one use of an emergency repair patch on that droid.',
           'When you attack a droid, vehicle or other machine at engaged range, spend [FORCEPOINT] to deal 1 extra strain or system strain.',
           'Commit [FORCE]: the hull trauma threshold of one engaged vehicle is 3 higher for each die committed.',
           'Commit [FORCE]: upgrade your Computers and Mechanics checks once for as long as you hold it.',
@@ -227,14 +233,14 @@
     },
     fp_misdirect: {
       summary: 'Hide things in plain sight, or show what is not there.',
-      base: 'Spend [FORCEPOINT]: one target within short range cannot see or sense one person or object (silhouette 1 or smaller) that you choose, until the start of your next turn.',
+      base: 'Spend [FORCEPOINT]: one living target within short range stops perceiving one person or object of silhouette 1 or smaller that it could otherwise see. It can\'t see or sense it in any way until the start of your next turn.',
       up: {
         Range: RANGE,
         Duration: 'Commit [FORCE][FORCE] to keep the illusion going for as long as the fooled target stays in range.',
         Strength: 'Spend [FORCEPOINT][FORCEPOINT]: hide or create something one silhouette larger for each Strength upgrade you own.',
         Control: [
           'Change how the person or object looks, instead of hiding it.',
-          'Make the target see one person or object that is not there.',
+          'Instead of hiding something, show the target a phantom person, creature or object of silhouette 1 or smaller. Add an opposed Deception check against the target\'s Vigilance to the roll; the illusion works only if you also win it. If you used dark side pips, each target also suffers 1 strain for each Force point you spent.',
           'Commit one or more [FORCE]: attacks against you add [THREAT] for each die committed.',
         ],
         Magnitude: 'Spend [FORCEPOINT]: fool more targets, as many again as your Presence for each Magnitude upgrade you own.',
@@ -249,7 +255,7 @@
         Strength: 'Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own.',
         Range: RANGE,
         Control: [
-          'Hurl an object at a target: add a Discipline check to the roll, with difficulty equal to the object\'s silhouette. On a hit it deals damage of 10 times its silhouette (5 for silhouette 0).',
+          'Hurl objects as a ranged attack: add a Discipline check to the roll, with difficulty equal to the object\'s silhouette instead of the range difficulty. You need enough Force points to move the object to the target, and you must succeed. It hits for 10 damage per silhouette (5 for silhouette 0) plus net [SUCCESS], and the object is damaged too. Ranged defence, aiming and soak work as normal; several objects at several targets use the Auto-fire rules.',
           'Pull objects out of secure mountings, or out of someone\'s grip.',
           'Fine control: do anything at range that you could do with your hands.',
         ],
@@ -257,29 +263,29 @@
     },
     fp_protect_unleash: {
       summary: 'Turn energy aside, or hurl it at your enemies.',
-      base: 'Protect: roll your Force dice with an Average ([DIFFICULTY][DIFFICULTY]) Discipline check. Spend [FORCEPOINT][FORCEPOINT] to reduce the damage of an energy attack (a blaster, a lightsaber) hitting you or an engaged ally by your Willpower, plus 1 for each [SUCCESS]. Dark side users can protect only themselves. Unleash: roll your Force dice as a ranged attack, an Average ([DIFFICULTY][DIFFICULTY]) Discipline check. If it succeeds and you spend [FORCEPOINT][FORCEPOINT], it hits: short range, damage equal to your Willpower, Crit 4. Unleash gives you 1 Conflict.',
+      base: 'Protect: choose yourself or an engaged ally (dark side users: only yourself). Roll your Force dice with an Average ([DIFFICULTY][DIFFICULTY]) Discipline check, spend [FORCEPOINT][FORCEPOINT] and pass the check. Until the start of your next turn, the first energy hit on that character (blaster, lightsaber, Force power and the like) loses damage equal to your Willpower plus 1 for each [SUCCESS]. Unleash: roll your Force dice as a ranged attack, with an Average ([DIFFICULTY][DIFFICULTY]) Discipline check in place of the range difficulty. It hits only if the check succeeds and you spend [FORCEPOINT][FORCEPOINT]: short range, base damage equal to your Willpower plus net [SUCCESS], Crit 4. Unleash gives you 1 Conflict.',
       up: {
         Range: RANGE2,
         Strength: 'Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own.',
         Control: [
-          'Protect: spend [ADVANTAGE] from the check to gain +1 defence. Unleash: spend [ADVANTAGE] to deal 1 strain to the target.',
+          'Protect: for each [ADVANTAGE] you spend from the Discipline check, you gain +1 ranged and melee defence until the start of your next turn. Unleash: for each [ADVANTAGE] you spend from the Discipline check, the target suffers 1 strain, and soak doesn\'t reduce it.',
           'Protect: spend [FORCEPOINT] to guard against every kind of attack, not only energy. Unleash: spend [FORCEPOINT] to give the attack Ensnare 2.',
           'Once per session, by spending a Destiny point: light side users may use Protect out of turn as an incidental; dark side users may use Unleash as a maneuver.',
         ],
-        Magnitude: 'Spend [FORCEPOINT]: affect one more target in range for each Magnitude upgrade you own.',
-        Duration: 'Protect: if you used no dark side pips, the protection applies to every attack that hits the target. Unleash: spend [FORCEPOINT] to give the attack Burn 2.',
-        Mastery: 'Protect (light side users): spend [FORCEPOINT][FORCEPOINT] to throw back any attack you reduce to 0 damage, dealing its original damage to the attacker. Unleash (dark side users): spend [FORCEPOINT] to make the attack\'s Crit rating 1.',
+        Magnitude: 'Protect: spend [FORCEPOINT] to shield one more character for each Magnitude upgrade you own; it still cuts the damage of only one hit among them all. Unleash: spend [FORCEPOINT] to also hit one more enemy engaged with your target for each Magnitude upgrade you own, for the same damage; each enemy can be hit only once.',
+        Duration: 'Protect: if you used no dark side pips, the barrier cuts every energy attack that hits the target before the start of your next turn, not just the first. Unleash: spend [FORCEPOINT] to give the attack Burn 2.',
+        Mastery: 'Protect (light side users): spend [FORCEPOINT][FORCEPOINT]: every attack this power brings to 0 damage, counted before soak, rebounds on its attacker for the damage it would have done before your reduction. Unleash (dark side users): spend [FORCEPOINT] to lower the attack\'s Crit rating to 1.',
       },
     },
     fp_seek: {
       summary: 'Let the Force lead you to what is lost or hidden.',
-      base: 'Spend [FORCEPOINT][FORCEPOINT]: sense the rough location or direction of a person or object you know of, however far away. Or spend [FORCEPOINT] and pass an Average ([DIFFICULTY][DIFFICULTY]) Vigilance check (opposed by Discipline if someone made the illusion) to see through an illusion.',
+      base: 'Spend [FORCEPOINT][FORCEPOINT]: learn roughly where a person or object you know of is, or which way it lies, however far away. Or spend [FORCEPOINT] and pass an Average ([DIFFICULTY][DIFFICULTY]) Vigilance check rolled with the power to see through every trick fooling your senses: holograms, cloaking, Force illusions, even disguises if the GM allows (not lies). If another Force user made the illusion, your Vigilance is opposed by their Discipline instead.',
       up: {
         Magnitude: 'Spend [FORCEPOINT]: learn one more detail about where the target is for each Magnitude upgrade you own.',
         Control: [
           'Commit [FORCE]: upgrade your Vigilance and Perception checks once for as long as you hold it.',
           'Spend [FORCEPOINT]: track one more target.',
-          'Commit [FORCE][FORCE][FORCE]: your attacks gain Pierce equal to your Cunning plus your ranks in Perception.',
+          'Commit [FORCE][FORCE][FORCE]: your attacks gain Pierce equal to your Cunning plus your ranks in Perception, or add that much to a Pierce rating they already have.',
         ],
         Strength: 'Spend [FORCEPOINT]: dispel one Force illusion for each Strength upgrade you own.',
         Duration: 'Commit [FORCE] to keep tracking the target as it moves.',
@@ -296,23 +302,23 @@
           'Commit [FORCE]: once per round, when you make an attack, upgrade it once.',
         ],
         Duration: 'Each committed effect of Sense can trigger one more time per round.',
-        Range: RANGE,
+        Range: 'Spend [FORCEPOINT]: you sense living things one range band further for each Range upgrade you own.',
         Magnitude: 'Spend [FORCEPOINT]: sense the emotions or thoughts of one more target for each Magnitude upgrade you own.',
         Strength: 'The committed effects of Sense upgrade twice instead of once.',
       },
     },
     fp_suppress: {
       summary: 'Smother other Force users\' powers.',
-      base: 'Spend [FORCEPOINT]: until the end of your next turn, Force power checks made against you or any ally within short range add one automatic [FAILURE].',
+      base: 'Spend [FORCEPOINT]: until the end of your next turn, an enemy who makes a skill check as part of a Force power check against you or any ally within short range adds one automatic [FAILURE] to it.',
       up: {
         Strength: 'Spend [FORCEPOINT]: add one more automatic [FAILURE] for each Strength upgrade you own.',
         Duration: 'Commit [FORCE] to keep the effect on each protected ally while they stay in range.',
         Range: RANGE,
+        Mastery: 'Add an opposed Discipline check against another Force user within short range. If it succeeds and you spend [FORCEPOINT][FORCEPOINT], the target takes back all its committed Force dice and everything they were sustaining ends.',
         Control: [
           'Commit one or more [FORCE]: when an enemy uses a Force power on you, it has 1 fewer Force point for each die committed.',
           'Once per session, spend a Destiny point to use Suppress out of turn, as an incidental.',
-          'Add an opposed Discipline check against another Force user within short range. If it succeeds and you spend [FORCEPOINT][FORCEPOINT], the target takes back all its committed Force dice and everything they were sustaining ends.',
-          'When an enemy uses a hostile Force power on someone you are protecting and draws on dark side pips, that enemy suffers strain equal to your ranks in Discipline.',
+          'When an enemy targets you or anyone else under your Suppress with a hostile Force power and uses dark side pips to generate Force points, that enemy suffers strain equal to your ranks in Discipline.',
         ],
       },
     },

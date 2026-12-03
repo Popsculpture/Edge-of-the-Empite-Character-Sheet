@@ -67,6 +67,9 @@ const Dice = (() => {
   let fpProvider = null;
   let fp = null;       // {plan, roll: {lt, dk}, picks: {rowId: n}, dark, netS, mixed, paid}
   let fpKey = '';
+  // The target's numbers for working out an opposed check or a Force attack,
+  // typed into the effect box and kept from roll to roll (one foe at a time).
+  const tgtIn = { stat: '', ranks: '', def: '', soak: '', sil: '' };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // What leftover symbols can buy, compressed from the EotE Core Rulebook
@@ -686,17 +689,21 @@ const Dice = (() => {
   // cost, the player picks what to use, and it adds up what that costs and
   // what it does. Apply hands the price to the sheet (sw:force-apply).
   function setForceProvider(fn) { fpProvider = typeof fn === 'function' ? fn : null; }
-  function fpStart(t, netS, mixed) {
+  // hadDiff: the roll already had difficulty or challenge dice in it, so the
+  // target's dice are counted and aren't rolled again.
+  function fpStart(t, netS, mixed, hadDiff) {
     fp = null;
     if (ctxType !== 'force' || !fpKey || !fpProvider || typeof ForcePlan === 'undefined') return;
     const plan = fpProvider(fpKey);
     if (!plan) return;
     const roll = { lt: t.lt || 0, dk: t.dk || 0 };
-    fp = { plan, roll, picks: fpFirstPicks(plan, roll), dark: 0, netS, mixed, paid: false };
+    fp = { plan, roll, picks: fpFirstPicks(plan, roll), dark: 0, netS, mixed, hadDiff: !!hadDiff, paid: false, vsRoll: null };
   }
   // The basic power starts picked when the light pips pay for it.
   const fpFirstPicks = (plan, roll) => ({ base: ForcePlan.canAdd(plan, roll, {}, 0, plan.base) ? 1 : 0 });
   const fpSym = s => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(esc(s)) : esc(s);
+  // The same for markup already built here (escaped where it needs to be).
+  const fpSymHtml = h => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(h) : h;
   function fpCostChips(r) {
     const c = [];
     if (r.fp) c.push(`<i class="fps-chip">${r.fp} FP</i>`);
@@ -806,13 +813,103 @@ const Dice = (() => {
     return `<div class="fpx-h">${esc(p.name)}: effect</div>
       ${sides}
       ${lines.length ? `<ul class="fpx-list">${lines.join('')}</ul>` : '<div class="fpx-none">Nothing used: the power does nothing this time.</div>'}
-      ${res.length ? `<div class="fpx-res"><div class="fpx-res-h">Target</div><ul>${res.map(r => `<li>${fpSym(r)}</li>`).join('')}</ul></div>` : ''}
+      ${res.length ? `<div class="fpx-res"><div class="fpx-res-h">Target</div><ul>${res.map(r => `<li>${fpSym(r)}</li>`).join('')}</ul>${fpVsHtml(p)}</div>` : ''}
       ${ticks.length ? `<div class="fpx-ticks">${ticks.map(r => fpTickHtml(r, p, true)).join('')}</div>` : ''}
       ${price.length ? `<div class="fpx-price"><b>Cost:</b> ${price.join(', ')}.</div>` : ''}
       ${warn.map(w => `<div class="fps-warn">${w}</div>`).join('')}
       <button type="button" class="fpx-apply${fp.paid ? ' done' : ''}" data-dc-fp="apply"${fp.paid || blocked ? ' disabled' : ''}
         title="${fp.paid ? 'Done' : price.length ? 'Pay the cost and finish the power' : 'Finish the power'}">${label}</button>`;
   }
+  // ── The target's side, worked out (optional) ──
+  // An opposed check or a Force attack: the player types the target's numbers
+  // and the box says which dice they come to. Rolling them now and adding
+  // them to the check gives the same odds as rolling them with it, so "Roll
+  // their dice" folds them in, with the player's own skill dice too when the
+  // power was rolled on its own Force dice.
+  const fpNum = v => (v === '' || v == null ? null : Math.max(0, Math.floor(+v) || 0));
+  function fpRollSet(set) {
+    const t = { s: 0, a: 0, f: 0, h: 0, tr: 0, de: 0, lt: 0, dk: 0 }, perDie = [];
+    ORDER.forEach(d => {
+      for (let i = 0; i < (set[d] | 0); i++) {
+        const f = DICE[d].faces[Math.floor(Math.random() * DICE[d].faces.length)];
+        for (const k in f) t[k] += f[k];
+        perDie.push({ d, f });
+      }
+    });
+    return { t, perDie };
+  }
+  // What "Roll their dice" would roll for this contest, or why it can't yet.
+  function fpVsSet(p, v) {
+    const set = {}, parts = [];
+    const add = (d, n) => { if (n > 0) set[d] = (set[d] || 0) + n; };
+    if (v.kind === 'attack') {
+      const def = fpNum(tgtIn.def);
+      // A hurled object: its silhouette is the difficulty (F&D Core p.298).
+      if (v.sil && fpNum(tgtIn.sil) == null) return { need: true };
+      if (!fp.hadDiff) add('difficulty', v.sil ? fpNum(tgtIn.sil) : (v.diff || 0));
+      add('setback', def || 0);
+    } else {
+      const st = fpNum(tgtIn.stat), rk = fpNum(tgtIn.ranks);
+      if (st == null && rk == null) return { need: true };
+      if (!fp.hadDiff) { const o = ForcePlan.oppDice(st || 0, rk || 0); add('difficulty', o.difficulty); add('challenge', o.challenge); }
+    }
+    // Rolled on Force dice alone: the player's own skill joins in.
+    if (!fp.mixed) {
+      const sp = ForcePlan.skillPool(v.mine, p.d, p.state);
+      if (sp) { add('ability', sp.ability); add('proficiency', sp.prof); add('boost', sp.boost); parts.push(`your ${v.mine}`); }
+    }
+    return { set, mine: parts.length > 0 };
+  }
+  const fpDiceWords = set => ['difficulty', 'challenge', 'setback'].filter(d => set[d])
+    .map(d => fpSym(`[${d.toUpperCase()}]`.repeat(set[d]))).join('');
+  function fpVsOut(p, v) {
+    if (fp.vsRoll) {
+      const r = fp.vsRoll, net = fp.netS;
+      const strip = r.perDie.map(x => `<span class="dc-pd fpx-pd${Object.keys(x.f).length ? '' : ' blank'}" data-dc-die="${x.d}">${Object.keys(x.f).map(k => sym(k, 'die').repeat(x.f[k])).join('')}</span>`).join('');
+      let verdict;
+      if (v.kind === 'attack') {
+        const sil = fpNum(tgtIn.sil) || 0;
+        const baseDmg = v.sil ? (sil ? 10 * sil : 5) : v.damage;
+        if (net <= 0) verdict = '<b class="no">Miss</b>: no damage.';
+        else {
+          const dmg = baseDmg + net, soak = fpNum(tgtIn.soak);
+          verdict = `<b class="ok">Hit: ${dmg} damage</b> (${baseDmg} + ${net} net [SUCCESS])${soak != null ? `, <b>${Math.max(0, dmg - soak)} wounds</b> after soak ${soak}` : ''}.`
+            + (v.crit ? ` Crit ${v.crit}: spend that many [ADVANTAGE] for a Critical Injury.` : v.sil ? ' The object takes the damage too.' : '');
+        }
+      } else {
+        verdict = net > 0 ? `<b class="ok">You win the opposed check</b> (${net} net [SUCCESS]).`
+          : `<b class="no">They resist</b>: ${v.gm ? 'the power does not take hold' : `${esc(v.why)} does not happen`}.`;
+      }
+      return `<div class="fpx-vs-dice">${strip}</div><div class="fpx-vs-v">${fpSymHtml(verdict)}</div>`;
+    }
+    const S = fpVsSet(p, v);
+    if (S.need) return `<div class="fpx-vs-note">${v.sil ? 'Type the object&rsquo;s silhouette to see the difficulty.' : 'Type their numbers to see the difficulty.'}</div>`;
+    const theirs = fpDiceWords(S.set);
+    const note = fp.hadDiff ? `<div class="fpx-vs-note">Your roll already had difficulty dice, so they're counted${theirs ? '; this adds the rest' : ''}.</div>` : '';
+    const what = theirs ? `Their dice: ${theirs}` : (v.kind === 'attack' ? 'No extra dice for their defence.' : 'No difficulty dice: an easy win.');
+    const any = Object.values(S.set).some(n => n > 0);
+    return `<div class="fpx-vs-dice-l">${what}</div>${note}
+      ${any ? `<button type="button" class="fpx-vs-roll" data-dc-fp="vsroll">Roll ${S.mine ? `your ${esc(v.mine)} and ` : ''}their dice</button>` : ''}`;
+  }
+  function fpVsHtml(p) {
+    const v = ForcePlan.contest(p, fp.roll, fp.picks, fp.dark)[0];
+    if (!v) return '';
+    const locked = fp.vsRoll ? ' disabled' : '';
+    const box = (key, label) => `<label>${label} <input type="number" min="0" max="20" inputmode="numeric" data-dc-tgt="${key}" value="${esc(tgtIn[key])}" placeholder="?"${key === 'soak' ? '' : locked}></label>`;
+    const ins = v.kind === 'attack'
+      ? (v.sil ? box('sil', 'Object silhouette') : '') + box('def', 'Their ranged defence') + box('soak', 'Their soak')
+      : box('stat', `Their ${v.stat ? esc(v.stat) : 'characteristic'}`) + box('ranks', `${v.theirs ? esc(v.theirs) : 'Their skill'} ranks`);
+    const head = v.kind === 'attack' ? (v.sil ? 'The throw and their defence' : 'Their defence') : `Opposed: your ${esc(v.mine)} against their ${v.theirs ? esc(v.theirs) : 'skill (the GM picks)'}`;
+    return `<div class="fpx-vs" id="fpx-vs"><div class="fpx-vs-h">${head} <span>optional</span></div>
+      <div class="fpx-vs-in">${ins}</div><div class="fpx-vs-out" id="fpx-vs-out">${fpVsOut(p, v)}</div></div>`;
+  }
+  function fpVsRefresh() {
+    if (!fp) return;
+    const el = document.getElementById('fpx-vs-out');
+    const v = ForcePlan.contest(fp.plan, fp.roll, fp.picks, fp.dark)[0];
+    if (el && v) el.innerHTML = fpVsOut(fp.plan, v);
+  }
+
   function fpRedraw() {
     if (!fp) return;
     const el = document.getElementById('dc-fp');
@@ -851,6 +948,17 @@ const Dice = (() => {
       const on = (fp.picks[id] | 0) > 0;
       if (!on && ForcePlan.canAdd(p, fp.roll, fp.picks, fp.dark, row)) fp.picks[id] = 1;
       else if (on && ForcePlan.canDrop(p, fp.picks, row)) fp.picks[id] = 0;
+    } else if (act === 'vsroll') {
+      const v = ForcePlan.contest(p, fp.roll, fp.picks, fp.dark)[0];
+      if (!v || fp.vsRoll) return;
+      const S = fpVsSet(p, v);
+      if (S.need) return;
+      const r = fpRollSet(S.set);
+      if (typeof Sound !== 'undefined') Sound.play('dice', { n: r.perDie.length });
+      const add = r.t.s + r.t.tr - r.t.f - r.t.de;
+      fp.netS = (fp.mixed ? fp.netS : 0) + add;
+      fp.mixed = true;
+      fp.vsRoll = { perDie: r.perDie, t: r.t, kind: v.kind };
     } else if (act === 'apply') {
       const E = ForcePlan.effects(p, fp.roll, fp.picks, fp.dark, fp.mixed ? fp.netS > 0 : undefined);
       const T = E.T;
@@ -865,6 +973,7 @@ const Dice = (() => {
       });
       if (T.rangeTo && T.rangeTo !== T.rangeFrom) fx.push(`Reach: ${T.rangeTo} range`);
       ForcePlan.resist(p, fp.roll, fp.picks, fp.dark).forEach(r => fx.push(`Target: ${r}`.slice(0, 300)));
+      if (fp.vsRoll) fx.unshift(fp.netS > 0 ? `Check won: ${fp.netS} net success${fp.netS === 1 ? '' : 'es'}` : 'Check lost: the target resisted');
       const sustain = E.lines.filter(l => l.commit && !l.fails).map(l => ({
         label: l.id === 'base' ? p.name : `${p.name}${p.side ? ` (${p.side})` : ''}: ${l.name}`, n: l.commit, fx: fx.slice(0, 6),
       }));
@@ -948,7 +1057,7 @@ const Dice = (() => {
 
     // Force dice on their own make Force points, not successes: say so.
     const forceOnly = perDie.length > 0 && perDie.every(p => p.d === 'force');
-    fpStart(t, netS, !forceOnly);
+    fpStart(t, netS, !forceOnly, perDie.some(x => x.d === 'difficulty' || x.d === 'challenge'));
     if (forceOnly) {
       vmain = t.lt ? `${t.lt} Force point${t.lt === 1 ? '' : 's'}` : 'No Force points';
       cls = t.lt ? 'lt' : 'dk';
@@ -1061,6 +1170,12 @@ const Dice = (() => {
     document.addEventListener('change', e => {
       const box = e.target.closest && e.target.closest('input[type="checkbox"][data-dc-opt]');
       if (box) setOpt(+box.dataset.dcOpt, box.checked ? 1 : 0);
+    });
+    // The target's numbers in a Force power's effect box.
+    document.addEventListener('input', e => {
+      if (!e.target.matches || !e.target.matches('[data-dc-tgt]')) return;
+      tgtIn[e.target.dataset.dcTgt] = e.target.value.trim();
+      fpVsRefresh();
     });
     document.addEventListener('input', e => {
       if (!e.target.matches || !e.target.matches('[data-dc-soak]')) return;
