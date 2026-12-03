@@ -317,6 +317,10 @@ const Wizard = (() => {
           <button class="view-mode-btn${viewMode === 'desktop' ? ' active' : ''}" data-view="desktop">Desktop</button>
         </div>
         <div class="view-toggle-note">Auto follows your screen size. Mobile or Desktop forces that layout everywhere.</div>
+        <div class="fx-row">
+          <div class="fx-row-text"><span class="fx-row-name">HUD layout</span><span class="fx-row-note">The order of the HUD's panels</span></div>
+          <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
+        </div>
         <div class="settings-section-label">Effects</div>
         ${Object.entries(FX).map(([name, f]) => `
         <div class="fx-row">
@@ -420,6 +424,7 @@ const Wizard = (() => {
         if (which === 'boot-preview') { close(); document.documentElement.classList.add('boot'); runBoot(); return; }
         if (which === 'export') { close(); exportCharacterJson(); return; }
         if (which === 'import') { close(); importCharacterJson(); return; }
+        if (which === 'hud-layout') { close(); openHudLayout(); return; }
       }
       if (e.target === modal || e.target.closest('#theme-close')) close();
     }
@@ -2532,9 +2537,11 @@ const Wizard = (() => {
     t._timer = setTimeout(() => t.classList.remove('show'), 2200);
   }
   function initBackNav() {
+    // A reload keeps the page on the entry it was on, which may be the app's own.
+    _backArmed = !!(history.state && history.state.swBack);
     window.addEventListener('popstate', e => {
-      if (e.state && e.state.swBack) { _backArmed = true; return; }   // Forward, back onto the app's entry
-      if (!_backArmed) return;
+      // Not on the app's entry: this can only be Forward onto it.
+      if (!_backArmed) { if (e.state && e.state.swBack) _backArmed = true; return; }
       _backArmed = false;
       if (backOne()) { armBack(); return; }
       backToast('Press Back again to leave');
@@ -2671,6 +2678,197 @@ const Wizard = (() => {
   // spending went, a form to add or remove some with a note, and the history
   // of every award, purchase and sale made in Play mode.
   let _ledgerKind = '', _ledgerAll = false;
+  // ── HUD layout (Settings) ─────────────────────────────────────────────
+  // A pop-out of thin cards, one per HUD panel below the stats, in the HUD's
+  // order. Drag a card by its grip, or move it with its arrows; the HUD
+  // behind it redraws as the order changes. Reset puts the default back.
+  // Each card also pins its panel (it sticks under the Derived Stats once
+  // scrolled to) or hides it from the HUD.
+  function openHudLayout() {
+    closeHudLayout(true);
+    const panels = Object.fromEntries(Sheet.HUD_PANELS.map(p => [p[0], p]));
+    const pins = Sheet.hudMarks('pin'), hidden = Sheet.hudMarks('hide');
+    const cards = Sheet.hudOrder().map(k => {
+      const [, label, when] = panels[k];
+      const pin = pins.includes(k), hide = hidden.includes(k);
+      return `<li class="hudl-card${hide ? ' is-hidden' : ''}${pin ? ' is-pinned' : ''}" data-hud-key="${k}">
+          <span class="hudl-grip" title="Drag to move" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="hudl-name">${esc(label)}${when ? `<small>${esc(when)}</small>` : ''}</span>
+          ${hudMarkBtn('pin', label, pin, hide)}${hudMarkBtn('hide', label, hide)}
+          <button type="button" class="hudl-move" data-hudl-move="-1" aria-label="Move ${esc(label)} up">&#9650;</button>
+          <button type="button" class="hudl-move" data-hudl-move="1" aria-label="Move ${esc(label)} down">&#9660;</button>
+        </li>`;
+    }).join('');
+    const wrap = document.createElement('div');
+    wrap.className = 'hudl-backdrop';
+    wrap.innerHTML = `
+      <div class="hudl-pop" role="dialog" aria-modal="true" aria-labelledby="hudl-title">
+        <div class="hudl-head"><h3 id="hudl-title">HUD layout</h3>
+          <button type="button" class="theme-close-btn" data-hudl="close" aria-label="Close">&#x2715;</button></div>
+        <p class="hudl-note">Drag a panel by its grip, or use its arrows. The pin keeps a panel under the Derived Stats once you scroll past it; the eye shows or hides it. Your name, characteristics and Derived Stats stay at the top. Tap a panel's title on the HUD to fold it.</p>
+        <ol class="hudl-list">${cards}</ol>
+        <div class="hudl-foot">
+          <button type="button" class="btn btn-secondary btn-sm" data-hudl="reset">Reset order</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-hudl="reset-all" title="Order, pins, hidden panels and folds">Reset all</button>
+          <button type="button" class="btn btn-primary btn-sm hudl-done" data-hudl="close">Done</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', hudLayoutClick);
+    wrap.addEventListener('pointerdown', hudDragStart);
+    document.addEventListener('keydown', hudLayoutKey, true);
+    hudMovesState(wrap.querySelector('.hudl-list'));
+    Sound.play('menu', { open: true });
+    wrap.querySelector('[data-hudl="close"]').focus({ preventScroll: true });
+  }
+  // A card's pin or eye button. Hidden panels cannot be pinned.
+  function hudMarkBtn(kind, label, on, off) {
+    const I = Sheet.HUD_ICONS;
+    const pin = kind === 'pin';
+    const tip = pin ? (on ? `Unpin ${label}` : `Pin ${label} under the Derived Stats`) : (on ? `Show ${label} on the HUD` : `Hide ${label} from the HUD`);
+    return `<button type="button" class="hudl-mark hudl-${kind}${on ? ' on' : ''}" data-hudl-mark="${kind}" aria-pressed="${on}"
+      aria-label="${esc(tip)}" title="${esc(tip)}"${off ? ' disabled' : ''}>${pin ? (on ? I.pin : I.unpin) : (on ? I.eyeOff : I.eye)}</button>`;
+  }
+  function closeHudLayout(quiet) {
+    const w = document.querySelector('.hudl-backdrop');
+    if (!w) return;
+    w.remove();
+    document.removeEventListener('keydown', hudLayoutKey, true);
+    if (!quiet) Sound.play('menu', { open: false });
+  }
+  function hudLayoutKey(e) {
+    if (document.querySelector('.ask-backdrop')) return;   // the Reset all question takes this Escape
+    if (e.key === 'Escape') { e.stopPropagation(); closeHudLayout(); }
+  }
+  // The top card has no Up, the bottom one no Down.
+  function hudMovesState(list) {
+    const items = [...list.children];
+    items.forEach((li, i) => {
+      li.querySelector('[data-hudl-move="-1"]').disabled = i === 0;
+      li.querySelector('[data-hudl-move="1"]').disabled = i === items.length - 1;
+    });
+  }
+  // The cards' order goes to the HUD (or, reset, the default does).
+  function hudLayoutSave(list, reset) {
+    Sheet.setHudOrder(reset ? null : [...list.children].map(li => li.dataset.hudKey));
+    hudMovesState(list);
+    if (STEPS[state.step] && STEPS[state.step].id === 'sheet' && getPlayMode() === 'play') render();
+  }
+  // Rearrange the cards, sliding each one that moved from where it was.
+  function hudFlip(list, change) {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const was = new Map([...list.children].map(li => [li, li.getBoundingClientRect().top]));
+    change();
+    if (still) return;
+    for (const li of list.children) {
+      if (li.classList.contains('dragging')) continue;
+      const dy = was.get(li) - li.getBoundingClientRect().top;
+      if (!dy) continue;
+      li.style.transition = 'none';
+      li.style.transform = `translateY(${dy}px)`;
+      void li.offsetHeight;
+      li.style.transition = 'transform 0.18s ease';
+      li.style.transform = '';
+    }
+  }
+  function hudLayoutClick(e) {
+    const wrap = e.currentTarget;
+    if (e.target === wrap || e.target.closest('[data-hudl="close"]')) { closeHudLayout(); return; }
+    const list = wrap.querySelector('.hudl-list');
+    if (e.target.closest('[data-hudl="reset-all"]')) {
+      askConfirm('Reset the whole HUD layout? The default order comes back, nothing is pinned or hidden, and every panel goes back to open or folded as it starts.', () => {
+        Sheet.resetHud();
+        if (STEPS[state.step] && STEPS[state.step].id === 'sheet' && getPlayMode() === 'play') render();
+        openHudLayout();   // redrawn as it now stands
+        Sound.play('toggle');
+      });
+      return;
+    }
+    if (e.target.closest('[data-hudl="reset"]')) {
+      hudFlip(list, () => Sheet.HUD_PANELS.forEach(([k]) => list.appendChild(list.querySelector(`[data-hud-key="${k}"]`))));
+      hudLayoutSave(list, true);
+      Sound.play('toggle');
+      return;
+    }
+    const mk = e.target.closest('[data-hudl-mark]');
+    if (mk) {
+      const li = mk.closest('.hudl-card'), key = li.dataset.hudKey, kind = mk.dataset.hudlMark;
+      const label = (Sheet.HUD_PANELS.find(p => p[0] === key) || [])[1] || key;
+      const on = !Sheet.hudMarks(kind).includes(key);
+      Sheet.setHudMark(kind, key, on);
+      if (kind === 'hide' && on) Sheet.setHudMark('pin', key, false);   // a hidden panel is not pinned
+      const pin = Sheet.hudMarks('pin').includes(key), hide = Sheet.hudMarks('hide').includes(key);
+      li.classList.toggle('is-pinned', pin);
+      li.classList.toggle('is-hidden', hide);
+      li.querySelector('.hudl-pin').outerHTML = hudMarkBtn('pin', label, pin, hide);
+      li.querySelector('.hudl-hide').outerHTML = hudMarkBtn('hide', label, hide);
+      li.querySelector(`.hudl-${kind}`).focus({ preventScroll: true });
+      hudLayoutSave(list, !localStorage.getItem('sw_hud_order'));
+      Sound.play('toggle');
+      return;
+    }
+    const mv = e.target.closest('[data-hudl-move]');
+    if (!mv) return;
+    const li = mv.closest('.hudl-card'), up = mv.dataset.hudlMove === '-1';
+    const other = up ? li.previousElementSibling : li.nextElementSibling;
+    if (!other) return;
+    hudFlip(list, () => list.insertBefore(up ? li : other, up ? other : li));
+    hudLayoutSave(list);
+    Sound.play('toggle');
+    // Keep the arrow in hand, or its twin if this one just ran out of room.
+    (mv.disabled ? li.querySelector(`[data-hudl-move="${up ? 1 : -1}"]`) : mv).focus({ preventScroll: true });
+  }
+  // Dragging by the grip: the card follows the finger, and once its middle
+  // passes a neighbour's, the two change places. Near the top or bottom of
+  // the list, the list scrolls.
+  let _hudDrag = null;
+  function hudDragStart(e) {
+    const grip = e.target.closest('.hudl-grip');
+    if (!grip || e.button > 0) return;
+    e.preventDefault();
+    const li = grip.closest('.hudl-card');
+    _hudDrag = { li, list: li.parentElement, id: e.pointerId, grabY: e.clientY - li.getBoundingClientRect().top, ty: 0,
+      from: [...li.parentElement.children].map(x => x.dataset.hudKey).join() };
+    li.classList.add('dragging');
+    li.style.transition = 'none';
+    document.addEventListener('pointermove', hudDragMove);
+    document.addEventListener('pointerup', hudDragEnd);
+    document.addEventListener('pointercancel', hudDragEnd);
+  }
+  function hudDragMove(e) {
+    const g = _hudDrag;
+    if (!g || e.pointerId !== g.id) return;
+    e.preventDefault();
+    const { li, list } = g;
+    const lr = list.getBoundingClientRect();
+    if (e.clientY < lr.top + 32) list.scrollTop -= 10;
+    else if (e.clientY > lr.bottom - 32) list.scrollTop += 10;
+    const top = e.clientY - g.grabY, mid = top + li.offsetHeight / 2;
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    const middle = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    if (prev && mid < middle(prev)) hudFlip(list, () => list.insertBefore(li, prev));
+    else if (next && mid > middle(next)) hudFlip(list, () => list.insertBefore(next, li));
+    const natural = li.getBoundingClientRect().top - g.ty;
+    g.ty = top - natural;
+    li.style.transform = `translateY(${g.ty}px)`;
+  }
+  function hudDragEnd(e) {
+    const g = _hudDrag;
+    if (!g || e.pointerId !== g.id) return;
+    _hudDrag = null;
+    document.removeEventListener('pointermove', hudDragMove);
+    document.removeEventListener('pointerup', hudDragEnd);
+    document.removeEventListener('pointercancel', hudDragEnd);
+    const { li, list } = g;
+    li.classList.remove('dragging');
+    li.style.transition = 'transform 0.15s ease';
+    li.style.transform = '';
+    setTimeout(() => { li.style.transition = ''; }, 200);
+    if ([...list.children].map(x => x.dataset.hudKey).join() === g.from) return;
+    hudLayoutSave(list);
+    Sound.play('toggle');
+  }
+
   function closeLedger() {
     const w = document.querySelector('.ledger-backdrop');
     if (w) w.remove();
@@ -8297,6 +8495,7 @@ const Wizard = (() => {
     swap('.destiny-panel', Sheet.destinyBlock(state));
     swap('.init-panel', Sheet.initBlock(state, d));
     swap('.sess-panel', Sheet.sessionBlock(state));
+    Sheet.markHudPins($('#step-content'));   // a swapped panel loses its pin
   }
 
   // ── Campaigns (Cloud.table) ───────────────────────────────────────────

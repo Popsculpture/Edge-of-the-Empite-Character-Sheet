@@ -107,37 +107,45 @@ const Sheet = (() => {
     const chars   = (derived && derived.characteristics) || state.characteristics || {};
     const vBlock  = vehicleBlock(state, derived);
 
-    // Play mode's HUD runs in order of how often each part is used at the
-    // table, after the characteristics (kept on top as a slim row): the stats
+    // Play mode's HUD runs, by default, in order of how often each part is
+    // used at the table, after the characteristics (kept on top as a slim row): the stats
     // you track every turn, then what you roll every turn,
     // then what comes up now and then, then reference. An active Critical
     // Injury changes every roll, so while there is one its panel sits right
     // under the alerts; with none it is only the button to roll one, lower
     // down. The Sheet at the end of Creation reviews a build, so it keeps
     // the classic order with the characteristics first.
+    // The player can fold any panel below the stats and set their order
+    // (Settings > HUD layout); the default order is HUD_PANELS'.
     const play = document.body.classList.contains('play-mode');
     const hurt = Array.isArray(state.crits) && state.crits.length > 0;
+    const hud = play ? {
+      party: () => partyBlock(),
+      crit: () => critBlock(state),
+      destiny: () => destinyBlock(state),
+      init: () => initBlock(state, derived),
+      turn: () => turnBlock(state, derived),
+      weapons: () => weaponBlock(state, derived),
+      force: () => forcePowersBlock(state, derived),
+      skills: () => skillsBlock(derived, chars),
+      talents: () => talentsBlock(derived, species, state),
+      medbay: () => medbayBlock(state, derived),
+      session: () => sessionBlock(state),
+      companions: () => companionsBlock(state),
+      hangar: () => vBlock,
+      equipment: () => equipmentBlock(state, derived),
+      background: () => backgroundBlock(state),
+    } : null;
+    const hidden = play ? hudMarks('hide') : [];
+    const seq = play ? hudOrder().filter(k => !hidden.includes(k) || (k === 'crit' && hurt)) : [];
+    // An active Critical Injury changes every roll: its panel goes to the top.
+    if (hurt) { seq.splice(seq.indexOf('crit'), 1); seq.unshift('crit'); }
     const order = play ? [
       headerBlock(state, species, career, spec),
       charsBlock(chars, derived),
       derivedBlock(derived, state),
       alertBlock(state, derived),
-      partyBlock(),
-      hurt ? critBlock(state) : '',
-      destinyBlock(state),
-      initBlock(state, derived),
-      turnBlock(state, derived),
-      weaponBlock(state, derived),
-      forcePowersBlock(state, derived),
-      skillsBlock(derived, chars),
-      talentsBlock(derived, species, state),
-      medbayBlock(state, derived),
-      hurt ? '' : critBlock(state),
-      sessionBlock(state),
-      companionsBlock(state),
-      vBlock,
-      equipmentBlock(state, derived),
-      backgroundBlock(state),
+      ...seq.map(k => { const html = hud[k](); return html ? `<div class="hud-slot" data-hud="${k}">${html}</div>` : ''; }),
     ] : [
       headerBlock(state, species, career, spec),
       charsBlock(chars, derived),
@@ -154,6 +162,7 @@ const Sheet = (() => {
       <div class="sheet-root">
         ${order.join('')}
       </div>`;
+    if (play) { foldHudPanels(container); markHudPins(container); }
     // The redraw replaced the derived strip with a full-height one; put it
     // straight back into its compact pinned form if the page is scrolled past
     // it, before the browser paints the swap.
@@ -170,6 +179,146 @@ const Sheet = (() => {
       <div class="sheet-root social-root">
         ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
       </div>`;
+  }
+
+  // ── HUD layout ─────────────────────────────────────────────────────────
+  // The panels below the Derived Stats, in their default order, with what
+  // the layout menu (wizard.js) calls them and, for the ones that only show
+  // now and then, when. The order and which panels are folded belong to the
+  // device, not the character, so they are kept in localStorage.
+  const HUD_PANELS = [
+    ['party', 'Party', 'At a table'],
+    ['destiny', 'Destiny Pool'],
+    ['init', 'Initiative'],
+    ['turn', 'My turn'],
+    ['weapons', 'Weapons'],
+    ['force', 'Force Powers', 'Force users'],
+    ['skills', 'Skills'],
+    ['talents', 'Talents & Abilities'],
+    ['medbay', 'Medbay'],
+    ['crit', 'Critical Injuries', 'While you have one it moves to the top, and shows even if hidden'],
+    ['session', 'Obligation, Duty or Morality'],
+    ['companions', 'Companions', 'Once you have one'],
+    ['hangar', 'Hangar', 'Once you have a ship'],
+    ['equipment', 'Equipment'],
+    ['background', 'Background', 'Once written'],
+  ];
+  // The HUD layout's pin and eye icons (the player's own drawings).
+  const HUD_ICONS = {
+    unpin: '<svg class="hud-ico" viewBox="0 0 3480 4092" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0,4093.667c0.042,-3.958 62,-122.875 125.875,-241.583c17.292,-32.083 52.5,-97.708 78.292,-145.833c69.75,-130.125 73.958,-137.917 100,-185.417c30.333,-55.25 123.958,-230.167 235.292,-439.583c47.542,-89.375 93.083,-174.958 101.208,-190.208l14.792,-27.667l-14.208,-12.292c-164.458,-142.625 -251.917,-218.5 -289.167,-251.083c-25.208,-22 -73,-63.292 -106.25,-91.708c-33.208,-28.458 -77.458,-66.792 -98.292,-85.208c-20.792,-18.417 -59.667,-52.833 -86.333,-76.458l-48.542,-42.917l24.875,-49.625c39.542,-78.917 121.333,-231.042 124.875,-232.375c1.792,-0.708 14.25,-7.833 27.625,-15.917c13.417,-8.083 46,-26.083 72.375,-39.958c26.417,-13.917 65.792,-35.083 87.583,-47.042c21.792,-11.958 79.25,-42.625 127.708,-68.167c72.958,-38.458 91.25,-46.458 106.25,-46.5c21.917,0 250.292,17.792 374.75,29.25c49.458,4.583 97.5,8.292 106.75,8.292l16.833,0l41.458,-57.292c22.792,-31.5 72.167,-100.417 109.75,-153.125c37.542,-52.708 106.375,-149.042 152.958,-214.083c46.583,-65.083 86.292,-121.333 88.25,-125c3.75,-7.125 -1.208,-15.583 -45.833,-78.292c-40.75,-57.333 -199.875,-286.333 -207.917,-299.292l-7.792,-12.5l31.083,-79.167c143.917,-366.833 277.333,-700.125 282.125,-704.708c2.667,-2.583 33,-14.542 67.375,-26.5c34.375,-12 107.5,-37.542 162.5,-56.75c55,-19.208 101.167,-34.917 102.583,-34.958c8.375,-0.042 157.208,117.917 291.583,231.125c143,120.458 349.375,297.583 407.917,350.125c12.75,11.458 45.583,39.583 72.917,62.5c27.292,22.917 61.125,52 75.125,64.583c29.667,26.667 212.708,184.208 363.167,312.5c22.833,19.5 80.542,69.167 128.208,110.417c47.667,41.25 94.625,81.542 104.333,89.583c36.542,30.167 158.542,136.458 163.583,142.542c4.083,4.917 5,45.708 4.167,182.958l-1.083,176.583l-47.917,28.833c-26.375,15.875 -72.292,43.167 -102.083,60.708c-29.792,17.542 -121.667,71.917 -204.167,120.833c-150.917,89.542 -317.333,187.375 -370.083,217.583l-28.458,16.292l-50.708,-20.792c-27.917,-11.417 -85.458,-35.125 -127.833,-52.625c-73.333,-30.25 -115.875,-47.625 -158.875,-64.792l-19.25,-7.708l-24.25,34.167c-60,84.625 -108.417,152.5 -122.5,171.667c-8.375,11.458 -40.542,56.458 -71.417,100c-30.875,43.542 -83.75,117.833 -117.458,165.083l-61.333,85.958l45.333,93.208c50.5,103.875 87.625,183.25 156.208,333.958l14.75,32.375l-72.292,217.333l-72.333,217.375l-143.708,143.333l-143.708,143.375l-42.167,-34.75c-64.292,-53 -71.083,-58.625 -164.917,-137.083c-48.125,-40.208 -149.5,-125.5 -225.292,-189.542c-220.375,-186.25 -289.667,-244.542 -311.167,-261.708l-20.083,-16.125l-40.5,39.458c-39.167,38.167 -131.75,130.292 -683.167,679.917c-142.667,142.167 -259.375,256.667 -259.375,254.417Zm1759.5,-697.542l30.792,-26.833l51.333,-135.667c28.25,-74.667 55.667,-146.833 60.958,-160.458l9.583,-24.75l-30.625,-69c-16.875,-37.958 -46.917,-104.625 -66.833,-148.167c-19.917,-43.542 -47.458,-104.5 -61.208,-135.417c-13.792,-30.917 -33.417,-74.667 -43.625,-97.167l-18.625,-40.917l31.833,-44.5c17.5,-24.458 66.5,-93.25 108.917,-152.833c42.417,-59.583 86,-120.5 96.833,-135.417c10.833,-14.917 40.375,-56.167 65.625,-91.667c61.333,-86.208 232,-323.375 270.458,-375.875c11.292,-15.333 23.292,-27.958 26.75,-28.042c3.458,-0.042 45.625,15.917 93.75,35.458c48.125,19.542 141.458,57.208 207.417,83.667l119.875,48.083l38.458,-22.958c21.125,-12.625 60.917,-35.958 88.417,-51.875c27.5,-15.917 76.25,-44.75 108.333,-64.042c32.083,-19.333 78.958,-46.958 104.167,-61.375c25.208,-14.458 64.583,-37.375 87.5,-50.958c22.917,-13.583 47.75,-27.833 55.208,-31.667l13.542,-6.958l0,-122.25l-40.625,-34.833c-75.333,-64.625 -193.5,-167.792 -325.75,-284.5c-209.167,-184.542 -384.208,-336.917 -510.542,-444.375c-9.458,-8.042 -46.167,-40 -81.583,-71.042c-66.042,-57.875 -133.667,-116 -312.333,-268.333c-56.167,-47.875 -106.875,-91.458 -112.75,-96.792l-10.667,-9.708l-45.583,14.417l-45.583,14.458l-47.417,122.042c-49.792,128.208 -73.417,188.708 -119.333,305.375c-15.333,38.958 -31.583,80.708 -36.083,92.792l-8.25,21.917l28.875,38.5c43.042,57.333 193.417,263.792 238.583,327.542l24.708,34.875l-23.667,33.875c-13,18.583 -38.958,54.458 -57.625,79.667c-127.917,172.5 -243.583,329 -259.833,351.5c-10.542,14.583 -49.875,68 -87.417,118.75c-37.542,50.75 -82.542,111.667 -100,135.458c-24.5,33.333 -92.958,125.833 -98.417,132.958c-0.5,0.667 -22.25,-0.75 -48.375,-3.083c-26.083,-2.375 -86.792,-7.208 -134.917,-10.75c-48.125,-3.542 -143.417,-11.042 -211.75,-16.708c-186.375,-15.333 -154.625,-20.875 -296.208,51.792l-120.5,61.792l-13.667,26.667c-7.542,14.625 -13.792,28.708 -13.917,31.208c-0.125,2.542 34.875,34.417 77.708,70.833c42.875,36.458 87.542,74.667 99.292,85c11.708,10.333 44.375,38.458 72.542,62.5c28.167,24.042 83.5,71.875 122.958,106.25c83.208,72.5 289.125,248.542 374.625,320.292c32.417,27.167 82.333,69.667 111,94.458c28.667,24.75 76.583,65.333 106.542,90.125c29.958,24.833 83.417,69.833 118.75,100.042c54.708,46.75 160.417,136.125 228.875,193.458c10.333,8.625 30.917,26.083 45.833,38.75c14.917,12.667 28.375,22.625 30,22.125c1.583,-0.5 16.75,-13 33.667,-27.708Z"/></svg>',
+    pin: '<svg class="hud-ico" viewBox="0 0 595 718" fill="currentColor" aria-hidden="true" focusable="false"><g transform="matrix(1,0,0,1,-329.783503,-203)"> <path d="M601.802,911.21C601.802,904.985 555.36,795.76 553.96,790.75L552.92,787L356,787L356,710.58L371.26,695.04C379.65,686.49 403.3,662.51 423.82,641.75L461.12,604L538,604L538.23,555.75C538.35,529.21 538.46,491.07 538.48,471L538.5,434.5L427.96,433.5L423.64,426C421.26,421.88 416.93,414.45 414.02,409.5C411.11,404.55 403.92,392.18 398.03,382C386.39,361.87 361.94,319.87 353.49,305.5C350.58,300.55 343.87,289.13 338.58,280.12C332.39,269.59 329.28,263.35 329.85,262.62C330.34,262.01 339.01,251.2 349.12,238.61C359.23,226.01 369.73,212.85 372.46,209.36L377.41,203L626.96,203.05L876.5,203.1L884.5,213.54C893.49,225.28 897.78,230.78 912.64,249.65C918.34,256.88 923,263.43 923,264.2C923,264.98 921.59,267.83 919.86,270.55C912.22,282.6 859.27,369.97 852.32,382C849.93,386.12 842,399.4 834.69,411.5L821.39,433.5L767.7,433.76L714,434.02L714,604L791.58,604L820.04,633.17C835.69,649.22 859.18,673.18 872.23,686.42L895.95,710.5L895.98,747.75L896,785L876.25,785.14C865.39,785.22 821.24,785.56 778.15,785.89L699.8,786.5L697.5,795.5C696.24,800.45 692.18,816.2 688.48,830.5C684.78,844.8 674.739,871.246 670.489,887.746C653.929,951.936 655.196,882.77 639.573,909.273C634.866,917.259 601.801,919.425 601.802,911.21Z"/> </g> <g transform="matrix(0.89071,0,0,1,33.31685,-156.26087)"> <path d="M196.823,852.72C268.25,865.84 334.74,865.77 396.373,852.72" style="fill:none;stroke:currentColor;stroke-width:21.12px;"/> </g></svg>',
+    eye: '<svg class="hud-ico" viewBox="0 0 122.88 83.78" fill="currentColor" aria-hidden="true" focusable="false"><g><path d="M95.73,10.81c10.53,7.09,19.6,17.37,26.48,29.86l0.67,1.22l-0.67,1.21c-6.88,12.49-15.96,22.77-26.48,29.86 C85.46,79.88,73.8,83.78,61.44,83.78c-12.36,0-24.02-3.9-34.28-10.81C16.62,65.87,7.55,55.59,0.67,43.1L0,41.89l0.67-1.22 c6.88-12.49,15.95-22.77,26.48-29.86C37.42,3.9,49.08,0,61.44,0C73.8,0,85.45,3.9,95.73,10.81L95.73,10.81z M60.79,22.17l4.08,0.39 c-1.45,2.18-2.31,4.82-2.31,7.67c0,7.48,5.86,13.54,13.1,13.54c2.32,0,4.5-0.62,6.39-1.72c0.03,0.47,0.05,0.94,0.05,1.42 c0,11.77-9.54,21.31-21.31,21.31c-11.77,0-21.31-9.54-21.31-21.31C39.48,31.71,49.02,22.17,60.79,22.17L60.79,22.17L60.79,22.17z M109,41.89c-5.5-9.66-12.61-17.6-20.79-23.11c-8.05-5.42-17.15-8.48-26.77-8.48c-9.61,0-18.71,3.06-26.76,8.48 c-8.18,5.51-15.29,13.45-20.8,23.11c5.5,9.66,12.62,17.6,20.8,23.1c8.05,5.42,17.15,8.48,26.76,8.48c9.62,0,18.71-3.06,26.77-8.48 C96.39,59.49,103.5,51.55,109,41.89L109,41.89z"/></g></svg>',
+    eyeOff: '<svg class="hud-ico" viewBox="0 0 122.88 96.32" fill="currentColor" aria-hidden="true" focusable="false"><g><path d="M104.54,23.28c6.82,6.28,12.8,14.02,17.67,22.87l0.67,1.22l-0.67,1.21c-6.88,12.49-15.96,22.77-26.48,29.86 c-8.84,5.95-18.69,9.67-29.15,10.59l6.73-11.66c5.25-1.42,10.24-3.76,14.89-6.9c8.18-5.51,15.29-13.45,20.79-23.1 c-2.98-5.22-6.43-9.94-10.26-14.05L104.54,23.28L104.54,23.28z M88.02,0l17.84,10.3L56.2,96.32l-17.83-10.3l0.69-1.2 c-4.13-1.69-8.11-3.83-11.9-6.38C16.62,71.35,7.55,61.07,0.67,48.59L0,47.37l0.67-1.22C7.55,33.67,16.62,23.39,27.15,16.3 C37.42,9.38,49.08,5.48,61.44,5.48c7.35,0,14.44,1.38,21.14,3.94L88.02,0L88.02,0L88.02,0z M44.36,75.63l5-8.67 c-5.94-3.78-9.89-10.42-9.89-17.99c0-11.77,9.54-21.31,21.31-21.31c3.56,0,6.92,0.87,9.87,2.42l6.61-11.44 c-5.04-1.85-10.35-2.85-15.83-2.85c-9.61,0-18.71,3.06-26.76,8.48c-8.18,5.51-15.29,13.45-20.8,23.11 c5.5,9.66,12.62,17.6,20.8,23.1C37.76,72.55,41,74.28,44.36,75.63L44.36,75.63z M63.93,41.74l6.73-11.66 c-1.82-0.95-3.77-1.64-5.79-2.03c-1.45,2.18-2.31,4.82-2.31,7.67C62.56,37.88,63.06,39.93,63.93,41.74L63.93,41.74L63.93,41.74z"/></g></svg>',
+  };
+  const HUD_ORDER_KEY = 'sw_hud_order', HUD_FOLD_KEY = 'sw_hud_fold';
+  // Pinned panels stick under the Derived Stats once scrolled to; hidden
+  // ones are left off the HUD. Each is a list of panel keys.
+  const HUD_MARK_KEYS = { pin: 'sw_hud_pin', hide: 'sw_hud_hide' };
+  function hudMarks(kind) {
+    const v = readJson(HUD_MARK_KEYS[kind], []);
+    return Array.isArray(v) ? v.filter(k => typeof k === 'string') : [];
+  }
+  function setHudMark(kind, key, on) {
+    const list = hudMarks(kind).filter(k => k !== key);
+    if (on) list.push(key);
+    try { localStorage.setItem(HUD_MARK_KEYS[kind], JSON.stringify(list)); } catch (e) { /* remembered until reload */ }
+  }
+  const readJson = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? dflt : v; } catch (e) { return dflt; } };
+  // The saved order, less anything this version does not know, with any
+  // panel it does not mention (a newer one) at its default place.
+  function hudOrder() {
+    const all = HUD_PANELS.map(p => p[0]);
+    const saved = readJson(HUD_ORDER_KEY, []);
+    const out = (Array.isArray(saved) ? saved : []).filter((k, i, a) => all.includes(k) && a.indexOf(k) === i);
+    all.forEach((k, i) => { if (!out.includes(k)) out.splice(Math.min(i, out.length), 0, k); });
+    return out;
+  }
+  function setHudOrder(keys) {
+    try {
+      if (keys) localStorage.setItem(HUD_ORDER_KEY, JSON.stringify(keys));
+      else localStorage.removeItem(HUD_ORDER_KEY);
+    } catch (e) { /* full: the order holds until the page reloads */ }
+  }
+  // Open or folded, per panel. The panels that fold by design (Destiny Pool,
+  // Initiative, My turn, Medbay, Critical Injuries, the session checks)
+  // start folded; the rest start open.
+  const FOLD_FIRST = new Set(['destiny', 'init', 'turn', 'medbay', 'crit', 'session']);
+  const isHudFold = id => FOLD_FIRST.has(id) || id.startsWith('hud:');
+  let _hudFold = null;
+  function hudFoldOpen(id) {
+    if (!_hudFold) _hudFold = readJson(HUD_FOLD_KEY, {}) || {};
+    return typeof _hudFold[id] === 'boolean' ? _hudFold[id] : !FOLD_FIRST.has(id);
+  }
+  function setHudFold(id, open) {
+    hudFoldOpen(id);
+    _hudFold[id] = open;
+    try { localStorage.setItem(HUD_FOLD_KEY, JSON.stringify(_hudFold)); } catch (e) { /* remembered until reload */ }
+  }
+  // Panels built without a fold get one here: the title becomes the bar
+  // that opens and closes it, with a chevron, and the rest goes in its
+  // .card-detail. The click handling is the cards' (wizard.js).
+  function foldHudPanels(root) {
+    root.querySelectorAll('.hud-slot > .sheet-panel:not([data-talent-toggle])').forEach(p => {
+      const title = p.querySelector(':scope > .sheet-panel-title');
+      if (!title) return;   // the party strip has no title to fold to
+      const id = 'hud:' + p.parentElement.dataset.hud, open = hudFoldOpen(id);
+      p.classList.add('hud-fold', 'hud-fold-auto');
+      p.classList.toggle('open', open);
+      p.dataset.talentToggle = id;
+      const body = document.createElement('div');
+      body.className = 'card-detail hud-body';
+      while (title.nextSibling) body.appendChild(title.nextSibling);
+      p.appendChild(body);
+      title.insertAdjacentHTML('beforeend', `<button type="button" class="card-chev" data-card-chev aria-expanded="${open}" aria-label="Show or hide the panel">&#9662;</button>`);
+    });
+  }
+
+  // Back to the HUD as it comes: the default order, nothing pinned or
+  // hidden, every panel open or folded as it starts.
+  function resetHud() {
+    [HUD_ORDER_KEY, HUD_FOLD_KEY, HUD_MARK_KEYS.pin, HUD_MARK_KEYS.hide].forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) { /* nothing saved to clear */ }
+    });
+    _hudFold = null;
+  }
+
+  // Pinned panels: position: sticky under the Derived Stats (at their
+  // compact height, --strip-pin-h), each one below the pinned panels above
+  // it (--pin-off). A ResizeObserver restacks them as they fold and unfold.
+  // Run again after a panel is swapped in place (wizard.js redrawTablePanels).
+  let _pinWatch = null;
+  function markHudPins(root) {
+    const pins = hudMarks('pin');
+    root.querySelectorAll('.hud-slot').forEach(slot => {
+      const p = slot.firstElementChild;
+      if (!p || !pins.includes(slot.dataset.hud) || p.classList.contains('hud-pinned')) return;
+      p.classList.add('hud-pinned');
+      const title = p.querySelector(':scope > .sheet-panel-title');
+      if (title) title.insertAdjacentHTML('afterbegin', `<span class="hud-pin-mark" title="Pinned (Settings, HUD layout)">${HUD_ICONS.pin}</span>`);
+    });
+    if (_pinWatch) _pinWatch.disconnect();
+    const list = [...root.querySelectorAll('.hud-pinned')];
+    if (list.length && typeof ResizeObserver === 'function') {
+      _pinWatch = new ResizeObserver(stackPins);
+      list.forEach(p => _pinWatch.observe(p));
+    }
+    stackPins();
+  }
+  function stackPins() {
+    let off = 0;
+    document.querySelectorAll('.sheet-root .hud-pinned').forEach(p => {
+      const v = off + 'px';
+      if (p.style.getPropertyValue('--pin-off') !== v) p.style.setProperty('--pin-off', v);
+      off += p.offsetHeight;
+    });
+    syncPins();
+  }
+  // A pinned panel that has stuck gets a shadow, like the strip.
+  function syncPins() {
+    document.querySelectorAll('.sheet-root .hud-pinned').forEach(p => {
+      const at = parseFloat(getComputedStyle(p).top) || 0;
+      p.classList.toggle('pin-stuck', window.scrollY > 0 && p.getBoundingClientRect().top <= at + 1);
+    });
   }
 
   // ── Pinned Derived Stats strip ─────────────────────────────────────────
@@ -211,6 +360,10 @@ const Sheet = (() => {
     const full = strip.offsetHeight;
     strip.classList.toggle('stuck', stuck);
     const to = strip.offsetHeight;
+    // Pinned panels stick under the strip's compact form.
+    let compact = to;
+    if (!stuck) { strip.classList.add('stuck'); compact = strip.offsetHeight; strip.classList.remove('stuck'); }
+    if (root.style.getPropertyValue('--strip-pin-h') !== compact + 'px') root.style.setProperty('--strip-pin-h', compact + 'px');
     const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (stuck && (still || root.scrollHeight - window.innerHeight < window.scrollY - 0.5)) {
       strip.style.marginBottom = Math.max(0, full - to) + 'px';
@@ -227,12 +380,13 @@ const Sheet = (() => {
       strip.style.transition = strip.style.height = '';
       strip.classList.remove('swap');
       settle();
+      syncPins();   // the pinned panels have moved with the strip
     }, STRIP_MS + 40);
   }
   let _stripFrame = 0;
   const queueStripSync = force => {
     if (_stripFrame) return;
-    _stripFrame = requestAnimationFrame(() => { _stripFrame = 0; syncStickyStrip(force); });
+    _stripFrame = requestAnimationFrame(() => { _stripFrame = 0; syncStickyStrip(force); syncPins(); });
   };
   window.addEventListener('scroll', () => queueStripSync(false), { passive: true });
   window.addEventListener('resize', () => queueStripSync(true));
@@ -1794,6 +1948,7 @@ const Sheet = (() => {
   // page starts everything collapsed again.
   const _openCards = new Set();
   function toggleCard(id) {
+    if (isHudFold(id)) { const open = !hudFoldOpen(id); setHudFold(id, open); return open; }
     if (_openCards.has(id)) _openCards.delete(id); else _openCards.add(id);
     return _openCards.has(id);
   }
@@ -1804,7 +1959,7 @@ const Sheet = (() => {
   // button), so the card itself is not a button; its chevron (chev) is the
   // keyboard control instead, and a tap on the card's empty space still flips it.
   function cardToggle(id, opts) {
-    const open = _viewOnly || _openCards.has(id);
+    const open = _viewOnly || (isHudFold(id) ? hudFoldOpen(id) : _openCards.has(id));
     const inner = !!(opts && opts.inner);
     return {
       open,
@@ -3827,7 +3982,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };

@@ -5062,6 +5062,94 @@ html.vp-mobile .destiny-token.mini { width: 26px; height: 26px; }
 .crit-panel:not(.open) .crit-status { margin-left: auto; }
 .crit-status { white-space: nowrap; }
 html.vp-mobile .hud-fold > .sheet-panel-title { gap: 8px; }
+/* Panels that fold because the player can fold every HUD panel (Weapons,
+   Skills, Talents, Equipment ...): sheet.js moves all but the title into a
+   .card-detail and puts a chevron at the end of the title. */
+.hud-slot { display: contents; }
+.hud-fold-auto > .sheet-panel-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.hud-fold-auto > .sheet-panel-title > .card-chev { margin-left: auto; }
+.hud-fold-auto:not(.open) { padding-bottom: 12px; }
+.hud-fold-auto:not(.open) > .sheet-panel-title { border-bottom-color: transparent; padding-bottom: 0; }
+/* Pinned (Settings > HUD layout): sticks under the Derived Stats' compact
+   form once scrolled to, below any pinned panel above it (sheet.js sets
+   --strip-pin-h and --pin-off). Under the strip, never over it, and kept to
+   part of the screen so a long panel scrolls inside instead of hiding the
+   page. */
+.sheet-panel.hud-pinned {
+  position: sticky; z-index: 39;
+  top: calc(var(--sticky-h, 0px) + var(--strip-pin-h, 0px) + var(--pin-off, 0px));
+  max-height: 45vh; overflow-y: auto; overscroll-behavior: contain;
+  transition: box-shadow 0.2s;
+}
+.sheet-panel.hud-pinned.pin-stuck { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+.hud-pin-mark { display: inline-flex; flex: none; color: var(--accent); margin-right: 6px; vertical-align: -2px; }
+.hud-pin-mark .hud-ico { width: 11px; height: 13px; }
+@media print { .hud-pin-mark { display: none; } .sheet-panel.hud-pinned { position: static; max-height: none; overflow: visible; } }
+
+/* ── HUD layout (Settings > HUD layout) ───────────────────────────────── */
+.hudl-backdrop {
+  position: fixed; inset: 0; z-index: 1350; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(0, 0, 0, 0.65); animation: tx-dim 0.18s ease-out both;
+}
+.hudl-pop {
+  display: flex; flex-direction: column; width: min(440px, 100%); max-height: min(88vh, 820px);
+  background: var(--surface); border: 1px solid var(--accent-border); border-radius: 10px;
+  box-shadow: 0 0 26px var(--accent-bg), 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: tx-open 0.22s cubic-bezier(.2, .8, .3, 1) both;
+}
+.hudl-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 8px 16px; }
+.hudl-head h3 { margin: 0; font-size: 0.9rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.hudl-note { margin: 0 16px 10px; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
+.hudl-list {
+  list-style: none; margin: 0; padding: 4px 12px 10px; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0;
+}
+.hudl-card {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 6px 0 0;
+  background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent-border); border-radius: 6px;
+}
+.hudl-card.dragging {
+  z-index: 2; border-color: var(--accent); border-left-color: var(--accent);
+  box-shadow: 0 0 16px var(--accent-bg), 0 10px 24px rgba(0, 0, 0, 0.55);
+}
+.hudl-grip {
+  align-self: stretch; display: grid; grid-template-columns: repeat(2, 4px); grid-auto-rows: 4px; gap: 3px;
+  align-content: center; justify-content: center; width: 38px; flex: none; cursor: grab; touch-action: none; color: var(--muted);
+}
+.hudl-grip i { display: contents; }
+.hudl-grip i::before, .hudl-grip i::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.hudl-card.dragging .hudl-grip { cursor: grabbing; color: var(--accent); }
+.hudl-name {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  font: 700 0.72rem/1.25 var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--text);
+}
+.hudl-name small { font-size: 0.68rem; font-weight: 400; line-height: 1.2; letter-spacing: 0.02em; text-transform: none; color: var(--muted); }
+.hudl-move {
+  flex: none; width: 34px; height: 30px; display: grid; place-items: center; padding: 0;
+  background: transparent; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font-size: 0.7rem; cursor: pointer;
+}
+.hudl-move:hover:not(:disabled) { color: var(--text); border-color: var(--accent-border); }
+.hudl-move:disabled { opacity: 0.3; cursor: default; }
+.hudl-mark {
+  flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0;
+  background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--muted); cursor: pointer;
+}
+.hudl-mark .hud-ico { width: 16px; height: 16px; }
+.hudl-pin .hud-ico { width: 14px; height: 17px; }
+.hudl-mark:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
+.hudl-mark.on { color: var(--accent); border-color: var(--accent-border); background: var(--accent-bg); }
+.hudl-mark:disabled { opacity: 0.25; cursor: default; }
+.hudl-mark:focus-visible, .hudl-move:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hudl-card.is-pinned { border-left-color: var(--accent); }
+.hudl-card.is-hidden .hudl-name, .hudl-card.is-hidden .hudl-grip { opacity: 0.45; }
+.hudl-card.is-hidden .hudl-name { text-decoration: line-through; text-decoration-color: var(--muted); }
+.hudl-card.is-hidden .hudl-name small { text-decoration: none; }
+html.vp-mobile .hudl-card { gap: 4px; }
+html.vp-mobile .hudl-grip { width: 30px; }
+html.vp-mobile .hudl-move { width: 30px; }
+.hudl-foot { display: flex; gap: 8px; padding: 10px 16px 14px; border-top: 1px solid var(--border); }
+.hudl-foot .hudl-done { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .hudl-backdrop, .hudl-pop { animation: none; } }
 
 /* ── Session checks (HUD): Obligation, Duty, Morality ──────────────────── */
 .sess-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
