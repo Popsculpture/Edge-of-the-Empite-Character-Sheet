@@ -2130,10 +2130,20 @@ const Engine = (() => {
       return x ? Math.max(1, x.count || 1) : 0;
     };
     const parts = adds ? [['Brawn', brawn], ['Weapon', dmg]] : [['Weapon', dmg]];
+    // What the dice tray offers once the attack lands: the Crit rating, every
+    // quality with its rating, and what adds to a Critical Injury roll
+    // (Lethal Blows, +10 a rank, on people only).
+    const critN = parseInt(weapon.crit, 10);
+    const quals = (weapon.qualities || []).filter(x => x && x.key)
+      .map(x => [x.key, x.count ? Math.max(1, x.count) : 0]);
+    let lethal = 0;
+    if (!vehicle) for (const t of (derived && derived.talents) || []) if (!t.inert && t.name === 'Lethal Blows') lethal += t.rank || 1;
     return {
       base: dmg + (adds ? brawn : 0), parts, vehicle,
       pierce: q('PIERCE'), breach: q('BREACH'), autofire: !!q('AUTOFIRE'), linked: q('LINKED'),
       stun: !!q('STUNDAMAGE'), stunSet: !!q('STUNSETTING'), ion: !!q('ION'), blast: q('BLAST'),
+      crit: Number.isFinite(critN) && critN > 0 ? critN : 0, quals,
+      critPlus: lethal ? [['Lethal Blows', 10 * lethal]] : [],
     };
   }
 

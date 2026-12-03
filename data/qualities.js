@@ -8,62 +8,62 @@ window.SW.weaponQualities = {
   "AUTOFIRE": {
     "name": "Auto-Fire",
     "ranked": false,
-    "desc": "May spend [ADVANTAGE][ADVANTAGE] to hit additional targets or the same target again; attacker may activate but adds [DIFFICULTY]."
+    "desc": "Optional: using it adds a difficulty die to the attack. On a hit, each [ADVANTAGE][ADVANTAGE] buys another hit for the weapon's damage plus the net successes, as often as you can pay. Extra hits can go to other targets named before the roll, and each hit can trigger its own Critical Injury."
   },
   "BLAST": {
     "name": "Blast",
     "ranked": true,
-    "desc": "On a hit with [ADVANTAGE][ADVANTAGE] (or any [ADVANTAGE] if it misses), deals Blast damage to everyone engaged with the target."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] deals the Blast rating plus the net successes to everyone engaged with the target. On a miss, [ADVANTAGE][ADVANTAGE][ADVANTAGE] deals the Blast rating to the target and everyone engaged with it."
   },
   "BREACH": {
     "name": "Breach",
     "ranked": true,
-    "desc": "Ignores 1 point of armor or vehicle Soak per rank (each rank = 10 armor on vehicle scale)."
+    "desc": "Ignores 1 point of armor per rank, which is 10 points of soak."
   },
   "BURN": {
     "name": "Burn",
     "ranked": true,
-    "desc": "Target continues to suffer the weapon's listed damage for rounds equal to Burn rating."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] sets the target alight: it takes the weapon's base damage at the start of each of its turns for rounds equal to the rating. An Average Coordination check as an action (Easy on soft ground), or diving into water, puts it out."
   },
   "CONCUSSIVE": {
     "name": "Concussive",
     "ranked": true,
-    "desc": "On a hit, target is staggered (cannot act) for a number of rounds equal to Concussive rating."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] staggers the target for rounds equal to the rating: it can't take actions."
   },
   "CORTOSIS": {
     "name": "Cortosis",
     "ranked": false,
-    "desc": "Weapon cannot be damaged by Sunder; it can never gain the Defensive quality."
+    "desc": "A cortosis weapon is immune to Sunder. Cortosis armor's soak can't be ignored by Pierce or Breach."
   },
   "CUMBERSOME": {
     "name": "Cumbersome",
     "ranked": true,
-    "desc": "Requires Brawn equal to the Cumbersome rating; each point short adds [SETBACK] to checks."
+    "desc": "Needs Brawn equal to the rating; each point short makes checks with it one step harder."
   },
   "DEFENSIVE": {
     "name": "Defensive",
     "ranked": true,
-    "desc": "Grants melee defense equal to the Defensive rating."
+    "desc": "Adds its rating to the wielder's melee defense."
   },
   "DEFLECTION": {
     "name": "Deflection",
     "ranked": true,
-    "desc": "Grants ranged defense equal to the Deflection rating."
+    "desc": "Adds its rating to the wielder's ranged defense."
   },
   "DISORIENT": {
     "name": "Disorient",
     "ranked": true,
-    "desc": "On a hit with [ADVANTAGE], target is disoriented for rounds equal to Disorient rating (adds [SETBACK] to its checks)."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] disorients the target for rounds equal to the rating: [SETBACK] on each of its checks."
   },
   "ENSNARE": {
     "name": "Ensnare",
     "ranked": true,
-    "desc": "On a hit, may immobilize the target for rounds equal to Ensnare rating."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] immobilizes the target for rounds equal to the rating: no maneuvers. It can try a Hard Athletics check as its action to break free."
   },
   "GUIDED": {
     "name": "Guided",
     "ranked": true,
-    "desc": "Missed attacks may still hit on a later round using [ADVANTAGE] spent from the original check."
+    "desc": "On a miss, [ADVANTAGE][ADVANTAGE][ADVANTAGE] lets the shot attack again at the end of the round with Ability dice equal to the rating, its difficulty set by comparing silhouette 0 with the target's. That roll can pay to try again."
   },
   "INACCURATE": {
     "name": "Inaccurate",
@@ -73,42 +73,42 @@ window.SW.weaponQualities = {
   "INFERIOR": {
     "name": "Inferior",
     "ranked": false,
-    "desc": "A poorly made item; the wielder suffers added [THREAT] or reduced effect."
+    "desc": "Poorly made: an automatic [THREAT] on checks with it, and 1 less damage."
   },
   "ION": {
     "name": "Ion",
     "ranked": false,
-    "desc": "Damages droids and vehicles as strain/system strain rather than wounds."
+    "desc": "Damage is dealt as system strain (strain to droids) rather than hull trauma or wounds. Armor and soak still reduce it."
   },
   "KNOCKDOWN": {
     "name": "Knockdown",
     "ranked": false,
-    "desc": "On a hit, may spend [ADVANTAGE] to knock the target prone."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] knocks the target prone, plus [ADVANTAGE] for each silhouette above 1."
   },
   "LIMITEDAMMO": {
     "name": "Limited Ammo",
     "ranked": true,
-    "desc": "May be fired a number of times equal to the rating before it must be reloaded."
+    "desc": "Can make attacks equal to the rating, then needs a maneuver to reload."
   },
   "LINKED": {
     "name": "Linked",
     "ranked": true,
-    "desc": "On a hit, may spend [ADVANTAGE][ADVANTAGE] per rank to score one additional hit."
+    "desc": "On a hit, each [ADVANTAGE][ADVANTAGE] buys another hit on the same target, up to the rating, for the weapon's damage plus the net successes."
   },
   "PIERCE": {
     "name": "Pierce",
     "ranked": true,
-    "desc": "Ignores points of the target's Soak equal to the Pierce rating."
+    "desc": "Ignores points of soak equal to the rating."
   },
   "PREPARE": {
     "name": "Prepare",
     "ranked": true,
-    "desc": "Requires a number of preparation maneuvers equal to the rating before it can be used."
+    "desc": "Needs preparation maneuvers equal to the rating before it can attack."
   },
   "SLOWFIRING": {
     "name": "Slow Firing",
     "ranked": true,
-    "desc": "Cannot be fired again until a number of rounds equal to the rating have passed."
+    "desc": "After firing, wait rounds equal to the rating before it fires again."
   },
   "STAGGER": {
     "name": "Stagger",
@@ -118,47 +118,47 @@ window.SW.weaponQualities = {
   "STUN": {
     "name": "Stun",
     "ranked": true,
-    "desc": "May deal stun damage equal to the Stun rating instead of normal damage."
+    "desc": "On a hit, [ADVANTAGE][ADVANTAGE] deals strain equal to the Stun rating."
   },
   "STUNDAMAGE": {
     "name": "Stun Damage",
     "ranked": false,
-    "desc": "Deals only stun damage (wounds, but ignores Soak from armor as the rules describe)."
+    "desc": "Deals its damage as strain instead of wounds; soak still reduces it."
   },
   "STUNDAMAGEDROID": {
     "name": "Stun Damage (Droid Only)",
     "ranked": false,
-    "desc": ""
+    "desc": "Against droids only, deals its damage as strain instead of wounds; soak still reduces it."
   },
   "STUNDROID": {
     "name": "Stun (Droid Only)",
     "ranked": true,
-    "desc": ""
+    "desc": "Against droids only: on a hit, [ADVANTAGE][ADVANTAGE] deals strain equal to the rating."
   },
   "STUNSETTING": {
     "name": "Stun Setting",
     "ranked": false,
-    "desc": "May be set to stun, dealing strain instead of wounds with no change to damage."
+    "desc": "As a free action, switch to stun: the weapon deals strain instead of wounds (soak still applies), and its range drops to short."
   },
   "SUNDER": {
     "name": "Sunder",
     "ranked": false,
-    "desc": "On a hit, may spend [ADVANTAGE] to damage (one step) a weapon or item the target is using."
+    "desc": "On a hit, [ADVANTAGE] damages an item the target is holding by one step (minor, moderate, major, then destroyed). Can be bought again on the same item."
   },
   "SUPERIOR": {
     "name": "Superior",
     "ranked": false,
-    "desc": ""
+    "desc": "Finely made: an automatic [ADVANTAGE] on checks with it, and 1 more damage."
   },
   "TRACTOR": {
     "name": "Tractor",
     "ranked": true,
-    "desc": "Locks a target in place with a tractor beam of strength equal to the rating."
+    "desc": "Once it hits, the target can't move unless its pilot passes a Piloting check whose difficulty is the rating."
   },
   "UNWIELDY": {
     "name": "Unwieldy",
     "ranked": true,
-    "desc": "Requires Agility equal to the Unwieldy rating; each point short adds [SETBACK] to checks."
+    "desc": "Needs Agility equal to the rating; each point short makes checks with it one step harder."
   },
   "VICIOUS": {
     "name": "Vicious",
@@ -168,6 +168,6 @@ window.SW.weaponQualities = {
   "VICIOUSDROID": {
     "name": "Vicious (Droid Only)",
     "ranked": true,
-    "desc": ""
+    "desc": "Against droids only: adds 10 per rank to any Critical Injury it inflicts."
   }
 };

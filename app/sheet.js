@@ -2719,7 +2719,8 @@ const Sheet = (() => {
               const qs = String(wp.qualities || ''), qn = re => { const m = qs.match(re); return m ? (+m[1] || 1) : 0; };
               const hit = Number.isFinite(+dmg) && dmg !== '—' ? esc(JSON.stringify({ base: +dmg, parts: [['Weapon', +dmg]],
                 pierce: qn(/Pierce\s*(\d*)/i), breach: qn(/Breach\s*(\d*)/i), autofire: /Auto-?fire/i.test(qs), linked: qn(/Linked\s*(\d*)/i),
-                stun: /Stun Damage/i.test(qs), stunSet: /Stun Setting/i.test(qs) })) : '';
+                stun: /Stun Damage/i.test(qs), stunSet: /Stun Setting/i.test(qs), blast: qn(/Blast\s*(\d*)/i),
+                crit: Math.max(0, parseInt(wp.crit, 10) || 0), quals: qualsFromText(qs), critPlus: [] })) : '';
               const x = wp.src === 'book' ? xBtn('off', `data-kind="w" data-name="${esc(wp.name)}"`, 'Set aside')
                 : wp.src === 'own' ? xBtn('take', `data-id="${esc(wp.id)}"`, 'Take back') : xBtn('del', `data-id="${esc(wp.id)}"`, 'Remove');
               return `<div class="cstat-wpn">
@@ -3505,6 +3506,21 @@ const Sheet = (() => {
     const qd = SW.weaponQualities && SW.weaponQualities[q.key];
     const nm = (qd && qd.name) || q.name || q.key;
     return `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key || nm)}">${esc(nm)}${q.count ? ' ' + q.count : ''}</span>`;
+  }
+  // A book line of qualities ("Blast 2, Vicious 3 (droids only)") as the
+  // [key, rating] pairs an attack profile carries.
+  function qualsFromText(qs) {
+    const Q = SW.weaponQualities || {};
+    const norm = s => String(s).toLowerCase().replace(/[^a-z]/g, '');
+    const out = [];
+    for (const raw of String(qs || '').split(/,/)) {
+      const m = raw.trim().match(/^([A-Za-z][A-Za-z\s-]*?)\s*(\d+)?\s*(\(droids? only\))?$/i);
+      if (!m) continue;
+      const want = norm(m[1]) + (m[3] ? 'droid' : '');
+      const key = Object.keys(Q).find(k => norm(k) === want || norm(Q[k].name) === want);
+      if (key) out.push([key, m[2] ? +m[2] : 0]);
+    }
+    return out;
   }
   function qualChips(list) {
     const chips = (list || []).map(qualChip).join('');

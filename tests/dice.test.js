@@ -87,3 +87,35 @@ test('damage: weapon, successes and talents, then what soak lets through', () =>
   // Extra hits from Auto-fire or Linked deal the weapon and the successes only.
   assert.equal(Dice.hitDamage(blaster, 2, [{ name: 'Point Blank', fx: [['damage', 2]], k: 1 }], null).next, 8);
 });
+
+test('after a hit: the qualities the roll can buy, with their numbers', () => {
+  const { Dice } = loadTray();
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const flamer = { base: 5, parts: [['Weapon', 5]], crit: 2,
+    quals: [['BLAST', 2], ['BURN', 2], ['PIERCE', 2], ['VICIOUS', 3], ['KNOCKDOWN', 0], ['SUNDER', 0], ['LIMITEDAMMO', 1]] };
+  const hit = plain(Dice.hitQualities(flamer, { s: 3, a: 2, tr: 0 }));
+  const by = k => hit.rows.find(r => r.key === k);
+  assert.deepEqual(hit.rows.map(r => r.key), ['BLAST', 'BURN', 'KNOCKDOWN', 'SUNDER'], 'passive qualities are not on the list');
+  assert.equal(by('BLAST').c, 2);
+  assert.match(by('BLAST').t, /takes 5 damage/, 'Blast 2 plus 3 net successes');
+  assert.match(by('BURN').t, /takes 5 damage .* for 2 rounds/);
+  assert.equal(by('SUNDER').c, 1);
+  assert.match(by('KNOCKDOWN').more, /silhouette/);
+  assert.deepEqual(hit.after, ['Limited Ammo 1: one shot, then a maneuver to reload.']);
+  // A miss can still buy Blast (for 3) and Guided, and nothing else.
+  const miss = plain(Dice.hitQualities(Object.assign({}, flamer, { quals: flamer.quals.concat([['GUIDED', 3]]) }), { s: 0, a: 3, tr: 0 }));
+  assert.deepEqual(miss.rows.map(r => [r.key, r.c]), [['BLAST', 3], ['GUIDED', 3]]);
+  assert.match(miss.rows[0].t, /take 2 damage/);
+  assert.match(miss.rows[1].t, /3 Ability dice/);
+});
+
+test('a Critical Injury roll adds Vicious, Lethal Blows, old crits and extra buys', () => {
+  const { Dice } = loadTray();
+  const plain = v => JSON.parse(JSON.stringify(v));
+  const h = { base: 5, crit: 2, quals: [['VICIOUS', 3], ['VICIOUSDROID', 2]], critPlus: [['Lethal Blows', 20]] };
+  let p = plain(Dice.critPlan(h, { crits: 0, times: 1, droid: false }));
+  assert.deepEqual([p.cost, p.add], [2, 50], 'Vicious 3 and Lethal Blows 2; droid-only Vicious left out');
+  p = plain(Dice.critPlan(h, { crits: 2, times: 3, droid: true }));
+  assert.equal(p.add, 30 + 20 + 20 + 20 + 20, 'plus droid Vicious 2, two old crits, two extra buys');
+  assert.equal(plain(Dice.critPlan({ crit: 3, quals: [] }, { crits: 0, times: 1 })).add, 0);
+});

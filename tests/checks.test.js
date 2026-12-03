@@ -117,3 +117,22 @@ test('a weapon that adds Brawn counts it, and its qualities come along', () => {
   assert.deepEqual([v.base, v.breach, v.blast, v.vehicle], [6, 4, 4, true]);
   assert.equal(Engine.attackProfile(who({}), { damage: '—' }, {}), null);
 });
+
+test('an attack brings its Crit rating, every quality, and Lethal Blows for the crit roll', () => {
+  const flamer = SW.weapons.find(w => w.key === 'FIRECALLFLAMEPROJ');
+  const p = plain(Engine.attackProfile(who({ 'Lethal Blows': 2 }), flamer, { scale: 'personal' }));
+  assert.equal(p.crit, 2);
+  assert.deepEqual(p.quals, [['BLAST', 2], ['BURN', 2], ['PIERCE', 2], ['VICIOUS', 3]]);
+  assert.deepEqual(p.critPlus, [['Lethal Blows', 20]]);
+  const launcher = SW.vehicleWeapons.find(w => w.key === 'AFCML');
+  const v = plain(Engine.attackProfile(who({ 'Lethal Blows': 2 }), launcher, { scale: 'vehicle' }));
+  assert.equal(v.crit, 3);
+  assert.deepEqual(v.critPlus, [], 'Lethal Blows is for Critical Injuries, not ship hits');
+});
+
+test('every quality the dice tray can price after a hit is a real quality', () => {
+  const keys = new Set(Object.keys(SW.weaponQualities));
+  for (const k of ['AUTOFIRE', 'LINKED', 'BLAST', 'BURN', 'CONCUSSIVE', 'DISORIENT', 'ENSNARE', 'GUIDED', 'KNOCKDOWN',
+    'STUN', 'STUNDROID', 'SUNDER', 'TRACTOR', 'LIMITEDAMMO', 'SLOWFIRING', 'VICIOUS', 'VICIOUSDROID']) assert.ok(keys.has(k), k);
+  for (const [k, q] of Object.entries(SW.weaponQualities)) if (k !== 'STAGGER') assert.ok(q.desc, `${k} has a description`);
+});

@@ -60,7 +60,13 @@ const Dice = (() => {
   // from attack to attack so a fight against one foe needs it typed once.
   const soakIn = { p: '', v: '' };
   const soakKey = () => (hit && hit.vehicle ? 'v' : 'p');
-  let lastNet = null;  // the shown roll's net successes, for the damage line
+  let lastNet = null;  // the shown roll's {s, a, tr}, for the damage line
+  // A Critical Injury (or a ship's Critical Hit) from the shown attack: how
+  // many the target already has (typed, kept per scale like soak), whether
+  // it is a droid (for droid-only Vicious), how many times this hit bought
+  // it, and the d100 rolled. The last two start over with every roll.
+  const critIn = { p: '', v: '' };
+  let critDroid = false, critTimes = 1, critRes = null;
   // A Force power check from a power's own button: its plan (ForcePlan.plan,
   // through the provider wizard.js sets), and what the player picks to spend
   // the rolled Force points on. Cleared by any other check.
@@ -347,23 +353,161 @@ const Dice = (() => {
     if (soak != null) out.dealt = Math.max(0, total - (ignore ? 0 : Math.max(0, soak - off)));
     return out;
   }
-  function damageHtml() {
-    const s = lastNet.s;
-    if (s <= 0) return '<div class="dc-dmg-miss">Miss: no damage</div>';
+  // ── Weapon qualities after the roll ───────────────────────────────────
+  // What a player can pay for once an attack is rolled, in our own words
+  // from the EotE Core Rulebook's item qualities (p.160-164). Most cost 2
+  // Advantage; a Triumph pays for any one of them. The ones that only shape
+  // the damage (Pierce, Breach, Stun Damage, Ion) are in the sums above.
+  // hit(n, h, s, next) on a hit, miss(n) on a miss: {c: Advantage, more?, t}.
+  // after(n): a reminder for the next shot, hit or miss.
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const DIFF_WORD = ['Simple', 'Easy', 'Average', 'Hard', 'Daunting', 'Formidable'];
+  const QUAL = {
+    AUTOFIRE: { name: 'Auto-fire', hit: (n, h, s, next) => ({ c: 2,
+      t: `Another hit for ${next} damage. Buy it as often as you can pay; extra hits can go to other targets you named before rolling.` }) },
+    LINKED: { name: 'Linked', hit: (n, h, s, next) => ({ c: 2, t: `Another hit on the same target for ${next} damage, up to ${n} more.` }) },
+    BLAST: { name: 'Blast',
+      hit: (n, h, s) => ({ c: 2, t: `Everyone engaged with the target takes ${n + s} damage.` }),
+      miss: n => ({ c: 3, t: `The target and everyone engaged with it take ${n} damage.` }) },
+    BURN: { name: 'Burn', hit: (n, h) => ({ c: 2,
+      t: `The target takes ${h.base} damage again at the start of each of its turns for ${plural(n, 'round')}. It can put the fire out with an Average Coordination check as its action (Easy on soft ground), or by diving into water.` }) },
+    CONCUSSIVE: { name: 'Concussive', hit: n => ({ c: 2, t: `The target is staggered for ${plural(n, 'round')}: it can't take actions.` }) },
+    DISORIENT: { name: 'Disorient', hit: n => ({ c: 2, t: `The target is disoriented for ${plural(n, 'round')}: a Setback die on each of its checks.` }) },
+    ENSNARE: { name: 'Ensnare', hit: n => ({ c: 2,
+      t: `The target is immobilized for ${plural(n, 'round')}: no maneuvers. It can try a Hard Athletics check as its action to break free.` }) },
+    GUIDED: { name: 'Guided', miss: n => ({ c: 3,
+      t: `At the end of the round it attacks again with ${n} Ability dice; the difficulty comes from comparing silhouette 0 with the target's. That roll can pay to keep tracking.` }) },
+    KNOCKDOWN: { name: 'Knockdown', hit: () => ({ c: 2, more: '+1 per silhouette above 1', t: 'The target falls prone.' }) },
+    STUN: { name: 'Stun', hit: n => ({ c: 2, t: `The target suffers ${n} strain.` }) },
+    STUNDROID: { name: 'Stun (droids only)', hit: n => ({ c: 2, t: `A droid target suffers ${n} strain.` }) },
+    SUNDER: { name: 'Sunder', hit: () => ({ c: 1,
+      t: 'An item the target is holding gets one step worse: minor, moderate, major damage, then destroyed. You can pay again on the same item.' }) },
+    TRACTOR: { name: 'Tractor', hit: n => ({ c: 0, t: `Held: it can't move unless its pilot passes a ${DIFF_WORD[Math.min(n, 5)]} Piloting check.` }) },
+    LIMITEDAMMO: { name: 'Limited Ammo', after: n => `Limited Ammo ${n}: ${n === 1 ? 'one shot' : `${n} shots`}, then a maneuver to reload.` },
+    SLOWFIRING: { name: 'Slow-Firing', after: n => `Slow-Firing ${n}: wait ${plural(n, 'round')} before it fires again.` },
+  };
+  // The weapon's qualities this roll can buy. roll: {s, a, tr} (net).
+  function hitQualities(h, roll) {
+    const rows = [], after = [];
+    if (!h) return { rows, after };
+    const s = roll.s, next = h.base + Math.max(0, s);
+    for (const [key, n] of h.quals || []) {
+      const r = QUAL[key];
+      if (!r) continue;
+      if (r.after) { after.push(r.after(n || 1)); continue; }
+      const f = s > 0 ? r.hit : r.miss;
+      if (!f) continue;
+      const o = f(n || 1, h, s, next);
+      rows.push({ key, name: r.name + (n ? ` ${n}` : ''), c: o.c, more: o.more || '', t: o.t });
+    }
+    return { rows, after };
+  }
+  // What adds to the d100 of a Critical Injury (Hit, on a ship) from this
+  // attack: Vicious and Lethal Blows, +10 for each one the target already
+  // has, and +10 for each extra time this hit bought it (EotE Core p.217).
+  // ex: {crits, times, droid}.
+  function critPlan(h, ex) {
+    const plus = [];
+    for (const [key, n] of h.quals || []) {
+      if (key === 'VICIOUS') plus.push([`Vicious ${n}`, 10 * n]);
+      if (key === 'VICIOUSDROID' && ex.droid) plus.push([`Vicious ${n}, droid`, 10 * n]);
+    }
+    for (const p of h.critPlus || []) plus.push(p);
+    if (ex.crits > 0) plus.push([`${ex.crits} already on them`, 10 * ex.crits]);
+    if (ex.times > 1) plus.push([`bought ${ex.times} times`, 10 * (ex.times - 1)]);
+    return { cost: h.crit, plus, add: plus.reduce((a, p) => a + p[1], 0) };
+  }
+  function critTable() {
+    const SW = (typeof window !== 'undefined' && window.SW) || {};
+    return (hit && hit.vehicle ? SW.criticalHits : SW.criticalInjuries) || [];
+  }
+  const critRow = n => critTable().find(r => n >= r.min && n <= r.max) || null;
+
+  // The shown attack's damage against the soak typed so far.
+  function curDamage() {
     const ticked = opts.filter(op => optOn[op.id]).map(op => ({ name: op.name, fx: op.fx, k: optOn[op.id] }));
     const typed = soakIn[soakKey()];
     const soak = typed === '' ? null : Math.max(0, Math.floor(+typed) || 0);
-    const d = hitDamage(hit, s, ticked, soak);
+    return { d: hitDamage(hit, lastNet.s, ticked, soak), soak };
+  }
+  // What the roll's Advantage and Triumph can buy from the weapon.
+  function qualsHtml() {
+    const { rows, after } = hitQualities(hit, lastNet);
+    if (!rows.length && !after.length) return '';
+    const a = Math.max(0, lastNet.a), tr = lastNet.tr;
+    const li = rows.map(r => {
+      const can = r.c <= a || tr > 0;
+      return `<li class="${can ? '' : 'off'}"><i class="dc-tip-cost">${r.c || '&#10003;'}</i><span><b>${esc(r.name)}</b>${r.more ? ` <em>(${esc(r.more)})</em>` : ''}: ${esc(r.t)}</span></li>`;
+    }).join('');
+    const pay = [a ? `${a} Advantage` : '', tr ? plural(tr, 'Triumph') : ''].filter(Boolean).join(' and ');
+    return `<div class="dc-q">
+      ${rows.length ? `<div class="dc-q-h">${lastNet.s > 0 ? 'Weapon qualities' : 'Even on a miss'} <span>${pay ? `${pay} to spend` : 'Nothing to spend'}</span></div>
+      <ul class="dc-tip-list dc-q-list">${li}</ul>
+      <div class="dc-tip-note">The number is the Advantage it costs${rows.some(r => !r.c) ? ' (&#10003;: free on a hit)' : ''}. A Triumph pays for any one. Each is bought once per attack unless it says otherwise.</div>` : ''}
+      ${after.length ? `<ul class="dc-q-after">${after.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  }
+  // The Critical Injury box: its cost, whether this hit can buy it, and a d100.
+  function critOutHtml() {
+    const ship = hit.vehicle, what = ship ? 'Critical Hit' : 'Critical Injury';
+    const { d } = curDamage();
+    const crits = Math.max(0, Math.floor(+critIn[soakKey()]) || 0);
+    const P = critPlan(hit, { crits, times: critTimes, droid: critDroid });
+    const a = Math.max(0, lastNet.a), tr = lastNet.tr;
+    const afford = Math.floor(a / P.cost) + tr;
+    const blocked = d && d.dealt === 0;
+    const why = blocked ? `<div class="dc-crit-why no">Not from this hit: it didn't get past ${ship ? 'armor' : 'soak'}.</div>`
+      : d && d.dealt == null ? `<div class="dc-crit-why">Only if the hit gets past ${ship ? 'armor' : 'soak'}.</div>` : '';
+    const sum = P.plus.length ? ` + ${P.add} <span>(${P.plus.map(p => `${esc(p[0])} +${p[1]}`).join(', ')})</span>` : '';
+    let res = '';
+    if (critRes) {
+      const r = critRow(critRes.total);
+      const sev = r ? (ship && !r.sev ? 'nothing to repair' : `${DIFF_WORD[r.sev] || 'Daunting'} to ${ship ? 'repair' : 'heal'}`) : '';
+      res = `<div class="dc-crit-res"><div class="dc-crit-n">${critRes.d100}${critRes.add ? ` + ${critRes.add} = <b>${critRes.total}</b>` : ''}</div>
+        ${r ? `<div><b>${esc(r.name)}</b> <span class="dc-crit-sev">${esc(sev)}</span></div><div>${esc(r.effect)}</div>
+          <div class="dc-crit-sev">The table speaks to the one hurt: "you" is your target.</div>` : `<div>No result on the table for ${critRes.total}.</div>`}</div>`;
+    }
+    return `${why}
+      <div class="dc-crit-row">
+        <span class="dc-crit-times">Bought <button type="button" class="dc-stepb" data-dc-crit="less" aria-label="Fewer"${critTimes <= 1 ? ' disabled' : ''}>&minus;</button>
+          <b>${critTimes}</b> <button type="button" class="dc-stepb" data-dc-crit="more" aria-label="More">+</button></span>
+        <button type="button" class="dc-btn dc-crit-roll" data-dc-crit="roll"${blocked ? ' disabled' : ''}>Roll d100${sum ? ` +${P.add}` : ''}</button>
+      </div>
+      <div class="dc-crit-sum">d100${sum}${critTimes > afford ? ` <em class="no">(${afford ? `this roll pays for ${afford}` : 'this roll can\'t pay for it'})</em>` : ''}</div>
+      ${res}`;
+  }
+  function renderCrit() {
+    const el = document.getElementById('dc-dmg');
+    const box = el && el.querySelector('.dc-crit');
+    if (!box) return;
+    box.hidden = !(lastNet && lastNet.s > 0 && hit.crit);
+    const out = box.querySelector('.dc-crit-out');
+    if (out && !box.hidden) out.innerHTML = critOutHtml();
+  }
+  function critAct(what) {
+    if (what === 'more') critTimes = Math.min(9, critTimes + 1);
+    if (what === 'less') critTimes = Math.max(1, critTimes - 1);
+    if (what === 'roll') {
+      const crits = Math.max(0, Math.floor(+critIn[soakKey()]) || 0);
+      const add = critPlan(hit, { crits, times: critTimes, droid: critDroid }).add;
+      const d100 = 1 + Math.floor(Math.random() * 100);
+      critRes = { d100, add, total: d100 + add };
+    }
+    renderCrit();
+  }
+
+  function damageHtml() {
+    const s = lastNet.s;
+    if (s <= 0) return '<div class="dc-dmg-miss">Miss: no damage</div>';
+    const { d, soak } = curDamage();
     const parts = d.parts.map(([l, n]) => /^net success/.test(l) ? `${n} ${l}` : `${esc(l)} ${n}`);
     let dealt = '';
     if (d.dealt != null) {
       const why = d.off && soak ? ` <span>(${[hit.pierce ? `Pierce ${hit.pierce}` : '', hit.breach ? `Breach ${hit.breach}` : ''].filter(Boolean).join(', ')} ignores ${Math.min(d.off, soak)} of it)</span>` : '';
       dealt = `<div class="dc-dmg-dealt">${d.dealt ? `<b>${d.dealt}</b> ${d.unit}` : `All ${hit.vehicle ? 'stopped by armor' : 'soaked'}: no ${d.unit}`}${why}</div>`;
     }
+    // Auto-fire, Linked and Blast are in the weapon qualities list below.
     const extra = [];
-    if (hit.autofire) extra.push(`Auto-fire: 2 Advantage buys another hit of ${d.next}, as often as you can pay`);
-    if (hit.linked) extra.push(`Linked ${hit.linked}: 2 Advantage buys another hit of ${d.next}, up to ${hit.linked} more`);
-    if (hit.blast) extra.push(`Blast ${hit.blast}: 2 Advantage hits everyone engaged with the target for ${hit.blast + s}`);
     if (d.strain) extra.push('Dealt as strain: soak still applies');
     if (d.ignore) extra.push('Soak does not reduce it');
     return `<div class="dc-dmg-main"><span class="dc-dmg-n">${d.total}</span><span class="dc-dmg-lbl">damage</span></div>
@@ -376,11 +520,23 @@ const Dice = (() => {
     if (!el.querySelector('[data-dc-soak]')) {
       el.innerHTML = `<div class="dc-dmg-out"></div>
         <label class="dc-soak">${hit.vehicle ? 'Target armor' : 'Target soak'}
-          <input type="number" min="0" max="99" inputmode="numeric" data-dc-soak value="${esc(soakIn[soakKey()])}" placeholder="?"></label>`;
+          <input type="number" min="0" max="99" inputmode="numeric" data-dc-soak value="${esc(soakIn[soakKey()])}" placeholder="?"></label>
+        <div class="dc-q-out"></div>
+        <div class="dc-crit" hidden>
+          <div class="dc-q-h">${hit.vehicle ? 'Critical Hit' : 'Critical Injury'} <span>Crit ${hit.crit}: ${hit.crit} Advantage or a Triumph</span></div>
+          <div class="dc-crit-in">
+            <label class="dc-soak">${hit.vehicle ? 'Crit Hits the ship has' : 'Crits they already have'}
+              <input type="number" min="0" max="20" inputmode="numeric" data-dc-crits value="${esc(critIn[soakKey()])}" placeholder="0"></label>
+            ${(hit.quals || []).some(q => q[0] === 'VICIOUSDROID') ? `<label class="dc-crit-droid"><input type="checkbox" data-dc-droid${critDroid ? ' checked' : ''}> Target is a droid</label>` : ''}
+          </div>
+          <div class="dc-crit-out"></div>
+        </div>`;
     }
-    const out = el.querySelector('.dc-dmg-out'), lbl = el.querySelector('.dc-soak');
+    const out = el.querySelector('.dc-dmg-out'), lbl = el.querySelector('.dc-soak'), q = el.querySelector('.dc-q-out');
     if (out) out.innerHTML = damageHtml();
     if (lbl) lbl.hidden = lastNet.s <= 0;
+    if (q) q.innerHTML = qualsHtml();
+    renderCrit();
   }
 
   function renderPool() {
@@ -1093,7 +1249,8 @@ const Dice = (() => {
     const scope = ctxType === 'combat' && !forceOnly && scopeOn() ? scopeHtml(netS > 0) : '';
     // An attack with a known weapon says how much damage it does.
     const dmgBox = ctxType === 'combat' && !forceOnly && !!hit;
-    lastNet = dmgBox ? { s: netS } : null;
+    lastNet = dmgBox ? { s: netS, a: netA, tr: t.tr } : null;
+    critTimes = 1; critRes = null;
     const main = `
       <div class="dc-vrow">${scope}
       <div class="dc-verdict">
@@ -1140,6 +1297,9 @@ const Dice = (() => {
       // The Force power spend panel's steppers and its Apply button.
       const fb = e.target.closest('[data-dc-fp]');
       if (fb) { fpAct(fb); return; }
+      // The Critical Injury box: times bought, and its d100.
+      const cb = e.target.closest('button[data-dc-crit]');
+      if (cb) { if (!cb.disabled) critAct(cb.dataset.dcCrit); return; }
       // A result the sheet can take in one tap (strain recovered).
       const ap = e.target.closest('[data-dc-apply]');
       if (ap) {
@@ -1170,6 +1330,7 @@ const Dice = (() => {
     document.addEventListener('change', e => {
       const box = e.target.closest && e.target.closest('input[type="checkbox"][data-dc-opt]');
       if (box) setOpt(+box.dataset.dcOpt, box.checked ? 1 : 0);
+      if (e.target.matches && e.target.matches('[data-dc-droid]')) { critDroid = e.target.checked; renderCrit(); }
     });
     // The target's numbers in a Force power's effect box.
     document.addEventListener('input', e => {
@@ -1181,6 +1342,11 @@ const Dice = (() => {
       if (!e.target.matches || !e.target.matches('[data-dc-soak]')) return;
       soakIn[soakKey()] = e.target.value.trim();
       renderDamage();
+    });
+    document.addEventListener('input', e => {
+      if (!e.target.matches || !e.target.matches('[data-dc-crits]')) return;
+      critIn[soakKey()] = e.target.value.trim();
+      renderCrit();
     });
     document.addEventListener('toggle', e => {
       if (!e.target.classList || !e.target.classList.contains('dc-opts')) return;
@@ -1221,7 +1387,7 @@ const Dice = (() => {
   }
 
   return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
-    setOptions, setOpt, effective: effPool, hitDamage, setForceProvider };
+    setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);
