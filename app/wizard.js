@@ -2315,6 +2315,16 @@ const Wizard = (() => {
     const label = typeof step.label === 'function' ? step.label() : step.label;
     return MOBILE_NAV_META[step.id] || [label, ''];
   }
+  // A tile that does what a header button does (HoloNet, Galaxy Map). It only
+  // appears while that header button is available.
+  function extraTile(act, icon, name, sub) {
+    const b = $('#btn-' + act);
+    if (!b || b.classList.contains('hidden')) return '';
+    return `<button type="button" class="mnav-tile" data-mnav="${act}">
+            <span class="mnav-ico">${window.SW.icon(icon, '')}</span>
+            <span class="mnav-text"><span class="mnav-name">${name}</span><span class="mnav-sub">${sub}</span></span>
+          </button>`;
+  }
   function renderMobileNav() {
     const nav = $('#mobile-nav');
     if (!nav) return;
@@ -2340,6 +2350,8 @@ const Wizard = (() => {
         </button>
         <div class="mnav-grid">
           ${tiles}
+          ${extraTile('holonet', 'holonet', 'HoloNet', 'Table messages')}
+          ${extraTile('map', 'galaxy', 'Galaxy Map', 'Jumps and star logs')}
           <button type="button" class="mnav-tile" data-mnav="settings">
             <span class="mnav-ico">${NAV_ICONS.settings}</span>
             <span class="mnav-text"><span class="mnav-name">Settings</span><span class="mnav-sub">Characters and theme</span></span>
@@ -2356,6 +2368,8 @@ const Wizard = (() => {
   function setMobileNavOpen(open) {
     if (!!open !== _mnavOpen) Sound.play('menu', { open: !!open });
     _mnavOpen = !!open;
+    // HoloNet appears once a table is joined, so rebuild the tiles on opening.
+    if (_mnavOpen && getPlayMode() !== 'creation') renderMobileNav();
     const nav = $('#mobile-nav');
     if (!nav) return;
     nav.classList.toggle('open', _mnavOpen);
@@ -9617,6 +9631,7 @@ const Wizard = (() => {
       if (act === 'toggle') setMobileNavOpen(!_mnavOpen);
       else if (act === 'close') setMobileNavOpen(false);
       else if (act === 'settings') { setMobileNavOpen(false); openThemePanel(); }
+      else if (act === 'holonet' || act === 'map') { setMobileNavOpen(false); const b = $('#btn-' + act); if (b) b.click(); }
       else if (act === 'dice') {
         // The tray normally lives on the Sheet and Crafting tabs; asking for it
         // from the menu shows it on whichever tab is open (until you leave it).
