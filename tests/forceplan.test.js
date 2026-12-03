@@ -239,4 +239,12 @@ test('corrected costs and names from the printed trees', () => {
   const ma = p.rows.find(r => r.name === 'Mastery');
   assert.ok(ma.check && ma.check.opposed);
   assert.equal(ForcePlan.contest(p, { lt: 3, dk: 0 }, { base: 1, [ma.id]: 1 }, 0)[0].theirs, 'Discipline');
+  // Ebb/Flow's 20 XP box is a Mastery misprinted as Control on the tree.
+  const ef = power('fp_ebb_flow');
+  assert.equal(ef.cells[10].name, 'Mastery');
+  assert.equal(ef.cells.filter(c => c.name === 'Control').length, 4);
+  const e = makeCharacter(app);
+  e.forcePowers = { fp_ebb_flow: { base: true, upgrades: ef.cells.map(() => true) } };
+  const ep = ForcePlan.plan(ef, e, { force_rating: 3, force_available: 3, characteristics: e.characteristics });
+  assert.match(ep.rows.find(r => r.name === 'Mastery').text, /Once per session/);
 });

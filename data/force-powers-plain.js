@@ -99,8 +99,9 @@
           'Ebb: spend [FORCEPOINT] to add [THREAT] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [ADVANTAGE] to your own checks with the same skill until the end of your next turn.',
           'Ebb: spend [FORCEPOINT] to add [FAILURE] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [SUCCESS] to your own checks with the same skill until the end of your next turn.',
           'Commit [FORCE] for the rest of the encounter: roll a Force die with every skill check. Each pip, light or dark, adds [SUCCESS] or [ADVANTAGE]. Each dark pip also costs you 1 strain and 1 Conflict.',
-          'Once per session. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character\'s next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check.',
         ],
+        // Printed as Control on the tree; the write-up and the community read it as Mastery.
+        Mastery: 'Once per session. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character\'s next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check.',
       },
     },
     fp_endure: {

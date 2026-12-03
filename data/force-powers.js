@@ -801,7 +801,7 @@ window.SW.forcePowers = [
         "row": 3,
         "col": 2,
         "span": 2,
-        "name": "Control",
+        "name": "Mastery",
         "xp": 20,
         "text": "Ebb: Once per session, if a target suffered at least 5 strain from this power, add [DESPAIR] to the target's next check. Flow: Once per session, if the user healed at least 5 strain from this power, add [TRIUMPH] to user's next check."
       }
