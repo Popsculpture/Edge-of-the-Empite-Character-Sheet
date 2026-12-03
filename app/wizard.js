@@ -9573,6 +9573,28 @@ const Wizard = (() => {
     Cloud.table.shipLive(s.sid, live).catch(err => askNotice((err && err.message) || String(err)));
   }
   function initShipDamage() {
+    // A ship card's Ship's turn box (Sheet.shipTurnHtml): the station tab,
+    // the ship's speed, and the target's silhouette and speed. They are this
+    // device's view of the fight, kept by Sheet.shipUi, not saved on the ship.
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-ship-ui]');
+      if (!b || b.disabled) return;
+      const id = b.dataset.shipUi, f = b.dataset.st;
+      const ui = Sheet.shipUi(id);
+      const s = findShip(b);
+      if (f === 'tab') Sheet.shipUi(id, { tab: b.dataset.v });
+      else if (f === 'speed') {
+        const max = s ? (s.v.speed | 0) : 9;
+        const cur = ui.speed == null ? max : ui.speed;
+        Sheet.shipUi(id, { speed: Math.max(0, Math.min(max, cur + (+b.dataset.d || 0))) });
+      } else if (f === 'tSil' || f === 'tSpeed') {
+        const top = f === 'tSil' ? 10 : 6;
+        const cur = ui[f] == null ? (f === 'tSil' ? (s ? s.v.silhouette | 0 : 3) : (s ? s.v.speed | 0 : 3)) : ui[f] + (+b.dataset.d || 0);
+        Sheet.shipUi(id, { [f]: Math.max(0, Math.min(top, cur)) });
+      } else return;
+      Sound.play('tab');
+      render();
+    });
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-ship-dmg]');
       if (!b) return;

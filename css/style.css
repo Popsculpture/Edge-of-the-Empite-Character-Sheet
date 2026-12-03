@@ -6038,6 +6038,38 @@ html.vp-mobile .crew-in { min-height: 40px; }
 .df-own { color: var(--muted); }
 .df-visits { font-size: 0.74rem; color: var(--muted); }
 
+/* ── Ship's turn (sheet.js shipTurnHtml) ─────────────────────────────────── */
+.ship-turn .sveh-weapons-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.st-seat { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; text-transform: none; color: #4bd5a0; }
+.st-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; }
+.st-tab {
+  padding: 5px 10px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--muted);
+  font: 600 0.76rem inherit; cursor: pointer;
+}
+.st-tab.mine { border-color: #4bd5a0; }
+.st-tab.on { background: var(--accent); border-color: var(--accent); color: #0a0e15; }
+.st-ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 6px; }
+.st-step { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.st-step b { min-width: 1.4ch; text-align: center; color: var(--text); font-size: 0.9rem; }
+.st-step .track-btn:disabled { opacity: 0.35; cursor: default; }
+.st-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; margin: 6px 0; }
+.st-opt { padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); font-size: 0.78rem; line-height: 1.4; }
+.st-opt.off { opacity: 0.5; }
+.st-opt-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 2px; }
+.st-opt-h b { font-size: 0.84rem; }
+.st-kind { font: 700 0.58rem var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.st-kind.action { color: #4fc0e8; }
+.st-kind.maneuver { color: #4bd5a0; }
+.st-cost { font-size: 0.7rem; color: #e0952f; font-weight: 700; }
+.st-why { font-size: 0.72rem; color: #ff8a73; font-weight: 600; }
+.st-t { color: var(--text); }
+.st-rolls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.st-roll { text-transform: none; letter-spacing: 0; }
+.st-diff { font-weight: 400; font-size: 0.7rem; opacity: 0.8; }
+.st-guns { margin: 2px 0 6px; }
+.st-guns .st-gun { text-align: left; }
+.st-crit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+
 /* ── My turn (sheet.js turnBlock) ───────────────────────────────────────── */
 .turn-panel.live .crit-status { color: var(--accent); }
 .turn-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

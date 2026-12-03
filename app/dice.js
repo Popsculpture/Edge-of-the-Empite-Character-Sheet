@@ -121,6 +121,45 @@ const Dice = (() => {
         { c: 1, t: 'Upgrade the difficulty of an ally\'s next check' },
       ],
     },
+    // Starship and vehicle combat (Tables 7-5 and 7-6, p.243-244), for an
+    // attack with a ship's weapon.
+    ship: {
+      a: [
+        { c: 1, t: 'Add a boost die to the next allied Piloting, Gunnery, Computers or Mechanics check' },
+        { c: 1, t: 'Notice a weak point: a flaw in an enemy\'s course, a soft spot on a speeder' },
+        { c: 1, t: 'On a hit past armor: activate a weapon quality, or a Critical Hit for the weapon\'s Crit rating' },
+        { c: 2, t: 'Perform a free maneuver (two-maneuver limit still applies)' },
+        { c: 2, t: 'Add a setback die to the target\'s next Piloting or Gunnery check' },
+        { c: 2, t: 'Add a boost die to any ally\'s next Piloting, Gunnery, Computers or Mechanics check, your own included' },
+        { c: 3, t: 'Knock out a component (shields, engines, a weapon) for a while instead of dealing damage' },
+        { c: 3, t: 'Ignore terrain or stellar hazards until the end of your next turn' },
+        { c: 3, t: 'If piloting: a free Pilot Only maneuver, within the ship\'s limit' },
+        { c: 3, t: 'Make the target veer off, breaking its Aim or Stay on Target' },
+      ],
+      tr: [
+        { c: 1, t: 'On a hit: inflict a Critical Hit or activate any weapon quality, whatever its cost' },
+        { c: 1, t: 'Upgrade the difficulty of the target\'s next Piloting or Gunnery check' },
+        { c: 1, t: 'Upgrade any ally\'s next Piloting, Gunnery, Computers or Mechanics check' },
+        { c: 1, t: 'Do something that turns the battle: a capital ship\'s shield generator, losing a pursuer' },
+        { c: 2, t: 'Destroy a component (engines, hyperdrive, a weapon) instead of dealing damage' },
+      ],
+      h: [
+        { c: 1, t: 'If piloting: the ship slows down by 1' },
+        { c: 1, t: 'You lose the benefit of a prior maneuver (Evasive maneuvers, Aim)' },
+        { c: 1, t: 'Your ship takes 1 system strain (repeatable)' },
+        { c: 2, t: 'An opponent performs a free maneuver' },
+        { c: 2, t: 'Add a boost die to the target\'s next Piloting or Gunnery check' },
+        { c: 2, t: 'You or an ally suffer a setback die on the next action' },
+        { c: 3, t: 'Your initiative slot drops to last' },
+        { c: 3, t: 'You give the enemy an opening: checks against your ship are one step easier until your next turn' },
+        { c: 3, t: 'Your weapon (or the ship\'s main one) is knocked out, as a Component Hit' },
+      ],
+      de: [
+        { c: 1, t: 'Your weapon (or the ship\'s main one) is knocked out, as a Component Hit' },
+        { c: 1, t: 'Upgrade the difficulty of an ally\'s next Gunnery, Piloting, Computers or Mechanics check' },
+        { c: 1, t: 'A minor collision with an enemy at close range, or with the terrain; a major one on a failed check' },
+      ],
+    },
     generic: {
       a: [
         { c: 1, t: 'Recover 1 strain (repeatable)' },
@@ -1165,7 +1204,7 @@ const Dice = (() => {
     if (ctxType === 'init') return initTipsHtml(t);
     if (ctxType === 'force') return fp ? `<div class="dc-tips dc-fp" id="dc-fp">${fpPanelHtml()}</div>` : forceTipsHtml(t);
     if (ctxType === 'recover') return recoverTipsHtml(t);
-    const lib = ctxType === 'combat' ? SPEND.combat : SPEND.generic;
+    const lib = ctxType === 'combat' ? (hit && hit.vehicle ? SPEND.ship : SPEND.combat) : SPEND.generic;
     const skill = ctxType === 'skill' ? SPEND.skills[ctxSkill] : null;
     const netH = -netA;
 
@@ -1280,6 +1319,8 @@ const Dice = (() => {
                            roller.dataset.diceContext || '', roller.dataset.diceSkill || '', +roller.dataset.diceBoost || 0,
                            +roller.dataset.diceForce || 0, +roller.dataset.diceAdv || 0,
                            roller.dataset.diceNote || '');
+        // A ship's poor handling seeds Setback dice on a Piloting check.
+        if (+roller.dataset.diceSetback > 0) addDie('setback', +roller.dataset.diceSetback);
         ctxSfx = roller.dataset.diceSfx || '';
         fpKey = roller.dataset.diceFp || '';
         const parse = s => { try { return s ? JSON.parse(s) : null; } catch (err) { return null; } };

@@ -3315,6 +3315,112 @@ const Sheet = (() => {
   // purchased}; chars/ranks feed the Gunnery attack buttons.
   // opts.notesHtml replaces the read-only notes line (the Fleet tab passes
   // its notes box, so it opens and closes with the rest of the card).
+  // ── Ship's turn (in each ship card, Play mode) ─────────────────────────
+  // Which station's options show, the ship's current speed, and the target's
+  // silhouette and speed, per ship. They belong to this device and this
+  // fight, so they live here (the speed is kept in localStorage), not on the
+  // ship. wizard.js changes them through shipUi().
+  const _shipUi = new Map();
+  let _shipSpeeds = null;
+  function shipSpeeds() {
+    if (!_shipSpeeds) {
+      try { _shipSpeeds = JSON.parse(localStorage.getItem('sw_ship_speed') || '{}') || {}; } catch (e) { _shipSpeeds = {}; }
+    }
+    return _shipSpeeds;
+  }
+  function shipUi(id, patch) {
+    const ui = Object.assign({ tab: '', tSil: null, tSpeed: null }, _shipUi.get(id) || {});
+    ui.speed = shipSpeeds()[id];
+    if (patch) {
+      Object.assign(ui, patch);
+      _shipUi.set(id, { tab: ui.tab, tSil: ui.tSil, tSpeed: ui.tSpeed });
+      if ('speed' in patch) {
+        shipSpeeds()[id] = patch.speed;
+        try { localStorage.setItem('sw_ship_speed', JSON.stringify(_shipSpeeds)); } catch (e) { /* kept for this visit */ }
+      }
+    }
+    return ui;
+  }
+  const SEAT_TAB = k => k === 'pilot' ? 'pilot' : k.startsWith('gun') ? 'gunner' : k === 'shields' ? 'shields' : k === 'engineer' ? 'engineer' : k ? 'crew' : '';
+  function shipTurnHtml(c) {
+    if (!document.body.classList.contains('play-mode') || typeof ShipPlan === 'undefined') return '';
+    const { shipId, ref, v, entry, chars, ranks, derived, mounts, vwMap, mySeat } = c;
+    const ui = shipUi(shipId);
+    const maxSpd = v.speed | 0;
+    const speed = Math.max(0, Math.min(maxSpd, ui.speed == null ? maxSpd : ui.speed | 0));
+    const tabs = [['pilot', 'Pilot'], ['gunner', 'Gunner']];
+    if (c.hasShields) tabs.push(['shields', 'Shields']);
+    tabs.push(['engineer', 'Engineer'], ['crew', 'Crew']);
+    const seatTab = SEAT_TAB(mySeat);
+    const tab = tabs.some(t => t[0] === ui.tab) ? ui.tab : seatTab || 'pilot';
+    const at = `data-ship-ui="${esc(shipId)}" ${ref}`;
+    const step = (field, val, min, max, label) => `
+          <span class="st-step"><span class="st-step-l">${label}</span>
+            <button type="button" class="track-btn" ${at} data-st="${field}" data-d="-1"${val != null && val <= min ? ' disabled' : ''} aria-label="Lower ${label}">&minus;</button>
+            <b>${val == null ? '?' : val}</b>
+            <button type="button" class="track-btn" ${at} data-st="${field}" data-d="1"${val != null && val >= max ? ' disabled' : ''} aria-label="Raise ${label}">+</button></span>`;
+    // A roll button for this character's skill, with the difficulty set. A
+    // Piloting check takes the ship's handling as Boost or Setback dice.
+    const roll = (ck, extra) => {
+      const sk = Engine.getSkill(ck.skill);
+      if (!sk) return '';
+      const cv = chars[sk.characteristic.toLowerCase()] || 0, rk = ranks[sk.key] || 0;
+      const prof = Math.min(cv, rk), abil = Math.max(cv, rk) - prof;
+      const pil = /^PILOT/.test(sk.key), hd = pil ? (v.handling | 0) : 0;
+      const adv = ((derived && derived.skill_auto_advantage) || {})[sk.key] || 0;
+      return `<button type="button" class="btn btn-secondary btn-sm st-roll" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-difficulty="${ck.diff}" data-dice-adv="${adv}"
+        ${hd > 0 ? `data-dice-boost="${hd}"` : ''}${hd < 0 ? ` data-dice-setback="${-hd}"` : ''} data-dice-context="skill" data-dice-skill="${esc(sk.name)}"
+        data-dice-label="${esc(ck.label)} (${esc(sk.name)})"${extra || ''}${optsAttr(derived, sk.name, { seeded: true })}>
+        ${esc(sk.name)} <span class="st-diff">${ShipPlan.DIFF_WORD[ck.diff]}${hd ? ` &middot; handling ${hd > 0 ? '+' : ''}${hd}` : ''}</span></button>`;
+    };
+    const ctx = { v, speed, tSil: ui.tSil, tSpeed: ui.tSpeed, ss: c.ss, ht: c.ht };
+    const opts = ShipPlan.station(tab, ctx);
+    const row = o => `
+          <div class="st-opt${o.ok ? '' : ' off'}">
+            <div class="st-opt-h"><b>${esc(o.name)}</b><span class="st-kind ${o.kind}">${o.kind}${o.pilot ? ' &middot; pilot only' : ''}</span>${o.cost ? `<span class="st-cost">${esc(o.cost)}</span>` : ''}</div>
+            ${o.ok ? '' : `<div class="st-why">${esc(o.why)}</div>`}
+            <div class="st-t">${esc(o.t)}</div>
+            ${o.ok && o.checks.length ? `<div class="st-rolls">${o.checks.map(ck => roll(ck)).join('')}</div>` : ''}
+          </div>`;
+    let lead = '', extra = '';
+    if (tab === 'pilot') {
+      lead = `<div class="st-ctl">${step('speed', speed, 0, maxSpd, 'Speed')}${step('tSpeed', ui.tSpeed, 0, 6, 'Their speed')}</div>
+          <div class="crit-note">${esc(ShipPlan.pilotRule(v))} Silhouette ${v.silhouette | 0}, handling ${(v.handling | 0) > 0 ? '+' : ''}${v.handling | 0}: Piloting checks get ${(v.handling | 0) >= 0 ? (v.handling | 0) + ' Boost' : -(v.handling | 0) + ' Setback'} ${Math.abs(v.handling | 0) === 1 ? 'die' : 'dice'}.${ui.tSpeed == null ? ' Set their speed to price Gain the advantage.' : ''}</div>`;
+    } else if (tab === 'gunner') {
+      const diff = ui.tSil == null ? null : ShipPlan.silDiff(v.silhouette, ui.tSil);
+      lead = `<div class="st-ctl">${step('tSil', ui.tSil, 0, 10, 'Target silhouette')}</div>`;
+      const guns = mounts.map(({ mount: w }) => {
+        const wd = Engine.mountProfile(vwMap[w.key] || { name: w.key, damage: '?', crit: '?', range: '?', skill: 'GUNN' }, w);
+        const sk = Engine.getSkill(wd.skill) || Engine.getSkill('GUNN');
+        const cv = sk ? (chars[sk.characteristic.toLowerCase()] || 0) : 0, rk = sk ? (ranks[sk.key] || 0) : 0;
+        const prof = Math.min(cv, rk), abil = Math.max(cv, rk) - prof;
+        const adv = sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0;
+        return `<button type="button" class="btn btn-secondary btn-sm st-roll st-gun" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}"${diff ? ` data-dice-difficulty="${diff}"` : ''}
+          data-dice-label="${esc(wd.name)} (${esc(v.name)})" data-dice-context="combat" data-dice-sfx="${weaponSfx(wd, true)}"${attackAttrs(derived, wd, sk ? sk.name : 'Gunnery', wd.personalScale ? 'personal' : 'vehicle')}>
+          Fire ${esc(wd.name)}${w.location && w.location !== 'Unspecified' ? ` <span class="st-diff">${esc(w.location)}</span>` : ''} <span class="st-diff">${esc(wd.range || '')}${diff ? ' &middot; ' + ShipPlan.DIFF_WORD[diff] : ''}</span></button>`;
+      }).join('');
+      extra = guns ? `<div class="st-rolls st-guns">${guns}</div>${diff ? '' : '<div class="crit-note">Set the target\'s silhouette and each Fire button carries the difficulty.</div>'}` : '';
+    } else if (tab === 'engineer') {
+      const hits = (Array.isArray(entry.crits) ? entry.crits : []).filter(x => x && x.id && x.roll > 0);
+      const rows = hits.map(h => {
+        const r = (SW.criticalHits || []).find(x => h.roll >= x.min && h.roll <= x.max);
+        return r && r.sev ? `<div class="st-crit"><b>${esc(r.name)}</b> ${roll({ skill: 'MECH', diff: r.sev, label: 'Repair ' + r.name })}</div>` : '';
+      }).join('');
+      if (rows) extra = `<div class="st-opt"><div class="st-opt-h"><b>Repair a Critical Hit</b><span class="st-kind action">action</span></div><div class="st-t">A Damage Control action with Mechanics at the hit's own difficulty; try again as often as needed. Mark it Repaired in the damage report.</div>${rows}</div>`;
+    }
+    const seatName = mySeat ? (tabs.find(t => t[0] === seatTab) || [])[1] : '';
+    return `
+          <div class="sveh-sec ship-turn" data-no-toggle>
+            <div class="sveh-weapons-title">Ship's turn ${rl('piloting')}${seatName ? `<span class="st-seat">Your seat: ${esc(seatName)}</span>` : ''}</div>
+            <div class="st-tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="st-tab${k === tab ? ' on' : ''}${k === seatTab ? ' mine' : ''}" aria-selected="${k === tab}" ${at} data-st="tab" data-v="${k}">${l}</button>`).join('')}</div>
+            ${lead}
+            ${tab === 'gunner' ? extra : ''}
+            <div class="st-opts">${opts.map(row).join('')}</div>
+            ${tab !== 'gunner' ? extra : ''}
+            <div class="crit-note">Everyone aboard still gets one action and one maneuver on their turn. Ship's Advantage and Threat spends are in the dice tray after a roll.</div>
+          </div>`;
+  }
+
   function vehicleCardHtml(entry, v, chars, ranks, derived, opts) {
     const autoAdv = (derived && derived.skill_auto_advantage) || {};
     // Ships open and close like the other sheet cards: closed, the head and
@@ -3520,6 +3626,15 @@ const Sheet = (() => {
             })()}</div>
           </div>`;
 
+      // What each seat can do this turn (ShipPlan), opening on the seat the
+      // character sits in.
+      let mySeat = '';
+      for (const [k] of stations) {
+        const who = shr ? String(shr.crew[k] || '') : (typeof crew[k] === 'string' ? crew[k].trim().toLowerCase() : '');
+        if (who && (shr ? who === 'pc:' + shr.me : who === me)) { mySeat = k; break; }
+      }
+      const turnHtml = shipTurnHtml({ shipId, ref, v, entry, chars, ranks, derived, mounts, vwMap, ss, ht, mySeat, hasShields: sh.total > 0 });
+
       return `
         <div class="sveh-card${tg.cls}${dmgCls}${htOut ? ' ht-out' : ''}${ssOut ? ' ss-out' : ''}"${tg.attrs}>
           <div class="sveh-card-head">
@@ -3543,6 +3658,7 @@ const Sheet = (() => {
           ${damageHtml}
           ${hitsBrief}
           <div class="card-detail">
+          ${turnHtml}
           ${reportHtml}
           <div class="sveh-lower">
             <div class="sveh-arc" data-no-toggle>${shipSchematic(v, entry, ref)}${shieldCtl}</div>
@@ -3675,7 +3791,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
