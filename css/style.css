@@ -1960,7 +1960,7 @@ body.on-craft #app { padding-bottom: 200px; }
 }
 .dc-btn:hover { border-color: var(--accent); }
 .dc-roll {
-  background: linear-gradient(180deg, #f0a830, #d4901f); border-color: #f0a830; color: #1a1206;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 75%, #000)); border-color: var(--accent); color: #0a0e15;
   font-weight: 800; letter-spacing: 0.12em; padding: 10px 26px; font-size: 0.9rem;
 }
 .dc-roll:hover { filter: brightness(1.08); }
@@ -3188,7 +3188,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .wpn-name:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
 .wpn-attack {
   flex: none; display: inline-flex; align-items: center; gap: 5px;
-  background: linear-gradient(180deg, #f0a830, #d4901f); border: 1px solid #f0a830; color: #1a1206;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 75%, #000)); border: 1px solid var(--accent); color: #0a0e15;
   border-radius: 5px; padding: 7px 12px; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em; cursor: pointer;
 }
 .wpn-attack:hover { filter: brightness(1.08); }
@@ -3230,10 +3230,6 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .dual-toggle { cursor: pointer; user-select: none; }
 .dual-chevron { display: inline-block; font-size: 0.7em; color: var(--muted); transition: transform 0.15s; }
 .wpn-card-dual:not(.expanded) .dual-chevron { transform: rotate(-90deg); }
-.wpn-card-dual .wpn-attack {
-  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 75%, #000));
-  border-color: var(--accent); color: #0a0e15;
-}
 .dual-rules { font-size: 0.76rem; color: var(--muted); line-height: 1.45; margin: 8px 0 4px; }
 .dual-rules p { margin: 0 0 6px; }
 .dual-rules b { color: var(--text); font-weight: 700; }
