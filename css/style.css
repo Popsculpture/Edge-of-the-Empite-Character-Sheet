@@ -5286,6 +5286,68 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 .droid-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .droid-mix-ico { width: 44px; height: 44px; display: grid; place-items: center; font: 800 1.4rem/1 var(--font-display, inherit); color: var(--accent); }
 
+/* ── Droid tips as chat heads (wizard.js popTip) ───────────────────────────
+   A tip pops out beside the stack of droid heads on the screen edge, then
+   folds into it. Folded, the heads overlap (9px of each shows); tapped,
+   they fan out. .droid-head's 52px, the 10px gap and the 9px peek are
+   mirrored in HEAD / HEAD_GAP / HEAD_PEEK. */
+.droid-dock { position: fixed; right: 8px; z-index: 1150; display: flex; flex-direction: column; transition: top 0.22s ease; }
+.droid-dock.left { right: auto; left: 8px; }
+.droid-dock.dragging { z-index: 1260; transition: none; }
+.droid-dock .droid-head + .droid-head { margin-top: 10px; transition: margin-top 0.22s ease; }
+.droid-dock:not(.open) .droid-head + .droid-head { margin-top: -43px; }
+.droid-dock:not(.open) .droid-head-n:not(.droid-head-all), .droid-dock.open .droid-head-all { display: none; }
+.droid-head {
+  position: relative; width: 52px; height: 52px; padding: 4px; border-radius: 50%; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(circle at 50% 40%, var(--surface2), var(--bg)); border: 2px solid var(--accent-border);
+  box-shadow: 0 0 14px var(--accent-bg), 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+.droid-head.new { animation: droid-head-in 0.4s cubic-bezier(.2, .9, .3, 1.4) backwards; }
+.droid-head img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.droid-head.open, .droid-head.talking { border-color: var(--accent); box-shadow: 0 0 18px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.55); }
+.droid-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.droid-head.dragging { position: fixed; cursor: grabbing; transform: scale(1.1); }
+.droid-head-n {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  background: #e0313b; color: #fff; font: 700 0.66rem/18px var(--font-display, inherit); text-align: center;
+}
+.droid-dock.left .droid-head-n { right: auto; left: -4px; }
+.droid-drop {
+  position: fixed; left: 50%; bottom: 110px; z-index: 1255; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(10, 14, 21, 0.85); border: 2px solid var(--border);
+  color: var(--text); font-size: 1.9rem; line-height: 1; pointer-events: none;
+  transition: transform 0.15s, border-color 0.15s, background 0.15s; animation: droid-head-in 0.25s ease-out backwards;
+}
+.droid-drop.near { transform: scale(1.25); border-color: #e0313b; background: rgba(224, 49, 59, 0.35); }
+.droid-bubble.droid-docked { max-width: min(320px, calc(100vw - 92px)); padding: 10px 14px; border-radius: 18px 4px 18px 18px; }
+.droid-bubble.droid-docked.from-left { border-radius: 4px 18px 18px 18px; animation-name: droid-in-l; }
+.droid-bubble.droid-docked.fold { animation: droid-fold 0.28s ease-in both; transform-origin: right top; }
+.droid-bubble.droid-docked.from-left.fold { animation-name: droid-fold-l; transform-origin: left top; }
+.droid-thread {
+  position: fixed; z-index: 1210; width: min(320px, calc(100vw - 92px)); max-height: min(60vh, 420px);
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--accent-border); border-radius: 14px;
+  box-shadow: 0 0 18px var(--accent-bg), 0 12px 30px rgba(0, 0, 0, 0.5); animation: droid-in 0.25s ease-out backwards;
+}
+.droid-thread.from-left { animation-name: droid-in-l; }
+.droid-thread-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 7px 12px; border-bottom: 1px solid var(--border); }
+.droid-thread-x {
+  background: none; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); cursor: pointer; padding: 5px 10px;
+  font: 600 0.64rem/1 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.droid-thread-x:hover { color: var(--text); border-color: var(--accent-border); }
+.droid-thread-list { overflow-y: auto; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.droid-thread-tip { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: var(--surface2); border-radius: 12px; }
+@keyframes droid-head-in { from { opacity: 0; transform: scale(0.3); } }
+@keyframes droid-in-l { from { opacity: 0; transform: translateX(-30px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes droid-fold { to { opacity: 0; transform: translateX(24px) scale(0.3); } }
+@keyframes droid-fold-l { to { opacity: 0; transform: translateX(-24px) scale(0.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .droid-head.new, .droid-drop, .droid-thread, .droid-bubble.droid-docked, .droid-bubble.droid-docked.fold { animation: none; }
+  .droid-dock, .droid-dock .droid-head + .droid-head { transition: none; }
+}
+@media print { .droid-dock, .droid-thread, .droid-drop { display: none; } }
+
 /* ── Holocron: grouped, folding rules with search ─────────────────────────
    reference.js. Each group is a panel; each rule in it folds open like a
    card. Searching shows only the rules that match, unfolded. */

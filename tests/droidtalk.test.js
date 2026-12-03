@@ -63,3 +63,12 @@ test('a line is not repeated until the pool has been heard', () => {
   for (let i = 0; i < pool.length; i++) heard.add(Talk.pick('turn', ['hk47'], () => 0.1, used).lines[0].line);
   assert.equal(heard.size, pool.length);
 });
+
+test('with tips switched off a specialist only jokes, and no more often', () => {
+  const off = { noTips: true };
+  assert.equal(Talk.pick('attack-hit', ['hk47'], seq(0, 0.1), {}, off), null, 'where a tip would have gone, silence');
+  const joke = Talk.pick('attack-hit', ['hk47'], seq(0, 0.9, 0), {}, off);
+  assert.equal(joke.tip, false);
+  assert.ok(!Talk.TIPS.hk47['attack-hit'].includes(joke.lines[0].line));
+  assert.ok(Talk.pick('market', ['b1', 'b2'], seq(0), {}, off), 'the comedy is untouched');
+});

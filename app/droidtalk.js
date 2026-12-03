@@ -317,8 +317,10 @@ const DroidTalk = (() => {
   // What to say about a topic, given who is aboard. Returns
   // {lines: [{who, line}], tip} (two or three lines for the double act), or
   // null when nobody aboard has anything to say. crew: droid keys; rnd:
-  // [0, 1); used: the caller's record of lines heard.
-  function pick(topic, crew, rnd, used) {
+  // [0, 1); used: the caller's record of lines heard; opts.noTips: the
+  // player has switched tips off, so a specialist only ever jokes, and no
+  // more often than it would have with tips on.
+  function pick(topic, crew, rnd, used, opts) {
     rnd = rnd || Math.random; used = used || {};
     const aboard = CAST.filter(k => (crew || []).includes(k));
     if (!topic || !aboard.length) return null;
@@ -342,7 +344,11 @@ const DroidTalk = (() => {
       const ex = fresh(duoFor(topic), 'duo:' + topic, used, rnd);
       return ex && { lines: ex.map((line, i) => ({ who: i % 2 ? 'b2' : 'b1', line })), tip: false };
     }
-    const tips = owners ? ((TIPS[who] || {})[topic] || []) : [];
+    let tips = owners ? ((TIPS[who] || {})[topic] || []) : [];
+    if (tips.length && opts && opts.noTips) {
+      if (rnd() < TIP_SHARE) return null;   // where a tip would have gone: silence
+      tips = [];
+    }
     const flav = flavourFor(who, topic);
     const useTip = tips.length && (!flav.length || rnd() < TIP_SHARE);
     const line = useTip ? fresh(tips, `${who}:${topic}:tip`, used, rnd) : fresh(flav, `${who}:${topic}`, used, rnd);
