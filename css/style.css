@@ -3891,6 +3891,16 @@ html.vp-mobile {
   --mnav-h: calc(56px + env(safe-area-inset-bottom, 0px));
   body.play-mode #progress-track { display: none; }
   body.play-mode #mobile-nav { display: block; }
+  /* The header's buttons live in the phone menu instead (HoloNet, Galaxy Map,
+     Campaigns, Settings), so the name bar gets the whole width. */
+  body.play-mode:not(.home-open) .header-mid,
+  body.play-mode:not(.home-open) #btn-settings { display: none; }
+  .mnav-ico { position: relative; }
+  .mnav-badge {
+    position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 8px; background: var(--accent); color: #111; font-size: 0.62rem; font-weight: 800;
+    line-height: 16px; text-align: center;
+  }
   body.play-mode #app { padding-bottom: calc(var(--mnav-h) + 16px); }
   /* Room to scroll the page clear of the tray, only while the tray is open. */
   body.play-mode.on-sheet:has(.dc-console:not(.min)) #app,

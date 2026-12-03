@@ -91,6 +91,8 @@ const Holonet = (() => {
     dot.classList.toggle('hidden', !n);
     btn.title = n ? `HoloNet: ${n} unread` : 'HoloNet';
     btn.setAttribute('aria-label', btn.title);
+    // The phone menu carries the count too (its header buttons are hidden).
+    document.dispatchEvent(new CustomEvent('holonet-badge'));
   }
 
   function update() {

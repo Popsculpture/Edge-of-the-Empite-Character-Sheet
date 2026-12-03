@@ -162,7 +162,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + jobsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -1238,6 +1238,14 @@ const Sheet = (() => {
       <div class="map-tools">${tool('jump')}${tool('place')}${tool('log')}</div>
       ${mapModeHtml(state)}
       ${mapInfoHtml(state)}`;
+  }
+
+  // The Job Board's own tab (Play mode). It was a card on the Dossier.
+  function renderJobs(container, state) {
+    container.innerHTML = `
+      <div class="step-header map-head"><h2>${window.SW.icon('jobs', 'map-title-ico')}Job Board</h2>
+        <p>Contracts, bounties and runs the crew has taken on, and what they pay.</p></div>
+      <div class="sheet-root social-root jobs-page">${jobsBlock(state)}</div>`;
   }
 
   // The Galaxy Map's own page (header compass button, Play mode): the map and
@@ -3381,7 +3389,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
