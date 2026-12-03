@@ -1300,6 +1300,10 @@ const Dice = (() => {
     const dmgBox = ctxType === 'combat' && !forceOnly && !!hit;
     lastNet = dmgBox ? { s: netS, a: netA, tr: t.tr } : null;
     if (ctxType === 'craft' && !forceOnly) lastCraft = { key: ctxCraft, s: netS, a: netA, tr: t.tr || 0, de: t.de || 0 };
+    // The chatter droids listen for rolls (app/wizard.js) to offer a tip.
+    if (!forceOnly && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('sw-roll', { detail: { ctx: ctxType, s: netS, a: netA, tr: t.tr || 0, de: t.de || 0, vehicle: !!(hit && hit.vehicle) } }));
+    }
     critTimes = 1; critRes = null;
     const main = `
       <div class="dc-vrow">${scope}
