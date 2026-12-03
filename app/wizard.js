@@ -10787,9 +10787,9 @@ const Wizard = (() => {
   function initDiceApply() {
     // A Force power's plan, for the dice tray's spend panel.
     if (typeof Dice !== 'undefined' && Dice.setForceProvider && typeof ForcePlan !== 'undefined') {
-      Dice.setForceProvider(key => {
+      Dice.setForceProvider((key, side) => {
         const p = Engine.getForcePower(key);
-        return p && Engine.fpBaseOwned(state, key) ? ForcePlan.plan(p, state, Engine.derive(state)) : null;
+        return p && Engine.fpBaseOwned(state, key) ? ForcePlan.plan(p, state, Engine.derive(state), side) : null;
       });
     }
     document.addEventListener('sw:force-apply', e => forceApply(e.detail || {}));

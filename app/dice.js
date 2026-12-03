@@ -691,11 +691,11 @@ const Dice = (() => {
     if (ctxType !== 'force' || !fpKey || !fpProvider || typeof ForcePlan === 'undefined') return;
     const plan = fpProvider(fpKey);
     if (!plan) return;
-    // The basic power starts picked when the light pips pay for it.
     const roll = { lt: t.lt || 0, dk: t.dk || 0 };
-    const startBase = ForcePlan.canAdd(plan, roll, {}, 0, plan.base);
-    fp = { plan, roll, picks: { base: startBase ? 1 : 0 }, dark: 0, netS, mixed, paid: false };
+    fp = { plan, roll, picks: fpFirstPicks(plan, roll), dark: 0, netS, mixed, paid: false };
   }
+  // The basic power starts picked when the light pips pay for it.
+  const fpFirstPicks = (plan, roll) => ({ base: ForcePlan.canAdd(plan, roll, {}, 0, plan.base) ? 1 : 0 });
   const fpSym = s => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(esc(s)) : esc(s);
   function fpCostChips(r) {
     const c = [];
@@ -708,7 +708,8 @@ const Dice = (() => {
   // Why a part can't be used (more), for the control's tooltip.
   function fpWhy(r, p) {
     const needBase = r.id !== 'base' && !p.base.passive && !(fp.picks.base | 0);
-    return needBase ? 'Use the basic power first' : r.commit && !r.fp ? 'Not enough free Force dice to commit'
+    return needBase ? 'Use the basic power first' : r.once && (fp.picks[r.id] | 0) ? 'Once per check'
+      : r.commit && !r.fp ? 'Not enough free Force dice to commit'
       : r.fp ? 'Not enough Force points left' : 'Once per check';
   }
   // A part whose only price is a fixed number of committed dice (Duration,
@@ -795,8 +796,17 @@ const Dice = (() => {
     const blocked = T.over || T.overCommit;
     const label = fp.paid ? 'Applied &#10003;' : 'Apply';
     const ticks = [p.base, ...p.rows].filter(fpIsTick);
+    // A power with a choice (Heal or Harm): each use is one or the other.
+    const sides = p.sides && p.sides.length ? `<div class="fpx-sides" role="group" aria-label="Use ${esc(p.name)} as">
+        ${p.sides.map(s => `<button type="button" class="fpx-side${s === p.side ? ' on' : ''}" data-dc-fp="side" data-side="${esc(s)}"
+          aria-pressed="${s === p.side}"${fp.paid ? ' disabled' : ''}>${esc(s)}</button>`).join('')}
+        <span class="fpx-sides-note">One or the other each time</span></div>` : '';
+    // What the target needs to resist it, scaled by what is picked.
+    const res = ForcePlan.resist(p, fp.roll, fp.picks, fp.dark);
     return `<div class="fpx-h">${esc(p.name)}: effect</div>
+      ${sides}
       ${lines.length ? `<ul class="fpx-list">${lines.join('')}</ul>` : '<div class="fpx-none">Nothing used: the power does nothing this time.</div>'}
+      ${res.length ? `<div class="fpx-res"><div class="fpx-res-h">Target</div><ul>${res.map(r => `<li>${fpSym(r)}</li>`).join('')}</ul></div>` : ''}
       ${ticks.length ? `<div class="fpx-ticks">${ticks.map(r => fpTickHtml(r, p, true)).join('')}</div>` : ''}
       ${price.length ? `<div class="fpx-price"><b>Cost:</b> ${price.join(', ')}.</div>` : ''}
       ${warn.map(w => `<div class="fps-warn">${w}</div>`).join('')}
@@ -826,6 +836,14 @@ const Dice = (() => {
       const d = +btn.dataset.d || 0;
       if (d < 0 && !ForcePlan.canDropDark(p, fp.roll, fp.picks, fp.dark)) return;
       fp.dark = Math.max(0, Math.min(fp.roll.dk, fp.dark + (d > 0 ? 1 : -1)));
+    } else if (act === 'side') {
+      const side = btn.dataset.side;
+      if (!side || side === p.side) return;
+      const next = fpProvider(fpKey, side);
+      if (!next) return;
+      fp.plan = next;
+      fp.picks = fpFirstPicks(next, fp.roll);
+      fp.dark = 0;
     } else if (act === 'tick') {
       const id = btn.dataset.id;
       const row = [p.base, ...p.rows].find(r => r.id === id);
@@ -846,8 +864,9 @@ const Dice = (() => {
         return (head + l.text).slice(0, 300 - tail.length) + tail;
       });
       if (T.rangeTo && T.rangeTo !== T.rangeFrom) fx.push(`Reach: ${T.rangeTo} range`);
+      ForcePlan.resist(p, fp.roll, fp.picks, fp.dark).forEach(r => fx.push(`Target: ${r}`.slice(0, 300)));
       const sustain = E.lines.filter(l => l.commit && !l.fails).map(l => ({
-        label: l.id === 'base' ? p.name : `${p.name}: ${l.name}`, n: l.commit, fx: fx.slice(0, 6),
+        label: l.id === 'base' ? p.name : `${p.name}${p.side ? ` (${p.side})` : ''}: ${l.name}`, n: l.commit, fx: fx.slice(0, 6),
       }));
       document.dispatchEvent(new CustomEvent('sw:force-apply', { detail: {
         key: p.key, name: p.name, strain: T.strain, conflict: T.conflict, flip: T.flip, sustain } }));

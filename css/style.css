@@ -5794,6 +5794,17 @@ html.vp-mobile .dc-odds { order: 0; }
 .fpx-list li.fails { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(255, 106, 112, 0.6); }
 .fpx-list li.fails em { text-decoration: none; display: inline-block; color: #ff9ca0; font-style: normal; }
 .fpx-none { color: var(--muted); }
+.fpx-sides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fpx-side { padding: 4px 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 700 0.74rem var(--font-display, inherit);
+  letter-spacing: 0.06em; cursor: pointer; border-radius: var(--ctl-radius, 4px); }
+.fpx-side.on { border-color: var(--accent); background: var(--accent); color: #04070c; }
+.fpx-side:disabled { cursor: default; opacity: 0.6; }
+.fpx-side.on:disabled { opacity: 1; }
+.fpx-sides-note { font-size: 0.68rem; color: var(--muted); }
+.fpx-res { border-top: 1px dashed var(--border); padding-top: 5px; }
+.fpx-res-h { font: 700 0.62rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: #ff9ca0; margin-bottom: 2px; }
+.fpx-res ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+.fpx-res li { line-height: 1.4; }
 .fpx-sum { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .fpx-sum-g { display: inline-block; padding: 1px 8px; border: 1px solid rgba(75, 213, 160, 0.45); border-radius: 10px;
   color: var(--success, #4bd5a0); font-weight: 700; font-size: 0.72rem; }

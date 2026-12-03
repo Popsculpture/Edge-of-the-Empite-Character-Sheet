@@ -111,15 +111,64 @@ test('effects drop the price and fill in the numbers', () => {
 test('effects total their plain numbers over the uses', () => {
   const s = makeCharacter(app);
   s.characteristics = Object.assign({}, s.characteristics, { intellect: 3 });
-  const hh = power('fp_heal_harm');
-  s.forcePowers = { fp_heal_harm: { base: true, upgrades: hh.cells.map(() => false) } };
-  const p = ForcePlan.plan(hh, s, { force_rating: 3, force_available: 3, characteristics: s.characteristics });
-  const sum = ForcePlan.effects(p, { lt: 3, dk: 0 }, { base: 3 }, 0).lines[0].sum;
-  assert.deepEqual(sum, [{ sec: 'Heal', items: ['9 wounds healed'] }, { sec: 'Harm', items: ['9 wounds dealt', '3 Conflict gained'] }]);
+  // Influence's basic power can be used again and again: 1 strain each time.
+  const inf = power('fp_influence');
+  s.forcePowers = { fp_influence: { base: true, upgrades: inf.cells.map(() => false) } };
+  const ip = ForcePlan.plan(inf, s, { force_rating: 3, force_available: 3, characteristics: s.characteristics });
+  assert.deepEqual(ForcePlan.effects(ip, { lt: 3, dk: 0 }, { base: 3 }, 0).lines[0].sum, [{ sec: '', items: ['3 strain suffered'] }]);
   // Bind's extra wound counts Force points spent, and only with dark pips used.
   const bind = power('fp_bind');
   s.forcePowers = { fp_bind: { base: true, upgrades: bind.cells.map(() => false) } };
   const b = ForcePlan.plan(bind, s, { force_rating: 3, force_available: 3, characteristics: s.characteristics });
-  assert.deepEqual(ForcePlan.effects(b, { lt: 2, dk: 1 }, { base: 2 }, 0).lines[0].sum, []);
-  assert.deepEqual(ForcePlan.effects(b, { lt: 2, dk: 1 }, { base: 3 }, 1).lines[0].sum, [{ sec: '', items: ['3 wounds suffered'] }]);
+  assert.deepEqual(ForcePlan.effects(b, { lt: 2, dk: 1 }, { base: 1 }, 0).lines[0].sum, []);
+  assert.deepEqual(ForcePlan.effects(b, { lt: 2, dk: 1 }, { base: 1 }, 1).lines[0].sum, [{ sec: '', items: ['1 wound suffered'] }]);
+});
+
+test('Heal or Harm: each use is one side, once', () => {
+  const s = makeCharacter(app);
+  s.game = 'fad';
+  s.characteristics = Object.assign({}, s.characteristics, { intellect: 3, brawn: 2 });
+  const hh = power('fp_heal_harm');
+  s.forcePowers = { fp_heal_harm: { base: true, upgrades: hh.cells.map(() => true) } };
+  const d = { force_rating: 3, force_available: 3, characteristics: s.characteristics };
+  const heal = ForcePlan.plan(hh, s, d);
+  assert.deepEqual(heal.sides, ['Heal', 'Harm']);
+  assert.equal(heal.side, 'Heal');
+  assert.doesNotMatch(heal.base.text, /Harm/);
+  assert.equal(heal.base.once, true);
+  assert.equal(ForcePlan.canAdd(heal, { lt: 3, dk: 0 }, { base: 1 }, 0, heal.base), false);
+  assert.deepEqual(ForcePlan.effects(heal, { lt: 3, dk: 0 }, { base: 1 }, 0).lines[0].sum, [{ sec: '', items: ['3 wounds healed'] }]);
+  const harm = ForcePlan.plan(hh, s, d, 'Harm');
+  assert.equal(harm.base.name, 'Harm');
+  assert.doesNotMatch(harm.base.text, /^Heal/);
+  // Harm's own Conflict is paid on Apply by a Morality character.
+  assert.equal(ForcePlan.tally(harm, { lt: 1, dk: 0 }, { base: 1 }, 0).conflict, 1);
+  // Upgrades show their Harm wording only.
+  assert.ok(harm.rows.every(r => !/^Heal:/.test(r.text)));
+  // Range, Magnitude and Strength can still repeat.
+  assert.equal(harm.rows.find(r => r.name === 'Magnitude').once, false);
+  // The target's side: Harm ignores soak, and its Control check is opposed by Resilience.
+  const ctl = harm.rows.find(r => /opposed by Resilience/.test(r.text));
+  const res = ForcePlan.resist(harm, { lt: 3, dk: 0 }, { base: 1, [ctl.id]: 1 }, 0);
+  assert.ok(res.some(l => /ignore soak/.test(l)));
+  assert.ok(res.some(l => /Medicine.*Resilience.*Brawn/.test(l)));
+  assert.ok(!res.some(l => /GM makes this an opposed check/.test(l)));
+});
+
+test('resisting scales with the upgrades used', () => {
+  const s = makeCharacter(app);
+  s.characteristics = Object.assign({}, s.characteristics, { willpower: 3 });
+  const bind = power('fp_bind');
+  s.forcePowers = { fp_bind: { base: true, upgrades: bind.cells.map(() => true) } };
+  const p = ForcePlan.plan(bind, s, { force_rating: 3, force_available: 3, characteristics: s.characteristics });
+  const st = p.rows.find(r => r.name === 'Strength');
+  const res = ForcePlan.resist(p, { lt: 3, dk: 0 }, { base: 1, [st.id]: 2 }, 0);
+  assert.ok(res.some(l => new RegExp(`Disoriented for ${2 * p.ranks.Strength} rounds`).test(l)));
+  // No opposed check picked: the note on PCs, nemeses and rivals.
+  assert.ok(res.some(l => /nemesis/.test(l)));
+  const sup = power('fp_suppress');
+  s.forcePowers = { fp_suppress: { base: true, upgrades: sup.cells.map(() => true) } };
+  const sp = ForcePlan.plan(sup, s, { force_rating: 3, force_available: 3, characteristics: s.characteristics });
+  const sst = sp.rows.find(r => r.name === 'Strength');
+  assert.ok(ForcePlan.resist(sp, { lt: 3, dk: 0 }, { base: 1, [sst.id]: 1 }, 0).some(l => new RegExp(`add ${1 + sp.ranks.Strength} automatic`).test(l)));
 });

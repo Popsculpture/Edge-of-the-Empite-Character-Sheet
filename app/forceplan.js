@@ -71,22 +71,81 @@ const ForcePlan = (() => {
     };
   }
 
+  // A power whose basic form is a choice (Heal or Harm, Protect or Unleash,
+  // Ebb or Flow) says so with headings: "Heal (...): ... Harm: ...". Each use
+  // is one or the other, never both (F&D Core p.292, p.300), and an upgrade
+  // with the same headings works differently for each.
+  const HEAD = /(?:^|(?<=\. ))([A-Z][a-z]+)(?: \(([^)]*)\))?: /g;
+  function heads(text) {
+    const out = [];
+    HEAD.lastIndex = 0;
+    for (let m; (m = HEAD.exec(String(text || '')));) out.push({ at: m.index, end: m.index + m[0].length, name: m[1], note: m[2] || '' });
+    return out;
+  }
+  function sidesOf(text) {
+    const names = [...new Set(heads(text).map(h => h.name))];
+    return names.length >= 2 ? names : [];
+  }
+  // The wording for one side: what comes before the headings (shared), then
+  // that side's part. A heading's note ("light side users only") is kept.
+  function sideText(text, side, sides) {
+    const t = String(text || '');
+    const hs = heads(t).filter(h => sides.includes(h.name));
+    if (hs.length < 2 && !(hs.length === 1 && hs[0].at === 0)) return t;
+    const i = hs.findIndex(h => h.name === side);
+    if (i < 0) return '';
+    const pre = t.slice(0, hs[0].at).trim();
+    let part = t.slice(hs[i].end, i + 1 < hs.length ? hs[i + 1].at : t.length).trim();
+    part = part.charAt(0).toUpperCase() + part.slice(1);
+    const note = hs[i].note ? ` ${hs[i].note.charAt(0).toUpperCase() + hs[i].note.slice(1)}.` : '';
+    return `${pre ? pre + ' ' : ''}${part}${note}`;
+  }
+
+  // Which parts can be used only once per check. The rulebooks say for each
+  // ability (F&D Core pp.284-305, EotE Core pp.286-293): most basic powers
+  // and one-off Control effects can't be repeated; Range, Magnitude,
+  // Strength, Duration and Number upgrades can, as can adding [SUCCESS] to a
+  // paired check and a few others the book allows.
+  const MULTI_BASE = new Set(['fp_influence', 'fp_enhance', 'fp_manipulate']);
+  const SCALE = /^(Range|Magnitude|Strength|Duration|Number)$/;
+  const MULTI_WORDS = /\badd \[SUCCESS\]|\bremove one condition|\bheal someone wounds|\bread the surface thoughts|\btrack one more target|\bhide or create extra things|\bseveral times\b/;
+  function isOnce(key, name, text, base) {
+    if (/\bonly once per check\b|\b[Oo]nce per (?:session|encounter|character)\b/.test(text)) return true;
+    if (base) return !MULTI_BASE.has(key) && !/\bseveral times\b|\bonce for every point\b/.test(text);
+    if (key === 'fp_enhance' && name === 'Range') return true;   // Force Leap's reach: once
+    if (/\b[Gg]ive the attack\b/.test(text)) return true;         // a weapon quality, given once
+    if (name === 'Range' && !/\bfor each Range upgrade\b/.test(text)) return true;
+    if (SCALE.test(name) || MULTI_WORDS.test(text)) return false;
+    return true;
+  }
+  // Conflict a part gives its user each time ("Harm gives you 1 Conflict").
+  const selfConflict = t => { const m = String(t).match(/\b(?:gives you|[Yy]ou (?:both )?gain) (\d+) Conflict\b/); return m ? +m[1] : 0; };
+
   // Everything the spend panel needs for one power: its basic form and each
   // owned upgrade (same name and wording grouped, so Range x2 is one row),
   // the character's numbers the wording refers to, and the base range band.
-  function plan(power, state, d) {
+  // side: for a power with a choice (Heal or Harm), which one this use is.
+  function plan(power, state, d, side) {
     if (!power) return null;
     const owned = i => {
       const r = state && state.forcePowers && state.forcePowers[power.key];
       return !!(r && Array.isArray(r.upgrades) && r.upgrades[i]);
     };
+    const sides = sidesOf(power.baseText);
+    if (sides.length) side = sides.includes(side) ? side : sides[0];
+    else side = '';
+    const tx = t => side ? sideText(t, side, sides) : String(t || '');
+    const mk = (id, name, text, base) => Object.assign({ id, name, text, n: 1 }, cost(text),
+      { once: isOnce(power.key, name, text, base), conflict: selfConflict(text) });
     const rows = [];
     const by = new Map();
     (power.cells || []).forEach((c, i) => {
       if (!owned(i)) return;
-      const k = c.name + '\u0000' + c.text;
+      const text = tx(c.text);
+      if (!text) return;
+      const k = c.name + '\u0000' + text;
       if (by.has(k)) { by.get(k).n++; return; }
-      const row = Object.assign({ id: 'u' + i, name: c.name, text: c.text, n: 1 }, cost(c.text));
+      const row = mk('u' + i, c.name, text, false);
       by.set(k, row);
       rows.push(row);
     });
@@ -102,8 +161,8 @@ const ForcePlan = (() => {
     const free = d && d.force_available != null ? d.force_available : rating;
     const fad = !!(state && (state.game === 'fad' || state.mechanic === 'morality'));
     return {
-      key: power.key, name: power.name, rating, free, fad,
-      base: Object.assign({ id: 'base', name: 'Basic power', text: power.baseText, n: 1 }, cost(power.baseText)),
+      key: power.key, name: power.name, rating, free, fad, sides, side,
+      base: mk('base', side || 'Basic power', tx(power.baseText), true),
       rows, ranks, stats, d, state,
       band: bandM ? BANDS.indexOf(bandM[1]) : -1,
     };
@@ -130,7 +189,7 @@ const ForcePlan = (() => {
     const lt = Math.max(0, (roll && roll.lt) | 0), dk = Math.max(0, (roll && roll.dk) | 0);
     const useDark = Math.max(0, Math.min(dk, dark | 0));
     const all = [p.base, ...p.rows];
-    let spent = 0, commit = 0, strain = 0;
+    let spent = 0, commit = 0, strain = 0, own = 0;
     const used = [];
     for (const r of all) {
       const k = Math.max(0, (picks && picks[r.id]) | 0);
@@ -138,6 +197,7 @@ const ForcePlan = (() => {
       spent += r.fp * k;
       commit += r.commitVar ? k : r.commit * k;
       strain += r.strain * k;
+      own += (r.conflict || 0) * k;
       used.push({ row: r, k });
     }
     const points = lt + useDark;
@@ -150,7 +210,8 @@ const ForcePlan = (() => {
     return {
       points, spent, left: points - spent, over: spent > points,
       commit, overCommit: commit > Math.max(0, p.free), dark: useDark,
-      strain: strain + useDark, conflict: p.fad ? useDark : 0, flip: useDark > 0,
+      // Conflict only counts for a character who tracks Morality.
+      strain: strain + useDark, conflict: p.fad ? useDark + own : 0, flip: useDark > 0,
       used, rangeFrom: p.band >= 0 ? BANDS[p.band] : '', rangeTo: rangeTo >= 0 ? BANDS[rangeTo] : '',
     };
   }
@@ -168,6 +229,7 @@ const ForcePlan = (() => {
     const freeDice = Math.max(0, p.free) - T.commit;
     if (row.commitVar) return Math.max(0, freeDice);
     let n = row.fp ? Math.floor(Math.max(0, T.left) / row.fp) : Math.max(0, 1 - k);
+    if (row.once) n = Math.min(n, Math.max(0, 1 - k));
     if (row.commit) n = Math.min(n, Math.floor(Math.max(0, freeDice) / row.commit));
     return Math.max(0, n);
   }
@@ -193,7 +255,7 @@ const ForcePlan = (() => {
     const m = t.match(/^(?:Spend|Commit|Suffer)\b[^:]{0,160}:\s*/);
     if (m) t = t.slice(m[0].length);
     // "Commit [FORCE][FORCE] to keep ..." says what it does after "to".
-    else t = t.replace(/^(?:After the power works, )?commit (?:\[FORCE\])+ to /i, '');
+    else t = t.replace(/^(?:After the power works, )?commit (?:\[FORCE\])+ to /i, '').replace(/^Spend (?:\[FORCEPOINT\])+ to /, '');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
@@ -245,6 +307,8 @@ const ForcePlan = (() => {
     const hre = /(?:^|[.:] )([A-Z][a-z]+)(?: \([^)]*\))?: /g;
     for (let h; (h = hre.exec(text));) heads.push({ at: h.index, sec: h[1] });
     const groups = [];
+    // "Heal wounds ..." (a side's wording, capitalised) reads like "heal".
+    text = text.charAt(0).toLowerCase() + text.slice(1);
     AMOUNT.lastIndex = 0;
     for (let m; (m = AMOUNT.exec(text));) {
       let verb = m[1].toLowerCase().replace(/ you$/, '');
@@ -289,14 +353,125 @@ const ForcePlan = (() => {
       const times = !scaled && u.k > 1 && !r.commitVar ? u.k : 0;
       const fails = !!(r.check && checkOk === false);
       out.push({
-        id: r.id, name: r.name, text: t, times, fails, sum: totals(onlyIf(t, T.dark > 0), times || 1),
+        id: r.id, name: r.name, text: t, times, fails,
+        // Conflict means nothing to a character without Morality.
+        sum: totals(onlyIf(t, T.dark > 0), times || 1)
+          .map(g => ({ sec: g.sec, items: p.fad ? g.items : g.items.filter(x => !/Conflict/.test(x)) })).filter(g => g.items.length),
         commit: r.commitVar ? u.k : r.commit * u.k,
       });
     }
     return { lines: out, T };
   }
 
-  return { cost, plan, words, tally, skillPool, room, canAdd, canDrop, canDropDark, effectText, effects, totals, BANDS };
+  // What the target, or the GM, needs to resist or face each part picked, in
+  // this character's numbers: the opposed checks and what sets their
+  // difficulty, what soak doesn't stop, and the penalties the power puts on
+  // others, scaled by the upgrades used. From the power write-ups (F&D Core
+  // pp.284-305, EotE Core pp.286-293) and the sidebar on resisting Force
+  // powers (F&D Core p.282). Lines may carry [SYMBOL] tokens.
+  const opp = (mine, theirs, stat) => `Opposed check: you add your ${mine}, and the target's ${theirs} sets the difficulty: [DIFFICULTY] for the higher of its ${stat} and ${theirs} ranks, upgraded to [CHALLENGE] once for each point of the lower.`;
+  // Powers aimed at another creature, which a player character, a nemesis or
+  // a named rival can resist (Unleash is an attack, so it doesn't count).
+  const HOSTILE = { fp_bind: 1, fp_influence: 1, fp_misdirect: 1, fp_move: 1, fp_sense: 1, fp_heal_harm: 'Harm' };
+  const plural1 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function resist(p, roll, picks, dark) {
+    const T = tally(p, roll, picks, dark);
+    const uses = (name, re) => T.used.filter(u => u.row.name === name && (!re || re.test(u.row.text))).reduce((n, u) => n + u.k, 0);
+    const owns = (name, re) => [p.base, ...p.rows].some(r => r.name === name && (!re || re.test(r.text)));
+    const R = n => p.ranks[n] || 0, W = p.stats;
+    const ranksIn = s => { const sp = skillPool(s, p.d, p.state); return sp ? sp.ranks : 0; };
+    const base = uses(p.base.name) > 0, dk = T.dark > 0;
+    const out = [];
+    const add = t => { if (t) out.push(t); };
+    let opposed = false;
+    switch (p.key) {
+      case 'fp_bind': {
+        if (base) add(`No roll to resist: the target can't move until the end of your next turn${dk ? `, and takes ${T.spent} wounds that ignore soak` : ''}.`);
+        const st = uses('Strength') * R('Strength');
+        if (st) add(`Disoriented for ${plural1(st, 'round', 'rounds')}: it adds [SETBACK] to every check.`);
+        if (uses('Control', /strain equal to your Willpower/)) add(`Each action it takes costs it ${W.Willpower} strain.`);
+        if (uses('Duration')) add('It stays held, with no new roll, while your dice stay committed and it stays in range.');
+        if (uses('Mastery')) {
+          opposed = true;
+          add(`${opp('Discipline', 'Discipline', 'Willpower')} If you win, ${dk ? `it suffers a Critical Injury at +${10 * T.spent}` : 'it is staggered until the end of its next turn'}.`);
+        }
+        break;
+      }
+      case 'fp_heal_harm': {
+        const extra = owns('Control', /extra wounds equal to your ranks in Medicine/) ? ranksIn('Medicine') : 0;
+        const n = (W.Intellect || 0) + extra + uses('Strength') * R('Strength');
+        if (base && p.side === 'Heal') add(`Heals ${n} wounds. It counts as a stimpack on the target: no one gains from more than five a day, Heal and stimpacks together.`);
+        if (base && p.side === 'Harm') add(`${n} wounds that ignore soak; the target has no roll to resist.`);
+        if (p.side === 'Harm' && uses('Control', /opposed by Resilience/)) {
+          opposed = true;
+          add(`${opp('Medicine', 'Resilience', 'Brawn')} If you win, the target suffers a Critical Injury, +10 for each [ADVANTAGE][ADVANTAGE].`);
+        }
+        break;
+      }
+      case 'fp_influence': {
+        const k = uses(p.base.name);
+        const per = owns('Strength', /2 strain/) ? 2 : 1;
+        if (k) add(`${k * per} strain to the target${k > 1 ? ` (${per} each time)` : ''}: no soak, no roll to resist.`);
+        const minds = 1 + uses('Magnitude') * R('Magnitude');
+        if (uses('Control', /opposed Discipline/)) {
+          opposed = true;
+          add(opp('Discipline', 'Discipline', 'Willpower'));
+          if (minds > 1) add(`With ${minds} minds, the check is opposed by the one with the most Discipline, or the GM sets one difficulty for them all.`);
+          const e = uses('Duration') * R('Duration');
+          add(`If you win, it lasts ${plural1(1 + e, 'round', 'rounds')} in combat, or ${5 + e} minutes out of it.`);
+        }
+        break;
+      }
+      case 'fp_misdirect': {
+        if (base && owns('Control', /looks|not there/)) add('An illusion (a changed look, or something that is not there) needs you to win an opposed check: your Deception against the target\'s Vigilance, set by its Willpower and Vigilance ranks.');
+        const n = uses('Control', /\[THREAT\]/);
+        if (n) add(`Attacks against you add ${n} [THREAT].`);
+        break;
+      }
+      case 'fp_move':
+        if (uses('Control', /Hurl/)) add('Hurling: your Discipline check, with difficulty equal to the object\'s silhouette. Damage is 10 times its silhouette (5 for silhouette 0).');
+        break;
+      case 'fp_protect_unleash': {
+        const st = uses('Strength') * R('Strength');
+        if (base && p.side === 'Unleash') {
+          const q = T.used.map(u => (u.row.text.match(/\b(Ensnare|Burn) 2\b/) || [])[0]).filter(Boolean);
+          const crit = uses('Mastery') ? 1 : 4;
+          add(`A ranged attack at short range: Average ([DIFFICULTY][DIFFICULTY]) Discipline instead of the range difficulty, with [SETBACK] for the target's ranged defence. Damage ${(W.Willpower || 0) + st}, Crit ${crit}${q.length ? ', ' + q.join(', ') : ''}; soak applies.`);
+        }
+        if (base && p.side === 'Protect') add(`Cuts one hit by ${(W.Willpower || 0) + st}, plus 1 for each [SUCCESS] on the Discipline check.`);
+        break;
+      }
+      case 'fp_sense':
+        if (uses('Control', /when you are attacked/)) {
+          const twice = owns('Strength', /twice/);
+          const times = 1 + R('Duration');
+          add(`Attacks against you: upgrade the difficulty ${twice ? 'twice' : 'once'}, for up to ${plural1(times, 'attack', 'attacks')} a round.`);
+        }
+        break;
+      case 'fp_suppress': {
+        if (base) add(`Force power checks against you and allies within short range add ${1 + uses('Strength') * R('Strength')} automatic [FAILURE].`);
+        const n = uses('Control', /fewer Force point/);
+        if (n) add(`An enemy's Force power on you has ${plural1(n, 'fewer Force point', 'fewer Force points')}.`);
+        if (uses('Control', /opposed Discipline/)) { opposed = true; add(`${opp('Discipline', 'Discipline', 'Willpower')} If you win, it loses all its committed Force dice.`); }
+        if (base && owns('Control', /draws on dark side pips/)) add(`An enemy who uses dark side pips for a hostile power on someone you protect suffers ${ranksIn('Discipline')} strain.`);
+        break;
+      }
+      case 'fp_alter':
+        if (uses('Control', /upgrade the difficulty/)) add('Opponents\' checks inside the area: difficulty upgraded once.');
+        break;
+      case 'fp_battle_meditation':
+        if (base && dk) add('Each affected ally\'s Willpower is 1 lower (minimum 1) for the rest of the encounter.');
+        if (base && dk && owns('Mastery', /must pass/)) add('Allies can refuse your orders with an Easy ([DIFFICULTY]) Discipline check.');
+        break;
+    }
+    const hostile = HOSTILE[p.key];
+    if (base && !opposed && hostile && (hostile === 1 || hostile === p.side)) {
+      add(`Against a player character, a nemesis or a named rival, the GM makes this an opposed check: you add a skill to your Force dice (usually Discipline${p.key === 'fp_move' ? '; Resilience resists being thrown, Athletics keeps hold of a weapon' : ''}), the target's opposing skill sets the difficulty, and you need at least one net [SUCCESS] as well as the Force points.`);
+    }
+    return out;
+  }
+
+  return { cost, plan, words, tally, skillPool, room, canAdd, canDrop, canDropDark, effectText, effects, totals, resist, BANDS };
 })();
 
 if (typeof window !== 'undefined') window.ForcePlan = ForcePlan;
