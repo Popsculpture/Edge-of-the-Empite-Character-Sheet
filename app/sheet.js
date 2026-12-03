@@ -1243,7 +1243,7 @@ const Sheet = (() => {
   // The Job Board's own tab (Play mode). It was a card on the Dossier.
   function renderJobs(container, state) {
     container.innerHTML = `
-      <div class="step-header map-head"><h2>${window.SW.icon('jobs', 'map-title-ico')}Job Board</h2>
+      <div class="step-header map-head"><h2>Job Board</h2>
         <p>Contracts, bounties and runs the crew has taken on, and what they pay.</p></div>
       <div class="sheet-root social-root jobs-page">${jobsBlock(state)}</div>`;
   }
