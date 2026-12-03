@@ -61,6 +61,12 @@ const Dice = (() => {
   const soakIn = { p: '', v: '' };
   const soakKey = () => (hit && hit.vehicle ? 'v' : 'p');
   let lastNet = null;  // the shown roll's net successes, for the damage line
+  // A Force power check from a power's own button: its plan (ForcePlan.plan,
+  // through the provider wizard.js sets), and what the player picks to spend
+  // the rolled Force points on. Cleared by any other check.
+  let fpProvider = null;
+  let fp = null;       // {plan, roll: {lt, dk}, picks: {rowId: n}, dark, netS, mixed, paid}
+  let fpKey = '';
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // What leftover symbols can buy, compressed from the EotE Core Rulebook
@@ -500,6 +506,7 @@ const Dice = (() => {
     pool.difficulty = Math.max(0, difficulty | 0);
     // A new check starts with no talent options until its button hands some over.
     opts = []; optInfo = []; optOn = {}; hit = null; lastNet = null;
+    fp = null; fpKey = '';
     renderOpts();
     renderPool();
     const r = document.getElementById('dc-results');
@@ -523,6 +530,7 @@ const Dice = (() => {
     ctxCraft = '';
     ctxSfx = '';
     opts = []; optInfo = []; optOn = {}; hit = null; lastNet = null;
+    fp = null; fpKey = '';
     renderOpts();
     renderPool();
     const r = document.getElementById('dc-results');
@@ -672,6 +680,115 @@ const Dice = (() => {
     return `<div class="dc-tips"><div class="dc-tip-sec"><div class="dc-tip-h">Force</div><ul class="dc-tip-list">${rows.join('')}</ul></div></div>`;
   }
 
+  // ── Force power spend panel ─────────────────────────────────────────────
+  // A power's own Roll button hands its key over (data-dice-fp); when the dice
+  // land, the panel lists the basic power and each owned upgrade with its
+  // cost, the player picks what to use, and it adds up what that costs and
+  // what it does. Apply hands the price to the sheet (sw:force-apply).
+  function setForceProvider(fn) { fpProvider = typeof fn === 'function' ? fn : null; }
+  function fpStart(t, netS, mixed) {
+    fp = null;
+    if (ctxType !== 'force' || !fpKey || !fpProvider || typeof ForcePlan === 'undefined') return;
+    const plan = fpProvider(fpKey);
+    if (!plan) return;
+    fp = { plan, roll: { lt: t.lt || 0, dk: t.dk || 0 }, picks: { base: plan.base.passive ? 0 : 1 }, dark: 0, netS, mixed, paid: false };
+  }
+  const fpSym = s => (typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(esc(s)) : esc(s);
+  function fpCostChips(r) {
+    const c = [];
+    if (r.fp) c.push(`<i class="fps-chip">${r.fp} FP</i>`);
+    if (r.commit) c.push(`<i class="fps-chip commit">commit ${r.commitVar ? '1+' : r.commit}</i>`);
+    if (r.strain) c.push(`<i class="fps-chip strain">${r.strain} strain</i>`);
+    if (r.check) c.push(`<i class="fps-chip check">${esc(r.check.skills.join(' / '))}${r.check.opposed ? ' opposed' : ''} check</i>`);
+    return c.join('');
+  }
+  function fpRowHtml(r, p) {
+    const k = fp.picks[r.id] | 0;
+    const max = r.commitVar ? Math.max(0, p.free) : 9;
+    return `<div class="fps-row${k ? ' on' : ''}">
+        <div class="fps-ctl">
+          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="-1" aria-label="Use ${esc(r.name)} less"${k ? '' : ' disabled'}>&minus;</button>
+          <b>${k}</b>
+          <button type="button" class="dc-mini" data-dc-fp="step" data-id="${r.id}" data-d="1" aria-label="Use ${esc(r.name)} more"${k < max ? '' : ' disabled'}>+</button>
+        </div>
+        <div class="fps-txt"><span class="fps-name">${esc(r.name)}${r.n > 1 ? ` <b>&times;${r.n}</b>` : ''}${fpCostChips(r)}</span>
+          <span class="fps-words">${fpSym(ForcePlan.words(r, p))}</span></div>
+      </div>`;
+  }
+  function fpPanelHtml() {
+    const p = fp.plan, T = ForcePlan.tally(p, fp.roll, fp.picks, fp.dark);
+    const active = [p.base, ...p.rows].filter(r => !r.passive);
+    const always = [p.base, ...p.rows].filter(r => r.passive);
+    const out = [];
+    out.push(`<div class="dc-tip-h fps-head">Spend on ${esc(p.name)}
+      <span class="fps-budget${T.over ? ' over' : ''}"><b>${T.left}</b> of ${T.points} Force point${T.points === 1 ? '' : 's'} left</span></div>`);
+    if (fp.mixed) {
+      const ok = fp.netS > 0;
+      out.push(`<div class="fps-check ${ok ? 'ok' : 'no'}">${ok ? 'The check succeeded' : 'The check failed'}: anything that needs it ${ok ? 'works' : 'does not happen'}. Force points are still yours to spend on the rest.</div>`);
+    }
+    if (fp.roll.dk) {
+      out.push(`<div class="fps-dark">
+        <span class="fps-dark-l">Dark side pips used</span>
+        <span class="fps-ctl"><button type="button" class="dc-mini" data-dc-fp="dark" data-d="-1" aria-label="Use fewer dark side pips"${fp.dark ? '' : ' disabled'}>&minus;</button>
+          <b>${fp.dark}</b> of ${fp.roll.dk}
+          <button type="button" class="dc-mini" data-dc-fp="dark" data-d="1" aria-label="Use more dark side pips"${fp.dark < fp.roll.dk ? '' : ' disabled'}>+</button></span>
+        <span class="fps-dark-note">${fp.dark
+          ? `Costs a light Destiny Point flipped to dark, ${fp.dark} strain${p.fad ? ` and ${fp.dark} Conflict` : ''}.`
+          : `Each one used is another Force point, at a price: a Destiny Point flipped to dark, 1 strain${p.fad ? ' and 1 Conflict' : ''} per pip.`}</span>
+      </div>`);
+    }
+    out.push(`<div class="fps-rows">${active.map(r => fpRowHtml(r, p)).join('')}</div>`);
+    if (always.length) {
+      out.push(`<details class="fps-always"><summary>Always on (${always.length})</summary><ul>${always.map(r =>
+        `<li><b>${esc(r.name)}</b> ${fpSym(ForcePlan.words(r, p))}</li>`).join('')}</ul></details>`);
+    }
+    // What it all comes to.
+    const lines = [];
+    T.used.forEach(u => lines.push(`<li><b>${esc(u.row.name)}</b>${u.k > 1 ? ` &times;${u.k}${u.row.commitVar ? ' dice' : ''}` : ''}</li>`));
+    if (T.rangeTo) lines.push(`<li><b>Reach</b> ${T.rangeTo === T.rangeFrom ? `${esc(T.rangeTo)} range` : `${esc(T.rangeFrom)} &rarr; ${esc(T.rangeTo)} range`}</li>`);
+    const warn = [];
+    if (T.over) warn.push(`You need ${T.spent - T.points} more Force point${T.spent - T.points === 1 ? '' : 's'}${fp.roll.dk > fp.dark ? ', or use dark side pips' : ''}.`);
+    if (T.overCommit) warn.push(`Only ${p.free} Force ${p.free === 1 ? 'die is' : 'dice are'} free to commit.`);
+    const price = [];
+    if (T.flip) price.push('flip a Destiny Point to dark');
+    if (T.strain) price.push(`${T.strain} strain`);
+    if (T.conflict) price.push(`${T.conflict} Conflict`);
+    if (T.commit) price.push(`commit ${T.commit} Force ${T.commit === 1 ? 'die' : 'dice'}`);
+    out.push(`<div class="fps-result"><div class="fps-result-h">Using</div>
+      ${lines.length ? `<ul>${lines.join('')}</ul>` : '<div class="dc-tip-note">Nothing picked yet.</div>'}
+      ${warn.map(w => `<div class="fps-warn">${w}</div>`).join('')}
+      ${price.length ? `<button type="button" class="dc-btn dc-apply" data-dc-fp="apply"${fp.paid || T.over || T.overCommit ? ' disabled' : ''}>${fp.paid ? 'Applied' : 'Apply: ' + price.join(', ')}</button>` : ''}
+    </div>`);
+    return out.join('');
+  }
+  function fpRedraw() {
+    const el = document.getElementById('dc-fp');
+    if (el && fp) el.innerHTML = fpPanelHtml();
+  }
+  function fpAct(btn) {
+    if (!fp || btn.disabled) return;
+    const act = btn.dataset.dcFp;
+    if (fp.paid && act !== 'apply') return;
+    if (act === 'step') {
+      const id = btn.dataset.id;
+      fp.picks[id] = Math.max(0, (fp.picks[id] | 0) + (+btn.dataset.d || 0));
+    } else if (act === 'dark') {
+      fp.dark = Math.max(0, Math.min(fp.roll.dk, fp.dark + (+btn.dataset.d || 0)));
+    } else if (act === 'apply') {
+      if (fp.paid) return;
+      const p = fp.plan, T = ForcePlan.tally(p, fp.roll, fp.picks, fp.dark);
+      if (T.over || T.overCommit) return;
+      const sustain = T.used.filter(u => u.row.commit).map(u => ({
+        label: u.row.id === 'base' ? p.name : `${p.name}: ${u.row.name}`,
+        n: u.row.commitVar ? u.k : u.row.commit * u.k,
+      }));
+      document.dispatchEvent(new CustomEvent('sw:force-apply', { detail: {
+        key: p.key, name: p.name, strain: T.strain, conflict: T.conflict, flip: T.flip, sustain } }));
+      fp.paid = true;
+    }
+    fpRedraw();
+  }
+
   // The end-of-encounter check to recover strain (the Medbay's Cool and
   // Discipline buttons): each net success is 1 strain back, and the button
   // hands that number to the sheet (wizard.js listens for sw:dice-apply).
@@ -695,7 +812,7 @@ const Dice = (() => {
   function tipsHtml(t, netA) {
     if (ctxType === 'craft') return craftTipsHtml(t, netA);
     if (ctxType === 'init') return initTipsHtml(t);
-    if (ctxType === 'force') return forceTipsHtml(t);
+    if (ctxType === 'force') return fp ? `<div class="dc-tips dc-fp" id="dc-fp">${fpPanelHtml()}</div>` : forceTipsHtml(t);
     if (ctxType === 'recover') return recoverTipsHtml(t);
     const lib = ctxType === 'combat' ? SPEND.combat : SPEND.generic;
     const skill = ctxType === 'skill' ? SPEND.skills[ctxSkill] : null;
@@ -745,6 +862,7 @@ const Dice = (() => {
 
     // Force dice on their own make Force points, not successes: say so.
     const forceOnly = perDie.length > 0 && perDie.every(p => p.d === 'force');
+    fpStart(t, netS, !forceOnly);
     if (forceOnly) {
       vmain = t.lt ? `${t.lt} Force point${t.lt === 1 ? '' : 's'}` : 'No Force points';
       cls = t.lt ? 'lt' : 'dk';
@@ -808,6 +926,7 @@ const Dice = (() => {
                            +roller.dataset.diceForce || 0, +roller.dataset.diceAdv || 0,
                            roller.dataset.diceNote || '');
         ctxSfx = roller.dataset.diceSfx || '';
+        fpKey = roller.dataset.diceFp || '';
         const parse = s => { try { return s ? JSON.parse(s) : null; } catch (err) { return null; } };
         const o = parse(roller.dataset.diceOpts), h = parse(roller.dataset.diceHit);
         if (o || h) setOptions(o, h);
@@ -820,6 +939,9 @@ const Dice = (() => {
         setOpt(i, (optOn[(opts[i] || {}).id] || 0) + (+stepBtn.dataset.d || 0));
         return;
       }
+      // The Force power spend panel's steppers and its Apply button.
+      const fb = e.target.closest('[data-dc-fp]');
+      if (fb) { fpAct(fb); return; }
       // A result the sheet can take in one tap (strain recovered).
       const ap = e.target.closest('[data-dc-apply]');
       if (ap) {
@@ -895,7 +1017,7 @@ const Dice = (() => {
   }
 
   return { init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
-    setOptions, setOpt, effective: effPool, hitDamage };
+    setOptions, setOpt, effective: effPool, hitDamage, setForceProvider };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

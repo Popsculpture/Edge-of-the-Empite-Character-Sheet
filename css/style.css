@@ -5736,6 +5736,47 @@ html.vp-mobile .dc-odds { order: 0; }
 .dc-tips .dc-apply { margin: 2px 0 6px; border-color: var(--success, #4bd5a0); color: var(--success, #4bd5a0); }
 .dc-tips .dc-apply:disabled { opacity: 0.5; cursor: default; }
 
+/* ── Force power spend panel (dice.js fpPanelHtml) ────────────────────────── */
+.dc-fp { font-size: 0.78rem; text-align: left; }
+.fps-head { justify-content: space-between; flex-wrap: wrap; }
+.fps-budget { font-weight: 400; color: var(--muted); }
+.fps-budget b { color: #eef2f5; font-size: 0.95rem; }
+.fps-budget.over b { color: #ff6a70; }
+.fps-check { margin: 2px 0 6px; padding: 4px 8px; border-left: 3px solid; font-size: 0.74rem; }
+.fps-check.ok { border-color: var(--success, #4bd5a0); color: var(--success, #4bd5a0); }
+.fps-check.no { border-color: #ff6a70; color: #ff9ca0; }
+.fps-dark { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 6px; padding: 6px 8px;
+  border: 1px solid rgba(255, 74, 82, 0.35); background: rgba(255, 74, 82, 0.06); }
+.fps-dark-l { font-weight: 700; color: #ff9ca0; }
+.fps-dark-note { flex: 1 0 100%; font-size: 0.7rem; color: var(--muted); }
+.fps-ctl { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.fps-ctl b { min-width: 12px; text-align: center; }
+.dc-mini { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
+.dc-mini:hover:not(:disabled) { border-color: var(--accent); }
+.dc-mini:disabled { opacity: 0.35; cursor: default; }
+.fps-rows { display: flex; flex-direction: column; gap: 4px; }
+.fps-row { display: flex; align-items: flex-start; gap: 8px; padding: 5px 6px; border: 1px solid var(--border); background: var(--surface2); }
+.fps-row.on { border-color: var(--accent-border); box-shadow: inset 3px 0 0 var(--accent); }
+.fps-row .fps-ctl { padding-top: 1px; }
+.fps-txt { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fps-name { font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fps-words { color: var(--muted); line-height: 1.35; }
+.fps-row.on .fps-words { color: var(--text); }
+.fps-chip { font-style: normal; font-weight: 600; font-size: 0.64rem; letter-spacing: 0.04em; padding: 0 5px; border-radius: 8px;
+  border: 1px solid var(--accent-border); color: var(--accent); }
+.fps-chip.commit { border-color: rgba(238, 242, 245, 0.4); color: #eef2f5; }
+.fps-chip.strain { border-color: rgba(224, 169, 58, 0.5); color: #e0a93a; }
+.fps-chip.check { border-color: rgba(75, 213, 160, 0.45); color: var(--success, #4bd5a0); }
+.fps-always { margin-top: 6px; color: var(--muted); }
+.fps-always summary { cursor: pointer; font-weight: 600; }
+.fps-always ul { margin: 4px 0 0; padding-left: 16px; }
+.fps-always li { margin: 2px 0; line-height: 1.35; }
+.fps-always b { color: var(--text); }
+.fps-result { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.fps-result-h { font-weight: 700; margin-bottom: 2px; }
+.fps-result ul { margin: 0 0 4px; padding-left: 16px; }
+.fps-warn { color: #ff9ca0; font-size: 0.72rem; margin: 2px 0; }
+
 /* ── Medbay (sheet.js medbayBlock) ───────────────────────────────────────── */
 /* The status takes what room the title row has left, so the chevron never wraps. */
 .med-title .crit-status { flex: 1 1 0; min-width: 0; margin-left: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; }
@@ -5821,6 +5862,16 @@ html.vp-mobile .crew-in { min-height: 40px; }
 .fph-up-text { color: var(--muted); }
 .fph-none, .fph-empty { font-size: 0.8rem; color: var(--muted); margin: 0; }
 .fph-panel .crit-note { margin-top: 10px; }
+.fph-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.fph-check { display: inline-flex; align-items: baseline; gap: 5px; font-size: 0.72rem; }
+.fph-check span { color: var(--accent); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.fph-check i { font-style: normal; color: var(--muted); font-size: 0.66rem; }
+.fph-sustain { margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--accent-border); background: var(--surface2); }
+.fph-sus { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 0.8rem; }
+.fph-sus .roll-icon { width: 14px; height: 14px; flex: none; }
+.fph-sus-name { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.fph-sus-n { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.fph-sus .btn { padding: 2px 10px; min-height: 26px; }
 
 /* ── Crew totals (sheet.js crewSizeText) ─────────────────────────────────── */
 .crew-size { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 600; color: var(--accent); }

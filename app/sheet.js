@@ -1903,10 +1903,29 @@ const Sheet = (() => {
               ${g.texts.map(t => `<span class="fph-up-text">${symText(t)}</span>`).join('')}</li>`).join('');
       const id = 'fp:' + p.key;
       const tg = cardToggle(id);
+      // Parts of the power rolled together with a skill check: a button for
+      // each, seeding the skill's dice, its difficulty and the Force dice.
+      const plan = typeof ForcePlan !== 'undefined' ? ForcePlan.plan(p, state, d) : null;
+      const checks = [];
+      if (plan) {
+        const seen = new Set();
+        [plan.base, ...plan.rows].forEach(r => (r.check ? r.check.skills : []).forEach(sk => {
+          const tag = sk + '|' + r.check.diff + '|' + !!r.check.opposed;
+          if (seen.has(tag)) return;
+          seen.add(tag);
+          const sp = ForcePlan.skillPool(sk, d, state);
+          if (!sp) return;
+          const how = r.check.opposed ? 'opposed' : r.check.level || '';
+          checks.push(`<button type="button" class="btn btn-secondary btn-sm fph-check" data-dice-force="${free}" data-dice-context="force" data-dice-fp="${esc(p.key)}"
+              data-dice-ability="${sp.ability}" data-dice-prof="${sp.prof}" data-dice-boost="${sp.boost}" data-dice-adv="${sp.adv}" data-dice-difficulty="${r.check.diff}" data-dice-skill="${esc(sp.name)}"
+              data-dice-label="${esc(p.name)} with ${esc(sp.name)}${how ? ` (${esc(how)})` : ''}" title="Send ${free} Force + ${sp.ability} ability + ${sp.prof} proficiency${r.check.diff ? ` + ${r.check.diff} difficulty` : ''} to the dice tray${r.check.opposed ? '. Add the target&#39;s dice before rolling.' : ''}">
+              ${esc(sp.name)}${how ? ` <span>${esc(how)}</span>` : ''} <i>for ${esc(r.id === 'base' ? 'the power' : r.name)}</i></button>`);
+        }));
+      }
       return `
         <div class="talent-card fph-card${tg.cls}"${tg.attrs}>
           <div class="talent-name"><span title="${esc(p.name)}">${esc(p.name)}</span>
-            <button type="button" class="btn btn-primary btn-sm fph-roll" data-dice-force="${free}" data-dice-context="force"
+            <button type="button" class="btn btn-primary btn-sm fph-roll" data-dice-force="${free}" data-dice-context="force" data-dice-fp="${esc(p.key)}"
               data-dice-label="${esc(p.name)} (Force power)" title="Send ${free} Force ${free === 1 ? 'die' : 'dice'} to the dice pool"${free ? '' : ' disabled'}>${FORCE_ICON}<span>Roll ${free}</span></button>
             ${CHEVRON}</div>
           <div class="fph-sum">${esc(p.summary || '')}</div>
@@ -1915,16 +1934,28 @@ const Sheet = (() => {
             <p class="fph-base">${symText(p.baseText)}</p>
             <div class="fph-h">Upgrades owned <span>${groups.size ? [...groups.values()].reduce((n, g) => n + g.n, 0) + ' of ' + p.cells.length : 'none yet'}</span></div>
             ${ups ? `<ul class="fph-ups">${ups}</ul>` : '<p class="fph-none">Buy upgrades on the Force tab.</p>'}
+            ${checks.length && free ? `<div class="fph-h">Roll with a check</div><div class="fph-checks">${checks.join('')}</div>` : ''}
           </div>
         </div>`;
     }).join('');
     const status = `${free} of ${rating} free${held ? ` &middot; ${held} held` : ''}`;
+    // Effects kept going with committed dice (the spend panel's Apply adds
+    // them); End releases the dice.
+    const sustain = Array.isArray(state.fpSustain) ? state.fpSustain : [];
+    const held_ = sustain.length ? `
+        <div class="fph-sustain">
+          <div class="fph-h">Sustaining</div>
+          ${sustain.map(x => `<div class="fph-sus">${FORCE_ICON}<span class="fph-sus-name">${esc(x.label)}</span>
+            <span class="fph-sus-n">${x.n} ${x.n === 1 ? 'die' : 'dice'}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-fp-end="${esc(x.id)}" title="End the effect and take back its Force dice">End</button></div>`).join('')}
+        </div>` : '';
     return `
       <div class="sheet-panel fph-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title fph-title"><span>Force Powers</span>${rl('forcepower')}<span class="fph-status">${status}</span></div>
+        ${held_}
         ${cards
           ? `<div class="talent-cards">${cards}</div>
-             <div class="crit-note">Roll sends your free Force dice to the tray. Each light side result is a Force point to spend on the power and its upgrades.${held ? ' Dice committed to ongoing effects are not rolled.' : ''}</div>`
+             <div class="crit-note">Roll sends your free Force dice to the tray, where you pick what to spend the Force points on. Each light side result is a Force point.${held ? ' Dice committed to ongoing effects are not rolled.' : ''}</div>`
           : '<div class="fph-empty">No Force powers yet. Buy them on the Force tab.</div>'}
       </div>`;
   }

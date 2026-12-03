@@ -471,6 +471,7 @@ const Wizard = (() => {
       medLast:            '', // what the Medbay last did, in words
       medUndo:            null, // what to put back if that was a slip
       forceCommitted:     0, // Force dice tied up in ongoing effects
+      fpSustain:          [], // the effects those dice hold: [{id, key, label, n, t}] (the dice tray's Apply)
       strainCur:          0,
       beginnings:         '',
       forceAttitude:      '',
@@ -592,6 +593,10 @@ const Wizard = (() => {
     if (typeof s.campaign !== 'string' || s.campaign.length > 64) s.campaign = '';
     for (const k of Object.keys(s.sessMod)) if (!(k === 'wound' || k === 'strain') || !(Math.abs(s.sessMod[k]) <= 8)) delete s.sessMod[k];
     if (!(s.conflict >= 0 && s.conflict <= 99)) s.conflict = 0;
+    s.fpSustain = (Array.isArray(s.fpSustain) ? s.fpSustain : [])
+      .filter(x => x && typeof x === 'object' && typeof x.id === 'string' && x.n >= 1 && x.n <= 20)
+      .map(x => ({ id: x.id, key: String(x.key || '').slice(0, 40), label: String(x.label || 'Force effect').slice(0, 80), n: Math.round(x.n), t: +x.t || 0 }))
+      .slice(-12);
     s.moralityEngaged = !!s.moralityEngaged;
     if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
@@ -10257,6 +10262,8 @@ const Wizard = (() => {
       // while it worked an invisible surplus back down.
       const cur = Math.max(0, Math.min(max, state[key] || 0));
       state[key] = Math.max(0, Math.min(max, cur + (+t.dataset.d)));
+      // Dice taken back by hand let go of the newest sustained effects first.
+      if (key === 'forceCommitted') trimSustain();
       if (state[key] !== cur) {
         if (key !== 'forceCommitted' && cur <= limit && state[key] > limit) Sound.play('alarm');
         else Sound.play(key === 'forceCommitted' ? 'force' : +t.dataset.d > 0 ? 'hit' : 'heal');
@@ -10665,7 +10672,84 @@ const Wizard = (() => {
 
   // The dice tray hands a result to the sheet: strain recovered after an
   // encounter (the Medbay's Cool and Discipline checks).
+  // Effects held with committed Force dice can never hold more dice than are
+  // committed: drop the newest until they fit.
+  function trimSustain() {
+    if (!Array.isArray(state.fpSustain)) { state.fpSustain = []; return; }
+    let held = Math.max(0, state.forceCommitted | 0);
+    let sum = state.fpSustain.reduce((n, x) => n + x.n, 0);
+    while (sum > held && state.fpSustain.length) sum -= state.fpSustain.pop().n;
+  }
+  // The dice tray's Force power panel: pay what the chosen spends cost.
+  // Dark side pips flip a light Destiny Point to dark and cost strain (and
+  // Conflict, for a Morality character); Duration upgrades commit dice.
+  function forceApply(det) {
+    const d = Engine.derive(state) || {};
+    const rating = d.force_rating || 0;
+    const parts = [];
+    const strain = Math.max(0, det.strain | 0);
+    if (strain) {
+      const lim = d.strain_threshold || 0;
+      const before = Math.max(0, state.strainCur || 0);
+      state.strainCur = Math.min(lim * 2 || 99, before + strain);
+      parts.push(`${strain} strain`);
+      if (before <= lim && state.strainCur > lim) Sound.play('alarm');
+    }
+    const conflict = Math.max(0, det.conflict | 0);
+    if (conflict) { state.conflict = Math.min(99, (state.conflict || 0) + conflict); parts.push(`${conflict} Conflict`); }
+    if (det.flip) {
+      const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+      if (tv && tv.table) {
+        const light = +((tv.shared && tv.shared.state && tv.shared.state.destiny) || {}).light || 0;
+        if (light) {
+          Cloud.table.flipDestiny().then(ok => { if (ok) Sound.play('flip'); }).catch(err => askNotice(err.message));
+          parts.push('a Destiny Point flipped');
+        } else parts.push('no light Destiny Point to flip (tell the GM)');
+      } else {
+        const pool = Array.isArray(state.destiny) ? state.destiny : (state.destiny = []);
+        const i = pool.indexOf('L');
+        if (i >= 0) { pool[i] = 'D'; Sound.play('flip'); parts.push('a Destiny Point flipped'); }
+        else parts.push('no light Destiny Point to flip');
+      }
+    }
+    for (const x of det.sustain || []) {
+      const n = Math.max(0, x.n | 0);
+      const free = Math.max(0, rating - (state.forceCommitted | 0));
+      if (!n || n > free) continue;
+      state.forceCommitted = (state.forceCommitted | 0) + n;
+      if (!Array.isArray(state.fpSustain)) state.fpSustain = [];
+      state.fpSustain.push({ id: genId(), key: String(det.key || ''), label: String(x.label || det.name || 'Force effect').slice(0, 80), n, t: Date.now() });
+      parts.push(`${n} Force ${n === 1 ? 'die' : 'dice'} committed`);
+    }
+    if (state.fpSustain && state.fpSustain.length > 12) state.fpSustain.splice(0, state.fpSustain.length - 12);
+    Sound.play('force');
+    saveState();
+    render();
+  }
+  function forceEnd(id) {
+    const list = Array.isArray(state.fpSustain) ? state.fpSustain : [];
+    const i = list.findIndex(x => x.id === id);
+    if (i < 0) return;
+    const [x] = list.splice(i, 1);
+    state.forceCommitted = Math.max(0, (state.forceCommitted | 0) - x.n);
+    Sound.play('force');
+    saveState();
+    render();
+  }
+
   function initDiceApply() {
+    // A Force power's plan, for the dice tray's spend panel.
+    if (typeof Dice !== 'undefined' && Dice.setForceProvider && typeof ForcePlan !== 'undefined') {
+      Dice.setForceProvider(key => {
+        const p = Engine.getForcePower(key);
+        return p && Engine.fpBaseOwned(state, key) ? ForcePlan.plan(p, state, Engine.derive(state)) : null;
+      });
+    }
+    document.addEventListener('sw:force-apply', e => forceApply(e.detail || {}));
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-fp-end]');
+      if (b) { e.stopPropagation(); forceEnd(b.dataset.fpEnd); }
+    });
     document.addEventListener('sw:dice-apply', e => {
       const det = e.detail || {};
       if (det.kind === 'init') {
