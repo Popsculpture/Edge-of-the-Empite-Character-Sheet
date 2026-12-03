@@ -143,7 +143,7 @@ const Wizard = (() => {
   // instead of a linear build wizard. A global preference like Display/Theme,
   // not tied to any one character, so switching characters keeps it.
   const PLAY_KEY = 'sw_playmode';
-  const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'social', 'jobs', 'market', 'crafting', 'reference'];
+  const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'social', 'jobs', 'map', 'market', 'crafting', 'reference'];
   // Game Master mode is a third desk beside Creation and Play: its own tabs,
   // about no character at all, sharing only the Holocron. Like Play it is a
   // strip of tabs with no Back/Next, so the two share that machinery
@@ -187,7 +187,7 @@ const Wizard = (() => {
       return;
     }
     if (getPlayMode() === 'play') {
-      if (step && (PLAY_TAB_IDS.includes(step.id) || step.id === 'map')) return;
+      if (step && (PLAY_TAB_IDS.includes(step.id))) return;
     } else {
       if (step && creationOrder().includes(state.step)) return;
     }
@@ -1306,8 +1306,7 @@ const Wizard = (() => {
     { id: 'gm-jobs',        label: 'Jobs',        tab: 'Jobs',        valid: () => true, mode: 'gm' },
     // APPEND: Creation's last build step (see BUILD_IDS).
     { id: 'review',         label: 'Review',      tab: 'Review',      valid: () => true, mode: 'creation' },
-    // APPEND: the Galaxy Map page. Play mode only, reached from the header's
-    // compass button rather than the tab strip, so it is not in PLAY_TAB_IDS.
+    // APPEND: the Galaxy Map page, a Play tab.
     { id: 'map',            label: 'Galaxy Map',  tab: 'Map',         valid: () => true, mode: 'play' },
     // APPEND: the Job Board, its own Play tab (it was a card on the Dossier).
     { id: 'jobs',           label: 'Job Board',   tab: 'Jobs',        valid: () => true, mode: 'play' },
@@ -1878,14 +1877,6 @@ const Wizard = (() => {
     const inPlay = getPlayMode() === 'play', inGm = getPlayMode() === 'gm';
     // Home sits over whichever mode is underneath (see renderHome).
     document.body.classList.toggle('home-open', _home);
-    // The Galaxy Map button belongs to a character in play.
-    const mapBtn = $('#btn-map');
-    if (mapBtn) {
-      const onMap = STEPS[state.step].id === 'map';
-      mapBtn.classList.toggle('hidden', !(inPlay && !_home));
-      mapBtn.classList.toggle('on', onMap && inPlay && !_home);
-      mapBtn.setAttribute('aria-pressed', onMap ? 'true' : 'false');
-    }
     renderHome();
     // GM mode wears Play's chrome: a strip of tabs, no Back/Next, the phone menu.
     document.body.classList.toggle('play-mode', inPlay || inGm);
@@ -2322,7 +2313,7 @@ const Wizard = (() => {
     const label = typeof step.label === 'function' ? step.label() : step.label;
     return MOBILE_NAV_META[step.id] || [label, ''];
   }
-  // A tile that does what a header button does (HoloNet, Galaxy Map). It only
+  // A tile that does what a header button does (HoloNet, Campaigns). It only
   // appears while that header button is available.
   function extraTile(act, icon, name, sub) {
     const b = $('#btn-' + act);
@@ -2365,7 +2356,6 @@ const Wizard = (() => {
         <div class="mnav-grid">
           ${tiles}
           ${extraTile('holonet', 'holonet', 'HoloNet', 'Table messages')}
-          ${extraTile('map', 'galaxy', 'Galaxy Map', 'Jumps and star logs')}
           ${extraTile('table', 'campaigns', 'Campaigns', 'Your table and party')}
           <button type="button" class="mnav-tile" data-mnav="settings">
             <span class="mnav-ico">${NAV_ICONS.settings}</span>
@@ -7832,21 +7822,6 @@ const Wizard = (() => {
     const id = STEPS[state.step].id;
     if (id === 'map') renderMapPage(); else if (id === 'jobs') renderJobsPage(); else renderSocial();
   }
-  // The header's compass: open the map from anywhere in Play, or go back to
-  // where you were.
-  let _mapFrom = -1;
-  function toggleMapPage() {
-    if (getPlayMode() !== 'play' || _home) return;
-    const onMap = STEPS[state.step].id === 'map';
-    if (onMap) {
-      const back = _mapFrom >= 0 && _mapFrom !== state.step ? _mapFrom : stepIx('sheet');
-      goToStep(back);
-    } else {
-      _mapFrom = state.step;
-      goToStep(stepIx('map'));
-    }
-  }
-
   function renderSocial() {
     const c = $('#step-content');
     Sheet.renderSocial(c, state);
@@ -9803,7 +9778,6 @@ const Wizard = (() => {
     _home = !canResume();
     $('#home').addEventListener('click', homeAct);
     for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = SW.icon(el.dataset.icon, 'table-icon');
-    $('#btn-map').addEventListener('click', toggleMapPage);
     $('#btn-next').addEventListener('click', next);
     $('#btn-back').addEventListener('click', back);
     $('#btn-settings').addEventListener('click', openThemePanel);
@@ -9891,7 +9865,7 @@ const Wizard = (() => {
       if (act === 'toggle') setMobileNavOpen(!_mnavOpen);
       else if (act === 'close') setMobileNavOpen(false);
       else if (act === 'settings') { setMobileNavOpen(false); openThemePanel(); }
-      else if (act === 'holonet' || act === 'map' || act === 'table') { setMobileNavOpen(false); const b = $('#btn-' + act); if (b) b.click(); }
+      else if (act === 'holonet' || act === 'table') { setMobileNavOpen(false); const b = $('#btn-' + act); if (b) b.click(); }
       else if (act === 'dice') {
         // The tray normally lives on the Sheet and Crafting tabs; asking for it
         // from the menu shows it on whichever tab is open (until you leave it).
