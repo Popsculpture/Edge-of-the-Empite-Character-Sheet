@@ -246,3 +246,13 @@ test('the creation roll tables are whole and name real Motivations', () => {
   }
   none(problems);
 });
+
+test('the owner\'s icons are all present and draw as one filled path', () => {
+  for (const name of ['compass', 'holonet', 'galaxy', 'gm', 'newchar', 'campaigns']) {
+    assert.ok(SW.icons[name], name);
+    const svg = SW.icon(name, 'x');
+    assert.match(svg, /^<svg class="x" viewBox="[-\d. ]+"/, name);
+    assert.ok(svg.includes('fill="currentColor"'), name);
+  }
+  assert.equal(SW.icon('nope'), '');
+});

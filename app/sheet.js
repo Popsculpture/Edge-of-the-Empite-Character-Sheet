@@ -22,9 +22,9 @@ const Sheet = (() => {
     + '<path fill="currentColor" d="M0 115H504L199 569H59L280 240H0ZM42 0H79V350H42ZM136 0H173V350H136Z"/>'
     + '</svg>';
 
-  // The freighter from the Hangar menu tile, seen from above (256-unit box).
+  // The ship from the owner's icon, seen from above (256-unit box).
   // Drawn at the heart of each ship's defense schematic.
-  const SHIP_ART = '<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M106 14H95L50 99C30 116 22 137 22 158C22 201 59 233 104 236V242H137V236C171 231 200 207 207 175L215 163V131L228 126V102C228 89 219 79 208 79C198 79 190 86 187 96L145 14H134V57H106Z"/><path d="M50 99C64 85 82 78 106 77 M134 77C154 79 174 86 187 96 M106 14V116 M134 14V116 M106 57H134"/><circle cx="120" cy="145" r="27"/><circle cx="120" cy="145" r="16"/><path d="M22 137H93 M23 162H94 M34 138V160 M147 136 195 125H214 M147 155 195 163H215 M195 125V163"/><path d="M61 92 101 125 M35 187 99 161 M145 163 187 195 M120 172V187"/><path d="M187 96H227 M208 80V96 M188 97V127 M215 97V124"/><circle cx="92" cy="60" r="6"/><circle cx="149" cy="60" r="6"/><circle cx="79" cy="198" r="7"/><circle cx="103" cy="210" r="7"/><circle cx="133" cy="210" r="7"/><circle cx="157" cy="198" r="7"/><path d="M85 231V236H104 M137 236H155V228"/></g>';
+  const SHIP_ART = '<g fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-12.63 -3.19) scale(0.2276)"><ellipse cx="758.347" cy="291.618" rx="48.9" ry="46.465"/><ellipse cx="723.825" cy="163.677" rx="26.672" ry="25.345"/><ellipse cx="499.26" cy="163.677" rx="26.672" ry="25.345"/><path d="M709.448,291.618l97.799,0"/><path d="M592.692,732.557l0.562,-42.674l-0.562,42.674Z"/><path d="M631.578,732.557l1.686,-42.674"/><ellipse cx="465.92" cy="291.618" rx="48.9" ry="46.465"/><path d="M241.686,551.243l250.479,-528.592l77.287,1.669l0.878,203.137"/><path d="M659.069,227.457l0,-204.806l73.774,-0l248.02,505.139"/><ellipse cx="518.866" cy="996.084" rx="33.341" ry="31.681"/><ellipse cx="499.26" cy="1078.202" rx="33.341" ry="31.681"/><ellipse cx="610.205" cy="1011.439" rx="33.341" ry="31.681"/><ellipse cx="610.205" cy="1098.898" rx="33.341" ry="31.681"/><ellipse cx="699.436" cy="997.419" rx="33.341" ry="31.681"/><ellipse cx="721.744" cy="1078.202" rx="33.341" ry="31.681"/><path d="M178.175,697.617c53.312,-195.011 178.35,-307.099 372.183,-339.655"/><path d="M329.554,720.984c34.182,-129.502 100.885,-196.627 214.689,-221.302"/><path d="M678.233,498.999c67.522,16.667 118.462,51.954 154.327,104.171"/><path d="M879.904,679.258l11.417,41.727"/><path d="M885.612,832.394c-14.763,54.334 -47.754,102.307 -95.132,144.791"/><path d="M898.972,1100.696c74.851,-63.082 129.226,-142.084 151.314,-246.187"/><path d="M315.183,1089.848c-74.084,-62.206 -121.198,-140.317 -139.643,-235.338"/><path d="M329.554,835.813c14.526,56.612 47.514,101.169 93.697,141.373"/><path d="M678.233,358.184c118.998,10.98 221.19,67.426 305.057,185.226"/><path d="M178.175,697.617l302.758,46.734"/><path d="M178.175,854.509l302.758,-44.23"/><path d="M747.658,810.279l302.628,44.23"/><path d="M743.858,744.778l306.428,-47.161"/><path d="M1030.267,629.42c10.534,24.984 16.379,46.061 20.018,68.197"/><path d="M763.973,531.545l85.191,-110.993"/><path d="M518.061,688.438l-126.469,-94.302"/><path d="M258.587,712.154l0.905,127.969l-88.385,-29.01l-0.274,-66.335l87.754,-32.624Z"/><path d="M973.13,712.154l85.347,31.021l-0.36,67.979l-90.028,28.97l5.041,-127.969Z"/><ellipse cx="614.295" cy="777.789" rx="133.362" ry="126.723"/><path d="M291.47,1118.222l231.751,-247.861"/><path d="M291.47,1118.222c200.429,146.451 409.961,163.162 631.468,9.18l-222.199,-249.525"/><ellipse cx="614.295" cy="774.798" rx="44.454" ry="42.241"/><path d="M539.092,621.58l146.412,-2.051l-22.304,-392.073l-102.165,2.051l-21.944,392.073Z"/><path d="M678.233,660.586l308.654,-114.832"/><path d="M731.981,710.791l297.381,-86.623"/><path d="M986.887,545.754l0,-66.354l20.46,-38.455l61.607,0c0,0 16.972,30.016 17.422,38.562c0.45,8.546 1.124,127.936 1.124,127.936l-57.233,16.725"/><path d="M993.407,497.776c36.74,7.02 71.782,4.738 89.034,-1.068"/><path d="M1029.363,447.025l-11.148,49.875" stroke-width="12"/><path d="M1045.808,447.025l12.928,49.875" stroke-width="12"/></g></g>';
 
   // A ship's four defense zones as a schematic: the freighter in the middle,
   // a shield arc on each side that glows brighter the higher its rating, and
@@ -162,7 +162,7 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + jobsBlock(state) + journalBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + jobsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Dossier</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
@@ -1240,10 +1240,19 @@ const Sheet = (() => {
       ${mapInfoHtml(state)}`;
   }
 
-  function journalBlock(state) {
+  // The Galaxy Map's own page (header compass button, Play mode): the map and
+  // its journal, always open. It was a card on the Dossier until it got a page.
+  function renderMap(container, state) {
+    container.innerHTML = `
+      <div class="step-header map-head"><h2>${window.SW.icon('compass', 'map-title-ico')}Galaxy Map</h2>
+        <p>Plot a jump, log where the crew has been, and pin notes to the stars.</p></div>
+      <div class="sheet-root social-root map-page">${journalBlock(state, true) || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">The map opens in Play mode.</div></div>'}</div>`;
+  }
+
+  function journalBlock(state, page) {
     if (!document.body.classList.contains('play-mode')) return '';
     const log = Array.isArray(state.journal) ? state.journal : [];
-    const tg = cardToggle('journal', { inner: true });
+    const tg = page ? { open: true, cls: ' open', attrs: '', chev: '' } : cardToggle('journal', { inner: true });
     const last = log[log.length - 1];
     const worlds = new Set(log.map(j => j.planet.toLowerCase())).size;
     const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
@@ -1270,10 +1279,10 @@ const Sheet = (() => {
     }).join('');
     return `
       <div class="sheet-panel notes-panel journal-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
-        <div class="sheet-panel-title notes-title"><span>Galaxy Map</span>${tg.chev}</div>
+        ${page ? '' : `<div class="sheet-panel-title notes-title"><span>Galaxy Map</span>${tg.chev}</div>`}
         <div class="card-summary journal-summary">${log.length
           ? `${log.length} ${log.length === 1 ? 'jump' : 'jumps'}, ${worlds} ${worlds === 1 ? 'world' : 'worlds'} &middot; now at <b>${esc(last.planet)}</b>`
-          : 'No jumps logged yet. Open to start the journal.'}${logs.length ? ` &middot; ${logs.length} star ${logs.length === 1 ? 'log' : 'logs'}` : ''}</div>
+          : (page ? 'No jumps logged yet.' : 'No jumps logged yet. Open to start the journal.')}${logs.length ? ` &middot; ${logs.length} star ${logs.length === 1 ? 'log' : 'logs'}` : ''}</div>
         <div class="card-detail">
           <div data-map-area data-no-toggle>${mapAreaHtml(state)}</div>
           <div class="journal-add">
@@ -3372,7 +3381,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, notesPreview, vehicleCardHtml, toggleCard, toggleBook, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
