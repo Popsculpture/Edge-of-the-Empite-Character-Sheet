@@ -10154,6 +10154,10 @@ const Wizard = (() => {
       // An active talent's Use box (Sheet.talentUseBox).
       const tuBtn = e.target.closest('[data-tu]');
       if (tuBtn) { talentUse(tuBtn); return; }
+      // The My turn panel (Sheet's turnBlock). A talent's "?" inside an
+      // option only opens its description.
+      const turnBtn = e.target.closest('[data-turn]');
+      if (turnBtn && !e.target.closest('[data-tip-type]')) { turnAct(turnBtn); return; }
       // Talents & Abilities tabs: Active or Passive. Switched in place, since
       // every card is already on the page and the panel's data-tab hides the rest.
       const tTab = e.target.closest('[data-talent-tab]');
@@ -10666,6 +10670,7 @@ const Wizard = (() => {
     } else if (act === 'end') {
       askConfirm('End the fight and clear the initiative order?', () => {
         state.init = null;
+        state.turn = null; state.turnAsk = null; state.turnMsg = '';
         // A new encounter for once-per-round and once-per-encounter talents.
         state.tuNow = Object.assign({ sess: 0, enc: 0 }, state.tuNow);
         state.tuNow.enc = (state.tuNow.enc | 0) + 1;
@@ -10776,6 +10781,52 @@ const Wizard = (() => {
     if (!tu.recover && !tu.destiny) Sound.play('toggle');
     saveState();
     renderSheet();
+  }
+
+  // A step of the character's turn (TurnPlan): logged in state.turn, with a
+  // maneuver past the free one asking for its price (state.turnAsk) and a
+  // refusal said in state.turnMsg. An option that opens another panel
+  // (data-turn-go) scrolls there once logged; an attack's dice go to the
+  // tray through the dice tray's own listener.
+  function turnAct(btn) {
+    if (typeof TurnPlan === 'undefined') return;
+    const act = btn.dataset.turn;
+    const d = Engine.derive(state) || {};
+    const r = Sheet.turnRound(state);
+    let t = state.turn;
+    if (!t || !Array.isArray(t.log) || (r && t.round !== r)) t = state.turn = { round: r, log: [] };
+    state.turnMsg = '';
+    if (act === 'new') { state.turn = { round: r, log: [] }; state.turnAsk = null; Sound.play('tab'); }
+    else if (act === 'cancel') state.turnAsk = null;
+    else if (act === 'undo') {
+      const e = t.log.splice(+btn.dataset.i, 1)[0];
+      if (e && e.pay === 'strain') state.strainCur = Math.max(0, (state.strainCur || 0) - 2);
+      Sound.play('toggle');
+    } else if (act === 'a' || act === 'm' || act === 'pay') {
+      const k = act === 'pay' ? 'm' : act;
+      const what = act === 'pay' ? (state.turnAsk && state.turnAsk.what) : btn.dataset.what;
+      if (!what) return;
+      const res = TurnPlan.add(t, k, what, act === 'pay' ? btn.dataset.pay : undefined, { noFree: TurnPlan.noFree(d) });
+      if (res.need) state.turnAsk = { what };
+      else if (!res.ok) { state.turnMsg = res.why; state.turnAsk = null; }
+      else {
+        t.log.push(res.entry);
+        state.turnAsk = null;
+        if (res.entry.pay === 'strain') {
+          const lim = d.strain_threshold || 0, before = Math.max(0, state.strainCur || 0);
+          state.strainCur = Math.min(lim * 2 || 99, before + 2);
+          if (before <= lim && state.strainCur > lim) Sound.play('alarm');
+        } else Sound.play('toggle');
+      }
+    }
+    saveState();
+    renderSheet();
+    const go = btn.dataset.turnGo;
+    const logged = t.log.some(x => x.what === btn.dataset.what);
+    if (go && logged) {
+      const el = document.querySelector('#step-content ' + go);
+      if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
   }
 
   function forceApply(det) {

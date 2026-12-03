@@ -6038,6 +6038,52 @@ html.vp-mobile .crew-in { min-height: 40px; }
 .df-own { color: var(--muted); }
 .df-visits { font-size: 0.74rem; color: var(--muted); }
 
+/* ── My turn (sheet.js turnBlock) ───────────────────────────────────────── */
+.turn-panel.live .crit-status { color: var(--accent); }
+.turn-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.turn-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.turn-chip {
+  display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; min-width: 0;
+  border: 1px solid var(--border); border-left: 3px solid var(--muted); border-radius: var(--ctl-radius, 2px); background: var(--surface2);
+}
+.turn-chip b { font: 700 0.6rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.turn-chip span { font-size: 0.78rem; color: var(--text); line-height: 1.25; overflow-wrap: anywhere; }
+.turn-chip.ok { border-left-color: #4bd5a0; }
+.turn-chip.ok span { color: #4bd5a0; font-weight: 700; }
+.turn-chip.pay { border-left-color: #e0952f; }
+.turn-chip.pay span { color: #e0952f; }
+.turn-chip.used { opacity: 0.6; }
+.turn-ask { padding: 8px 10px; margin-bottom: 8px; border: 1px solid #e0952f; border-radius: 6px; background: rgba(224, 149, 47, 0.08); font-size: 0.82rem; }
+.turn-ask-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.turn-msg { font-size: 0.8rem; color: #ff8a73; margin-bottom: 8px; }
+.turn-log { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.turn-k { font: 700 0.6rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.turn-done { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 12px; background: var(--accent-bg); color: var(--text); font-size: 0.76rem; }
+.turn-done i { color: var(--muted); font-style: normal; font-size: 0.7rem; }
+.turn-done button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 4px; }
+.turn-warn { margin: 0 0 8px; padding: 0 0 0 18px; font-size: 0.78rem; line-height: 1.4; color: var(--text); }
+.turn-warn li { margin: 2px 0; }
+.turn-warn li::marker { color: #e0952f; }
+.turn-group { border-top: 1px solid var(--border); padding: 6px 0; }
+.turn-group > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; padding: 2px 0; }
+.turn-group > summary span { font-weight: 400; font-size: 0.72rem; color: var(--muted); margin-left: 6px; }
+.turn-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 6px; }
+.turn-opt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); font: inherit;
+}
+.turn-opt:hover { border-color: var(--accent); }
+.turn-opt b { font-size: 0.84rem; }
+.turn-opt > span { font-size: 0.74rem; color: var(--muted); line-height: 1.35; }
+.turn-opt.spent { opacity: 0.5; }
+.turn-tip {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 2px; vertical-align: 1px;
+  border-radius: 50%; border: 1px solid var(--muted); color: var(--muted); font-size: 0.62rem; font-weight: 700; cursor: help;
+}
+.turn-inc { margin: 6px 0; padding-left: 18px; font-size: 0.8rem; color: var(--text); }
+.turn-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.turn-end .crit-note { margin: 0; }
+
 /* ── Initiative (sheet.js initBlock) ─────────────────────────────────────── */
 .init-panel.live .crit-status { color: var(--accent); }
 .init-rolls { display: flex; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 10px; }

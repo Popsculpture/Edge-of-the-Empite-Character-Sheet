@@ -126,6 +126,7 @@ const Sheet = (() => {
       hurt ? critBlock(state) : '',
       destinyBlock(state),
       initBlock(state, derived),
+      turnBlock(state, derived),
       weaponBlock(state, derived),
       forcePowersBlock(state, derived),
       skillsBlock(derived, chars),
@@ -1699,7 +1700,7 @@ const Sheet = (() => {
     }
 
     return `
-      <div class="sheet-panel" style="grid-column:1/-1">
+      <div class="sheet-panel skills-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title">Skills ${rl('check')} <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(highlighted = career/spec skill)</span></div>
         <div class="skill-dice-legend">
           <span>${DIE_PROF} Proficiency (d12)</span>
@@ -2058,6 +2059,145 @@ const Sheet = (() => {
           </div>` : ''}
           <div class="crit-note">${T ? 'This is the table\'s order: everyone sees the same one. ' : ''}A slot belongs to its side, not to one person: each round the players choose who acts in each player slot. Ties go to more advantage, then to the players.</div>
           ${slots.length && gm ? '<div class="init-end"><button type="button" class="btn btn-secondary btn-sm" data-init="end">End the fight</button></div>' : ''}
+        </div>
+      </div>`;
+  }
+
+  // ── My turn (HUD, Play mode) ──────────────────────────────────────────
+  // A turn in a fight, step by step (TurnPlan): the action and maneuvers
+  // left, what a second maneuver costs, what changes this turn (strain near
+  // the threshold, encumbrance, injuries), and the options, with this
+  // character's weapons and talents. Tapping an option logs it in
+  // state.turn = {round, log}; a new round of the initiative order starts a
+  // fresh turn. wizard.js turnAct() does the work.
+  function turnRound(state) {
+    const T = tableNow();
+    const st = T ? tableInit(T) : state.init;
+    return st && Array.isArray(st.slots) && st.slots.length ? Math.max(1, st.round | 0) : 0;
+  }
+  function turnNow(state) {
+    const t = state.turn, r = turnRound(state);
+    return t && Array.isArray(t.log) && (!r || t.round === r) ? t : { round: r, log: [] };
+  }
+  // The attack button's dice for each weapon the character carries, worked
+  // out as the weapon cards do.
+  function turnAttacks(state, d) {
+    const bag = Engine.mergedEquipment(state).weapon || {};
+    const chars = d.characteristics || {}, ranks = d.skill_ranks || {};
+    return Object.keys(bag).filter(k => bag[k] && bag[k].qty && bag[k].show !== false).map(k => {
+      const w = Engine.getWeapon(k);
+      if (!w) return null;
+      let sk = Engine.getSkill(w.skillKey);
+      if (!sk && w.skill) sk = (SW.skills || []).find(s => s.name === w.skill);
+      const cv = sk ? (chars[sk.characteristic.toLowerCase()] || 0) : 0, rk = sk ? (ranks[sk.key] || 0) : 0;
+      const prof = Math.min(cv, rk), abil = Math.max(cv, rk) - prof;
+      const adv = sk ? ((d.skill_auto_advantage || {})[sk.key] || 0) : 0;
+      const note = sk ? gearRollNote(d, sk.key, sk.characteristic.toLowerCase()) : '';
+      const nick = bag[k].nickname || w.name;
+      const dmg = w.damage === '' || w.damage == null ? '' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
+      return {
+        what: 'Attack: ' + nick,
+        sub: [sk ? sk.name : w.skill, dmg && `damage ${dmg}`, w.range].filter(Boolean).join(' · '),
+        attrs: ` data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="Attack: ${esc(w.name)}" data-dice-context="combat" data-dice-sfx="${weaponSfx(w)}"${attackAttrs(d, w, sk ? sk.name : w.skill, 'personal')}`,
+      };
+    }).filter(Boolean);
+  }
+  function turnBlock(state, d) {
+    if (!document.body.classList.contains('play-mode') || !d || typeof TurnPlan === 'undefined') return '';
+    const turn = turnNow(state), round = turnRound(state);
+    const noFree = TurnPlan.noFree(d);
+    const b = TurnPlan.budget(turn, { noFree });
+    const tg = cardToggle('turn', { inner: true });
+    const lim = d.strain_threshold || 0, strain = Math.max(0, state.strainCur || 0);
+    const moves = turn.log.filter(x => x.k === 'm');
+    const act = turn.log.find(x => x.k === 'a');
+
+    // What is left: the action, the free maneuver, the second one.
+    const chip = (label, val, cls) => `<span class="turn-chip ${cls}"><b>${label}</b><span>${val}</span></span>`;
+    const done = e => `done: ${esc(e.what)}${e.pay === 'strain' ? ' (2 strain)' : e.pay === 'action' ? ' (your action)' : ''}`;
+    const chips = [
+      chip('Action', act ? `done: ${esc(act.what)}` : b.action === 'traded' ? 'given up for a maneuver' : 'ready', b.action === 'free' ? 'ok' : 'used'),
+      chip('Maneuver', moves[0] ? done(moves[0]) : noFree ? '2 strain or your action' : 'free', moves[0] ? 'used' : noFree ? 'pay' : 'ok'),
+      chip('2nd maneuver', moves[1] ? done(moves[1]) : '2 strain or your action', moves[1] ? 'used' : 'pay'),
+    ].join('');
+    const status = [round ? `Round ${round}` : '', b.action === 'free' ? 'action ready' : 'action spent',
+      b.next === 'none' ? 'no maneuvers left' : `${2 - b.moves} maneuver${2 - b.moves === 1 ? '' : 's'} left`].filter(Boolean).join(' &middot; ');
+
+    // A maneuver past the free one waits here for its price.
+    const ask = state.turnAsk && state.turnAsk.what ? `
+          <div class="turn-ask">
+            <div><b>${esc(state.turnAsk.what)}</b> is ${moves.length ? 'a second maneuver' : 'a maneuver you have to pay for'}. Pay with:</div>
+            <div class="turn-ask-btns">
+              <button type="button" class="btn btn-secondary btn-sm" data-turn="pay" data-pay="strain">2 strain${strain + 2 > lim ? ' (knocks you out)' : ''}</button>
+              ${b.canTrade ? '<button type="button" class="btn btn-secondary btn-sm" data-turn="pay" data-pay="action">My action</button>' : ''}
+              <button type="button" class="btn btn-secondary btn-sm" data-turn="cancel">Cancel</button>
+            </div>
+          </div>` : '';
+    const msg = state.turnMsg ? `<div class="turn-msg">${esc(state.turnMsg)}</div>` : '';
+    const log = turn.log.length ? `
+          <div class="turn-log"><span class="turn-k">This turn</span>
+            ${turn.log.map((e, i) => `<span class="turn-done">${esc(e.what)}${e.pay ? ` <i>${e.pay === 'strain' ? '2 strain' : 'for your action'}</i>` : ''}<button type="button" data-turn="undo" data-i="${i}" aria-label="Take back ${esc(e.what)}">&times;</button></span>`).join('')}
+          </div>` : '';
+
+    // What changes this turn.
+    const warn = [];
+    if ((state.woundCur || 0) > (d.wound_threshold || 0)) warn.push('You are incapacitated: no turn until your wounds are healed below your threshold.');
+    else if (strain > lim) warn.push('You are knocked out: no turn until your strain drops to your threshold.');
+    else if (strain + 2 > lim) warn.push(`You are ${lim - strain} strain from your threshold: paying 2 strain for a maneuver would knock you out. Give up your action instead.`);
+    if (noFree) warn.push('You carry too much: over your encumbrance threshold by your Brawn or more, so there is no free maneuver. Each one costs 2 strain or your action.');
+    for (const c of Array.isArray(state.crits) ? state.crits : []) {
+      const r = critLookup(c.roll);
+      if (r) warn.push(`<b>${esc(r.name)}</b>: ${esc(r.effect)}`);
+    }
+
+    // The options, with the character's own weapons and talents.
+    const TP = typeof TalentPlan !== 'undefined' ? TalentPlan : null;
+    const tal = { a: [], m: [], i: [], o: [] };
+    const seen = new Set();
+    for (const t of d.talents || []) {
+      if (!TP || t.inert || seen.has(t.name)) continue;
+      seen.add(t.name);
+      const slot = TurnPlan.talentSlot(TP.parse(t));
+      if (slot) tal[slot].push(t);
+    }
+    // A talent's gist: its first sentence, past one that only says it is an
+    // action or a maneuver ("... may perform the Improved Street Smarts action.").
+    const first = t => {
+      const s = TP.tidy(t.description || '');
+      const all = s.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [s];
+      const gist = all.find(x => !/\bperform (?:the|a|an) [^.]*?\b(?:action|maneuver|incidental)\.$/i.test(x.trim()));
+      return (gist || all[0]).trim();
+    };
+    const tipOf = n => `<span class="turn-tip" data-tip-type="talent" data-tip-name="${esc(n)}" role="button" tabindex="0" aria-label="About ${esc(n)}">?</span>`;
+    const opt = (k, what, sub, extra, spent) => `
+            <button type="button" class="turn-opt${spent ? ' spent' : ''}" data-turn="${k}" data-what="${esc(what)}"${extra || ''}>
+              <b>${esc(what)}</b><span>${sub}</span></button>`;
+    const aSpent = b.action !== 'free', mSpent = b.next === 'none';
+    const actions = turnAttacks(state, d).map(w => opt('a', w.what, esc(w.sub), w.attrs, aSpent));
+    if ((d.force_rating || 0) > 0) actions.push(opt('a', 'Use a Force power', 'Logs your action and opens the Force Powers panel to roll it.', ' data-turn-go=".fph-panel"', aSpent));
+    actions.push(opt('a', 'Make a skill check', 'Medicine on an ally, slicing a lock, talking them down: opens your skills.', ' data-turn-go=".skills-panel"', aSpent));
+    for (const t of tal.a) actions.push(opt('a', t.name, `${esc(first(t))} ${tipOf(t.name)}`, '', aSpent));
+    const maneuvers = TurnPlan.MANEUVERS.map(m => opt('m', m.what, esc(m.t), m.what === 'Use a stimpack' ? ' data-turn-go=".med-panel"' : '', mSpent));
+    for (const t of tal.m) maneuvers.push(opt('m', t.name, `${esc(first(t))} ${tipOf(t.name)}`, '', mSpent));
+    const chipT = t => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(t.name)}">${esc(t.name)}</span>`;
+    const group = (title, body, open) => `<details class="turn-group"${open ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
+
+    return `
+      <div class="sheet-panel turn-panel hud-fold${turn.log.length ? ' live' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title turn-title"><span>My turn</span>${rl('turn')}<span class="crit-status">${status}</span>${tg.chev}</div>
+        <div class="card-detail">
+          <div class="turn-chips">${chips}</div>
+          ${ask}${msg}${log}
+          ${warn.length ? `<ul class="turn-warn">${warn.map(w => `<li>${w}</li>`).join('')}</ul>` : ''}
+          ${group(`Actions <span>one a turn</span>`, `<div class="turn-opts">${actions.join('')}</div>`, true)}
+          ${group(`Maneuvers <span>one free, two at most</span>`, `<div class="turn-opts">${maneuvers.join('')}</div>`, true)}
+          ${group(`Incidentals <span>free, within reason</span>`, `<ul class="turn-inc">${TurnPlan.INCIDENTALS.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            ${tal.i.length ? `<div class="turn-k">Your incidental talents</div><div class="cstat-chips">${tal.i.map(chipT).join('')}</div>` : ''}`, false)}
+          ${tal.o.length ? group(`Between turns <span>out of turn</span>`, `<div class="crit-note">These need no turn: use them when what they answer happens, even on someone else's turn.</div><div class="cstat-chips">${tal.o.map(chipT).join('')}</div>`, false) : ''}
+          <div class="turn-end">
+            <span class="crit-note">${round ? 'A new round starts a fresh turn by itself.' : 'Tap New turn when your next turn comes.'}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-turn="new"${turn.log.length || state.turnAsk ? '' : ' disabled'}>New turn</button>
+          </div>
         </div>
       </div>`;
   }
@@ -3535,7 +3675,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
