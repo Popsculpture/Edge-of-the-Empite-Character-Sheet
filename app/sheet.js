@@ -4001,5 +4001,5 @@ const Sheet = (() => {
   return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
-    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
+    gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
 })();

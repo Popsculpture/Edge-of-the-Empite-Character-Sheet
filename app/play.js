@@ -31,24 +31,29 @@ const Play = (() => {
     return w.damageType === 'add' ? '+' + w.damage : '' + w.damage;
   }
 
-  // Weapons and armor are always equippable; gear only when flagged (worn
-  // carrying gear). Mirrors the wizard's creation-cart rule.
-  function equippable(cat, item) {
-    if (cat === 'weapon' || cat === 'armor') return true;
-    return cat === 'gear' && !!(item && (item.equippable || Engine.isCybernetic(item)));
+  // Where an item is, as one switch: Stowed, Carried or Equipped. Gear that
+  // cannot be worn gets the first two; an implant is Installed or not.
+  function placeSwitch(row) {
+    const { cat, key } = row;
+    const at = row.implant ? (row.installed ? 'equipped' : 'carried') : row.place;
+    const opt = (place, label, title) =>
+      `<button type="button" class="pg-place-btn${at === place ? ' on' : ''}" data-pg-place="${place}" data-cat="${cat}" data-key="${esc(key)}" aria-pressed="${at === place}" title="${esc(title)}">${label}</button>`;
+    if (row.implant) {
+      return `<div class="pg-place" role="group" aria-label="Is this implant installed?">
+        ${opt('carried', 'Not installed', 'Owned but not fitted. It does nothing until it is installed')}
+        ${opt('equipped', 'Installed', 'Fitted to your body. Its bonuses apply and it fills an implant slot')}</div>`;
+    }
+    return `<div class="pg-place" role="group" aria-label="Where this item is">
+      ${opt('stowed', 'Stowed', 'Left on the ship or at home. It weighs nothing, and you do not have it with you')}
+      ${opt('carried', 'Carried', 'On you, in a pack or a holster. It counts toward encumbrance')}
+      ${GearPlan.canEquip(cat, row.item) ? opt('equipped', 'Equipped', cat === 'armor'
+        ? 'Worn. Its soak and defense apply, and it counts 3 less toward encumbrance'
+        : 'In hand or worn, ready to use. It counts toward encumbrance') : ''}</div>`;
   }
-
-  function flagBoxes(cat, key, line, it) {
-    const flag = (act, label, title, on) =>
-      `<label class="cart-flag" title="${esc(title)}"><input type="checkbox" data-pg-act="${act}" data-cat="${cat}" data-key="${esc(key)}"${on ? ' checked' : ''}><span>${label}</span></label>`;
-    return `
-      ${equippable(cat, it)
-        ? (Engine.isCybernetic(it)
-          ? flag('equip', 'I', 'Installed (fitted to the character; counts toward the implant cap)', !!line.equip)
-          : flag('equip', 'E', 'Equipped (wielded / worn)', !!line.equip))
-        : '<span class="cart-flag cart-flag-na">&nbsp;</span>'}
-      ${flag('carry', 'C', 'Carried (counts toward encumbrance)', line.carry !== false)}
-      ${flag('show', 'S', 'Show on character sheet', line.show !== false)}`;
+  function hudToggle(row) {
+    const on = row.line.show !== false;
+    return `<label class="pg-hud${on ? ' on' : ''}" title="Show this item on your HUD and character sheet">
+      <input type="checkbox" data-pg-act="show" data-cat="${row.cat}" data-key="${esc(row.key)}"${on ? ' checked' : ''}><i aria-hidden="true"></i><span>On HUD</span></label>`;
   }
 
   function itemStats(cat, it) {
@@ -79,7 +84,10 @@ const Play = (() => {
       ${it.type ? `<span class="eq-skill">${esc(it.type)}</span>` : ''}`;
   }
 
-  function gearRow(cat, key, line, it) {
+  // One owned item as a card. row comes from GearPlan.items(); extra is a
+  // strip of HTML under the stats (an implant's effects).
+  function gearRow(row, ctx, extra) {
+    const { cat, key, line } = row, it = row.item;
     const nick = cat === 'weapon'
       ? `<input class="pg-nickname" data-pg-nick data-cat="weapon" data-key="${esc(key)}"
            value="${esc(line.nickname || '')}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false">`
@@ -90,7 +98,7 @@ const Play = (() => {
     // every flag, sale or nickname edit causes.
     const tg = Sheet.cardToggle('pg:' + cat + ':' + key, { inner: true });
     return `
-      <div class="pg-row pg-card${tg.cls}"${tg.attrs}>
+      <div class="pg-row pg-card${tg.cls}"${tg.attrs} data-pg-id="${esc(row.id)}">
         <div class="pg-row-main">
           <div class="pg-row-head">
             ${nick}
@@ -103,16 +111,18 @@ const Play = (() => {
             ${tg.chev}
           </div>
           <div class="eq-stats card-summary">${itemStats(cat, it)}</div>
+          ${extra || ''}
         </div>
-        <div class="pg-row-ctl">
-          <div class="cart-flags">${flagBoxes(cat, key, line, it)}</div>
+        <div class="pg-row-ctl${(cat === 'weapon' || cat === 'armor') && (it.hp || 0) > 0 ? ' has-hp' : ''}">
+          ${placeSwitch(row)}
+          ${hudToggle(row)}
           ${(cat === 'weapon' || cat === 'armor') && (it.hp || 0) > 0 ? `
             <button class="btn btn-secondary btn-sm" data-pg-act="attach" data-cat="${cat}" data-key="${esc(key)}"
               title="Fit and modify attachments">HP ${Engine.hardPointsFree(it)}/${it.hp}</button>` : ''}
         </div>
         ${Sheet.itemDetail(cat, it, 'row-detail')}
       </div>
-      ${line.attachPanel || ''}`;
+      ${ctx.attachFor === key && cat !== 'gear' ? attachPanelHtml(cat, key, it, ctx.api, ctx.state) : ''}`;
   }
 
   // Everything bolted onto one specific weapon or suit, and the bench for
@@ -240,92 +250,354 @@ const Play = (() => {
       </div>`;
   }
 
-  function twoWeaponSection(state, ownedWeapons) {
-    const sets = (state.equipment && state.equipment.weaponSets) || [];
-    const keys = Object.keys(ownedWeapons);
-    const canPair = keys.length >= 2 || keys.some(k => ownedWeapons[k].qty >= 2);
-    if (!canPair && !sets.length) return '';
-    const setRows = sets.map((s, i) => {
-      const a = Engine.getWeapon(s.a), b = Engine.getWeapon(s.b);
-      return `<div class="tws-row"><span>${esc(a ? a.name : '?')} <i>+</i> ${esc(b ? b.name : '?')}</span>
-        <button class="cart-x" data-pg-set="del" data-set-i="${i}" title="Remove set">&times;</button></div>`;
-    }).join('');
-    const opts = keys.map(k => `<option value="${esc(k)}">${esc(Engine.getWeapon(k)?.name || k)}</option>`).join('');
+  // Three little dice for a pool: yellow Proficiency, green Ability and
+  // purple Difficulty, the same shapes the HUD draws.
+  const DIE_P = '<svg class="die die-prof" viewBox="0 0 20 20" aria-hidden="true"><polygon points="19,10 14.5,2.2 5.5,2.2 1,10 5.5,17.8 14.5,17.8"/></svg>';
+  const DIE_A = '<svg class="die die-ability" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 19,10 10,19 1,10"/></svg>';
+  const DIE_D = '<svg class="die die-diff" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 19,10 10,19 1,10"/></svg>';
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+
+  // What the page remembers between redraws, for this visit only: which
+  // loadout is open for changes, the two weapons picked in the two-weapon
+  // panel, the card that just moved so it can be pointed out, and which of
+  // Equipped, Carried and Stowed are folded away.
+  const _ui = { loEdit: null, twsA: null, twsB: null, moved: null, fold: new Set() };
+
+  const KIND = { weapon: 'Weapons', armor: 'Armor', gear: 'Gear' };
+  function rowsHtml(rows, ctx) {
+    let out = '', last = '';
+    for (const r of rows) {
+      if (r.cat !== last) { out += `<div class="pg-kind">${KIND[r.cat]}</div>`; last = r.cat; }
+      out += gearRow(r, ctx);
+    }
+    return out;
+  }
+  // Equipped, Carried and Stowed each fold shut from their title, so a long
+  // list can be put out of the way while another is being worked on.
+  function placeSection(place, title, blurb, rows, empty, ctx) {
+    const shut = _ui.fold.has(place) && rows.length > 0;
     return `
-      <div class="cart-section">
-        <div class="cart-section-title">Two-Weapon Sets</div>
-        ${setRows || '<div class="tws-empty">Pair two weapons to dual-wield (pick the same weapon twice if you own 2+).</div>'}
-        ${canPair ? `<div class="tws-add">
-          <select id="pg-tws-a">${opts}</select><span class="tws-plus">+</span><select id="pg-tws-b">${opts}</select>
-          <button class="btn btn-secondary btn-sm" data-pg-set="add">Pair</button>
-        </div>` : ''}
+      <section class="cart-section pg-section pg-sec${shut ? ' shut' : ''}" data-pg-sec="${place}">
+        <div class="pg-sec-head">
+          <h3 class="pg-sec-title">${rows.length
+            ? `<button type="button" class="pg-fold" data-pg-fold="${place}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} these items">${title}<span class="pg-sec-n">${rows.length}</span><span class="pg-fold-chev" aria-hidden="true">&#9662;</span></button>`
+            : `${title}<span class="pg-sec-n">0</span>`}</h3>
+          <span class="pg-sec-blurb">${blurb}</span>
+        </div>
+        ${shut ? '' : rows.length ? rowsHtml(rows, ctx) : `<div class="pg-sec-empty">${empty}</div>`}
+      </section>`;
+  }
+
+  // The four words the page runs on, said once at the top.
+  function legendHtml() {
+    const item = (cls, name, text) => `<div class="pg-legend-item"><b class="pg-legend-${cls}">${name}</b><span>${text}</span></div>`;
+    return `
+      <div class="pg-legend">
+        ${item('equipped', 'Equipped', 'In hand or worn, ready to use. Counts toward encumbrance.')}
+        ${item('carried', 'Carried', 'On you, in a pack or holster. Counts toward encumbrance.')}
+        ${item('stowed', 'Stowed', 'Left on the ship or at home. Weighs nothing.')}
+        ${item('hud', 'On HUD', 'Shows the item on your HUD and sheet. Switch it off to tidy them.')}
       </div>`;
+  }
+
+  // Saved arrangements, each with the load it would put on the character,
+  // so the weight of a switch is known before it is made.
+  function loadoutPanel(state, d) {
+    const list = Array.isArray(state.loadouts) ? state.loadouts : [];
+    let anyOn = false;
+    const chips = list.map(l => {
+      const moves = GearPlan.changes(state, l);
+      const on = moves.length === 0;
+      if (on) anyOn = true;
+      const L = GearPlan.load(state, d, GearPlan.arrangement(state, l));
+      const open = _ui.loEdit === l.id;
+      const tip = on ? 'Your gear is arranged this way now'
+        : 'Moves ' + moves.slice(0, 8).map(m => m.name).join(', ') + (moves.length > 8 ? ' and more' : '');
+      return `
+        <div class="lo-chip${on ? ' on' : ''}${L.over ? ' over' : ''}">
+          <button type="button" class="lo-use" data-lo="use" data-id="${esc(l.id)}"${on ? ' aria-current="true"' : ''} title="${esc(tip)}">
+            <span class="lo-name">${esc(l.name)}</span>
+            <span class="lo-meta">${on ? 'In use' : 'Moves ' + plural(moves.length, 'item')} &middot; <span class="lo-enc">${L.total} / ${L.limit}${L.over ? ' over' : ''}</span></span>
+          </button>
+          <button type="button" class="lo-more${open ? ' on' : ''}" data-lo="edit" data-id="${esc(l.id)}" aria-expanded="${open}" aria-label="Rename, update or delete ${esc(l.name)}" title="Rename, update or delete">&#8943;</button>
+        </div>`;
+    }).join('');
+    const edit = list.find(l => l.id === _ui.loEdit);
+    const editRow = edit ? `
+        <div class="lo-edit">
+          <input class="contact-input" data-lo-name maxlength="30" value="${esc(edit.name)}" aria-label="Loadout name" spellcheck="false">
+          <button type="button" class="btn btn-secondary btn-sm" data-lo="rename" data-id="${esc(edit.id)}">Rename</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-lo="update" data-id="${esc(edit.id)}"${GearPlan.matches(state, edit) ? ' disabled title="It already matches your gear"' : ' title="Replace what this loadout holds with how your gear is arranged now"'}>Update to current gear</button>
+          <button type="button" class="btn btn-secondary btn-sm lo-del" data-lo="delete" data-id="${esc(edit.id)}">Delete</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-lo="done">Done</button>
+        </div>` : '';
+    return `
+      <section class="cart-section pg-section pg-panel lo-panel">
+        <div class="pg-sec-head">
+          <h3 class="pg-sec-title">Loadouts</h3>
+          <span class="pg-sec-blurb">Save how your gear is arranged, then switch in one tap.</span>
+        </div>
+        ${list.length ? `<div class="lo-chips">${chips}</div>` : `<div class="pg-sec-empty">No loadouts yet. Arrange your gear the way you
+          want it for a fight, name it and save it. Do the same for a quiet day in town, and you can swap between the two whenever the scene changes.</div>`}
+        ${editRow}
+        ${list.length && !anyOn ? '<div class="lo-unsaved">Your gear right now does not match a saved loadout.</div>' : ''}
+        <div class="lo-save">
+          <input class="contact-input" id="pg-lo-new" maxlength="30" placeholder="Name it: Combat, In town&hellip;" aria-label="Name for a new loadout" spellcheck="false">
+          <button type="button" class="btn btn-primary btn-sm" data-lo="save">Save current gear</button>
+        </div>
+      </section>`;
+  }
+
+  // Encumbrance, with its working shown: what is carried, what the limit is
+  // made of, what weighs the most, and what going over costs.
+  function encPanel(L) {
+    const pct = L.limit > 0 ? Math.min(100, Math.round(L.total / L.limit * 100)) : (L.total ? 100 : 0);
+    const status = L.over ? `Over by ${L.excess}` : L.spare === 0 ? 'At your limit' : `${L.spare} to spare`;
+    const limitParts = ['5', `Brawn ${L.brawn}`].concat(L.bonus.map(b => `${esc(b.name)} ${b.amount}`));
+    const carried = ['weapon', 'armor', 'gear'].filter(c => L.byCat[c] > 0).map(c => `${KIND[c]} ${L.byCat[c]}`);
+    const heavy = L.heaviest.map(r => `<span class="enc-chip">${esc(r.name)}${r.qty > 1 ? ' &times;' + r.qty : ''} <b>${r.total}</b></span>`).join('');
+    const cost = L.over
+      ? `<div class="cart-note cart-note-warn enc-cost"><strong>Encumbered.</strong> Add ${plural(L.excess, 'Setback die', 'Setback dice')} to every Brawn and Agility check.${L.noFree
+          ? ' You are over by your Brawn or more, so you also lose your free maneuver: every maneuver costs 2 strain.' : ''}
+          Set something to Stowed, or switch loadout, to get back under.</div>`
+      : `<div class="enc-cost">Go over and every point over adds a Setback die to Brawn and Agility checks.${L.brawn > 0
+          ? ` Over by ${L.brawn} or more (your Brawn) and you lose your free maneuver too.` : ''}</div>`;
+    return `
+      <section class="cart-section pg-section pg-panel enc-panel${L.over ? ' over' : ''}">
+        <div class="pg-sec-head">
+          <h3 class="pg-sec-title">Encumbrance ${Reference.link('gear')}</h3>
+          <span class="pg-sec-blurb">How much you are carrying against how much you can.</span>
+        </div>
+        <div class="enc-top">
+          <div class="enc-num"><strong>${L.total}</strong><span>of ${L.limit}</span></div>
+          <div class="enc-meter">
+            <div class="enc-bar" role="img" aria-label="Carrying ${L.total} of ${L.limit}"><i style="width:${pct}%"></i></div>
+            <div class="enc-status">${status}</div>
+          </div>
+        </div>
+        <dl class="enc-facts">
+          <div><dt>Your limit</dt><dd><b>${L.limit}</b> = ${limitParts.join(' + ')}</dd></div>
+          <div><dt>You carry</dt><dd>${carried.length ? `<b>${L.total}</b> = ${carried.join(' + ')}` : 'Nothing that weighs anything'}${L.armorCut
+            ? `<span class="enc-aside">${esc(L.wornName)} counts ${L.armorCut} less while you wear it.</span>` : ''}</dd></div>
+          ${heavy ? `<div><dt>Heaviest</dt><dd class="enc-chips">${heavy}</dd></div>` : ''}
+        </dl>
+        ${cost}
+      </section>`;
+  }
+
+  // Implants get a place of their own: the slots the body has, which are
+  // filled, and what each fitted implant is doing for the character.
+  function implantPanel(rows, d, ctx) {
+    if (!rows.length) return '';
+    const cap = (d && d.cyber_cap) || 0, used = (d && d.cyber_installed) || 0;
+    const brawn = (d && d.characteristics && d.characteristics.brawn) || 0;
+    const over = used > cap;
+    const pips = Array.from({ length: Math.max(cap, used) }, (_, i) =>
+      `<i class="imp-pip${i < used ? (i < cap ? ' on' : ' bad') : ''}"></i>`).join('');
+    const fitted = rows.filter(r => r.installed), spare = rows.filter(r => !r.installed);
+    const fx = {};
+    for (const b of (d && d.gear_bonuses) || []) {
+      if (b.cat !== 'gear') continue;
+      (fx[b.key] || (fx[b.key] = [])).push(Sheet.gearBonusChip(b));
+    }
+    const card = r => {
+      const it = r.item;
+      const slot = !r.installed ? ''
+        : it.implantCapExempt ? '<span class="pf-tag">Takes no slot</span>'
+        : `<span class="pf-tag">${plural(it.charModPair ? Math.ceil(r.line.qty / 2) : r.line.qty, 'slot')}</span>`;
+      const chips = r.installed ? (fx[r.key] || []).join('') : '';
+      const pairShort = it.charModPair && r.line.qty < 2;
+      const fxHtml = slot + chips
+        + (r.installed && !chips && !pairShort ? '<span class="imp-fx-none">No sheet bonus: open the card to read what it does.</span>' : '')
+        + (pairShort ? '<span class="imp-fx-none">Needs a second one to work: these come as a pair.</span>' : '');
+      return gearRow(r, ctx, fxHtml ? `<div class="imp-fx">${fxHtml}</div>` : '');
+    };
+    return `
+      <section class="cart-section pg-section pg-sec imp-panel${over ? ' over' : ''}" data-pg-sec="implants">
+        <div class="pg-sec-head">
+          <h3 class="pg-sec-title">Implants<span class="pg-sec-n">${fitted.length}</span></h3>
+          <span class="pg-sec-blurb">Cybernetics fitted to your body. They are always with you and weigh nothing.</span>
+        </div>
+        <div class="imp-slots${over ? ' over' : ''}">
+          <div class="imp-pips" role="img" aria-label="${used} of ${cap} implant slots used">${pips}</div>
+          <div class="imp-count"><strong>${used} of ${cap}</strong> slots used${cap === brawn
+            ? ': one slot for each point of Brawn.' : `: your Brawn is ${brawn}, and the rest comes from your species or an implant.`}</div>
+        </div>
+        ${over ? `<div class="cart-note cart-note-warn">Too many implants: ${used} installed with room for ${cap}. Set one to Not installed, or check with your GM.</div>` : ''}
+        ${fitted.length ? fitted.map(card).join('') : '<div class="pg-sec-empty">Nothing installed yet. Set an implant below to Installed to fit it.</div>'}
+        ${spare.length ? `<div class="pg-kind">Not installed</div>${spare.map(card).join('')}` : ''}
+      </section>`;
+  }
+
+  // Two weapons at once: a main hand and an off hand, the pool the pair
+  // rolls shown before it is saved, and each saved pair as a card.
+  function poolHtml(p) {
+    return `<span class="tws-dice" title="${p.prof} Proficiency and ${p.abil} Ability, against ${p.penalty} more Difficulty than the attack would normally have">${DIE_P.repeat(p.prof)}${DIE_A.repeat(p.abil)}<em>+</em>${DIE_D.repeat(p.penalty)}</span>`;
+  }
+  function weaponLine(w) {
+    return `${esc(w.skill || '')} &middot; Dmg ${dmgDisplay(w)} &middot; Crit ${w.crit ?? '&mdash;'} &middot; ${esc(w.range || '&mdash;')}`;
+  }
+  function twoWeaponPanel(state, d, owned) {
+    const sets = (state.equipment && state.equipment.weaponSets) || [];
+    const keys = Object.keys(owned).filter(k => Engine.getWeapon(k));
+    const canPair = keys.length >= 2 || keys.some(k => owned[k].qty >= 2);
+    if (!canPair && !sets.length) return '';
+    const label = k => owned[k] && owned[k].nickname ? owned[k].nickname : Engine.getWeapon(k).name;
+
+    const cards = sets.map((s, i) => {
+      const p = GearPlan.pair(state, d, s.a, s.b);
+      if (!p.ok) return '';
+      const hand = (title, k, w) => `<div class="tws-hand"><span class="tws-hand-l">${title}</span><b>${esc(label(k))}</b><span class="tws-hand-m">${weaponLine(w)}</span></div>`;
+      return `
+        <div class="tws-card">
+          <div class="tws-hands">
+            ${hand('Main hand', s.a, p.main)}
+            <button type="button" class="tws-swap" data-pg-set="swap" data-set-i="${i}"${s.a === s.b ? ' disabled' : ''} title="Swap hands" aria-label="Swap main hand and off hand">&#8644;</button>
+            ${hand('Off hand', s.b, p.off)}
+          </div>
+          <div class="tws-foot">
+            ${poolHtml(p)}
+            <span class="tws-rule">${esc(p.skillName)}, ${p.penalty === 1 ? '1 step harder' : '2 steps harder'}</span>
+            <button type="button" class="btn btn-secondary btn-sm" data-pg-set="del" data-set-i="${i}">Remove</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    let build = '';
+    if (canPair) {
+      const one = keys.filter(k => GearPlan.oneHanded(Engine.getWeapon(k)));
+      const two = keys.filter(k => !one.includes(k));
+      let a = keys.includes(_ui.twsA) ? _ui.twsA : (one[0] || keys[0]);
+      let b = keys.includes(_ui.twsB) ? _ui.twsB
+        : (one.find(k => k !== a) || (owned[a].qty >= 2 ? a : keys.find(k => k !== a)) || a);
+      _ui.twsA = a; _ui.twsB = b;
+      const opt = (k, sel) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(label(k))} (${esc(Engine.getWeapon(k).skill || 'no skill')})${owned[k].qty > 1 ? ' x' + owned[k].qty : ''}</option>`;
+      const opts = sel => (one.length ? `<optgroup label="Light, melee and brawl weapons">${one.map(k => opt(k, sel)).join('')}</optgroup>` : '')
+        + (two.length ? `<optgroup label="Heavy weapons (normally two-handed)">${two.map(k => opt(k, sel)).join('')}</optgroup>` : '');
+      const p = GearPlan.pair(state, d, a, b);
+      const preview = !p.ok
+        ? `<div class="tws-preview tws-preview-no">${esc(p.why)}</div>`
+        : `<div class="tws-preview">
+            <div class="tws-preview-top">${poolHtml(p)}<span class="tws-rule"><b>${esc(p.skillName)}</b>, ${p.sameSkill
+              ? '1 step harder (both weapons use the same skill)' : '2 steps harder (the weapons use different skills)'}</span></div>
+            <ul class="tws-notes">
+              <li>One roll for both, using the lower characteristic (${p.lowChar}) and the lower skill rank (${p.lowRank}) of the two.</li>
+              <li>A hit lands the <b>main hand</b>. Spend 2 Advantage or a Triumph and the <b>off hand</b> hits as well.</li>
+              ${p.twoHanded.length ? `<li class="tws-warn">${esc(p.twoHanded.join(' and '))} normally ${p.twoHanded.length === 1 ? 'takes' : 'take'} two hands. Check with your GM before pairing ${p.twoHanded.length === 1 ? 'it' : 'them'}.</li>` : ''}
+            </ul>
+          </div>`;
+      build = `
+        <div class="tws-build">
+          <div class="tws-picks">
+            <label class="tws-pick"><span>Main hand</span><select class="contact-input" data-tws-pick="a">${opts(a)}</select></label>
+            <button type="button" class="tws-swap" data-tws-flip title="Swap hands" aria-label="Swap main hand and off hand">&#8644;</button>
+            <label class="tws-pick"><span>Off hand</span><select class="contact-input" data-tws-pick="b">${opts(b)}</select></label>
+          </div>
+          ${preview}
+          <button type="button" class="btn btn-primary btn-sm tws-save" data-pg-set="add"${!p.ok || p.exists ? ' disabled' : ''}>${p.ok && p.exists ? 'Already saved' : 'Save this set'}</button>
+        </div>`;
+    }
+    return `
+      <section class="cart-section pg-section pg-panel tws-panel">
+        <div class="pg-sec-head">
+          <h3 class="pg-sec-title">Two-Weapon Sets${sets.length ? `<span class="pg-sec-n">${sets.length}</span>` : ''}</h3>
+          <span class="pg-sec-blurb">A weapon in each hand, attacking as one. Saved sets get their own attack card on your HUD.</span>
+        </div>
+        ${cards ? `<div class="tws-cards">${cards}</div>` : ''}
+        ${build}
+      </section>`;
   }
 
   function renderGear(container, ctx) {
     const { state, d, api } = ctx;
-    const owned = Engine.mergedEquipment(state);
-    // Companions manage their own kind; the Gear tab is inanimate goods only.
-    const gearBag = {};
-    for (const k of Object.keys(owned.gear)) {
-      const it = Engine.getGear(k);
-      if (it && Engine.isCompanionItem('gear', it)) continue;
-      gearBag[k] = owned.gear[k];
-    }
-
-    const section = (title, cat, bag) => {
-      const keys = Object.keys(bag);
-      if (!keys.length) return '';
-      const rows = keys.map(k => {
-        const it = Engine.getItem(cat, k);
-        if (!it) return '';
-        // The attachment bench renders under the row it belongs to.
-        const line = ctx.attachFor === k
-          ? Object.assign({}, bag[k], { attachPanel: attachPanelHtml(cat, k, it, api, state) })
-          : bag[k];
-        return gearRow(cat, k, line, it);
-      }).join('');
-      return `<div class="cart-section pg-section"><div class="cart-section-title">${title}</div>${rows}</div>`;
-    };
-
-    const sections =
-      section('Weapons', 'weapon', owned.weapon) +
-      section('Armor', 'armor', owned.armor) +
-      section('Gear', 'gear', gearBag);
-
-    const encOver = d && d.encumbrance > d.encumbrance_threshold;
-    const encExcess = encOver ? d.encumbrance - d.encumbrance_threshold : 0;
-    const encBrawn = (d && d.characteristics && d.characteristics.brawn) || 0;
+    const all = GearPlan.items(state);
+    const at = place => all.filter(r => !r.implant && r.place === place);
+    const implants = all.filter(r => r.implant);
+    const L = GearPlan.load(state, d);
+    const weapons = Engine.mergedEquipment(state).weapon;
 
     container.innerHTML = `
       <div class="step-header"><h2>My Gear ${Reference.link('gear')}</h2>
-        <p>Everything your character owns. Mark what you wield and wear as Equipped, and turn off
-        Carried for anything left behind so it stops counting toward encumbrance. New goods come
-        from the <a href="#" data-pg-goto="market">Market</a>, and what you no longer need sells
-        from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
+        <p>Everything your character owns, sorted by where it is. Use the switch on each item to move it.
+        New goods come from the <a href="#" data-pg-goto="market">Market</a>, and what you no longer
+        need sells from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       <div class="play-inv">
-        ${sections || `<div class="cart-empty">You own no equipment yet. Visit the
-          <a href="#" data-pg-goto="market">Market</a> to change that.</div>`}
-        <div class="cart-totals">
-          <div class="cart-total-row${encOver ? ' cart-warn' : ''}"><span>Encumbrance</span><strong>${d ? d.encumbrance : 0} / ${d ? d.encumbrance_threshold : 5}</strong></div>
-          ${d && d.cyber_installed ? `<div class="cart-total-row${d.cyber_installed > d.cyber_cap ? ' cart-warn' : ''}"><span>Implants</span><strong>${d.cyber_installed} / ${d.cyber_cap}</strong></div>` : ''}
+        ${all.length ? `
+        ${legendHtml()}
+        <div class="pg-panels">
+          ${loadoutPanel(state, d)}
+          ${encPanel(L)}
         </div>
-        ${encOver ? `<div class="cart-note cart-note-warn">Encumbered: +${encExcess} setback to all Brawn &amp; Agility checks${encExcess >= encBrawn && encBrawn > 0 ? '; you also lose your free maneuver each turn (maneuvers cost 2 strain).' : '.'}</div>` : ''}
-        ${d && d.cyber_installed > d.cyber_cap ? `<div class="cart-note cart-note-warn">Too many implants: ${d.cyber_installed} installed against a cap of ${d.cyber_cap}. A character can only have as many cybernetics installed as their Brawn rating (EotE Core p.173), so uninstall one or check with your GM.</div>` : ''}
-        ${twoWeaponSection(state, owned.weapon)}
+        ${placeSection('equipped', 'Equipped', 'In hand or worn, ready to use.', at('equipped'),
+          'Nothing equipped. Set a weapon or your armor to Equipped and it moves up here.', ctx)}
+        ${twoWeaponPanel(state, d, weapons)}
+        ${implantPanel(implants, d, ctx)}
+        ${placeSection('carried', 'Carried', 'On you, in a pack or holster. Counts toward encumbrance.', at('carried'),
+          'Nothing in your pack. Items set to Carried are on you but not in hand.', ctx)}
+        ${placeSection('stowed', 'Stowed', 'Left on the ship or at home. Weighs nothing, and is not with you.', at('stowed'),
+          'Nothing stowed. Set an item to Stowed to leave it behind; it stops counting toward encumbrance.', ctx)}`
+        : `<div class="cart-empty">You own no equipment yet. Visit the
+          <a href="#" data-pg-goto="market">Market</a> to change that.</div>`}
       </div>`;
 
     const root = container.querySelector('.play-inv');
+    // Point out the card that just moved, wherever it landed.
+    if (_ui.moved) {
+      const moved = _ui.moved;
+      const el = [...root.querySelectorAll('[data-pg-id]')].find(n => n.dataset.pgId === moved);
+      _ui.moved = null;
+      if (el) {
+        el.classList.add('pg-moved');
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > (window.innerHeight || 0)) {
+          const sec = el.closest('[data-pg-sec]');
+          const head = sec && sec.querySelector('.pg-sec-title');
+          if (head) head.classList.add('pg-sec-got');
+        }
+      } else {
+        // It went into a folded section: light that section's title instead.
+        const to = all.find(x => x.id === moved);
+        const head = to && root.querySelector(`[data-pg-sec="${to.implant ? 'implants' : to.place}"] .pg-sec-title`);
+        if (head) head.classList.add('pg-sec-got');
+      }
+    }
     root.addEventListener('click', e => {
+      const lo = e.target.closest('[data-lo]');
+      if (lo) {
+        const act = lo.dataset.lo, id = lo.dataset.id;
+        if (act === 'use') api.loadoutApply(id);
+        else if (act === 'save') { const inp = root.querySelector('#pg-lo-new'); api.loadoutSave(inp ? inp.value : ''); }
+        else if (act === 'edit') { _ui.loEdit = _ui.loEdit === id ? null : id; api.redraw(); }
+        else if (act === 'done') { _ui.loEdit = null; api.redraw(); }
+        else if (act === 'rename') { const inp = root.querySelector('[data-lo-name]'); api.loadoutRename(id, inp ? inp.value : ''); }
+        else if (act === 'update') api.loadoutUpdate(id);
+        else if (act === 'delete') api.loadoutDelete(id);
+        return;
+      }
+      const fold = e.target.closest('[data-pg-fold]');
+      if (fold) {
+        const k = fold.dataset.pgFold;
+        if (_ui.fold.has(k)) _ui.fold.delete(k); else _ui.fold.add(k);
+        api.redraw();
+        return;
+      }
+      if (e.target.closest('[data-tws-flip]')) {
+        const a = _ui.twsA; _ui.twsA = _ui.twsB; _ui.twsB = a;
+        api.redraw();
+        return;
+      }
       const setEl = e.target.closest('[data-pg-set]');
       if (setEl) {
-        if (setEl.dataset.pgSet === 'add') {
-          const a = container.querySelector('#pg-tws-a');
-          const b = container.querySelector('#pg-tws-b');
-          if (a && b) api.pairSet(a.value, b.value);
-        } else {
-          api.deleteSet(+setEl.dataset.setI);
-        }
+        if (setEl.dataset.pgSet === 'add') api.pairSet(_ui.twsA, _ui.twsB);
+        else if (setEl.dataset.pgSet === 'swap') api.swapSet(+setEl.dataset.setI);
+        else api.deleteSet(+setEl.dataset.setI);
+        return;
+      }
+      const pl = e.target.closest('[data-pg-place]');
+      if (pl) {
+        if (pl.classList.contains('on')) return;
+        _ui.moved = GearPlan.idOf(pl.dataset.cat, pl.dataset.key);
+        api.setPlace(pl.dataset.cat, pl.dataset.key, pl.dataset.pgPlace);
         return;
       }
       // Jury Rigged sits in the same panel, so claim its clicks first.
@@ -350,6 +622,17 @@ const Play = (() => {
       if (pgAct === 'sell') api.sell(cat, key);
       else if (pgAct === 'attach') api.openAttach(cat, key);
       else api.toggleFlag(cat, key, pgAct);
+    });
+    root.addEventListener('change', e => {
+      const pick = e.target.closest('[data-tws-pick]');
+      if (!pick) return;
+      _ui[pick.dataset.twsPick === 'a' ? 'twsA' : 'twsB'] = pick.value;
+      api.redraw();
+    });
+    root.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      if (e.target.id === 'pg-lo-new') { e.preventDefault(); api.loadoutSave(e.target.value); }
+      else if (e.target.matches('[data-lo-name]')) { e.preventDefault(); api.loadoutRename(_ui.loEdit, e.target.value); }
     });
     root.addEventListener('input', e => {
       const el = e.target.closest('[data-pg-nick]');

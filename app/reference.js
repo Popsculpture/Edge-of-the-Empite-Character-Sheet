@@ -540,8 +540,16 @@ const Reference = (() => {
           'The GM usually awards 10 to 20 XP a session.',
         ])}
         ${app('The XP bar shows your balance on every tab where you spend it. Tap it to see where your XP went and every award and purchase.')}` },
-    { id: 'gear', group: 'character', title: 'Gear, Encumbrance & Shopping', tags: 'gear encumbrance carry rarity restricted buy sell price hard points attachment',
+    { id: 'gear', group: 'character', title: 'Gear, Encumbrance & Shopping', tags: 'gear encumbrance carry rarity restricted buy sell price hard points attachment equipped carried stowed loadout implant',
       body: `
+        ${sub('Where your gear is')}
+        ${ul([
+          '<strong>Equipped</strong>: in hand or worn, ready to use. It counts toward encumbrance.',
+          '<strong>Carried</strong>: on you, in a pack or a holster. It counts toward encumbrance.',
+          '<strong>Stowed</strong>: left on the ship or at home. It weighs nothing, and you do not have it with you.',
+          'An implant is <strong>Installed</strong> or not. Installed implants weigh nothing, and you can have one for each point of Brawn.',
+          'On the Inventory tab, save an arrangement as a <strong>loadout</strong> (Combat, In town) and switch between them in one tap.',
+        ])}
         ${sub('How much you can carry')}
         ${ul([
           'Your <strong>encumbrance threshold</strong> is 5 + Brawn, plus anything a backpack or similar adds.',

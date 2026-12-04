@@ -641,6 +641,7 @@ const Wizard = (() => {
       equipment:          { weapon: {}, armor: {}, gear: {}, weaponSets: [] },
       vehicles:           [],
       playEquipment:      { weapon: {}, armor: {}, gear: {} }, // play-mode deltas layered over equipment (qty may be negative)
+      loadouts:           [], // saved gear arrangements: [{id, name, items: {'cat:key': 'stowed' | 'carried' | 'equipped'}}]
       playVehicles:       [], // [{id, key, nickname, notes}] ships bought during play
       companions:         [], // [{id, itemKey, nickname, notes}] one record per owned droid or beast
       ledger:             [], // [{ts, kind, label, amount}] play transaction log, capped
@@ -689,6 +690,7 @@ const Wizard = (() => {
     resetTalentTabUi();
     s.equipment     = Object.assign({ weapon: {}, armor: {}, gear: {}, weaponSets: [] }, s.equipment || {});
     s.playEquipment = Object.assign({ weapon: {}, armor: {}, gear: {} }, s.playEquipment || {});
+    s.loadouts      = GearPlan.tidy(s.loadouts);
     if (!Array.isArray(s.vehicles))     s.vehicles     = [];
     if (!Array.isArray(s.playVehicles)) s.playVehicles = [];
     if (!Array.isArray(s.companions))   s.companions   = [];
@@ -7809,6 +7811,112 @@ const Wizard = (() => {
     tidyPlayLine(cat, key);
     saveState(); render();
   }
+  // Where an item is: Stowed, Carried or Equipped (app/gearplan.js). One
+  // choice sets both flags, so nothing is ever equipped but left behind.
+  function writePlace(cat, key, place) {
+    const merged = Engine.mergedLine(state, cat, key);
+    const it = Engine.getItem(cat, key);
+    if (!merged || !merged.qty || !it || !GearPlan.PLACES.includes(place)) return false;
+    if (place === 'equipped' && !GearPlan.canEquip(cat, it)) return false;
+    const f = GearPlan.flagsFor(place);
+    const bag = playBag(cat);
+    const line = bag[key] || (bag[key] = { qty: 0 });
+    line.carry = f.carry;
+    line.equip = f.equip;
+    // One suit worn: putting armor on takes every other suit off, and leaves
+    // it wherever it already was.
+    if (f.equip && cat === 'armor') {
+      const ownedArmor = Engine.mergedEquipment(state).armor;
+      for (const k of Object.keys(ownedArmor)) {
+        if (k === key || !ownedArmor[k].equip) continue;
+        const l = bag[k] || (bag[k] = { qty: 0 });
+        l.equip = false;
+      }
+    }
+    return true;
+  }
+  function playSetPlace(cat, key, place) {
+    if (!writePlace(cat, key, place)) return;
+    saveState(); render();
+  }
+  // Lines the old checkboxes left equipped but not carried. The engine
+  // already treats them as in use, so they are carried: say so in the data.
+  function settleWorn() {
+    const owned = Engine.mergedEquipment(state);
+    let changed = false;
+    for (const cat of ['weapon', 'armor', 'gear']) {
+      for (const key of Object.keys(owned[cat])) {
+        if (!owned[cat][key].equip || owned[cat][key].carry !== false) continue;
+        const bag = playBag(cat);
+        (bag[key] || (bag[key] = { qty: 0 })).carry = true;
+        changed = true;
+      }
+    }
+    if (changed) saveState();
+  }
+
+  // ── Loadouts: named gear arrangements, switched in one tap ───────────────
+  function loadoutsArr() {
+    if (!Array.isArray(state.loadouts)) state.loadouts = [];
+    return state.loadouts;
+  }
+  function playLoadoutSave(name) {
+    const clean = GearPlan.cleanName(name);
+    if (!clean) { askNotice('Give the loadout a name first, like Combat or In town.'); return; }
+    const list = loadoutsArr();
+    const same = list.find(l => l.name.toLowerCase() === clean.toLowerCase());
+    if (same) {
+      askConfirm(`You already have a loadout called ${same.name}. Replace it with how your gear is arranged now?`, () => {
+        same.items = GearPlan.snapshot(state);
+        saveState(); render();
+      });
+      return;
+    }
+    if (list.length >= GearPlan.MAX_LOADOUTS) {
+      askNotice(`You can keep ${GearPlan.MAX_LOADOUTS} loadouts. Delete one you no longer use to make room.`);
+      return;
+    }
+    list.push({ id: genId(), name: clean, items: GearPlan.snapshot(state) });
+    saveState(); render();
+  }
+  function playLoadoutApply(id) {
+    const lo = loadoutsArr().find(l => l.id === id);
+    if (!lo) return;
+    const moves = GearPlan.changes(state, lo);
+    if (!moves.length) return;
+    const go = () => {
+      for (const m of moves) writePlace(m.cat, m.key, m.to);
+      saveState(); render();
+    };
+    // Switching away from an arrangement nobody saved would lose it.
+    if (GearPlan.active(state)) go();
+    else askConfirm(`Switch to ${lo.name}?\n\nThe way your gear is arranged right now is not saved as a loadout, so it will be lost.`, go);
+  }
+  function playLoadoutUpdate(id) {
+    const lo = loadoutsArr().find(l => l.id === id);
+    if (!lo) return;
+    lo.items = GearPlan.snapshot(state);
+    saveState(); render();
+  }
+  function playLoadoutRename(id, name) {
+    const lo = loadoutsArr().find(l => l.id === id);
+    const clean = GearPlan.cleanName(name);
+    if (!lo || !clean || clean === lo.name) return;
+    if (loadoutsArr().some(l => l !== lo && l.name.toLowerCase() === clean.toLowerCase())) {
+      askNotice(`You already have a loadout called ${clean}.`);
+      return;
+    }
+    lo.name = clean;
+    saveState(); render();
+  }
+  function playLoadoutDelete(id) {
+    const lo = loadoutsArr().find(l => l.id === id);
+    if (!lo) return;
+    askConfirm(`Delete the ${lo.name} loadout? Your gear stays exactly where it is.`, () => {
+      state.loadouts = loadoutsArr().filter(l => l.id !== id);
+      saveState(); render();
+    });
+  }
   function playSellItem(cat, key) {
     const merged = Engine.mergedLine(state, cat, key);
     if (!merged || merged.qty < 1) return;
@@ -7855,6 +7963,14 @@ const Wizard = (() => {
     weaponSetsArr().splice(+i, 1);
     saveState(); render();
   }
+  // Main hand and off hand trade places: the main hand is the one that
+  // strikes on a plain hit.
+  function playSwapSet(i) {
+    const s = weaponSetsArr()[+i];
+    if (!s || s.a === s.b) return;
+    const a = s.a; s.a = s.b; s.b = a;
+    saveState(); render();
+  }
   function gotoMarketStep(tab) {
     if (tab === 'sell') { _mkCat = 'sell'; _mkTop = 'sell'; }
     const ix = STEPS.findIndex(s => s.id === 'market');
@@ -7885,12 +8001,21 @@ const Wizard = (() => {
 
   function renderPlayGear() {
     const c = $('#step-content');
+    settleWorn();
     const d = Engine.derive(state);
     if (!d) { c.innerHTML = '<div class="empty-state">No character yet. Switch to Creation mode to build one.</div>'; return; }
     Play.renderGear(c, {
       state, d, attachFor: _attachFor,
       api: {
         toggleFlag: playToggleFlag,
+        setPlace: playSetPlace,
+        loadoutSave: playLoadoutSave,
+        loadoutApply: playLoadoutApply,
+        loadoutUpdate: playLoadoutUpdate,
+        loadoutRename: playLoadoutRename,
+        loadoutDelete: playLoadoutDelete,
+        swapSet: playSwapSet,
+        redraw: render,
         sell: playSellItem,
         setNickname: playSetNickname,
         pairSet: playPairSet,

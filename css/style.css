@@ -2745,6 +2745,212 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
   .pg-row-ctl { justify-content: space-between; }
 }
 
+/* ── Gear page: where things are, loadouts, encumbrance, implants, two-weapon sets ── */
+.pg-legend {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 18px;
+  font-size: 0.76rem; color: var(--muted); line-height: 1.4; padding: 0 2px;
+}
+.pg-legend-item b {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 1px;
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text);
+}
+.pg-legend-item b::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.pg-legend-item b.pg-legend-equipped::before { background: var(--accent); }
+.pg-legend-item b.pg-legend-carried::before { background: var(--text); }
+.pg-legend-item b.pg-legend-stowed::before { background: none; border: 1.5px solid var(--muted); }
+.pg-legend-item b.pg-legend-hud::before { border-radius: 2px; background: var(--success); }
+.pg-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+.pg-panels > .cart-section, .play-inv > .cart-section { margin-bottom: 0; }
+.pg-sec-head { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.pg-sec-title {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700;
+}
+.pg-sec-n {
+  min-width: 20px; padding: 0 6px; border-radius: 10px; text-align: center;
+  background: var(--accent-bg); border: 1px solid var(--accent-border); color: var(--accent);
+  font-size: 0.68rem; letter-spacing: 0;
+}
+.pg-sec-blurb { font-size: 0.76rem; color: var(--muted); }
+.pg-fold {
+  display: flex; align-items: center; gap: 8px; padding: 0; margin: 0; cursor: pointer;
+  background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+.pg-fold-chev { color: var(--muted); font-size: 0.9rem; line-height: 1; transition: transform 0.15s; }
+.pg-fold[aria-expanded="false"] .pg-fold-chev { transform: rotate(-90deg); }
+.pg-fold:hover .pg-fold-chev { color: var(--accent); }
+.pg-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pg-sec.shut .pg-sec-head { margin-bottom: 0; }
+.pg-sec-empty { font-size: 0.8rem; color: var(--muted); line-height: 1.5; padding: 4px 2px; }
+.pg-kind {
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);
+  padding: 10px 2px 3px; border-bottom: 1px solid var(--border);
+}
+.pg-sec-head + .pg-kind { padding-top: 0; }
+.pg-row-ctl { flex-wrap: wrap; justify-content: flex-end; }
+
+/* The switch that says where an item is. */
+.pg-place { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
+.pg-place-btn {
+  background: none; border: 0; border-right: 1px solid var(--border); color: var(--muted);
+  font: inherit; font-size: 0.74rem; font-weight: 600; padding: 0 10px; min-height: 32px; cursor: pointer; white-space: nowrap;
+}
+.pg-place-btn:last-child { border-right: 0; }
+.pg-place-btn:hover { color: var(--text); }
+.pg-place-btn.on { background: var(--accent-bg); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-border); cursor: default; }
+.pg-place-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pg-hud {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+  font-size: 0.72rem; color: var(--muted); white-space: nowrap; cursor: pointer;
+}
+.pg-hud input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pg-hud i {
+  position: relative; flex: none; width: 28px; height: 16px; border-radius: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+}
+.pg-hud i::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--muted); transition: transform 0.15s;
+}
+.pg-hud.on { color: var(--text); }
+.pg-hud.on i { background: var(--accent-bg); border-color: var(--accent-border); }
+.pg-hud.on i::after { transform: translateX(12px); background: var(--accent); }
+.pg-hud input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes pg-moved { from { background: var(--accent-bg); } to { background: transparent; } }
+.pg-moved { animation: pg-moved 1.6s ease-out; }
+.pg-sec-got { animation: pg-moved 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pg-moved, .pg-sec-got { animation: none; } .pg-hud i::after, .pg-fold-chev { transition: none; } }
+
+/* Loadouts. */
+.lo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.lo-chip { display: flex; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); }
+.lo-chip.on { border-color: var(--accent); background: var(--accent-bg); }
+.lo-use {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0; min-height: 40px; justify-content: center;
+  background: none; border: 0; color: var(--text); font: inherit; text-align: left; padding: 5px 10px; cursor: pointer;
+}
+.lo-chip.on .lo-use { cursor: default; }
+.lo-name { font-weight: 700; font-size: 0.86rem; overflow-wrap: anywhere; }
+.lo-chip.on .lo-name { color: var(--accent); }
+.lo-meta { font-size: 0.68rem; color: var(--muted); }
+.lo-chip.over .lo-enc { color: var(--danger); font-weight: 700; }
+.lo-more {
+  flex: none; min-width: 34px; background: none; border: 0; border-left: 1px solid var(--border);
+  color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer;
+}
+.lo-more:hover, .lo-more.on { color: var(--accent); }
+.lo-use:focus-visible, .lo-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lo-edit {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px;
+  padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius);
+}
+.lo-edit .contact-input { flex: 1 1 150px; min-width: 0; }
+.lo-del:hover { border-color: var(--danger); color: var(--danger); }
+.lo-unsaved { font-size: 0.74rem; color: var(--muted); margin-bottom: 8px; }
+.lo-save { display: flex; gap: 6px; }
+.lo-save .contact-input { flex: 1; min-width: 0; }
+
+/* Encumbrance, with its working shown. */
+.enc-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.enc-num { display: flex; align-items: baseline; gap: 5px; flex: none; }
+.enc-num strong { font-family: var(--font-display, inherit); font-size: 1.9rem; line-height: 1; font-weight: 700; color: var(--text); }
+.enc-num span { font-size: 0.82rem; color: var(--muted); }
+.enc-meter { flex: 1; min-width: 0; }
+.enc-bar { height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface2); border: 1px solid var(--border); }
+.enc-bar i { display: block; height: 100%; background: var(--accent); }
+.enc-status { margin-top: 4px; font-size: 0.74rem; color: var(--muted); }
+.enc-panel.over .enc-num strong, .enc-panel.over .enc-status { color: var(--danger); }
+.enc-panel.over .enc-status { font-weight: 700; }
+.enc-panel.over .enc-bar i { background: var(--danger); }
+.enc-facts { display: grid; gap: 6px; margin: 0 0 10px; font-size: 0.8rem; }
+.enc-facts > div { display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
+.enc-facts dt { padding-top: 2px; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.enc-facts dd { margin: 0; min-width: 0; color: var(--text); }
+.enc-facts dd > b { color: var(--accent); }
+.enc-aside { display: block; font-size: 0.74rem; color: var(--muted); }
+.enc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.enc-chip { border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; font-size: 0.74rem; }
+.enc-chip b { margin-left: 3px; color: var(--accent); }
+.enc-cost { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+.enc-cost.cart-note { margin-top: 0; color: var(--danger); }
+
+/* Implants: the slots, and what each fitted one is doing. */
+.imp-slots { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.imp-pips { display: flex; gap: 4px; }
+.imp-pip {
+  width: 18px; height: 20px; background: var(--border);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.imp-pip.on { background: var(--accent); }
+.imp-pip.bad { background: var(--danger); }
+.imp-count { font-size: 0.8rem; color: var(--muted); }
+.imp-count strong { color: var(--text); }
+.imp-slots.over .imp-count strong { color: var(--danger); }
+.imp-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.imp-fx-none { font-size: 0.74rem; color: var(--muted); }
+
+/* Two-weapon sets: a main hand and an off hand. */
+.tws-cards { display: grid; gap: 8px; margin-bottom: 10px; }
+.tws-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); padding: 10px; }
+.tws-hands, .tws-picks { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+.tws-picks { align-items: end; }
+.tws-hand { display: flex; flex-direction: column; min-width: 0; }
+.tws-hand-l, .tws-pick > span { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.tws-hand b { font-size: 0.88rem; overflow-wrap: anywhere; }
+.tws-hand-m { font-size: 0.7rem; color: var(--muted); }
+.tws-swap {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted); font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.tws-swap:hover:not(:disabled) { color: var(--accent); border-color: var(--accent-border); }
+.tws-swap:disabled { opacity: 0.35; cursor: default; }
+.tws-foot {
+  display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+}
+.tws-foot .btn { margin-left: auto; }
+.tws-dice { display: inline-flex; align-items: center; gap: 2px; }
+.tws-dice .die { width: 15px; height: 15px; }
+.tws-dice em { font-style: normal; font-size: 0.8rem; color: var(--muted); margin: 0 3px; }
+.die-diff polygon { fill: #7a4fc2; stroke: #4c2b86; }
+.tws-rule { font-size: 0.76rem; color: var(--muted); }
+.tws-rule b { color: var(--text); }
+.tws-build { display: grid; gap: 10px; padding: 10px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.tws-pick { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tws-pick select { width: 100%; min-width: 0; }
+.tws-preview { font-size: 0.78rem; }
+.tws-preview-top { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.tws-preview-no { color: var(--muted); }
+.tws-notes { display: grid; gap: 2px; margin: 0; padding-left: 18px; color: var(--muted); line-height: 1.5; }
+.tws-notes b { color: var(--text); }
+.tws-notes .tws-warn { color: var(--danger); }
+.tws-save { justify-self: start; }
+
+@media (max-width: 700px) {
+  .pg-legend { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .pg-row-ctl { justify-content: space-between; gap: 8px 12px; }
+  .pg-place { flex: 1 1 0; min-width: 0; }
+  .pg-row-ctl.has-hp .pg-place { flex: 1 1 100%; }
+  .pg-place-btn { flex: 1; min-height: 40px; padding: 0 6px; }
+  .pg-hud { min-height: 40px; }
+  .pg-fold { min-height: 32px; }
+  .lo-save, .lo-edit { flex-wrap: wrap; }
+  .lo-save .contact-input { flex: 1 1 100%; }
+  .lo-save .btn { flex: 1; min-height: 40px; }
+  .lo-edit .btn { flex: 1 1 auto; min-height: 40px; }
+  .lo-chip { flex: 1 1 100%; }
+  .lo-use { flex: 1; min-height: 44px; }
+  .lo-more { min-width: 44px; }
+  .tws-swap { width: 40px; height: 40px; }
+  .tws-save { justify-self: stretch; min-height: 40px; }
+  /* The two pickers stack, with the swap button beside them, so a long
+     weapon name is not cut off. */
+  .tws-picks { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .tws-picks .tws-pick:first-child { grid-area: 1 / 1; }
+  .tws-picks .tws-pick:last-child { grid-area: 2 / 1; }
+  .tws-picks .tws-swap { grid-area: 1 / 2 / span 2; transform: rotate(90deg); }
+}
+
 /* Play Fleet: management bar wrapped around the shared sheet stat card */
 .play-fleet { max-width: 980px; }
 .pf-card {
