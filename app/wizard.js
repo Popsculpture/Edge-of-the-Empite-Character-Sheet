@@ -10699,7 +10699,7 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
-      // A scene's check, called for: it fills in Call for it in the GM's
+      // A scene's check, called for: it fills in Call for Roll in the GM's
       // dice tray, where the GM picks who rolls (app/gmcalls.js).
       call: check => { if (typeof GMCalls !== 'undefined') GMCalls.openForm(check); },
       dropCall: id => Cloud.table.dropCall(id),

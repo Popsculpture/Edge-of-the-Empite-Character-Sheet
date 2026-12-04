@@ -844,7 +844,7 @@ const GM = (() => {
             `<option value="${i}"${i === x.diff ? ' selected' : ''}>${n}</option>`).join('')}</select>
           <input class="contact-input sc-text" data-gm-field="sc-chk-text" ${id} value="${esc(x.text)}" maxlength="200" placeholder="What success buys" aria-label="What success buys">
           <span class="sc-check-acts">
-            ${T ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-call" ${id} title="Fill in Call for it in your dice tray; then pick who rolls">Call for it</button>` : ''}
+            ${T ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-call" ${id} title="Fill in Call for Roll in your dice tray; then pick who rolls">Call for Roll</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-del" ${id} aria-label="Remove this check">&times;</button>
           </span>
           ${T && sc ? callsHtml(sc, x, T) : ''}
@@ -881,7 +881,7 @@ const GM = (() => {
           <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-trk-add">Add</button></span>
       </div>` : ''}
       <div class="settings-section-label">Checks<span class="sell-count">${sc.checks.length}</span></div>
-      <p class="cloud-note">Roll puts the difficulty in the dice tray, for you to add the character's dice to.${T ? ' Call for it fills in your dice tray\'s Call for it: pick a player or the whole party, and their tray opens with the check loaded from their own sheet. Their rolls come back here.' : ''}</p>
+      <p class="cloud-note">Roll puts the difficulty in the dice tray, for you to add the character's dice to.${T ? ' Call for Roll fills in your dice tray\'s Call for Roll: pick a player or the whole party, and their tray opens with the check loaded from their own sheet. Their rolls come back here.' : ''}</p>
       <datalist id="sc-skills">${(typeof SW !== 'undefined' && SW.skills ? SW.skills : []).map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
       <div class="sc-checks">${sc.checks.map(x => checkHtml(x, T, sc)).join('') || '<div class="cart-empty">No checks yet.</div>'}</div>
       ${sc.checks.length < Scenes.LIMITS.checks ? '<div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-add">Add a check</button></div>' : ''}

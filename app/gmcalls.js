@@ -1,6 +1,6 @@
 'use strict';
 // The GM's side of calling for checks (app/calls.js has the player's):
-//   - Call for it, a panel in the GM's dice tray: skill, difficulty, what
+//   - Call for Roll, a panel in the GM's dice tray: skill, difficulty, what
 //     it is for, then a tap on a player (or the whole party) sends it. A
 //     scene's check fills it in (GM.init hook call -> openForm).
 //   - The rolls as they come back: each is logged on the campaign's desk
@@ -41,7 +41,7 @@ const GMCalls = (() => {
     const after = document.getElementById('dc-call');
     inner.insertBefore(panel, after ? after.nextSibling : inner.firstChild);
     const acts = inner.querySelector('.dc-actions');
-    if (acts) acts.insertAdjacentHTML('afterbegin', '<button type="button" class="dc-btn dcg-toggle" data-dcg="toggle" aria-expanded="false">Call for it</button>');
+    if (acts) acts.insertAdjacentHTML('afterbegin', '<button type="button" class="dc-btn dcg-toggle" data-dcg="toggle" aria-expanded="false">Call for Roll</button>');
     return true;
   }
   function formHtml() {
@@ -103,7 +103,7 @@ const GMCalls = (() => {
     const t = document.querySelector('[data-dcg="toggle"]');
     if (t) { t.setAttribute('aria-expanded', String(v)); t.classList.toggle('on', v); }
   }
-  // Show the tray with Call for it open, filled in (a scene's check).
+  // Show the tray with Call for Roll open, filled in (a scene's check).
   function openForm(pre) {
     const p = pre || {};
     form = { skill: String(p.skill || ''), difficulty: Math.max(0, Math.min(5, p.difficulty | 0)), text: String(p.text || ''), src: String(p.src || '') };

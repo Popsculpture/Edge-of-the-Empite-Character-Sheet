@@ -1970,7 +1970,7 @@ body.on-craft #app { padding-bottom: 200px; }
 .dc-call-open { border-color: var(--accent); color: var(--accent); }
 .dc-call-send { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .dc-call-err { color: var(--danger, #e66); font-size: 0.74rem; }
-/* The GM's Call for it, in the tray (app/gmcalls.js). */
+/* The GM's Call for Roll, in the tray (app/gmcalls.js). */
 .dcg-toggle { display: none; }
 body.gm-mode .dcg-toggle { display: inline-flex; }
 .dcg-toggle.on { border-color: var(--accent); color: var(--accent); }
