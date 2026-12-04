@@ -4,7 +4,8 @@
 // GM writes and every player reads.
 //
 //   features   parts of the app the GM can take away from the players:
-//              the HoloNet, the Job Board and the Galaxy Map. On unless
+//              the HoloNet, the Job Board, the Galaxy Map and the open
+//              market (the Market's whole catalogue). On unless
 //              the GM switches them off.
 //   rules      optional rules from the books. Off unless the GM switches
 //              them on. The app does not play them for anyone: a rule
@@ -17,6 +18,7 @@ const CampRules = (() => {
     { key: 'holonet', name: 'HoloNet', about: 'Messages at the table: a channel for everyone and a private line between any two people.' },
     { key: 'jobs', name: 'Job Board', about: 'The jobs you post, on a tab of their own in each player\'s app.' },
     { key: 'map', name: 'Galaxy Map', about: 'Each character\'s map of the galaxy, with their jumps and star logs.' },
+    { key: 'market', name: 'Open market', about: 'The whole catalogue in each player\'s Market. Switched off, they buy only from the shops you open to them.' },
   ];
   const RULES = [
     { key: 'passive', name: 'Passive checks', source: 'Edge of the Empire Core Rulebook, p. 322',

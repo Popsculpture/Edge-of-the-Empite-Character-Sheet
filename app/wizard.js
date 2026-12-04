@@ -2335,7 +2335,7 @@ const Wizard = (() => {
     'gm-table':       ['Table',       'Run the session'],
     'gm-dossiers':    ['Dossiers',    'Enemies and NPCs'],
     'gm-jobs':        ['Jobs',        'Work for the crew'],
-    'gm-logistics':   ['Logistics',   'XP and credits'],
+    'gm-logistics':   ['Logistics',   'Payouts and shops'],
     'gm-holonet':     ['HoloNet',     'Message your players'],
   };
   // Menu tile icons: simple original line drawings, one per section, drawn in
@@ -6404,7 +6404,15 @@ const Wizard = (() => {
     return `<span class="eq-stat"><i>${label}</i>${val}</span>`;
   }
 
-  function itemRowHtml(cat, it) {
+  // A price in one of the GM's shops: its own figure, and the list price
+  // struck through beside it when the two differ.
+  function shopPriceHtml(price, list) {
+    if (price === null) return '<div class="eq-price">&mdash;</div>';
+    const was = typeof list === 'number' && list !== price ? `<s class="eq-was">${fmtCr(list)}</s>` : '';
+    return `<div class="eq-price">${was}${Sheet.CREDIT_ICON}${fmtCr(price)}</div>`;
+  }
+  // sh: in one of the GM's shops, {shop: its id, price: its price there}.
+  function itemRowHtml(cat, it, sh) {
     // 'cat' may be a virtual storefront category (companion); everything
     // data-facing (bags, lookups, buy buttons) uses the physical category.
     const phys = storePhysCat(cat);
@@ -6449,9 +6457,11 @@ const Wizard = (() => {
           <div class="eq-row-head"><span class="eq-name">${esc(it.name)}</span>${rBadge}${ownedBadge}${mk ? tg.chev : ''}</div>
           <div class="eq-stats${mk ? ' card-summary' : ''}">${stats}</div>
         </div>
-        <div class="eq-row-buy">
+        <div class="eq-row-buy">${sh ? `
+          ${shopPriceHtml(sh.price, priceNum(it))}
+          <button class="btn btn-primary btn-sm" data-sbuy="${esc(sh.shop)}" data-sbuy-cat="${phys}" data-sbuy-key="${esc(it.key)}">+ Buy</button>` : `
           <div class="eq-price">${priceNum(it) === null ? '' : Sheet.CREDIT_ICON}${priceLabel(it)}</div>
-          <button class="btn btn-primary btn-sm" data-add="${it.key}" data-add-cat="${phys}">${_eqMode ? '+ Free' : '+ Buy'}</button>
+          <button class="btn btn-primary btn-sm" data-add="${it.key}" data-add-cat="${phys}">${_eqMode ? '+ Free' : '+ Buy'}</button>`}
         </div>
         ${mk ? Sheet.itemDetail(phys, it, 'row-detail') : ''}
       </div>`;
@@ -6869,7 +6879,7 @@ const Wizard = (() => {
       ? Engine.mergedFleet(state).some(e => e.key === key)
       : !!ownedVehicle(key);
   }
-  function vehicleRowHtml(v) {
+  function vehicleRowHtml(v, sh) {
     const owned = shownVehicleOwned(v.key);
     const buyable = _storeCtx === 'market' || !owned;
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
@@ -6899,9 +6909,11 @@ const Wizard = (() => {
             <span class="veh-type-tag veh-group-${group.toLowerCase()}">${esc(v.hullClass || v.type || group)}</span>
           </div>
         </div>
-        <div class="eq-row-buy">
+        <div class="eq-row-buy">${sh ? `
+          ${shopPriceHtml(sh.price, typeof v.price === 'number' ? v.price : null)}
+          <button class="btn btn-sm btn-accent" data-sbuy="${esc(sh.shop)}" data-sbuy-cat="ship" data-sbuy-key="${esc(v.key)}">+ Buy</button>` : `
           <div class="eq-price">${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}</div>
-          <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>
+          <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>`}
         </div>
         ${mk ? `<div class="card-detail row-detail veh-row-detail">
           <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')}${src ? ` &middot; <span class="eq-detail-muted">${esc(src)}</span>` : ''}</div>
@@ -7281,10 +7293,11 @@ const Wizard = (() => {
     const fresh = el.querySelector('details');
     if (fresh && wasOpen) fresh.open = true;
   }
-  function playBuyItem(cat, key) {
+  // sh: bought in one of the GM's shops, {name, price} (the price there).
+  function playBuyItem(cat, key, sh) {
     const it = Engine.getItem(cat, key);
     if (!it) return;
-    const price = priceNum(it);
+    const price = sh ? sh.price : priceNum(it);
     if (blockedByBudget(price)) return;
     const bag = playBag(cat);
     const line = bag[key] || (bag[key] = { qty: 0 });
@@ -7292,22 +7305,24 @@ const Wizard = (() => {
     // A companion walks beside you; it is never luggage on your back.
     if (Engine.isCompanionItem(cat, it)) { line.carry = false; syncCompanions(); }
     if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
-    postLedger('buy', it.name, -(price || 0));
+    postLedger('buy', sh ? `${it.name} (${sh.name})` : it.name, -(price || 0));
     saveState();
-    drawList(); drawDetail(); renderHeaderCredits(); refreshLedger();
+    if (sh) drawShopList(); else { drawList(); drawDetail(); }
+    renderHeaderCredits(); refreshLedger();
   }
-  function playBuyVehicle(key) {
+  function playBuyVehicle(key, sh) {
     const v = Engine.getVehicle(key);
     if (!v) return;
-    const price = typeof v.price === 'number' ? v.price : null;
+    const price = sh ? sh.price : typeof v.price === 'number' ? v.price : null;
     if (blockedByBudget(price)) return;
-    askConfirm(`Buy the ${v.name} for ${price === null ? 'an unlisted price (0 credits)' : fmtCr(price) + ' credits'}?`, () => {
+    askConfirm(`Buy the ${v.name}${sh ? ` from ${sh.name}` : ''} for ${price === null ? 'an unlisted price (0 credits)' : fmtCr(price) + ' credits'}?`, () => {
       if (!Array.isArray(state.playVehicles)) state.playVehicles = [];
       state.playVehicles.push({ id: genId(), key, nickname: v.name, notes: '' });
       if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
-      postLedger('buy', v.name, -(price || 0));
+      postLedger('buy', sh ? `${v.name} (${sh.name})` : v.name, -(price || 0));
       saveState();
-      drawVehicleList(); drawVehicleStats(); renderHeaderCredits(); refreshLedger();
+      if (sh) drawShopList(); else { drawVehicleList(); drawVehicleStats(); }
+      renderHeaderCredits(); refreshLedger();
     });
   }
 
@@ -7462,6 +7477,57 @@ const Wizard = (() => {
     });
   }
 
+  // ── The GM's shops, in the Market ──
+  // A campaign's GM can open shops to its players (app/shops.js). Those head
+  // the Market; the whole catalogue moves to a second subtab, and goes when
+  // the campaign switches its open market off. _mkTop: which subtab.
+  let _mkTop = 'shops', _mkShop = '';
+  function marketShops() {
+    if (typeof Shops === 'undefined' || typeof Cloud === 'undefined' || !Cloud.table || getPlayMode() !== 'play') return [];
+    const v = Cloud.table.view();
+    if (!v.table || v.table.role !== 'player' || !state.campaign || v.table.id !== state.campaign) return [];
+    return Shops.deployed((v.shared.state || {}).shops);
+  }
+  const SHOP_GROUPS = [['weapon', 'Weapons'], ['armor', 'Armor'], ['gear', 'Gear'], ['ship', 'Ships and vehicles']];
+  function shopListHtml(s) {
+    const groups = SHOP_GROUPS.map(([cat, label]) => {
+      const rows = s.items.filter(x => x.cat === cat).map(x => {
+        const it = Shops.itemOf(x.cat, x.key);
+        if (!it) return '';
+        const sh = { shop: s.id, price: Shops.priceIn(s, x, it) };
+        return cat === 'ship' ? vehicleRowHtml(it, sh) : itemRowHtml(Engine.COMPANION_TYPES.has(it.type) ? 'companion' : cat, it, sh);
+      }).join('');
+      return rows ? `<div class="settings-section-label">${label}</div>${rows}` : '';
+    }).join('');
+    return groups || '<div class="cart-empty">This shop has nothing on its shelves right now.</div>';
+  }
+  function drawShopList() {
+    const el = $('#mk-shop-list');
+    const s = marketShops().find(x => x.id === _mkShop);
+    if (el && s) el.innerHTML = shopListHtml(s);
+  }
+  function shopsHtml(shops) {
+    if (!shops.some(s => s.id === _mkShop)) _mkShop = shops[0].id;
+    const s = shops.find(x => x.id === _mkShop);
+    const tabs = shops.length > 1 ? `<div class="equip-tabs mk-shop-tabs">${shops.map(x =>
+      `<button class="equip-tab${x.id === s.id ? ' active' : ''}" data-mk-shop="${esc(x.id)}">${esc(x.name)}<span class="equip-tab-count">${x.items.length}</span></button>`).join('')}</div>` : '';
+    return `${tabs}
+      <div class="mk-shop-head">
+        <div class="mk-shop-name">${esc(s.name)}<span class="shp-kind shp-${esc(s.kind)}">${esc(Shops.kindName(s.kind))}</span></div>
+        ${s.blurb ? `<p>${esc(s.blurb)}</p>` : ''}
+        <small>${esc(Shops.adjustWords(s.adjust))}. Stock never runs out.</small>
+      </div>
+      <div class="mk-shop-list" id="mk-shop-list">${shopListHtml(s)}</div>`;
+  }
+  function shopBuy(b) {
+    const s = marketShops().find(x => x.id === b.dataset.sbuy);
+    if (!s) { askNotice('That shop has just closed.'); renderMarket(); return; }
+    const x = s.items.find(y => y.cat === b.dataset.sbuyCat && y.key === b.dataset.sbuyKey);
+    if (!x) { askNotice('That shop no longer sells it.'); renderMarket(); return; }
+    const sh = { name: s.name, price: Shops.priceIn(s, x) };
+    if (x.cat === 'ship') playBuyVehicle(x.key, sh); else playBuyItem(x.cat, x.key, sh);
+  }
+
   function renderMarket() {
     const c = $('#step-content');
     _storeCtx = 'market';
@@ -7469,14 +7535,30 @@ const Wizard = (() => {
     if (!SW.weapons || !SW.armor || !SW.gear || !SW.vehicles) {
       c.innerHTML = '<div class="empty-state">Catalog data failed to load.</div>'; return;
     }
+    // With shops open, or the open market switched off, the Market has
+    // subtabs: the shops, the catalogue and Sell.
+    const shops = marketShops(), open = featureOn('market'), tiered = shops.length > 0 || !open;
+    const sellCount = sellables().reduce((n, g) => n + g.rows.length, 0);
+    let tops = '';
+    if (tiered) {
+      const have = [shops.length && 'shops', open && 'catalogue', 'sell'].filter(Boolean);
+      if (_mkCat === 'sell') _mkTop = 'sell';
+      if (!have.includes(_mkTop)) _mkTop = have[0];
+      if (_mkTop !== 'sell' && _mkCat === 'sell') _mkCat = 'weapon';
+      const names = { shops: shops.length > 1 ? 'Shops' : 'Shop', catalogue: 'Catalogue', sell: 'Sell' };
+      const counts = { shops: shops.length > 1 ? shops.length : 0, catalogue: 0, sell: sellCount };
+      tops = `<div class="equip-tabs gm-subtabs mk-tops" role="tablist" aria-label="Market views">${have.map(k =>
+        `<button type="button" role="tab" class="equip-tab${_mkTop === k ? ' active' : ''}" aria-selected="${_mkTop === k}" data-mk-top="${k}">${names[k]}${counts[k] ? `<span class="equip-tab-count">${counts[k]}</span>` : ''}</button>`).join('')}</div>`;
+    }
+    const view = !tiered ? (_mkCat === 'sell' ? 'sell' : 'catalogue') : _mkTop;
 
     const tabs = Object.keys(MARKET_STORE).map(cat =>
       `<button class="equip-tab${_mkCat === cat ? ' active' : ''}" data-cat="${cat}">
         ${MARKET_STORE[cat].label}<span class="equip-tab-count">${MARKET_STORE[cat].list().length}</span>
-      </button>`).join('') + `
+      </button>`).join('') + (tiered ? '' : `
       <button class="equip-tab sell-tab-btn${_mkCat === 'sell' ? ' active' : ''}" data-cat="sell">
-        Sell<span class="equip-tab-count">${sellables().reduce((n, g) => n + g.rows.length, 0)}</span>
-      </button>`;
+        Sell<span class="equip-tab-count">${sellCount}</span>
+      </button>`);
 
     c.innerHTML = `
       <div class="step-header"><h2>Market ${Reference.link('gear')}</h2>
@@ -7485,8 +7567,13 @@ const Wizard = (() => {
         at half the listed price. Restricted <span class="r-badge">R</span> goods still
         need the GM's approval.</p></div>
       <div id="mk-ledger">${ledgerInner()}</div>
+      ${tops}
+      ${view === 'shops' ? shopsHtml(shops) : view === 'sell' ? `
+      ${tiered ? '' : `<div class="equip-tabs">${tabs}</div>`}
+      ${!open && !shops.length ? '<div class="gm-note">Your GM has closed the market in this campaign. When there is somewhere to buy, its shop opens here.</div>' : ''}
+      ${sellTabHtml()}` : `
       <div class="equip-tabs">${tabs}</div>
-      ${_mkCat === 'sell' ? sellTabHtml() : _mkCat === 'ship' ? `
+      ${_mkCat === 'ship' ? `
       <div class="veh-main veh-main-solo">
         <div class="veh-shop">
           <div class="veh-toolbar" id="veh-toolbar"></div>
@@ -7500,16 +7587,36 @@ const Wizard = (() => {
           <div class="equip-results" id="eq-results"></div>
           <div class="equip-list" id="eq-list"></div>
         </div>
-      </div>`}`;
+      </div>`}`}`;
 
-    $('.equip-tabs').addEventListener('click', e => {
+    const topBar = c.querySelector('.mk-tops');
+    if (topBar) topBar.addEventListener('click', e => {
+      const t = e.target.closest('[data-mk-top]');
+      if (!t || t.dataset.mkTop === _mkTop) return;
+      _mkTop = t.dataset.mkTop;
+      _mkCat = _mkTop === 'sell' ? 'sell' : _mkCat === 'sell' ? 'weapon' : _mkCat;
+      renderMarket();
+    });
+    if (view === 'shops') {
+      const shopTabs = c.querySelector('.mk-shop-tabs');
+      if (shopTabs) shopTabs.addEventListener('click', e => {
+        const t = e.target.closest('[data-mk-shop]');
+        if (t && t.dataset.mkShop !== _mkShop) { _mkShop = t.dataset.mkShop; renderMarket(); }
+      });
+      const list = $('#mk-shop-list');
+      list.addEventListener('click', e => { const b = e.target.closest('[data-sbuy]'); if (b) shopBuy(b); });
+      initTipListeners(list);
+      return;
+    }
+    const catBar = view === 'catalogue' || !tiered ? c.querySelector('.equip-tabs:not(.mk-tops)') : null;
+    if (catBar) catBar.addEventListener('click', e => {
       const t = e.target.closest('[data-cat]');
       if (!t) return;
       _mkCat = t.dataset.cat;
       renderMarket();   // ship and item sub-tabs use different layouts, so re-render whole step
     });
 
-    if (_mkCat === 'sell') {
+    if (view === 'sell') {
       c.querySelector('.sell-tab').addEventListener('click', e => {
         const lk = e.target.closest('[data-sell-lock]');
         if (lk) {
@@ -7625,7 +7732,7 @@ const Wizard = (() => {
     saveState(); render();
   }
   function gotoMarketStep(tab) {
-    if (tab === 'sell') _mkCat = 'sell';
+    if (tab === 'sell') { _mkCat = 'sell'; _mkTop = 'sell'; }
     const ix = STEPS.findIndex(s => s.id === 'market');
     if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); }
   }
@@ -9625,7 +9732,7 @@ const Wizard = (() => {
     modal.addEventListener('input', _tableInput);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
-    let seatWas = '', jobsWas = '', tabsWas = '';
+    let seatWas = '', jobsWas = '', tabsWas = '', shopsWas = '';
     const follow = () => {
       const v = Cloud.table.view();
       btn.dataset.table = v.table ? v.table.role : '';
@@ -9642,6 +9749,10 @@ const Wizard = (() => {
       const jobsNow = v.table ? JSON.stringify((v.shared && v.shared.jobs) || []) : '';
       const jobsMoved = jobsNow !== jobsWas;
       jobsWas = jobsNow;
+      // The shops the GM has open, and the open market's switch.
+      const shopsNow = v.table ? JSON.stringify([((v.shared && v.shared.state) || {}).shops || null, featureOn('market')]) : '';
+      const shopsMoved = shopsNow !== shopsWas;
+      shopsWas = shopsNow;
       // The campaign switched a tab on or off: the strip changes, and a tab
       // that went away gives way to the HUD.
       const tabsNow = getPlayMode() === 'play' ? playIds().join() : '';
@@ -9655,7 +9766,8 @@ const Wizard = (() => {
         const tab = STEPS[state.step] && STEPS[state.step].id;
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
         if (tab === 'gm-campaign' && _campSub === 'rules' && !typing) drawCampRules();
-        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved)) && !typing) {
+        if (tab === 'gm-logistics' && _logSub === 'shops' && shopsMoved && !typing) drawGmShops();
+        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved) || (tab === 'market' && shopsMoved)) && !typing) {
           const y = window.scrollY;
           render();
           window.scrollTo(0, y);
@@ -10487,8 +10599,35 @@ const Wizard = (() => {
     gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link you send your players, the roster, and anyone you keep out.', campSubTabs());
     wireCampSubs();
   }
+  // Logistics: Payouts (the award form) and Storefronts (app/gmshops.js).
+  let _logSub = 'payouts';
+  const LOG_SUBS = [['payouts', 'Payouts'], ['shops', 'Storefronts']];
+  function logSubTabs() {
+    return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Logistics views" data-log-subs>${LOG_SUBS.map(([k, name]) =>
+      `<button type="button" role="tab" class="equip-tab${_logSub === k ? ' active' : ''}" aria-selected="${_logSub === k}" data-log-sub="${k}">${name}</button>`).join('')}</div>`;
+  }
+  function drawGmShops() {
+    const host = $('#gm-shops-host');
+    if (host) { const y = window.scrollY; host.innerHTML = GMShops.html(); window.scrollTo(0, y); }
+  }
   function renderGmLogistics() {
-    gmPanelPage('payouts', 'Logistics', 'What you hand out. Send XP, credits and items to the whole group or to the players you choose.');
+    const intro = 'What you hand out: XP, credits and items to the players you choose, and the shops they buy from.';
+    if (_logSub === 'shops' && typeof GMShops !== 'undefined') {
+      const c = $('#step-content');
+      c.innerHTML = `
+        <div class="step-header"><h2>Logistics</h2><p>${intro}</p></div>
+        ${logSubTabs()}
+        <div id="gm-shops-host" class="shp-page"></div>`;
+      GMShops.render($('#gm-shops-host'));
+      if (typeof Cloud !== 'undefined') Cloud.warm();
+    } else gmPanelPage('payouts', 'Logistics', intro, logSubTabs());
+    const bar = $('#step-content [data-log-subs]');
+    if (bar) bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-log-sub]');
+      if (!b || b.dataset.logSub === _logSub) return;
+      _logSub = b.dataset.logSub;
+      render();
+    });
   }
   function renderGmHolonet() {
     const c = $('#step-content');
@@ -10544,6 +10683,14 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
+    });
+    if (typeof GMShops !== 'undefined') GMShops.init({
+      lib: () => GM.get(), save: () => GM.save(),
+      table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
+      put: list => Cloud.table.putShops(list),
+      ask: askConfirm, notice: askNotice, genId,
+      redraw: () => { if (getPlayMode() === 'gm') drawGmShops(); },
+      marketOff: () => !featureOn('market'),
     });
     GMJobs.init({
       redraw: () => { if (getPlayMode() === 'gm') { const y = window.scrollY; render(); window.scrollTo(0, y); } },

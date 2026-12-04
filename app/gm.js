@@ -3,7 +3,8 @@
 //
 //   the store    in two parts, each kept on this device and stamped with
 //                rev when it really changes:
-//                  the library   what every campaign shares: npcs
+//                  the library   what every campaign shares: npcs and
+//                                shops (the saved storefronts)
 //                                (localStorage sw_gm_lib)
 //                  a desk        one campaign's own: encounters, notes, the
 //                                job log (sw_gm_desk_<campaign>, or
@@ -47,7 +48,7 @@ const GM = (() => {
   const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
   const deskKey = id => 'sw_gm_desk_' + (id || 'none');
   const deskDoc = id => 'desk_' + (id || 'none');
-  const LIB_FIELDS = ['npcs'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft'];
+  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft'];
   let data = null, hooks = {};
   // Which desk is in memory, and each part's stamp and what was last kept.
   let deskId = null;
@@ -57,7 +58,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { npcs: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
+  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
   const LIST_KEYS = ['adv', 'ally', 'npc'];
   // A portrait: a small picture, nothing else.
   const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -85,6 +86,8 @@ const GM = (() => {
     const out = blank();
     if (!d || typeof d !== 'object') return out;
     out.npcs = (Array.isArray(d.npcs) ? d.npcs : []).map(r => tidyRec(r, true)).filter(Boolean).slice(0, 300);
+    // Saved storefronts (app/shops.js knows their shape).
+    out.shops = typeof Shops !== 'undefined' ? Shops.tidy(d.shops) : (Array.isArray(d.shops) ? d.shops : []);
     out.encounters = (Array.isArray(d.encounters) ? d.encounters : []).filter(e => e && e.id).slice(0, 60).map(e => ({
       id: str(e.id, 40), name: str(e.name, 60), notes: str(e.notes, 4000),
       round: Math.max(1, Math.round(+e.round) || 1), seen: Math.max(0, Math.round(+e.seen) || 0),
@@ -113,7 +116,7 @@ const GM = (() => {
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
   const pick = (d, fields) => { const o = {}; fields.forEach(k => { o[k] = d[k]; }); return o; };
-  const isBlank = d => !(d.npcs || []).length && !(d.encounters || []).length && !d.notes && !(d.jobs || []).length;
+  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length;
   // The single store of before, split once: its library becomes the
   // library and the rest the desk of the campaign then picked. Each keeps
   // the old stamp, so two devices that held the same copy agree.
@@ -228,7 +231,8 @@ const GM = (() => {
     if (!obj || typeof obj !== 'object' || obj.kind !== FILE_KIND || !obj.desk) return null;
     const desk = tidy(obj.desk), lib = tidy(obj.library || {}), have = new Set(get().npcs.map(r => r.id));
     const fresh = lib.npcs.filter(r => !have.has(r.id));
-    return { desk, fresh, name: str(obj.campaign && obj.campaign.name, 60),
+    const haveShop = new Set(get().shops.map(s => s.id)), freshShops = lib.shops.filter(s => !haveShop.has(s.id));
+    return { desk, fresh, freshShops, name: str(obj.campaign && obj.campaign.name, 60),
       counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, npcs: lib.npcs.length, fresh: fresh.length } };
   }
   // Replace this desk with the file's, and add the file's library entries
@@ -242,6 +246,7 @@ const GM = (() => {
     DESK_FIELDS.forEach(k => { d[k] = f.desk[k]; });
     const room = Math.max(0, 300 - d.npcs.length), add = f.fresh.slice(0, room);
     d.npcs = d.npcs.concat(add);
+    d.shops = d.shops.concat(f.freshShops.slice(0, Math.max(0, 60 - d.shops.length)));
     _view = 'table'; _undo = []; _note = '';
     save();
     if (hooks.redraw) hooks.redraw();

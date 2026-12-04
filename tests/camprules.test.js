@@ -11,7 +11,7 @@ const { FakeCloud } = require('./fake-cloud.js');
 
 test('with nothing stored, every feature is on and no book rule is', () => {
   const t = CampRules.tidy(undefined);
-  assert.deepEqual(t.features, { holonet: true, jobs: true, map: true });
+  assert.deepEqual(t.features, { holonet: true, jobs: true, map: true, market: true });
   assert.deepEqual(t.rules, []);
   assert.equal(CampRules.feature({ features: { jobs: false } }, 'holonet'), true, 'a feature not mentioned stays on');
   assert.equal(CampRules.feature({ features: { jobs: false } }, 'jobs'), false);
@@ -22,7 +22,7 @@ test('flipping a switch changes only that one, and unknown keys are dropped', ()
   r = CampRules.flip(r, 'socialStrain', true);
   r = CampRules.flip(r, 'passive', true);
   r = CampRules.flip(r, 'made-up', true);
-  assert.deepEqual(r.features, { holonet: true, jobs: true, map: false });
+  assert.deepEqual(r.features, { holonet: true, jobs: true, map: false, market: true });
   assert.deepEqual(r.rules, ['passive', 'socialStrain'], 'in the catalogue\'s order');
   r = CampRules.flip(r, 'passive', false);
   assert.deepEqual(r.rules, ['socialStrain']);

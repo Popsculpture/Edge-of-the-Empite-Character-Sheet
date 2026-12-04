@@ -812,6 +812,18 @@ const Cloud = (() => {
       await backend.setShared(table.id, 'state', 'rules', { features, rules: on, at: Date.now() }, false);
     }
 
+    // ── Storefronts ──
+    // The shops the GM has opened to the players (app/shops.js knows their
+    // shape): all of them at once, in state/shops. An empty list closes them.
+    async function putShops(list) {
+      if (!isGm()) throw new Error('Only the GM opens shops.');
+      const S = typeof Shops !== 'undefined' ? Shops : null;
+      const shops = S ? S.tidy(list).slice(0, S.MAX_DEPLOYED) : (Array.isArray(list) ? list : []).slice(0, 8);
+      const json = JSON.stringify(shops);
+      if (json.length > 200000) throw new Error('Those shops hold too much to send at once. Open fewer, or trim their stock.');
+      await backend.setShared(table.id, 'state', 'shops', { list: shops, at: Date.now() }, false);
+    }
+
     // ── Posted jobs ──
     // The GM's copy for the crew: only what the players are meant to read.
     async function putJob(id, doc) {
@@ -925,7 +937,7 @@ const Cloud = (() => {
     return {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
       openSheet, stop, award, cancelAward,
-      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules,
+      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules, putShops,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage, putFace,
       view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages,
         invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
@@ -1503,6 +1515,7 @@ const Cloud = (() => {
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     sessionEnd: act(t => t.sessionEnd()),
     setRules: act((t, r) => t.setRules(r)),
+    putShops: act((t, list) => t.putShops(list)),
     sendMessage: act((t, to, text, as) => t.sendMessage(to, text, as)),
     putFace: act((t, npc, name, face) => t.putFace(npc, name, face)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
