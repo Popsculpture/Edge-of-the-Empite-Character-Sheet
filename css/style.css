@@ -5475,7 +5475,7 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 }
 .ch-dock.left .ch-head-n { right: auto; left: -4px; }
 .ch-dock:not(.open) .ch-head-n:not(.ch-head-all), .ch-dock.open .ch-head-all { display: none; }
-/* Game Master mode's floating dice button (app/gmcalls.js). */
+/* The floating dice button, in Play and Game Master mode (app/gmcalls.js). */
 .gm-dice-head > i { display: grid; place-items: center; }
 .gm-dice-head > i svg { width: 30px; height: 30px; color: var(--text); }
 body.home-open .gm-dice-dock { display: none; }
@@ -5710,6 +5710,12 @@ html.vp-mobile .tt-sum-lbl { font-size: 0.56rem; letter-spacing: 0.02em; }
 html.vp-mobile .tt-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
 html.vp-mobile .tt-tabs::-webkit-scrollbar { display: none; }
 html.vp-mobile .tt-tabs .equip-tab { flex: none; white-space: nowrap; }
+/* Crafting's categories: buttons on a wide screen, a dropdown on a phone. */
+.craft-cat-pick { display: none; }
+html.vp-mobile .craft-tabs { display: none; }
+html.vp-mobile .craft-cat-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+html.vp-mobile .craft-cat-pick > span { flex: none; font: 700 0.66rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+html.vp-mobile .craft-cat-pick select { flex: 1 1 auto; min-width: 0; min-height: 42px; font-size: 1rem; font-weight: 600; color: var(--accent); border-color: var(--accent-border); }
 
 /* ── XP and credit bars: the balance opens the ledger ─────────────────── */
 .hdr-ledger {
@@ -7011,6 +7017,8 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .tb-page-inner, .tb-page-inner.wide { width: auto; max-width: 760px; }
 .tb-page-title { font: 700 1.05rem var(--font-display, inherit); color: var(--accent); margin: 0 0 10px; }
 .tb-page .tb-sheet-head { position: static; }
+/* Play mode's Crew > Campaigns: the pop-up's sections, with room between them. */
+.tb-page[data-where="play"] .settings-section-label:not(:first-child) { margin-top: 18px; }
 .gm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .gm-bar > select { flex: 1 1 200px; min-width: 0; }
 .gm-bar-pair { display: flex; gap: 6px; flex: 1 1 280px; min-width: 0; }
@@ -7570,6 +7578,9 @@ html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; ma
 .set-pane .view-toggle-note { margin-bottom: 14px; }
 .fx-sub { margin-left: 14px; padding-left: 12px; border-left: 2px solid var(--border); transition: opacity 0.2s; }
 .fx-sub.fx-off { opacity: 0.45; }
+/* The phone layout's own padding for pop-ups would leave a gap above the
+   pinned header, where the page scrolling under it showed through. */
+html.vp-mobile .set-inner { padding-top: 0; }
 html.vp-mobile .set-top { margin: 0 -16px 12px; padding: 16px 16px 0; }
 html.vp-mobile .set-tabs { gap: 4px; }
 html.vp-mobile .set-tabs .equip-tab { flex: 1 1 auto; padding: 6px 7px; font-size: 0.72rem; }

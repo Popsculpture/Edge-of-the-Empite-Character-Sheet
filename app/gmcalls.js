@@ -6,9 +6,9 @@
 //   - The rolls as they come back: each is logged on the campaign's desk
 //     (GM.logRolls) and cleared from the cloud. The panel lists the calls
 //     still waiting and the latest rolls.
-//   - A floating dice button for Game Master mode (app/chatheads.js): drag
-//     it to either edge; a tap shows or hides the tray, and it counts the
-//     calls still waiting.
+//   - A floating dice button (app/chatheads.js), in Game Master mode and in
+//     Play: drag it to either edge; a tap shows or hides the tray, and for
+//     the GM it counts the calls still waiting.
 //
 //   GMCalls.init(hooks)
 //     table()          the GM's table view (Cloud.table.view()), or null
@@ -17,6 +17,7 @@
 //     log(calls)       keep rolled calls on the desk -> the ids now kept
 //     rolls()          the desk's log; dropRoll(id) takes one out
 //     show(), hide()   let the tray show on any tab, or stop
+//     dock()           false while Settings has the floating button off
 //     icon             the dice picture for the floating button
 //     redraw()         the page, after the log changed
 //     foes()           the encounter's foes, for a contested check:
@@ -37,6 +38,9 @@ const GMCalls = (() => {
   let form = Object.assign({ skill: '', difficulty: 2, text: '', src: '' }, noVs());
   const dropping = new Set();
   const gmMode = () => document.body.classList.contains('gm-mode');
+  // The floating button shows in Play and in Game Master mode (both wear
+  // body.play-mode), unless Settings has switched it off.
+  const docked = () => document.body.classList.contains('play-mode') && (!hooks || !hooks.dock || hooks.dock());
   const table = () => (hooks && hooks.table ? hooks.table() : null);
   const players = T => ((T && T.members) || []).filter(m => m.charId);
 
@@ -253,7 +257,7 @@ const GMCalls = (() => {
     if (typeof ChatHeads === 'undefined') return;
     if (!dock) dock = ChatHeads.stack({ id: 'gm-dice-dock', key: 'sw_gm_dice_spot', side: 'right', y: 0.7, cls: 'gm-dice-dock',
       label: 'Dice tray', onTap: tapDock, onDismiss: () => renderDock(table()) });
-    if (!gmMode()) { dock.render([]); return; }
+    if (!docked()) { dock.render([]); return; }
     const waiting = ((T && T.calls) || []).filter(c => c.status === 'waiting').length;
     dock.render([{ key: 'dice', text: '', cls: 'gm-dice-head', unread: waiting,
       label: waiting ? `Dice tray: ${waiting} call${waiting === 1 ? '' : 's'} waiting` : 'Dice tray' }]);
@@ -284,7 +288,7 @@ const GMCalls = (() => {
     const c = document.getElementById('dc-console');
     if (watching || !c || typeof ResizeObserver === 'undefined') return;
     watching = true;
-    new ResizeObserver(() => { if (dock && gmMode()) clearTray(); }).observe(c);
+    new ResizeObserver(() => { if (dock && docked()) clearTray(); }).observe(c);
   }
 
   // The table or the page changed: log what came back, then redraw.
