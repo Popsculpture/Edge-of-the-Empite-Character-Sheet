@@ -28,7 +28,12 @@ const GMCalls = (() => {
   // A contested check (vs) is rolled against an opponent's pool instead of
   // a set difficulty: who (a foe from the encounter, or a name typed in),
   // the skill they oppose with, and their characteristic and ranks.
-  const noVs = () => ({ vs: false, vsFoe: '', vsName: '', vsSkill: '', vsCh: 2, vsRank: 0 });
+  // vsAuto: the opposing skill is the suggested one, so it follows the skill called for.
+  const noVs = () => ({ vs: false, vsFoe: '', vsName: '', vsSkill: '', vsAuto: true, vsCh: 2, vsRank: 0 });
+  // The skill that usually opposes each one (EotE Core, the skill entries in
+  // Chapter 3). Only a suggestion: the GM can pick another.
+  const OPPOSED = { Charm: 'Cool', Coercion: 'Discipline', Deception: 'Discipline', Leadership: 'Discipline', Negotiation: 'Cool',
+    Skulduggery: 'Perception', Stealth: 'Perception', Perception: 'Stealth', Vigilance: 'Stealth' };
   let form = Object.assign({ skill: '', difficulty: 2, text: '', src: '' }, noVs());
   const dropping = new Set();
   const gmMode = () => document.body.classList.contains('gm-mode');
@@ -95,7 +100,18 @@ const GMCalls = (() => {
     const up = Math.min(c, r);
     return { d: Math.max(c, r) - up, c: up };
   }
+  // A foe's dice come from their skill: none until it is picked.
+  const vsNeedsSkill = () => form.vs && !!form.vsFoe && !form.vsSkill;
+  function vsSuggest() {
+    if (!form.vsAuto && form.vsSkill) return;
+    form.vsSkill = OPPOSED[form.skill] || '';
+    form.vsAuto = true;
+  }
   function vsPoolHtml() {
+    if (vsNeedsSkill()) {
+      const f = foes().find(x => x.id === form.vsFoe);
+      return `<span class="dcg-vs-wait">Pick the skill ${esc(f ? f.name : 'they')} oppose${f ? 's' : ''} with to set the dice.</span>`;
+    }
     const p = vsPool();
     const dice = '<i class="rl-die rl-challenge"></i>'.repeat(p.c) + '<i class="rl-die rl-difficulty"></i>'.repeat(p.d);
     const words = [p.c ? `${p.c} Challenge` : '', p.d ? `${p.d} Difficulty` : ''].filter(Boolean).join(' + ') || 'no dice';
@@ -121,7 +137,7 @@ const GMCalls = (() => {
         <option value=""${form.vsFoe ? '' : ' selected'}>${list.length ? 'Someone else' : 'Someone'}</option></select>
       ${form.vsFoe ? '' : `<input class="contact-input dcg-vs-name" data-dcg-vs="name" maxlength="80" placeholder="Who (optional)" aria-label="Who the check is against" value="${esc(form.vsName)}">`}
       <select class="contact-input dcg-vs-skill" data-dcg-vs="skill" aria-label="The skill they oppose with">${skillOptions(allSkills(), form.vsSkill, 'Their skill')}</select>
-      ${num('ch', 'Characteristic', 6)}${num('rank', 'Ranks', 5)}
+      ${vsNeedsSkill() ? '' : num('ch', 'Characteristic', 6) + num('rank', 'Ranks', 5)}
       <span class="dcg-vs-pool" id="dcg-vs-pool">${vsPoolHtml()}</span>`;
   }
   function paintVs() {
@@ -136,6 +152,7 @@ const GMCalls = (() => {
         form.vs = true;
         const list = foes();
         if (!form.vsFoe && list.length) form.vsFoe = list[0].id;
+        vsSuggest();
         vsFill();
       }
     } else { form.vs = false; form.difficulty = clamp(v, 5); }
@@ -205,6 +222,7 @@ const GMCalls = (() => {
     const T = table();
     if (!T) return;
     if (!form.skill.trim()) { note = 'Pick the skill first.'; paint(); return; }
+    if (vsNeedsSkill()) { note = 'Pick the skill they oppose with first.'; paint(); return; }
     const list = players(T), one = list.find(m => m.uid === to);
     const uids = to === 'all' ? list.map(m => m.uid) : one ? [one.uid] : [];
     const check = { skill: form.skill, difficulty: form.difficulty, text: form.text, src: form.src };
@@ -324,7 +342,10 @@ const GMCalls = (() => {
       const f = e.target.closest && e.target.closest('[data-dcg-in]');
       if (f) {
         const k = f.dataset.dcgIn;
-        if (k === 'difficulty') { if (e.type === 'change') setDifficulty(f.value); } else form[k] = f.value;
+        if (k === 'difficulty') { if (e.type === 'change') setDifficulty(f.value); return; }
+        form[k] = f.value;
+        // A new skill called for brings its usual opposing skill along.
+        if (k === 'skill' && e.type === 'change' && form.vs && form.vsAuto) { vsSuggest(); vsFill(); paintVs(); }
         return;
       }
       // The contested check's own boxes.
@@ -337,7 +358,8 @@ const GMCalls = (() => {
         const pool = document.getElementById('dcg-vs-pool');
         if (pool) pool.innerHTML = vsPoolHtml();
       } else if (e.type === 'change') {
-        if (k === 'foe') form.vsFoe = v.value; else form.vsSkill = v.value;
+        if (k === 'foe') form.vsFoe = v.value;
+        else { form.vsSkill = v.value; form.vsAuto = !v.value; }
         vsFill();
         paintVs();
       }
