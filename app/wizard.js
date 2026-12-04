@@ -150,10 +150,11 @@ const Wizard = (() => {
   // about no character at all, sharing only the Holocron. Like Play it is a
   // strip of tabs with no Back/Next, so the two share that machinery
   // (stripIds); what they show is entirely separate.
-  const GM_TAB_IDS = ['gm-campaign', 'gm-table', 'gm-dossiers', 'gm-jobs', 'gm-logistics', 'gm-holonet', 'reference'];
+  // In the order a GM works: set up, prep, run, reward, talk, look it up.
+  const GM_TAB_IDS = ['gm-campaign', 'gm-dossiers', 'gm-adventure', 'gm-table', 'gm-logistics', 'gm-holonet', 'reference'];
   // Tabs of the strip before it: a save or a link that names one lands on
   // the tab that holds its work now.
-  const GM_TAB_MOVED = { 'gm-encounter': 'gm-table', 'gm-adversaries': 'gm-dossiers' };
+  const GM_TAB_MOVED = { 'gm-encounter': 'gm-table', 'gm-adversaries': 'gm-dossiers', 'gm-jobs': 'gm-adventure' };
   // Where Game Master mode opens: the Table once there is a campaign to
   // run, otherwise Campaign, where one is started.
   function gmHomeTab() {
@@ -220,6 +221,7 @@ const Wizard = (() => {
     if (getPlayMode() === 'gm') {
       if (step && GM_TAB_IDS.includes(step.id)) return;
       const to = (step && GM_TAB_MOVED[step.id]) || gmHomeTab();
+      if (step && step.id === 'gm-jobs' && typeof GM !== 'undefined') GM.showView('jobs');
       const ix = STEPS.findIndex(s => s.id === to);
       if (ix >= 0) state.step = ix;
       return;
@@ -1423,8 +1425,11 @@ const Wizard = (() => {
     // APPEND: Game Master mode's later tabs. (gm-encounter and gm-adversaries
     // above are no longer on the strip: see GM_TAB_MOVED.)
     { id: 'gm-dossiers',    label: 'Dossiers',    tab: 'Dossiers',    valid: () => true, mode: 'gm' },
-    { id: 'gm-logistics',   label: 'Logistics',   tab: 'Logistics',   valid: () => true, mode: 'gm' },
+    { id: 'gm-logistics',   label: 'Rewards',     tab: 'Rewards',     valid: () => true, mode: 'gm' },
     { id: 'gm-holonet',     label: 'HoloNet',     tab: 'HoloNet',     valid: () => true, mode: 'gm' },
+    // APPEND: the GM's prep, gathered on one tab (gm-jobs is no longer on
+    // the strip: see GM_TAB_MOVED).
+    { id: 'gm-adventure',   label: 'Adventure',   tab: 'Adventure',   valid: () => true, mode: 'gm' },
   ];
   // Creation's steps, as STEPS indices in on-screen order. The order is a
   // list of ids, not the array order above (which is frozen: see APPEND), and
@@ -2383,10 +2388,10 @@ const Wizard = (() => {
     'reference':  ['Holocron',   'Rules on hand'],
     'map':        ['Galaxy Map', 'Jumps and star logs'],
     'gm-campaign':    ['Campaign',    'Players, rules, data'],
-    'gm-table':       ['Table',       'Run the session'],
     'gm-dossiers':    ['Dossiers',    'Enemies, allies, NPCs'],
-    'gm-jobs':        ['Jobs',        'Work for the crew'],
-    'gm-logistics':   ['Logistics',   'Payouts and shops'],
+    'gm-adventure':   ['Adventure',   'Encounters, scenes, jobs'],
+    'gm-table':       ['Table',       'Run the session'],
+    'gm-logistics':   ['Rewards',     'Payouts and shops'],
     'gm-holonet':     ['HoloNet',     'Message your players'],
   };
   // Menu tile icons: simple original line drawings, one per section, drawn in
@@ -2424,7 +2429,8 @@ const Wizard = (() => {
     'gm-adversaries': '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
     'gm-campaign':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="8" width="36" height="48" rx="4"/><path d="M22 20h20M22 30h20M22 40h12"/></g></svg>',
     'gm-dossiers':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
-    'gm-logistics':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l22 11v26L32 56 10 45V19z"/><path d="M10 19l22 11 22-11M32 30v26M21 13.5l22 11v9"/></g></svg>',
+    'gm-adventure':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z"/><path d="M24 8v42M40 14v42"/><path d="M14 40l6-8 8 4 6-10 8 6" stroke-dasharray="1 5"/><circle cx="48" cy="26" r="3"/></g></svg>',
+    'gm-logistics':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 6l10 16 10-16M16 6h12M36 6h12"/><circle cx="32" cy="40" r="16"/><path d="M32 30l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7-5.2-4.8 7-.8z"/></g></svg>',
     'gm-holonet':     '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="28" r="5"/><path d="M32 33v23M22 56h20M20 40a16 16 0 0 1 0-24M44 16a16 16 0 0 1 0 24M12 48a27 27 0 0 1 0-40M52 8a27 27 0 0 1 0 40"/></g></svg>',
     'reference':  '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 16 232 76V190L128 248 24 190V76Z M24 76 128 136 232 76 M128 136V248"/><path d="M128 35 214 84 M128 35 42 84 M128 16V35 M128 35 187 69 128 104 69 69Z"/><path d="M24 76H58L128 117 198 76H232 M128 117V136"/><ellipse cx="128" cy="69" rx="25" ry="15"/><path d="M40 101 111 142V220L40 180Z M145 142 216 101V180L145 220Z"/><path d="M40 140 73 121 111 182 78 201Z M145 182 183 121 216 140 178 201Z"/><ellipse cx="76" cy="162" rx="15" ry="24" transform="rotate(-30 76 162)"/><ellipse cx="180" cy="162" rx="15" ry="24" transform="rotate(30 180 162)"/></g></svg>',
     // Settings: the data port.
@@ -3477,7 +3483,7 @@ const Wizard = (() => {
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
                   crafting: renderCrafting, force: renderForcePowers, social: renderSocial, map: renderMapPage, jobs: renderJobsPage,
-                  'gm-campaign': renderGmCampaign, 'gm-table': renderGmTab, 'gm-dossiers': renderGmTab, 'gm-jobs': renderGmTab,
+                  'gm-campaign': renderGmCampaign, 'gm-table': renderGmTab, 'gm-dossiers': renderGmTab, 'gm-jobs': renderGmTab, 'gm-adventure': renderGmTab,
                   'gm-logistics': renderGmLogistics, 'gm-holonet': renderGmHolonet,
                   'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, review: renderReview };
     // The sheet a GM was reading closes when they leave the Campaign tab.
@@ -9832,7 +9838,7 @@ const Wizard = (() => {
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
         if (tab === 'gm-campaign' && _campSub === 'rules' && !typing) drawCampRules();
         if (tab === 'gm-logistics' && _logSub === 'shops' && shopsMoved && !typing) drawGmShops();
-        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved) || (tab === 'market' && shopsMoved)) && !typing) {
+        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-adventure' || ((tab === 'social' || tab === 'jobs') && jobsMoved) || (tab === 'market' && shopsMoved)) && !typing) {
           const y = window.scrollY;
           render();
           window.scrollTo(0, y);
@@ -10577,9 +10583,9 @@ const Wizard = (() => {
   }
 
   // ── Game Master mode's pages ──────────────────────────────────────────
-  // Campaign and Logistics are the campaign panel, in the page. Table,
-  // Dossiers and Jobs are drawn by app/gm.js and app/gmjobs.js; HoloNet by
-  // app/holonet.js.
+  // Campaign and Rewards are the campaign panel, in the page. Dossiers,
+  // Adventure and Table are drawn by app/gm.js (Adventure's Jobs by
+  // app/gmjobs.js); HoloNet by app/holonet.js.
   function gmPanelPage(where, title, intro, tabs) {
     const c = $('#step-content');
     c.innerHTML = `
@@ -10595,7 +10601,7 @@ const Wizard = (() => {
   }
   // The Campaign tab's subtabs. A sheet being read is always on the first.
   let _campSub = 'campaign';
-  const CAMP_SUBS = [['campaign', 'Campaign'], ['rules', 'Optional Rules'], ['data', 'Data']];
+  const CAMP_SUBS = [['campaign', 'Players'], ['rules', 'Optional Rules'], ['data', 'Data']];
   function campSubTabs() {
     return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Campaign views" data-camp-subs>${CAMP_SUBS.map(([k, name]) =>
       `<button type="button" role="tab" class="equip-tab${_campSub === k ? ' active' : ''}" aria-selected="${_campSub === k}" data-camp-sub="${k}">${name}</button>`).join('')}</div>`;
@@ -10678,11 +10684,11 @@ const Wizard = (() => {
     gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link for your players, the roster, and anyone you have blocked.', campSubTabs());
     wireCampSubs();
   }
-  // Logistics: Payouts (the award form) and Storefronts (app/gmshops.js).
+  // Rewards: Payouts (the award form) and Storefronts (app/gmshops.js).
   let _logSub = 'payouts';
   const LOG_SUBS = [['payouts', 'Payouts'], ['shops', 'Storefronts']];
   function logSubTabs() {
-    return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Logistics views" data-log-subs>${LOG_SUBS.map(([k, name]) =>
+    return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Rewards" data-log-subs>${LOG_SUBS.map(([k, name]) =>
       `<button type="button" role="tab" class="equip-tab${_logSub === k ? ' active' : ''}" aria-selected="${_logSub === k}" data-log-sub="${k}">${name}</button>`).join('')}</div>`;
   }
   function drawGmShops() {
@@ -10690,16 +10696,17 @@ const Wizard = (() => {
     if (host) { const y = window.scrollY; host.innerHTML = GMShops.html(); window.scrollTo(0, y); }
   }
   function renderGmLogistics() {
-    const intro = 'Reward your players with XP, credits and items, and set up the shops they can buy from.';
+    const intro = _logSub === 'shops' ? 'Set up the shops your players can buy from: what each one sells, and at what price.'
+      : 'Give your players XP, credits and items: one player, or the whole party at once.';
     if (_logSub === 'shops' && typeof GMShops !== 'undefined') {
       const c = $('#step-content');
       c.innerHTML = `
-        <div class="step-header"><h2>Logistics</h2><p>${intro}</p></div>
+        <div class="step-header"><h2>Rewards</h2><p>${intro}</p></div>
         ${logSubTabs()}
         <div id="gm-shops-host" class="shp-page"></div>`;
       GMShops.render($('#gm-shops-host'));
       if (typeof Cloud !== 'undefined') Cloud.warm();
-    } else gmPanelPage('payouts', 'Logistics', intro, logSubTabs());
+    } else gmPanelPage('payouts', 'Rewards', intro, logSubTabs());
     const bar = $('#step-content [data-log-subs]');
     if (bar) bar.addEventListener('click', e => {
       const b = e.target.closest('[data-log-sub]');
@@ -10722,8 +10729,7 @@ const Wizard = (() => {
   function renderGmTab() {
     const c = $('#step-content');
     const id = GM_TAB_MOVED[STEPS[state.step].id] || STEPS[state.step].id;
-    if (id === 'gm-jobs') GMJobs.render(c);
-    else GM.render(id, c);
+    GM.render(id, c);
     // The shared tools fold away, and stay as they were left.
     c.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
@@ -10765,6 +10771,8 @@ const Wizard = (() => {
       // A scene's check, called for: it fills in Call for Roll in the GM's
       // dice tray, where the GM picks who rolls (app/gmcalls.js).
       call: check => { if (typeof GMCalls !== 'undefined') GMCalls.openForm(check); },
+      // Adventure › Jobs: the job generator and log (app/gmjobs.js), drawn into its part of the page.
+      jobs: el => GMJobs.render(el),
       dropCall: id => Cloud.table.dropCall(id),
       // Someone from the Dossiers, sent to players' Contacts as an award.
       award: (uids, items) => Cloud.table.award(uids, 0, 0, '', items),

@@ -1,6 +1,6 @@
 'use strict';
 // Scenes: the GM's plan for a stretch of play that is not a fight (a chase,
-// a slicing job, a negotiation), run from the Table tab's Scenes subtab.
+// a slicing job, a negotiation), built under Adventure › Scenes and run on the Table.
 //
 // A scene: {id, name, kind, notes, checks, trackers, npcs}
 //   kind      the template it was started from (chase, slicing, ...; '' blank)

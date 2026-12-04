@@ -6746,6 +6746,15 @@ html.vp-mobile .tb-code-big { font-size: 1.4rem; }
 .sc-check .sc-diff { flex: 0 0 auto; }
 .sc-check .sc-text { flex: 1 1 220px; min-width: 0; }
 .sc-check-acts { display: inline-flex; gap: 6px; margin-left: auto; }
+/* A scene open on the Table: run, not edited. */
+.gm-scene-run { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.gm-scene-run .gm-enc-head { margin: 0; }
+.sc-run-name { font-size: 1rem; color: var(--text); }
+.sc-run-acts { display: inline-flex; gap: 6px; margin-left: auto; }
+.sc-trk-label { flex: 1 1 auto; min-width: 0; color: var(--text); font-weight: 600; }
+.sc-run-what { flex: 1 1 220px; min-width: 0; color: var(--text); }
+.sc-run-what small { color: var(--muted); margin: 0 6px 0 2px; }
+.sc-run-what span { color: var(--muted); }
 /* The rolls that came back for a check the GM called for. */
 .sc-calls { flex: 1 1 100%; list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .sc-call-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.8rem; padding: 3px 6px;
@@ -7054,7 +7063,11 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-enc-notes { margin-top: 12px; }
 
 /* ── Drawing notes beside the typed session notes (app/drawing.js) ──────── */
-.dr-tabs { margin-bottom: 8px; flex-wrap: wrap; }
+/* The note pages are small file tabs on top of the notes, so they never
+   pass for a row of subtabs. */
+.dr-tabs { gap: 4px; margin-bottom: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.dr-tabs .equip-tab { padding: 4px 12px; font-size: 0.78rem; background: transparent; border-color: transparent; border-bottom: none; border-radius: 4px 4px 0 0; margin-bottom: -1px; }
+.dr-tabs .equip-tab.active { background: var(--surface); border-color: var(--border); color: var(--accent); }
 .dr-tabs .dr-add { color: var(--muted); }
 .dr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
 .dr-group { display: inline-flex; align-items: center; gap: 6px; }

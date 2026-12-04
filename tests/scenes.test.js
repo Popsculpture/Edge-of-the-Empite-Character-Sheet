@@ -86,4 +86,11 @@ test('scenes belong to the campaign they were made in', () => {
   GM.useDesk('campA');
   assert.equal(GM.get().scenes.length, 1);
   assert.equal(GM.readFile(GM.exportFile()).desk.scenes.length, 1, 'the campaign file carries them');
+  // The scene opened on the Table is kept, and let go once it is deleted.
+  const id = GM.get().scenes[0].id;
+  GM.get().liveScene = id;
+  GM.save();
+  assert.equal(JSON.parse(mem.sw_gm_desk_campA).liveScene, id, 'the open scene is saved with the campaign');
+  assert.equal(GM.readFile(GM.exportFile()).desk.liveScene, id, 'and travels in its file');
+  assert.equal(GM.tidy({ scenes: GM.get().scenes, liveScene: 'gone' }).liveScene, '', 'a scene that no longer exists is not left open');
 });

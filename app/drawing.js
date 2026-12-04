@@ -1,5 +1,5 @@
 // Drawing notes for the Game Master: named pages of freehand lines, kept
-// beside the typed session notes on the Table subtab.
+// beside the typed session notes on the Table tab.
 //
 // A page is kept as its lines, not as a picture: each line is a colour, a
 // width and its points, in the page's own units (1000 across, 625 down).

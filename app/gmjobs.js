@@ -1,5 +1,5 @@
 'use strict';
-// Game Master mode's Jobs tab: a generator (data/jobs.js) and the GM's job
+// Game Master mode's Jobs (Adventure › Jobs): a generator (data/jobs.js) and the GM's job
 // log. Jobs live in the GM's own store (app/gm.js), so they save and sync
 // with the rest of the prep.
 //
@@ -262,8 +262,6 @@ const GMJobs = (() => {
     const live = d.jobs.filter(j => j.status === 'open' || j.status === 'done');
     const past = d.jobs.filter(j => j.status === 'paid' || j.status === 'failed');
     return `
-      <div class="step-header"><h2>Jobs</h2>
-        <p>Roll up work for the crew, keep what only you should know, and post it to their Job Board. Pay it out from here when it is done.</p></div>
       ${T ? '' : '<div class="gm-note">Open a campaign on the Campaign tab to post jobs to your players and pay them. Everything else works without one.</div>'}
       ${T && hooks.boardOff && hooks.boardOff() ? '<div class="gm-note">The Job Board is switched off for your players, under Campaign &rsaquo; Optional Rules. Jobs you post wait there, unseen, until you switch it back on.</div>' : ''}
       ${generatorHtml()}

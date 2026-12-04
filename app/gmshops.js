@@ -1,5 +1,5 @@
 'use strict';
-// Game Master mode's Storefronts (Logistics › Storefronts): the shops the GM
+// Game Master mode's Storefronts (Rewards › Storefronts): the shops the GM
 // keeps in the library (app/gm.js, field shops) and the ones open to the
 // campaign's players (the table's state/shops). app/shops.js knows what a
 // shop is; this draws and runs the page.
