@@ -9542,7 +9542,13 @@ const Wizard = (() => {
           const v = Cloud.table.view();
           return v.table && v.table.role === 'player' && !featureOn('holonet') ? Object.assign({}, v, { table: null, messages: [] }) : v;
         },
-        send: (to, text) => Cloud.table.sendMessage(to, text),
+        // Speaking as someone with a picture: the picture is shared first, so
+        // the players' chat heads have it when the message lands.
+        send: (to, text, as) => (as && as.name && as.face !== null && Cloud.table.putFace
+          ? Cloud.table.putFace(as.npc, as.name, as.face || '').catch(() => false) : Promise.resolve())
+          .then(() => Cloud.table.sendMessage(to, text, as ? { npc: as.npc, name: as.name } : null)),
+        // The GM's Dossiers, to speak as.
+        senders: () => GM.dossiers().filter(r => r.name).map(r => ({ id: r.id, name: r.name, face: r.face || '', list: r.list || 'adv' })),
         clear: () => askConfirm('Clear every HoloNet message in this campaign, for everyone? This cannot be undone.',
           () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
         sound: () => Sound.play('comm'),

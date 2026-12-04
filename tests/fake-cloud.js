@@ -257,10 +257,14 @@
           need(!!tbl(id) && (isGm(id) || isMember(id)));
           const who = msg.who;
           const seated = u => !!(c.db.members[id] || {})[u] || tbl(id).gm === u;
-          need(Object.keys(msg).every(k => ['from', 'fromName', 'who', 'text', 'at'].includes(k)) && msg.from === uid
+          need(Object.keys(msg).every(k => ['from', 'fromName', 'who', 'text', 'at', 'npc', 'npcName'].includes(k)) && msg.from === uid
             && typeof msg.fromName === 'string' && msg.fromName.length <= 80
             && typeof msg.text === 'string' && msg.text.length > 0 && msg.text.length <= 500 && Number.isInteger(msg.at)
             && Array.isArray(who) && ((who.length === 1 && who[0] === 'all') || (who.length === 2 && who[0] === uid && who[1] !== uid && seated(who[1]))));
+          // Speaking as someone from the Dossiers: the GM anywhere, a player
+          // only back to the GM, and only the GM names them.
+          if ('npc' in msg) need(typeof msg.npc === 'string' && msg.npc.length > 0 && msg.npc.length <= 40 && (isGm(id) || (who.length === 2 && who[1] === tbl(id).gm)));
+          if ('npcName' in msg) need(isGm(id) && 'npc' in msg && typeof msg.npcName === 'string' && msg.npcName.length > 0 && msg.npcName.length <= 60);
           const store = ((c.db.messages = c.db.messages || {})[id] = c.db.messages[id] || {});
           need(!store[mid]);   // never changed once sent
           store[mid] = copy(msg);

@@ -687,8 +687,10 @@ const Cloud = (() => {
     }
 
     // ── HoloNet messages ──
-    // to: 'all' for the whole table, or one person at it.
-    async function sendMessage(to, text) {
+    // to: 'all' for the whole table, or one person at it. as: {npc, name}
+    // when the GM speaks as someone from their Dossiers, or {npc} when a
+    // player answers that someone (to the GM).
+    async function sendMessage(to, text, as) {
       if (!table) throw new Error('You are not in a campaign.');
       const words = String(text || '').trim().slice(0, 500);
       if (!words) throw new Error('Type a message first.');
@@ -702,7 +704,31 @@ const Cloud = (() => {
       // Ids run backwards in time, so the newest come first when the cloud
       // hands over only so many.
       const id = String(1e13 - at).padStart(13, '0') + Math.floor((rand || Math.random)() * 1e9).toString(36);
-      await backend.sendMessage(table.id, id, { from: me.uid, fromName: String(name).slice(0, 80), who: to === 'all' ? ['all'] : [me.uid, to], text: words, at });
+      const msg = { from: me.uid, fromName: String(name).slice(0, 80), who: to === 'all' ? ['all'] : [me.uid, to], text: words, at };
+      if (as && as.npc) {
+        msg.npc = String(as.npc).slice(0, 40);
+        if (isGm()) msg.npcName = String(as.name || '').trim().slice(0, 60) || 'Someone';
+        else if (to !== table.gm) throw new Error('Only the GM speaks for the people in their Dossiers.');
+      }
+      await backend.sendMessage(table.id, id, msg);
+    }
+    // The GM, speaking as someone with a picture: their face goes in the
+    // table's shared state (state/faces), so the players' chat heads show
+    // it. The newest 40 are kept.
+    async function putFace(npc, name, face) {
+      if (!isGm()) throw new Error('Only the GM sets the faces on the HoloNet.');
+      npc = String(npc || '').slice(0, 40);
+      if (!npc) return false;
+      const was = (shared.state && shared.state.faces && shared.state.faces.list) || {};
+      const now = { name: String(name || '').slice(0, 60), face: typeof face === 'string' && face.length <= 24000 ? face : '' };
+      const old = was[npc];
+      if (old && old.name === now.name && old.face === now.face) return false;
+      const list = Object.assign({}, was, { [npc]: Object.assign(now, { at: Date.now() }) });
+      const keep = Object.keys(list).sort((a, b) => (list[b].at || 0) - (list[a].at || 0)).slice(0, 40);
+      const out = {};
+      keep.forEach(k => { out[k] = list[k]; });
+      await backend.setShared(table.id, 'state', 'faces', { list: out }, false);
+      return true;
     }
 
     // ── The Destiny Pool ──
@@ -880,7 +906,7 @@ const Cloud = (() => {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
       openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules,
-      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage,
+      shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage, putFace,
       view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages,
         invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
     };
@@ -1457,7 +1483,8 @@ const Cloud = (() => {
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     sessionEnd: act(t => t.sessionEnd()),
     setRules: act((t, r) => t.setRules(r)),
-    sendMessage: act((t, to, text) => t.sendMessage(to, text)),
+    sendMessage: act((t, to, text, as) => t.sendMessage(to, text, as)),
+    putFace: act((t, npc, name, face) => t.putFace(npc, name, face)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
     compLive: act((t, id, p) => t.compLive(id, p)),
     putJob: act((t, id, d) => t.putJob(id, d)),

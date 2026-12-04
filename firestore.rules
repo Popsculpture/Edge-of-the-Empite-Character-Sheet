@@ -243,6 +243,10 @@ service cloud.firestore {
       // HoloNet messages. 'who' is ['all'] for the table's channel, or the
       // sender and one recipient. Nobody else reads a private one, the GM
       // included. They are never changed; the GM deletes them on closing.
+      // The GM may speak as someone from their Dossiers: 'npc' names that
+      // person (an id) and 'npcName' what they are called. A player answers
+      // them by naming the same 'npc' in a message to the GM; only the GM
+      // gives an 'npcName'.
       match /messages/{mid} {
         function seated(u) {
           return exists(/databases/$(database)/documents/tables/$(code)/members/$(u))
@@ -251,8 +255,15 @@ service cloud.firestore {
         allow read: if (isMember() || isGm())
           && ('all' in resource.data.who || request.auth.uid in resource.data.who);
         allow create: if (isMember() || isGm())
-          && request.resource.data.keys().hasOnly(['from', 'fromName', 'who', 'text', 'at'])
+          && request.resource.data.keys().hasOnly(['from', 'fromName', 'who', 'text', 'at', 'npc', 'npcName'])
           && request.resource.data.from == request.auth.uid
+          && (!('npc' in request.resource.data)
+            || (request.resource.data.npc is string && request.resource.data.npc.size() > 0 && request.resource.data.npc.size() <= 40
+              && (isGm() || (request.resource.data.who.size() == 2
+                && request.resource.data.who[1] == get(/databases/$(database)/documents/tables/$(code)).data.gm))))
+          && (!('npcName' in request.resource.data)
+            || (isGm() && 'npc' in request.resource.data
+              && request.resource.data.npcName is string && request.resource.data.npcName.size() > 0 && request.resource.data.npcName.size() <= 60))
           && request.resource.data.fromName is string && request.resource.data.fromName.size() <= 80
           && request.resource.data.text is string && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 500

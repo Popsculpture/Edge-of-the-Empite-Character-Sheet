@@ -13,7 +13,10 @@
 //
 // hooks:
 //   view()                  Cloud.table.view()
-//   send(to, text)          a promise; to is 'all' or a person's id
+//   send(to, text, as)      a promise; to is 'all' or a person's id; as is
+//                           {npc, name, face} when the GM speaks as someone
+//                           from their Dossiers, {npc} when a player answers
+//   senders()               the GM's Dossiers: [{id, name, face, list}]
 //   alert(title, text, open) the pop-up for a private message from the GM
 //   sound()                 something new arrived
 //
@@ -25,6 +28,13 @@
 // The Everyone channel's head is whoever spoke there last, marked "All".
 // The GM's private messages to a player keep their full pop-up, and a head.
 //   clear()                 the GM asks to wipe every message (confirm, then do it)
+//
+// Speaking as someone: the GM picks a person from their Dossiers (or types
+// a name) and messages the table or a player as them. Each such person is a
+// conversation of their own for the player ('npc:<id>'), with their own
+// chat head; what the player answers there goes to the GM, filed under
+// that person ('npc:<id>:<player>' on the GM's side). Their pictures come
+// from the table's shared state (state/faces).
 const Holonet = (() => {
   const KEY = 'sw_holonet';   // {table, seen: [ids], told: [ids]}: what this device has shown
   const KEEP = 300;
@@ -32,33 +42,55 @@ const Holonet = (() => {
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  // Which thread a message belongs to, for the person reading it.
-  function threadOf(msg, me) {
+  // Which thread a message belongs to, for the person reading it (me), at
+  // a table run by gm.
+  function threadOf(msg, me, gm) {
     const who = msg.who || [];
     if (who[0] === 'all') return 'all';
-    return who[0] === me ? who[1] : who[0];
+    const other = who[0] === me ? who[1] : who[0];
+    if (msg.npc) return 'npc:' + msg.npc + (other === gm ? '' : ':' + other);
+    return other;
   }
+  // 'npc:<id>' or 'npc:<id>:<player>': the person spoken as, and to whom.
+  function npcThread(id) {
+    const m = /^npc:([^:]+)(?::(.+))?$/.exec(String(id || ''));
+    return m ? { npc: m[1], to: m[2] || '' } : null;
+  }
+  // The pictures the GM has shared for the people they speak as.
+  const facesOf = v => (v && v.shared && v.shared.state && v.shared.state.faces && v.shared.state.faces.list) || {};
   // The threads this person has: the table's channel, the GM (for a player),
   // everyone else seated, then anyone gone who left messages behind.
+  // A player sees the people the GM speaks as just after the GM; the GM
+  // sees them after the players.
   function threads(v, seen) {
     if (!v || !v.table) return [];
-    const me = v.me, list = [], by = {};
-    const add = (id, name, here) => {
+    const me = v.me, gm = v.table.gm, isGm = v.table.role === 'gm', list = [], by = {}, npcs = [], gone = [];
+    const seatName = uid => { const m = (v.members || []).find(x => x.uid === uid); return m ? String(m.charName || m.name || 'Player').slice(0, 60) : ''; };
+    const add = (id, name, here, into) => {
       if (by[id] || id === me) return;
       by[id] = { id, name, here, unread: 0, count: 0 };
-      list.push(by[id]);
+      (into || list).push(by[id]);
     };
     add('all', 'Everyone', true);
-    if (v.table.role !== 'gm' && v.table.gm) add(v.table.gm, 'GM', true);
-    (v.members || []).forEach(m => add(m.uid, String(m.charName || m.name || 'Player').slice(0, 60), true));
+    if (!isGm && gm) add(gm, 'GM', true);
+    (v.members || []).forEach(m => add(m.uid, seatName(m.uid), true));
+    const faces = facesOf(v);
     (v.messages || []).forEach(m => {
-      const id = threadOf(m, me);
-      if (!by[id]) add(id, String(m.from === id ? m.fromName : 'Someone who left').slice(0, 60), false);
+      const id = threadOf(m, me, gm), n = npcThread(id);
+      if (n) {
+        const who = String(m.npcName || (faces[n.npc] && faces[n.npc].name) || 'Someone').slice(0, 60);
+        if (!by[id]) add(id, who, !isGm || !!seatName(n.to), npcs);
+        if (m.npcName) by[id].who = who;   // the name the GM used last
+        by[id].npc = n.npc;
+        by[id].to = n.to;
+        by[id].name = isGm ? `${by[id].who || who} → ${seatName(n.to) || 'someone who left'}` : by[id].who || who;
+      } else if (!by[id]) add(id, String(m.from === id ? m.fromName : 'Someone who left').slice(0, 60), false, gone);
       if (!by[id]) return;
       by[id].count++;
       if (m.from !== me && !(seen && seen.has(m.id))) by[id].unread++;
     });
-    return list;
+    if (isGm) return list.concat(npcs, gone);
+    return list.slice(0, 2).concat(npcs, list.slice(2), gone);
   }
   // Messages from other people that this device has not shown yet.
   function unseen(v, seen) {
@@ -80,6 +112,11 @@ const Holonet = (() => {
 
   // ── In the browser ────────────────────────────────────────────────────
   let hooks = null, open = false, current = 'all', tableId = '', shownThread = '', err = '', busy = false;
+  // Who the GM is speaking as, in the Everyone channel and a player's own
+  // thread: '' for themselves, a Dossiers id, or TYPED with a name.
+  const TYPED = '__typed';
+  const as = { id: '', name: '' };
+  let pending = null;
   let seen = new Set(), told = new Set();
   const heard = new Set(), drafts = {};
   // Messages sent a little before the page opened still count as live.
@@ -134,7 +171,14 @@ const Holonet = (() => {
     return w.length ? (w[0].charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase() : '?';
   }
   // The face for someone at the table (uid), or who once was (name).
+  // 'npc:...': someone the GM speaks as.
   function faceOf(v, uid, name) {
+    const n = npcThread(uid);
+    if (n) {
+      const f = facesOf(v)[n.npc] || {};
+      const who = String(name || f.name || 'Someone').slice(0, 60);
+      return { name: who, img: safeFace(f.face), text: initials(who) };
+    }
     const m = (v.members || []).find(x => x.uid === uid);
     if (!m && uid === v.table.gm) return { name: 'GM', text: 'GM' };
     const who = String((m && (m.charName || m.name)) || name || 'Someone').slice(0, 60);
@@ -148,7 +192,8 @@ const Holonet = (() => {
       .sort((a, b) => heads[b].at - heads[a].at)
       .map(k => {
         const t = list.find(x => x.id === k), all = k === 'all';
-        const f = all ? faceOf(v, heads[k].from, heads[k].fromName) : faceOf(v, k, t.name);
+        const h = heads[k];
+        const f = all ? (h.npc ? faceOf(v, 'npc:' + h.npc, h.npcName) : faceOf(v, h.from, h.fromName)) : faceOf(v, k, t.who || t.name);
         return {
           key: k, img: f.img, text: f.text, unread: t.unread, mark: all ? 'All' : '', cls: 'person',
           label: `${all ? 'Everyone, last from ' + f.name : f.name}: ${t.unread ? t.unread + ' unread' : 'no unread messages'}. Tap to open, drag to the X at the bottom to dismiss.`,
@@ -183,12 +228,12 @@ const Holonet = (() => {
       save();
       const last = announce[announce.length - 1];
       const more = announce.length > 1 ? `\n\n(${announce.length - 1} more waiting.)` : '';
-      hooks.alert('Transmission from the GM', last.text + more, () => show(v.table.gm));
+      hooks.alert(`Transmission from ${last.npcName ? String(last.npcName).slice(0, 60) : 'the GM'}`, last.text + more, () => show(threadOf(last, v.me, v.table.gm)));
     } else if (fresh.length) hooks.sound();
     // Each live message brings its conversation's head to the top.
     fresh.filter(m => !(m.at < since)).forEach(m => {
-      const t = threadOf(m, v.me), at = m.at || Date.now();
-      if (!heads[t] || heads[t].at <= at) heads[t] = { at, from: m.from, fromName: m.fromName };
+      const t = threadOf(m, v.me, v.table.gm), at = m.at || Date.now();
+      if (!heads[t] || heads[t].at <= at) heads[t] = { at, from: m.from, fromName: m.fromName, npc: m.npc || '', npcName: m.npcName || '' };
     });
     const pop = toToast(fresh, seen, announce, since);
     badge(v);
@@ -198,9 +243,9 @@ const Holonet = (() => {
   // The newest message, beside its head on the stack, until it folds in.
   function popOut(v, m) {
     hidePop(true);
-    const thread = threadOf(m, v.me);
+    const thread = threadOf(m, v.me, v.table.gm);
     if (!stack || !stack.head(thread)) return;
-    const who = m.from === v.table.gm ? 'GM' : String(m.fromName || 'Someone').slice(0, 60);
+    const who = String(m.npcName || (m.from === v.table.gm ? 'GM' : m.fromName || 'Someone')).slice(0, 60);
     const text = String(m.text || '');
     const el = document.createElement('button');
     el.type = 'button';
@@ -296,11 +341,14 @@ const Holonet = (() => {
       return;
     }
     let list = threads(v, seen);
+    // A thread the GM has just started as someone, before its first message is back.
+    const withPending = l => (pending && pending.id === current && !l.some(t => t.id === current) ? l.concat(pending) : l);
+    list = withPending(list);
     if (!list.some(t => t.id === current)) current = 'all';
-    const mine = (v.messages || []).filter(x => threadOf(x, v.me) === current);
+    const mine = (v.messages || []).filter(x => threadOf(x, v.me, v.table.gm) === current);
     let marked = false;
     mine.forEach(x => { if (x.from !== v.me && !seen.has(x.id)) { seen.add(x.id); marked = true; } });
-    if (marked) { save(); list = threads(v, seen); }
+    if (marked) { save(); list = withPending(threads(v, seen)); }
     if (!m.querySelector('.hn-log')) {
       m.innerHTML = `
         <div class="${paged() ? 'hn-inner hn-page-inner' : 'theme-modal-inner hn-inner'}">
@@ -309,6 +357,10 @@ const Holonet = (() => {
             ${paged() ? '' : '<button type="button" class="theme-close-btn" data-hn-act="shut" aria-label="Close">&#10005;</button>'}</div>
           <div class="hn-threads" role="tablist" aria-label="Conversations"></div>
           <p class="cloud-note hn-about"></p>
+          <div class="hn-as hidden">
+            <label class="hn-as-pick"><span>Speak as</span><select class="contact-input" data-hn-as aria-label="Speak as"></select></label>
+            <input class="contact-input hidden" data-hn-as-name maxlength="60" placeholder="Their name" aria-label="The name to speak as" autocomplete="off" spellcheck="false">
+          </div>
           <div class="hn-log" aria-live="polite"></div>
           <div class="tb-err hn-err hidden" role="alert"></div>
           <div class="hn-send">
@@ -321,15 +373,19 @@ const Holonet = (() => {
     const t = list.find(x => x.id === current) || list[0];
     m.querySelector('.hn-threads').innerHTML = list.map(x => `
       <button type="button" role="tab" class="hn-thread${x.id === current ? ' on' : ''}${x.here ? '' : ' gone'}" aria-selected="${x.id === current}" data-hn-thread="${esc(x.id)}">${esc(x.name)}${x.unread ? `<span class="hn-new">${x.unread}</span>` : ''}</button>`).join('');
+    const isGm = v.table.role === 'gm', nt = npcThread(current);
+    const toName = nt && isGm ? (list.find(x => x.id === nt.to) || {}).name || 'them' : '';
     m.querySelector('.hn-about').textContent = current === 'all' ? 'Everyone at the table reads this channel.'
-      : !t.here ? `${t.name} has left the table.`
-        : v.table.role !== 'gm' && current === v.table.gm ? 'Private: only you and the GM read this.'
-          : v.table.role === 'gm' ? `Private: only you and ${t.name} read this.` : `Private: only you and ${t.name} read this. The GM cannot.`;
+      : !t.here ? `${nt ? toName : t.name} has left the table.`
+        : nt ? (isGm ? `Private: you speak as ${t.who || 'them'}, and only ${toName} reads it.` : `Private: only you and ${t.name} read this.`)
+          : !isGm && current === v.table.gm ? 'Private: only you and the GM read this.'
+            : isGm ? `Private: only you and ${t.name} read this.` : `Private: only you and ${t.name} read this. The GM cannot.`;
+    drawAs(m, isGm && !nt);
     const log = m.querySelector('.hn-log');
     const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     log.innerHTML = mine.map(x => `
       <div class="hn-msg${x.from === v.me ? ' mine' : ''}">
-        <div class="hn-who">${x.from === v.me ? 'You' : esc(x.from === v.table.gm ? 'GM' : x.fromName)}<time>${esc(clock(x.at))}</time></div>
+        <div class="hn-who">${x.from === v.me ? (x.npcName ? `You, as ${esc(x.npcName)}` : 'You') : esc(x.npcName || (x.from === v.table.gm ? 'GM' : x.fromName))}<time>${esc(clock(x.at))}</time></div>
         <div class="hn-text">${esc(x.text)}</div>
       </div>`).join('') || '<div class="party-empty">No messages yet.</div>';
     const input = m.querySelector('[data-hn-input]');
@@ -339,7 +395,8 @@ const Holonet = (() => {
       log.scrollTop = log.scrollHeight;
     } else if (atEnd) log.scrollTop = log.scrollHeight;
     input.disabled = !t.here;
-    input.placeholder = current === 'all' ? 'Message everyone' : `Message ${t.name}`;
+    const speaker = isGm && !nt ? asName() : '';
+    input.placeholder = (current === 'all' ? 'Message everyone' : `Message ${nt && isGm ? toName : t.name}`) + (nt && isGm ? ` as ${t.who || 'them'}` : speaker ? ` as ${speaker}` : '');
     m.querySelector('[data-hn-act="send"]').disabled = busy || !t.here;
     m.querySelector('.hn-clear').classList.toggle('hidden', !(v.table.role === 'gm' && hooks.clear && (v.messages || []).length));
     const box = m.querySelector('.hn-err');
@@ -347,20 +404,74 @@ const Holonet = (() => {
     box.classList.toggle('hidden', !err);
   }
 
+  // The speak-as row: the GM's Dossiers, kept as picked across redraws.
+  function drawAs(m, on) {
+    const row = m.querySelector('.hn-as');
+    if (!row) return;
+    row.classList.toggle('hidden', !on);
+    if (!on) return;
+    const people = hooks.senders ? hooks.senders() : [];
+    if (as.id && as.id !== TYPED && !people.some(p => p.id === as.id)) { as.id = ''; as.name = ''; }
+    const lists = [['adv', 'Adversaries'], ['ally', 'Allies'], ['npc', 'NPCs']];
+    const opts = `<option value="">Yourself (GM)</option>${lists.map(([k, label]) => {
+      const some = people.filter(p => p.list === k);
+      return some.length ? `<optgroup label="${label}">${some.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>` : '';
+    }).join('')}<option value="${TYPED}">Someone else (type a name)</option>`;
+    const sel = row.querySelector('[data-hn-as]');
+    if (sel._opts !== opts) { sel.innerHTML = opts; sel._opts = opts; }
+    sel.value = as.id;
+    const name = row.querySelector('[data-hn-as-name]');
+    name.classList.toggle('hidden', as.id !== TYPED);
+    if (as.id === TYPED && document.activeElement !== name) name.value = as.name;
+  }
+  function asName() {
+    if (as.id === TYPED) return as.name.trim();
+    const p = as.id && hooks.senders ? hooks.senders().find(x => x.id === as.id) : null;
+    return p ? p.name : '';
+  }
+  // A typed name becomes an id of its own, so its messages share a thread.
+  const typedId = name => 'x-' + (String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'someone');
+  // Where a message from the open thread goes, and as whom.
+  function route(v) {
+    const nt = npcThread(current), isGm = v.table.role === 'gm';
+    if (nt) {
+      if (!isGm) return { to: v.table.gm, as: { npc: nt.npc } };
+      const t = threads(v, seen).find(x => x.id === current) || {};
+      const p = hooks.senders ? hooks.senders().find(x => x.id === nt.npc) : null;
+      return { to: nt.to, as: { npc: nt.npc, name: (p && p.name) || t.who || 'Someone', face: p ? p.face || '' : null } };
+    }
+    if (!isGm || !as.id) return { to: current, as: null };
+    if (as.id === TYPED) {
+      const name = as.name.trim();
+      return name ? { to: current, as: { npc: typedId(name), name: name.slice(0, 60), face: null } } : { to: current, as: null, need: true };
+    }
+    const p = hooks.senders ? hooks.senders().find(x => x.id === as.id) : null;
+    return p ? { to: current, as: { npc: p.id, name: p.name, face: p.face || '' } } : { to: current, as: null };
+  }
   function send() {
     const input = modal().querySelector('[data-hn-input]');
-    const text = input.value.trim(), to = current;
-    if (!text || busy) return;
+    const text = input.value.trim(), from = current, v = hooks.view();
+    if (!text || busy || !v || !v.table) return;
+    const r = route(v);
+    if (r.need) { err = 'Type the name to speak as first.'; draw(); const n = modal().querySelector('[data-hn-as-name]'); if (n) n.focus(); return; }
+    const to = r.to;
     busy = true; err = '';
     // Cleared at once so the next message can be typed; put back if it fails.
-    input.value = ''; drafts[to] = '';
+    input.value = ''; drafts[from] = '';
+    // The GM speaking as someone to one player: that is its own thread.
+    if (r.as && r.as.name && to !== 'all' && !npcThread(from)) {
+      current = 'npc:' + r.as.npc + ':' + to;
+      const toName = (threads(v, seen).find(t => t.id === to) || {}).name || 'them';
+      pending = { id: current, name: `${r.as.name} → ${toName}`, who: r.as.name, here: true, unread: 0, count: 0, npc: r.as.npc, to };
+    }
     draw();
-    hooks.send(to, text).catch(e => {
+    hooks.send(to, text, r.as).catch(e => {
       err = (e && e.message) || String(e);
-      if (!drafts[to]) {
-        drafts[to] = text;
+      if (!drafts[from]) {
+        drafts[from] = text;
+        current = from;
         const box = modal() && modal().querySelector('[data-hn-input]');
-        if (box && current === to && !box.value) box.value = text;
+        if (box && !box.value) box.value = text;
       }
     }).then(() => { busy = false; if (open) draw(); });
   }
@@ -376,7 +487,17 @@ const Holonet = (() => {
       const t = e.target.closest('[data-hn-thread]');
       if (t) { current = t.dataset.hnThread; err = ''; draw(); badge(hooks.view()); }
     });
-    m.addEventListener('input', e => { if (e.target.matches('[data-hn-input]')) drafts[current] = e.target.value; });
+    m.addEventListener('input', e => {
+      if (e.target.matches('[data-hn-input]')) drafts[current] = e.target.value;
+      if (e.target.matches('[data-hn-as-name]')) { as.name = e.target.value; const i = m.querySelector('[data-hn-input]'); if (i) i.placeholder = `Message ${current === 'all' ? 'everyone' : 'them'}${as.name.trim() ? ' as ' + as.name.trim() : ''}`; }
+    });
+    m.addEventListener('change', e => {
+      if (!e.target.matches('[data-hn-as]')) return;
+      as.id = e.target.value; err = '';
+      if (as.id === TYPED) as.name = '';
+      draw();
+      if (as.id === TYPED) { const n = m.querySelector('[data-hn-as-name]'); if (n) n.focus(); }
+    });
     // Enter sends; Shift+Enter makes a new line.
     m.addEventListener('keydown', e => {
       if (e.key === 'Escape') { close(); return; }
@@ -394,7 +515,7 @@ const Holonet = (() => {
     update();
   }
 
-  return { init, update, show, close, mount, threadOf, threads, unseen, toAnnounce, toToast, initials, faceOf, MAX_TEXT };
+  return { init, update, show, close, mount, threadOf, npcThread, threads, unseen, toAnnounce, toToast, initials, faceOf, MAX_TEXT };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Holonet;
