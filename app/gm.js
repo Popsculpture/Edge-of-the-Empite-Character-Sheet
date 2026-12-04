@@ -48,7 +48,7 @@ const GM = (() => {
   const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
   const deskKey = id => 'sw_gm_desk_' + (id || 'none');
   const deskDoc = id => 'desk_' + (id || 'none');
-  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene', 'rolls'];
+  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene', 'rolls', 'drawings'];
   let data = null, hooks = {};
   // Which desk is in memory, and each part's stamp and what was last kept.
   let deskId = null;
@@ -58,7 +58,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '', rolls: [] }; }
+  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '', rolls: [], drawings: [] }; }
   const LIST_KEYS = ['adv', 'ally', 'npc'];
   // A portrait: a small picture, nothing else.
   const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -116,12 +116,14 @@ const GM = (() => {
     out.scene = out.scenes.some(s => s.id === d.scene) ? d.scene : (out.scenes[0] ? out.scenes[0].id : '');
     // Rolls the players sent back for checks the GM called for (app/calls.js).
     out.rolls = typeof Calls !== 'undefined' ? Calls.tidyLog(d.rolls) : (Array.isArray(d.rolls) ? d.rolls : []);
+    // Drawing pages beside the typed notes (app/drawing.js).
+    out.drawings = typeof Drawing !== 'undefined' ? Drawing.tidy(d.drawings) : (Array.isArray(d.drawings) ? d.drawings : []);
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
   const pick = (d, fields) => { const o = {}; fields.forEach(k => { o[k] = d[k]; }); return o; };
-  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length && !(d.scenes || []).length;
+  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length && !(d.scenes || []).length && !(d.drawings || []).length;
   // The single store of before, split once: its library becomes the
   // library and the rest the desk of the campaign then picked. Each keeps
   // the old stamp, so two devices that held the same copy agree.
@@ -238,7 +240,7 @@ const GM = (() => {
     const fresh = lib.npcs.filter(r => !have.has(r.id));
     const haveShop = new Set(get().shops.map(s => s.id)), freshShops = lib.shops.filter(s => !haveShop.has(s.id));
     return { desk, fresh, freshShops, name: str(obj.campaign && obj.campaign.name, 60),
-      counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, npcs: lib.npcs.length, fresh: fresh.length } };
+      counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, drawings: desk.drawings.length, npcs: lib.npcs.length, fresh: fresh.length } };
   }
   // Replace this desk with the file's, and add the file's library entries
   // that are not already in this one. Gives how many were added.
@@ -1039,7 +1041,7 @@ const GM = (() => {
       </div>`;
   }
   function tableHtml() {
-    const d = get(), T = hooks.table && hooks.table();
+    const d = get(), T = hooks.table && hooks.table(), draw = typeof Drawing !== 'undefined';
     const it = T ? Sheet.tableInit(T) : null, enc = liveEnc();
     if (enc && it && followRound(enc, it)) save();
     const none = what => `<div class="gm-note">Open a campaign on the Campaign tab to ${what}.</div>`;
@@ -1048,7 +1050,8 @@ const GM = (() => {
       ${T ? partyHtml(T) : ''}
       ${T ? hooks.tools(T, ['session']) : none('roll the group\'s Obligation or Duty check against your players\' characters')}
       <div class="settings-section-label">Session notes</div>
-      <textarea class="veh-notes gm-notes" data-gm-field="notes" rows="8" maxlength="20000" placeholder="Where the last session ended, loose threads, names you made up on the spot...">${esc(d.notes)}</textarea>
+      ${draw ? Drawing.tabsHtml(d) : ''}
+      ${draw && Drawing.shown(d) ? Drawing.padHtml(d) : `<textarea class="veh-notes gm-notes" data-gm-field="notes" rows="8" maxlength="20000" placeholder="Where the last session ended, loose threads, names you made up on the spot...">${esc(d.notes)}</textarea>`}
       <div class="settings-section-label">Prepared encounters<span class="sell-count">${d.encounters.length}</span></div>
       ${d.encounters.map(e => `
         <div class="sell-row gm-enc-row${e.id === d.live ? ' on' : ''}">
@@ -1204,7 +1207,7 @@ const GM = (() => {
       </div>
       <div class="settings-section-label">Backup and restore</div>
       <p class="cloud-note">An export is this campaign's prep as one file: its session notes, encounters (with the fight on the Table) and job log, plus the dossiers every campaign shares. Keep it as a copy, or use it to move the prep to a device that is not signed in to your account.</p>
-      <p class="cloud-note">Importing a file replaces this campaign's notes, encounters and job log with the file's, and adds the file's dossiers you do not already have. Nothing is taken out of your dossiers.</p>
+      <p class="cloud-note">Importing a file replaces this campaign's notes, drawings, encounters and job log with the file's, and adds the file's dossiers you do not already have. Nothing is taken out of your dossiers.</p>
       <div class="gm-bar">
         <button type="button" class="btn btn-secondary btn-sm" data-gm-data="export">Export campaign data</button>
         <button type="button" class="btn btn-secondary btn-sm" data-gm-data="import">Import campaign data</button>
@@ -1239,8 +1242,8 @@ const GM = (() => {
           const info = readFile(obj);
           if (!info) { hooks.notice('That file is not a campaign export from this app.'); return; }
           const c = info.counts, here = deskId ? `${(hooks.deskName && hooks.deskName(deskId)) || 'this campaign'}'s` : 'the no-campaign';
-          const what = [`${c.encounters} ${c.encounters === 1 ? 'encounter' : 'encounters'}`, `${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'}`, c.notes ? 'session notes' : 'no session notes'].join(', ');
-          hooks.ask(`Replace ${here} notes, encounters and job log with the file's${info.name ? ` (from "${info.name}")` : ''}: ${what}? ${c.fresh ? `${c.fresh} of its ${c.npcs} dossiers are new to you and are added.` : 'Its dossiers are all in yours already.'}`, () => {
+          const what = [`${c.encounters} ${c.encounters === 1 ? 'encounter' : 'encounters'}`, `${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'}`, c.notes ? 'session notes' : 'no session notes'].concat(c.drawings ? [`${c.drawings} drawing ${c.drawings === 1 ? 'page' : 'pages'}`] : []).join(', ');
+          hooks.ask(`Replace ${here} notes, drawings, encounters and job log with the file's${info.name ? ` (from "${info.name}")` : ''}: ${what}? ${c.fresh ? `${c.fresh} of its ${c.npcs} dossiers are new to you and are added.` : 'Its dossiers are all in yours already.'}`, () => {
             const added = importFile(obj);
             hooks.notice(`Imported.${added > 0 ? ` ${added} ${added === 1 ? 'dossier' : 'dossiers'} added.` : ''}${added < c.fresh ? ' Your dossiers are full (300), so some were left out.' : ''}`);
           });
@@ -1504,6 +1507,10 @@ const GM = (() => {
   function render(tab, root) {
     root.innerHTML = tab === 'gm-dossiers' ? dossiersHtml() : tablePageHtml();
     wire(root);
+    if (typeof Drawing !== 'undefined') {
+      Drawing.wire(root, { desk: get, save, redraw: () => hooks.redraw(), notice: t => hooks.notice(t), ask: (t, yes) => hooks.ask(t, yes) });
+      Drawing.paint(root);
+    }
   }
 
   function init(h) { hooks = h || {}; }

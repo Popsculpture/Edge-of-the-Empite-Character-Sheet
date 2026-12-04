@@ -7038,6 +7038,24 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-enc-name { width: 100%; box-sizing: border-box; font-weight: 700; margin-bottom: 8px; }
 .gm-notes, .gm-enc-notes { width: 100%; box-sizing: border-box; }
 .gm-enc-notes { margin-top: 12px; }
+
+/* ── Drawing notes beside the typed session notes (app/drawing.js) ──────── */
+.dr-tabs { margin-bottom: 8px; flex-wrap: wrap; }
+.dr-tabs .dr-add { color: var(--muted); }
+.dr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.dr-group { display: inline-flex; align-items: center; gap: 6px; }
+.dr-sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border); background: var(--sw); cursor: pointer; padding: 0; }
+.dr-sw.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent-border); }
+.dr-tool { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2, rgba(255,255,255,0.04)); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; cursor: pointer; font: inherit; font-size: 0.84rem; border-radius: var(--ctl-radius, var(--radius)); }
+.dr-tool.on { border-color: var(--accent-border); color: var(--accent); background: var(--accent-bg); }
+.dr-dot { display: inline-block; border-radius: 50%; background: currentColor; }
+.dr-dot.thin { width: 4px; height: 4px; }
+.dr-dot.thick { width: 9px; height: 9px; }
+.dr-pad-wrap { border: 1px solid var(--border); background: var(--surface2, rgba(255,255,255,0.03)); border-radius: var(--ctl-radius, var(--radius)); overflow: hidden; }
+.dr-pad { display: block; width: 100%; aspect-ratio: 1000 / 625; touch-action: none; cursor: crosshair; color: var(--text); }
+.dr-pad.erasing { cursor: cell; }
+.dr-page-bar { margin-top: 8px; }
+.dr-name { flex: 1 1 200px; min-width: 0; }
 .gm-enc-row { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* ── The rulebook browser in the GM's Adversaries tab (app/gm.js) ────────── */
