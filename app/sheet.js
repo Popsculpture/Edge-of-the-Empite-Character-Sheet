@@ -2121,7 +2121,7 @@ const Sheet = (() => {
             <div class="fph-h">Basic power</div>
             <p class="fph-base">${symText(p.baseText)}</p>
             <div class="fph-h">Upgrades owned <span>${groups.size ? [...groups.values()].reduce((n, g) => n + g.n, 0) + ' of ' + p.cells.length : 'none yet'}</span></div>
-            ${ups ? `<ul class="fph-ups">${ups}</ul>` : '<p class="fph-none">Buy upgrades on the Force tab.</p>'}
+            ${ups ? `<ul class="fph-ups">${ups}</ul>` : '<p class="fph-none">Buy upgrades under Character &rsaquo; Force.</p>'}
             ${checks.length && free ? `<div class="fph-h">Roll with a check</div><div class="fph-checks">${checks.join('')}</div>` : ''}
           </div>
         </div>`;
@@ -2144,7 +2144,7 @@ const Sheet = (() => {
         ${cards
           ? `<div class="talent-cards">${cards}</div>
              <div class="crit-note">Roll sends your free Force dice to the tray, where you pick what to spend the Force points on. Each light side result is a Force point.${held ? ' Dice committed to ongoing effects are not rolled.' : ''}</div>`
-          : '<div class="fph-empty">No Force powers yet. Buy them on the Force tab.</div>'}
+          : '<div class="fph-empty">No Force powers yet. Buy them under Character &rsaquo; Force.</div>'}
       </div>`;
   }
 

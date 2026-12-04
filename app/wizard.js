@@ -145,7 +145,19 @@ const Wizard = (() => {
   // instead of a linear build wizard. A global preference like Display/Theme,
   // not tied to any one character, so switching characters keeps it.
   const PLAY_KEY = 'sw_playmode';
-  const PLAY_TAB_IDS = ['sheet', 'talents', 'skills', 'force', 'play-gear', 'play-fleet', 'companions', 'social', 'jobs', 'map', 'market', 'crafting', 'reference'];
+  // Play mode's pages, in the order a player works: play, grow, what you
+  // own, buy, build, the crew's business, who you are, the rules.
+  const PLAY_TAB_IDS = ['sheet', 'skills', 'talents', 'force', 'play-gear', 'companions', 'play-fleet', 'market', 'crafting', 'jobs', 'map', 'social', 'reference'];
+  // Pages that share one tab on the strip, as its subtabs. A group with only
+  // one page on (the campaign can switch Jobs or the Map off) is that page's
+  // own tab, with no subtab row.
+  const PLAY_GROUPS = [
+    { key: 'character', tab: 'Character', sub: 'Skills, talents, the Force', ids: ['skills', 'talents', 'force'] },
+    { key: 'inventory', tab: 'Inventory', sub: 'Gear, companions, ships', ids: ['play-gear', 'companions', 'play-fleet'] },
+    { key: 'crew', tab: 'Crew', sub: 'Jobs and the galaxy map', ids: ['jobs', 'map'] },
+  ];
+  const PLAY_SUB_NAMES = { skills: 'Skills', talents: 'Talents', force: 'Force', 'play-gear': 'Gear', companions: 'Companions', 'play-fleet': 'Hangar', jobs: 'Job Board', map: 'Galaxy Map' };
+  const _groupLast = {};   // the subtab last open in each group, on this visit
   // Game Master mode is a third desk beside Creation and Play: its own tabs,
   // about no character at all, sharing only the Holocron. Like Play it is a
   // strip of tabs with no Back/Next, so the two share that machinery
@@ -166,6 +178,53 @@ const Wizard = (() => {
   // the app always has a real mode; boot shows Home over it (see canResume).
   function getPlayMode() { const m = localStorage.getItem(PLAY_KEY); return MODES.includes(m) ? m : 'creation'; }
   const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : playIds());
+  // The group a Play page belongs to, and that group's pages that are on.
+  const playGroupOf = id => (getPlayMode() === 'play' ? PLAY_GROUPS.find(g => g.ids.includes(id)) || null : null);
+  const groupPages = g => g.ids.filter(id => playIds().includes(id));
+  // The strip's tabs: one for each page, or one for each group of them.
+  // {id: the page it opens, ids: its pages, group}.
+  function stripTabs() {
+    const out = [], seen = new Set();
+    stripIds().forEach(id => {
+      const g = playGroupOf(id), pages = g ? groupPages(g) : [id];
+      if (!g || pages.length < 2) { out.push({ id, ids: [id], group: null }); return; }
+      if (seen.has(g.key)) return;
+      seen.add(g.key);
+      out.push({ id: pages.includes(_groupLast[g.key]) ? _groupLast[g.key] : pages[0], ids: pages, group: g });
+    });
+    return out;
+  }
+  // A group's subtabs, put at the top of whichever of its pages is open. The
+  // pages redraw themselves in many places, so the row is put back whenever
+  // the page is redrawn without it.
+  let _subnavWatch = null;
+  function playSubnav() {
+    const c = $('#step-content'), cur = STEPS[state.step];
+    if (!c) return;
+    if (!_subnavWatch && typeof MutationObserver !== 'undefined') {
+      _subnavWatch = new MutationObserver(() => playSubnav());
+      _subnavWatch.observe(c, { childList: true });
+    }
+    const g = cur && !_home ? playGroupOf(cur.id) : null;
+    if (!g) return;
+    const pages = groupPages(g);
+    if (pages.includes(cur.id)) _groupLast[g.key] = cur.id;
+    if (pages.length < 2 || !pages.includes(cur.id) || c.querySelector(':scope > .play-subtabs') || !c.firstChild) return;
+    const bar = document.createElement('div');
+    bar.className = 'equip-tabs gm-subtabs play-subtabs';
+    bar.setAttribute('role', 'tablist');
+    bar.setAttribute('aria-label', g.tab);
+    bar.innerHTML = pages.map(id => `<button type="button" role="tab" class="equip-tab${id === cur.id ? ' active' : ''}" aria-selected="${id === cur.id}" data-play-sub="${id}">${PLAY_SUB_NAMES[id]}</button>`).join('');
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-play-sub]'), to = b ? stepIx(b.dataset.playSub) : -1;
+      if (to < 0 || to === state.step) return;
+      // A subtab is a step sideways, so it changes plainly, without a wipe.
+      noteTab(state.step, to);
+      _rollNotes = {};
+      state.step = to; persistState(); render(); window.scrollTo(0, 0);
+    });
+    c.insertBefore(bar, c.firstChild);
+  }
   // Play mode's tabs, less those the character's campaign has switched off
   // (its optional rules: app/camprules.js).
   function playIds() {
@@ -1406,8 +1465,8 @@ const Wizard = (() => {
     { id: 'market',     label: 'Market',       tab: 'Market',   valid: () => true, mode: 'play' },
     { id: 'play-gear',  label: 'My Gear',      tab: 'Gear',     valid: () => true, mode: 'play' },
     { id: 'play-fleet', label: 'Hangar',       tab: 'Hangar',   valid: () => true, mode: 'play' },
-    { id: 'companions', label: 'Companions',   tab: 'Comp.',    valid: () => true, mode: 'play' },
-    { id: 'crafting',   label: 'Crafting',     tab: 'Craft',    valid: () => true, mode: 'play' },
+    { id: 'companions', label: 'Companions',   tab: 'Companions', valid: () => true, mode: 'play' },
+    { id: 'crafting',   label: 'Crafting',     tab: 'Crafting', valid: () => true, mode: 'play' },
     { id: 'force',      label: 'Force Powers', tab: 'Force',    valid: () => true },
     { id: 'social',     label: 'Profile',      tab: 'Profile',  valid: () => true, mode: 'play' },
     // APPEND: Game Master mode's own tabs (see GM_TAB_IDS).
@@ -1419,9 +1478,9 @@ const Wizard = (() => {
     // APPEND: Creation's last build step (see BUILD_IDS).
     { id: 'review',         label: 'Review',      tab: 'Review',      valid: () => true, mode: 'creation' },
     // APPEND: the Galaxy Map page, a Play tab.
-    { id: 'map',            label: 'Galaxy Map',  tab: 'Map',         valid: () => true, mode: 'play' },
+    { id: 'map',            label: 'Galaxy Map',  tab: 'Galaxy Map',  valid: () => true, mode: 'play' },
     // APPEND: the Job Board, its own Play tab (it was a card on the Profile).
-    { id: 'jobs',           label: 'Job Board',   tab: 'Jobs',        valid: () => true, mode: 'play' },
+    { id: 'jobs',           label: 'Job Board',   tab: 'Job Board',   valid: () => true, mode: 'play' },
     // APPEND: Game Master mode's later tabs. (gm-encounter and gm-adversaries
     // above are no longer on the strip: see GM_TAB_MOVED.)
     { id: 'gm-dossiers',    label: 'Dossiers',    tab: 'Dossiers',    valid: () => true, mode: 'gm' },
@@ -2081,11 +2140,17 @@ const Wizard = (() => {
     // Play mode shows only the play tabs, in their own fixed order, rather than
     // every build step; "done" (an earlier-step checkmark) only means something
     // for the linear creation order, so Play mode marks just the active tab.
-    const indices = inPlay
-      ? stripIds().map(id => STEPS.findIndex(s => s.id === id)).filter(i => i >= 0)
-      : creationOrder();
+    const indices = inPlay ? [] : creationOrder();
     const curPos = indices.indexOf(state.step);
-    container.innerHTML = indices.map((i, pos) => {
+    const curId = STEPS[state.step] && STEPS[state.step].id;
+    container.innerHTML = inPlay ? stripTabs().map(t => {
+      // A group's tab is lit on any of its pages, and opens the one last used.
+      const on = t.ids.includes(curId), i = stepIx(on ? curId : t.id);
+      if (i < 0) return '';
+      const step = STEPS[i];
+      const tab = t.group ? t.group.tab : typeof step.tab === 'function' ? step.tab() : step.tab;
+      return `<div class="progress-step ${on ? 'active' : 'clickable'}" data-step="${i}">${tab}</div>`;
+    }).join('') : indices.map((i, pos) => {
       const step = STEPS[i];
       // Require valid() too, not just position: Play mode's forced jump to Sheet
       // (setPlayMode) can leave state.step past build steps that were never
@@ -2464,13 +2529,14 @@ const Wizard = (() => {
     if (getPlayMode() === 'creation') { nav.innerHTML = ''; setMobileNavOpen(false); return; }
     const cur = STEPS[state.step];
     const [curName, curSub] = mobileNavMeta(cur);
-    const tiles = stripIds().map(id => {
+    const curGroup = playGroupOf(cur.id), grouped = curGroup && groupPages(curGroup).length > 1;
+    const tiles = stripTabs().map(t => {
+      const active = t.ids.includes(cur.id), id = active ? cur.id : t.id;
       const i = STEPS.findIndex(s => s.id === id);
       if (i < 0) return '';
-      const [name, sub] = mobileNavMeta(STEPS[i]);
-      const active = i === state.step;
+      const [name, sub] = t.group ? [t.group.tab, t.group.sub] : mobileNavMeta(STEPS[i]);
       return `<button type="button" class="mnav-tile${active ? ' active' : ''}" data-mnav-step="${i}"${active ? ' aria-current="page"' : ''}>
-          <span class="mnav-ico">${NAV_ICONS[id] || ''}${id === 'gm-holonet' && hnUnread() ? `<span class="mnav-badge">${esc(hnUnread())}</span>` : ''}</span>
+          <span class="mnav-ico">${NAV_ICONS[t.group ? t.group.ids[0] : id] || ''}${id === 'gm-holonet' && hnUnread() ? `<span class="mnav-badge">${esc(hnUnread())}</span>` : ''}</span>
           <span class="mnav-text"><span class="mnav-name">${esc(name)}</span><span class="mnav-sub">${esc(sub)}</span></span>
         </button>`;
     }).join('');
@@ -2493,7 +2559,7 @@ const Wizard = (() => {
       </div>
       <button type="button" class="mnav-bar" data-mnav="toggle" aria-controls="mnav-menu" aria-expanded="${_mnavOpen}">
         <span class="mnav-ico">${NAV_ICONS[cur.id] || ''}${hnUnread() ? `<span class="mnav-badge" title="HoloNet: unread messages">${esc(hnUnread())}</span>` : ''}</span>
-        <span class="mnav-text"><span class="mnav-name">${esc(curName)}</span><span class="mnav-sub">${esc(curSub)}</span></span>
+        <span class="mnav-text"><span class="mnav-name">${esc(grouped ? curGroup.tab : curName)}</span><span class="mnav-sub">${esc(grouped ? PLAY_SUB_NAMES[cur.id] : curSub)}</span></span>
         <span class="mnav-chev" aria-hidden="true">${_mnavOpen ? '&#9662;' : '&#9652;'}</span>
       </button>`;
   }
@@ -3491,6 +3557,7 @@ const Wizard = (() => {
     // The HoloNet goes back to being a pop-up away from its tab.
     if (STEPS[state.step].id !== 'gm-holonet' && typeof Holonet !== 'undefined') Holonet.mount(null);
     fns[STEPS[state.step].id]();
+    playSubnav();
   }
 
   // ── Step: Game ─────────────────────────────────────────────────────────────

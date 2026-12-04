@@ -439,7 +439,7 @@ const Reference = (() => {
           'Take the harder of the two attacks\' difficulties and make it <strong>one step harder</strong> (two steps if the weapons use different skills).',
           'If the check succeeds, the primary weapon hits. Spend ' + A(2) + ' or a @TRIUMPH@ and the second weapon hits too. Each deals its own damage plus the leftover @SUCCESS@.',
         ])}
-        ${app('Pair two one-handed weapons on the Gear tab and the HUD shows the set under Two-Weapon Sets with its combined dice.')}` },
+        ${app('Pair two one-handed weapons under Inventory › Gear and the HUD shows the set under Two-Weapon Sets with its combined dice.')}` },
 
     // ── Your Character ──────────────────────────────────────────────────
     { id: 'skills', group: 'character', title: 'Skills', tags: 'skill list career general combat knowledge',
@@ -489,7 +489,7 @@ const Reference = (() => {
           ['Warfare', 'Tactics, militaries, fortifications. (Age of Rebellion)'],
           ['Xenology', 'Alien species, their biology and customs.'],
         ])}
-        ${app('Tap any skill on the HUD or the Skills tab to read what it does and send its dice to the tray.')}` },
+        ${app('Tap any skill on the HUD or under Character › Skills to read what it does and send its dice to the tray.')}` },
     { id: 'social', group: 'character', title: 'Social Checks', tags: 'social charm coercion deception negotiation leadership opposed',
       body: `
         ${lead('Pick the skill that matches how you are going about it. The other person\'s skill sets the difficulty (see ' + see('opposed', 'Opposed checks') + ').')}
@@ -523,7 +523,7 @@ const Reference = (() => {
         ])}
         ${sub('A new specialization')}
         ${p('Costs 10 XP times the number of specializations you will then have. One from outside your career costs 10 XP more. Its bonus career skills become career skills for you.')}
-        ${app('On the Talents tab, lit boxes are owned, outlined boxes can be bought now, and dim boxes are not yet reachable. Each tree\'s tab shows the XP you have put into it.')}` },
+        ${app('Under Character › Talents, lit boxes are owned, outlined boxes can be bought now, and dim boxes are not yet reachable. Each tree\'s tab shows the XP you have put into it.')}` },
     { id: 'xp', group: 'character', title: 'Spending XP', tags: 'xp experience cost skill rank characteristic specialization force power',
       body: `
         ${tbl(['Buying', 'Cost'], [
@@ -608,7 +608,7 @@ const Reference = (() => {
           'Rolling no usable points just means nothing happens. You cannot "fail" beyond that.',
           'Some uses also need a skill check, rolled together with the Force dice: hurling an object with Move is a Discipline check, and swaying a mind with Influence is opposed by the target\'s Discipline. Both the check and the points must come through.',
         ])}
-        ${app('The Force tab lists every power in plain words, with what each upgrade does and what it costs. The die on the HUD\'s Force Pool rolls the dice you have free.')}` },
+        ${app('Character › Force lists every power in plain words, with what each upgrade does and what it costs. The die on the HUD\'s Force Pool rolls the dice you have free.')}` },
     { id: 'darkside', group: 'force', title: 'The Dark Side: Strain & Conflict', tags: 'dark side pips strain conflict destiny flip temptation',
       body: `
         ${lead('Dark pips are always there for the taking, at a price.')}
