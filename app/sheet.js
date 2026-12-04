@@ -175,7 +175,7 @@ const Sheet = (() => {
     const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
       <div class="step-header"><h2>Profile</h2>
-        <p>Who the character owes, who they know, and what they need to remember.</p></div>
+        <p>Who your character is: their ID card and portrait, their story, their Obligation, Duty or Morality, the people they know, and your notes.</p></div>
       <div class="sheet-root social-root">
         ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
       </div>`;

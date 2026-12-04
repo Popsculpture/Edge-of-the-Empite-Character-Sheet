@@ -1097,7 +1097,7 @@ const GM = (() => {
       <div class="step-header"><h2>Table ${Reference.link(build ? 'adversaries' : 'turn')}</h2>
         <p>${build ? 'Name, build and save your fights ahead of time. Enemies are copies from your dossiers, so changing one here leaves the original alone. Open one on the Table when the shooting starts.'
           : scenes ? 'Everything that is not a fight: chases, slicing, investigations, tense talks, hazards and fear. Each scene keeps its checks, trackers, the people in it and your notes.'
-          : 'Everything you run a session from. Enemies\' wounds, strain, conditions and Critical Injuries are yours alone to see.'}</p></div>
+          : 'Everything you run a session from: the Obligation or Duty check, your notes, prepared encounters, the Destiny Pool, initiative and the fight. Only you see your enemies\' wounds, strain, conditions and Critical Injuries.'}</p></div>
       ${subTabs()}
       ${build ? builderHtml() : scenes ? scenesHtml() : tableHtml()}`;
   }

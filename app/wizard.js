@@ -2375,16 +2375,16 @@ const Wizard = (() => {
     'force':      ['Force',      'Powers and upgrades'],
     'play-gear':  ['Gear',       'What you carry'],
     'play-fleet': ['Hangar',     'Ships and vehicles'],
-    'companions': ['Companions', 'Allies at your side'],
-    'social':     ['Profile',    'Contacts and notes'],
+    'companions': ['Companions', 'Droids and beasts'],
+    'social':     ['Profile',    'ID, story, contacts'],
     'jobs':       ['Job Board',  'Contracts and bounties'],
     'market':     ['Market',     'Buy and sell'],
     'crafting':   ['Crafting',   'Build and modify'],
     'reference':  ['Holocron',   'Rules on hand'],
     'map':        ['Galaxy Map', 'Jumps and star logs'],
-    'gm-campaign':    ['Campaign',    'Players and invites'],
+    'gm-campaign':    ['Campaign',    'Players, rules, data'],
     'gm-table':       ['Table',       'Run the session'],
-    'gm-dossiers':    ['Dossiers',    'Enemies and NPCs'],
+    'gm-dossiers':    ['Dossiers',    'Enemies, allies, NPCs'],
     'gm-jobs':        ['Jobs',        'Work for the crew'],
     'gm-logistics':   ['Logistics',   'Payouts and shops'],
     'gm-holonet':     ['HoloNet',     'Message your players'],
@@ -3499,7 +3499,7 @@ const Wizard = (() => {
     const c = $('#step-content');
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Game</h2>
-        <p>Select which Star Wars RPG system you are playing.</p></div>
+        <p>Pick the game line you are playing: Edge of the Empire, Age of Rebellion or Force and Destiny. It decides which careers you can take and whether your character carries Obligation, Duty or Morality.</p></div>
       <div class="game-cards" id="game-cards"></div>
       <div id="mechanic-override"></div>
       <div id="knight-box"></div>`;
@@ -3652,7 +3652,7 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Species</h2>
-        <p>Your species determines your starting characteristics, XP, and special abilities.</p></div>
+        <p>Your species sets your starting characteristics, wound and strain thresholds, starting XP and any special abilities.</p></div>
       <div class="filter-bar">
         <input type="search" id="sp-search" placeholder="Search species..." value="${($('#sp-search') || {value:''}).value || ''}">
         <select id="sp-book">
@@ -3750,7 +3750,7 @@ const Wizard = (() => {
     const g  = GAMES[state.game];
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Career</h2>
-        <p>Your career defines your role and grants 8 career skills (pick 4 to start with rank 1).</p></div>
+        <p>Your career is your role in the crew. It gives you 8 career skills, which cost less XP to train, and you pick ${Engine.careerPickCount(state)} of them to start at rank 1.</p></div>
       <div class="career-grid" id="career-grid"></div>`;
 
     const grid = $('#career-grid');
@@ -3789,9 +3789,9 @@ const Wizard = (() => {
     const career = Engine.getCareer(state.careerKey);
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Starting Specialization</h2>
-        <p>Your specialization grants 4 bonus career skills and a talent tree to purchase from. This
-        first one is free, and it is the only one that grants free skill ranks. You can buy more at
-        any time from the <strong>Talents</strong> tab, for 10 XP times the number you would then own.</p></div>
+        <p>Your specialization adds 4 more career skills, ${Engine.specPickCount(state)} of which start at rank 1, and opens its
+        talent tree. This first one is free and is the only one that gives free skill ranks. More can be
+        bought later from the <strong>Talents</strong> tab, for 10 XP times the number you would then own.</p></div>
       <div class="filter-bar">
         <input type="search" id="spec-search" placeholder="Filter specializations...">
         <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--muted);white-space:nowrap;cursor:pointer">
@@ -3886,7 +3886,7 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Spend Experience</h2>
-        <p>Characteristics first: this is the <strong>only</strong> time XP can raise them (afterwards only the Dedication talent does), and the rulebooks advise putting most of your starting XP here. Skills are below; talents${forceCapable() ? ' and Force powers are' : ' are'} the next step${forceCapable() ? 's' : ''}.</p></div>
+        <p>Raise characteristics first. This is the <strong>only</strong> time XP can buy them (later, only the Dedication talent raises one), so the rulebooks suggest spending most of your starting XP here. Skills are further down this page; talents${forceCapable() ? ' and Force powers come' : ' come'} next.</p></div>
       <div class="chars-layout">
         <div>
           <div class="xp-bar" id="xp-bar"></div>
@@ -4234,8 +4234,8 @@ const Wizard = (() => {
     if (getPlayMode() === 'play') {
       c.innerHTML = `
         <div class="step-header"><h2>Skills ${Reference.link('skills')}</h2>
-          <p>Spend the XP you earn at the table to train skills. Ranks bought here are permanent, and
-          refunds stay open so long as you have not spent past them.</p></div>
+          <p>Train skills with the XP you earn at the table. Any rank you bought can be refunded for
+          exactly what it cost, the newest first.</p></div>
         <div class="skills-section" id="species-picks-host" style="margin-bottom:20px"></div>
         ${skillTrainingHtml(false)}`;
       // Bind on the freshly-built table, never on #step-content: that element
@@ -4524,7 +4524,7 @@ const Wizard = (() => {
       c.innerHTML = `
         <div class="step-header">
           <h2>Choose Your Obligation</h2>
-          <p>Every Edge of the Empire character carries an Obligation -- a debt, crime, or responsibility that shadows their life. The GM rolls each session; when your Obligation comes up it creates complications for the group.</p>
+          <p>Every Edge of the Empire character owes something: a debt, a bounty, a promise or a crime that follows them. Before each session the GM rolls against the group's Obligation, and when yours comes up, it makes trouble for everyone.</p>
         </div>
         <div class="form-group">
           <div class="form-section-title">Obligation Type ${rollBtn('obligation', 'd100')}</div>
@@ -4566,7 +4566,7 @@ const Wizard = (() => {
       c.innerHTML = `
         <div class="step-header">
           <h2>Choose Your Duty</h2>
-          <p>Every Age of Rebellion character has a Duty -- a specific responsibility to the Rebellion. When the group's combined Duty reaches 100, your Duty triggers and the Alliance rewards the effort.</p>
+          <p>Every Age of Rebellion character has a Duty: the kind of work they do for the Alliance. Before each session the GM rolls against the group's Duty, and when yours comes up, the group is spurred on. Each time the group's Duty passes 100, its standing with the Alliance rises.</p>
         </div>
         <div class="form-group">
           <div class="form-section-title">Duty Type ${rollBtn('duty', 'd100')}</div>
@@ -4622,7 +4622,7 @@ const Wizard = (() => {
     const header = primary
       ? `<div class="step-header">
           <h2>Choose Your Morality</h2>
-          <p>Every Force and Destiny character has a Morality score reflecting their emotional balance between light and dark. It starts at 50 and shifts based on actions and Conflict throughout play.</p>
+          <p>Every Force and Destiny character has a Morality score, from the dark side at 0 to the light at 100. It starts at 50 and moves at the end of each session, depending on how much Conflict the character earned.</p>
         </div>`
       : `<div class="form-section-title" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--border)">Force Morality <span style="font-weight:400;color:var(--muted);font-size:0.85em">(optional)</span></div>
          <p style="margin:4px 0 14px;font-size:0.82rem;color:var(--muted)">You are running on the ${otherMech} mechanic, but as a Force user you can still track light/dark standing and Conflict here. This does not change your starting XP.</p>`;
@@ -4745,7 +4745,7 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Identity</h2>
-        <p>Name your character and define their history and motivations.</p></div>
+        <p>Name your character and write down where they come from and what drives them.</p></div>
       <div>
         <div class="form-section-title">Identity</div>
         <div class="details-layout">
@@ -5033,8 +5033,8 @@ const Wizard = (() => {
     if (!d.force_sensitive) {
       c.innerHTML = `
         <div class="step-header"><h2>Force Powers ${Reference.link('forcepower')}</h2>
-          <p>A Force power is rolled with Force dice equal to your Force rating, so it needs one.
-          Take a Force sensitive specialization or career and this fills in.</p></div>
+          <p>Force powers are rolled with Force dice equal to your Force rating, so you need a rating
+          first. Take a Force-sensitive career or specialization and this tab opens up.</p></div>
         <div class="empty-state">No Force rating, so no Force powers yet.</div>`;
       return;
     }
@@ -5442,11 +5442,10 @@ const Wizard = (() => {
     const career = Engine.getCareer(state.careerKey);
     c.innerHTML = `
       <div class="step-header"><h2>Add a Specialization</h2>
-        <p>A new specialization costs <strong>10 XP times the number of specializations you would then
-        own</strong>, so your next one is <strong>${cost} XP</strong>. One from another career costs
-        10 more; universal specializations carry no surcharge. You gain its talent tree and its skills
-        become career skills, but only your starting specialization ever granted free ranks.
-        You have <strong class="tt-xp-spent">${remaining} XP</strong>.</p></div>
+        <p>Your next specialization costs <strong>${cost} XP</strong> (10 XP times the number you would
+        then own), or 10 more if it belongs to another career; universal ones never cost extra. Its talent
+        tree opens and its skills become career skills, but it gives no free ranks: only your starting
+        specialization did. You have <strong class="tt-xp-spent">${remaining} XP</strong>.</p></div>
       <div class="spick-toolbar">
         <input type="search" id="spick-q" placeholder="Search specializations..." value="${esc(_ttQuery)}">
         <button class="btn btn-secondary btn-sm" data-tt-spec="__back">Back to trees</button>
@@ -6306,10 +6305,10 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Equipment ${Reference.link('gear')}</h2>
-        <p>Spend your starting credits on weapons, armor, and gear. Each character begins with
-           <strong>500 credits</strong> (plus any granted by Obligation or Duty). Restricted
-           <span class="r-badge">R</span> items normally require GM approval &mdash; use
-           <strong>Acquire Free</strong> to add anything without spending credits.</p></div>
+        <p>Spend your starting credits on weapons, armor and gear. Everyone starts with
+           <strong>500 credits</strong>, plus any extra taken for more Obligation or Duty. Restricted
+           <span class="r-badge">R</span> items usually need the GM's OK. Switch to
+           <strong>Acquire Free</strong> to add something without paying for it.</p></div>
       <div class="equip-tabs">${tabs}</div>
       <div class="equip-main">
         <div class="equip-shop">
@@ -7242,9 +7241,9 @@ const Wizard = (() => {
     }
     c.innerHTML = `
       <div class="step-header"><h2>Hangar ${Reference.link('vehicles')}</h2>
-        <p>Select a ship or vehicle for your character. Toggle <strong>Purchased</strong> to deduct the cost from
-           your starting credits. Restricted <span class="r-badge">R</span> items require GM approval.
-           Vehicles not purchased represent loaned, party-owned, or mission-assigned craft.</p></div>
+        <p>Pick a ship or vehicle for your character. Turn on <strong>Purchased</strong> to pay for it from
+           your starting credits; leave it off for a craft that is borrowed, shared with the party or
+           assigned for a mission. Restricted <span class="r-badge">R</span> craft need the GM's OK.</p></div>
       <div id="group-res"></div>
       <div class="veh-main">
         <div class="veh-shop">
@@ -7613,10 +7612,9 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Market ${Reference.link('gear')}</h2>
-        <p>Spend banked credits on new equipment, companions, and ships. Purchases settle
-        against your balance the moment you buy; what you own sells from the Sell tab
-        at half the listed price. Restricted <span class="r-badge">R</span> goods still
-        need the GM's approval.</p></div>
+        <p>Buy gear, companions and ships with your credits; the price comes off your balance
+        straight away. Anything you own sells from the Sell tab for half the listed price.
+        Restricted <span class="r-badge">R</span> goods still need the GM's OK.</p></div>
       <div id="mk-ledger">${ledgerInner()}</div>
       ${tops}
       ${view === 'shops' ? shopsHtml(shops) : view === 'sell' ? `
@@ -8663,10 +8661,10 @@ const Wizard = (() => {
 
     c.innerHTML = `
       <div class="step-header"><h2>Crafting</h2>
-        <p>Choose a template, then get its materials: buy them, or find or salvage them if the GM agrees.
-        Then make one construction check. Success builds exactly the profile below; failure loses the
-        materials. Every success past the first cuts two hours off the job, down to one. You spend
-        advantage and triumph on improvements, and the GM spends threat and despair on flaws.</p></div>
+        <p>Pick a template and gather its materials: buy them, or find or salvage them if the GM agrees.
+        Then make one construction check. Success builds exactly what the template shows; failure uses up
+        the materials. Each extra success cuts two hours off the job, down to a minimum of one. You spend
+        Advantage and Triumph on improvements, and the GM spends Threat and Despair on flaws.</p></div>
       ${state.craftLessons > 0 ? `<div class="craft-lesson">Lessons Learned: your next crafting check is ${state.craftLessons} difficulty easier. The checks below already show it.</div>` : ''}
       ${projects ? `<div class="craft-projects">${projects}</div>` : ''}
       <div class="equip-tabs">${tabs}</div>
@@ -8787,7 +8785,7 @@ const Wizard = (() => {
     const needs = todo.filter(t => t.level === 'need').length, others = todo.length - needs;
     c.innerHTML = `
       <div class="step-header"><h2>Review and Launch</h2>
-        <p>Look the build over, then take the character to the table. Nothing is locked: Creation is still there under Settings &gt; Mode whenever something needs changing.</p></div>
+        <p>Look over the build, then take the character to the table. Nothing is locked in: you can come back to Creation any time from Settings &rsaquo; Account &rsaquo; Mode.</p></div>
       <div class="review-rows">${rows}</div>
       <div class="review-launch${blocked ? ' blocked' : ''}">
         <div class="review-verdict">
@@ -10640,7 +10638,7 @@ const Wizard = (() => {
       const c = $('#step-content');
       c.innerHTML = `
         <div class="step-header"><h2>Campaign</h2>
-          <p>What this campaign plays with: parts of the app your players have, and optional rules from the books.</p></div>
+          <p>Choose what this campaign plays with: which parts of the app your players see, and which optional rules from the books are in force.</p></div>
         ${campSubTabs()}
         <div id="gm-rules-host"></div>`;
       wireCampSubs();
@@ -10654,14 +10652,14 @@ const Wizard = (() => {
       const c = $('#step-content');
       c.innerHTML = `
         <div class="step-header"><h2>Campaign</h2>
-          <p>Where this campaign's prep is kept: in step with your account, and as a file you can keep or move.</p></div>
+          <p>Keep this campaign's prep safe: sync it to your account, or save it as a file to keep or to move to another device.</p></div>
         ${campSubTabs()}
         <div id="gm-data-host"></div>`;
       wireCampSubs();
       GM.renderData($('#gm-data-host'));
       return;
     }
-    gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link you send your players, the roster, and anyone you keep out.', campSubTabs());
+    gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link for your players, the roster, and anyone you have blocked.', campSubTabs());
     wireCampSubs();
   }
   // Logistics: Payouts (the award form) and Storefronts (app/gmshops.js).
@@ -10676,7 +10674,7 @@ const Wizard = (() => {
     if (host) { const y = window.scrollY; host.innerHTML = GMShops.html(); window.scrollTo(0, y); }
   }
   function renderGmLogistics() {
-    const intro = 'What you hand out: XP, credits and items to the players you choose, and the shops they buy from.';
+    const intro = 'Reward your players with XP, credits and items, and set up the shops they can buy from.';
     if (_logSub === 'shops' && typeof GMShops !== 'undefined') {
       const c = $('#step-content');
       c.innerHTML = `
@@ -10698,7 +10696,7 @@ const Wizard = (() => {
     const c = $('#step-content');
     c.innerHTML = `
       <div class="step-header"><h2>HoloNet</h2>
-        <p>Message your players: the whole table at once, or one of them in private. Players' messages to each other are theirs alone.</p></div>
+        <p>Message your players, all at once or one at a time in private, as yourself or as someone from your Dossiers. Messages players send each other stay between them.</p></div>
       ${featureOn('holonet') ? '' : '<div class="gm-note">The HoloNet is switched off for your players, under Campaign &rsaquo; Optional Rules. They see none of it until you switch it back on.</div>'}
       <div id="gm-holonet-host" class="hn-page"></div>`;
     if (typeof Holonet === 'undefined') { $('#gm-holonet-host').innerHTML = '<div class="cart-empty">The HoloNet did not load.</div>'; return; }

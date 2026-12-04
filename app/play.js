@@ -299,9 +299,10 @@ const Play = (() => {
 
     container.innerHTML = `
       <div class="step-header"><h2>My Gear ${Reference.link('gear')}</h2>
-        <p>Everything you own, ready for the table. Equip what you wield and wear and drop what
-        you stash. New goods come from the <a href="#" data-pg-goto="market">Market</a>, and
-        what you no longer need sells from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
+        <p>Everything your character owns. Mark what you wield and wear as Equipped, and turn off
+        Carried for anything left behind so it stops counting toward encumbrance. New goods come
+        from the <a href="#" data-pg-goto="market">Market</a>, and what you no longer need sells
+        from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       <div class="play-inv">
         ${sections || `<div class="cart-empty">You own no equipment yet. Visit the
           <a href="#" data-pg-goto="market">Market</a> to change that.</div>`}
@@ -528,8 +529,8 @@ const Play = (() => {
     container.innerHTML = `
       <div class="step-header"><h2>Hangar ${Reference.link('vehicles')}</h2>
         <p>The ships and vehicles at your disposal. Name them and log their history. New hulls
-        come from the <a href="#" data-pg-goto="market">Market</a>; selling one, or handing back
-        a borrowed craft, is done from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
+        come from the <a href="#" data-pg-goto="market">Market</a>; sell one, or hand back a
+        borrowed craft, from the Market's <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       ${T ? viewBar('fleet', (T.shared.vehicles || []).length) : ''}
       <div class="play-inv play-fleet">
         ${cards || `<div class="cart-empty">No ships or vehicles yet. Visit the
@@ -610,8 +611,8 @@ const Play = (() => {
     container.innerHTML = `
       <div class="step-header"><h2>Companions</h2>
         <p>The droids and beasts that travel with you. Name them, equip them and keep their
-        story. New companions come from the <a href="#" data-pg-goto="market">Market</a>; parting
-        with one is done from its <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
+        story. New companions come from the <a href="#" data-pg-goto="market">Market</a>; part
+        with one from the Market's <a href="#" data-pg-goto="sell">Sell tab</a>.</p></div>
       ${T ? viewBar('comp', (T.shared.companions || []).length) : ''}
       <div class="play-inv play-comp">
         ${cards || `<div class="cart-empty">No companions yet. The
