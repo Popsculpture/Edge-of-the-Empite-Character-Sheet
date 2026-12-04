@@ -4653,7 +4653,7 @@ html.vp-xnarrow {
 .destiny-players { font-size: 0.8rem; min-width: 64px; text-align: center; color: var(--text); }
 html.vp-mobile .destiny-token { width: 42px; height: 42px; }
 
-/* ── Opening crawl (Dossier) ──────────────────────────────────────────── */
+/* ── Opening crawl (Profile) ──────────────────────────────────────────── */
 .crawl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .crawl-summary { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .crawl-ep { font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
@@ -4792,7 +4792,7 @@ html[data-skin="imperial"] .saber-stud { border-radius: 50% !important; }
 }
 
 /* ── Holo portrait ─────────────────────────────────────────────────────────
-   holoPortrait() in sheet.js (the Dossier) and syncTopPortrait() in
+   holoPortrait() in sheet.js (the Profile) and syncTopPortrait() in
    wizard.js (the Play-mode top bar). This is the plain framed picture; the
    hologram look is in hologram.css, so Settings > Effects > Holograms turns
    it off along with the rest. */
@@ -5219,7 +5219,7 @@ html.vp-mobile .hudl-move { width: 30px; }
 .wpn-blade { --saber: var(--blade); }
 @media (prefers-reduced-motion: reduce) { .wpn-blade { animation: none; } }
 
-/* ── Galaxy map journal (Dossier) ─────────────────────────────────────── */
+/* ── Galaxy map journal (Profile) ─────────────────────────────────────── */
 .journal-summary { font-size: 0.82rem; color: var(--muted); }
 .journal-summary b { color: var(--accent); }
 .gmap-wrap { max-width: 460px; margin: 4px auto 12px; cursor: default; }
@@ -6612,8 +6612,13 @@ html.vp-mobile .cloud-mailrow .cloud-email { min-height: 40px; }
 .sheet-view .sheet-header { display: flex !important; }
 .sheet-view .talent-tabs, .sheet-view .talent-tab-empty, .sheet-view .card-chev, .sheet-view .talent-chevron, .sheet-view .rule-link { display: none !important; }
 .sheet-view .talent-panel .talent-card { display: block !important; }
-.sheet-view .track-btn, .sheet-view .wpn-attack, .sheet-view .skill-dice-btn, .sheet-view .contacts-add-btn, .sheet-view .crit-ctl, .sheet-view .crit-heal, .sheet-view .fph-roll,
+.sheet-view .track-btn, .sheet-view .wpn-attack, .sheet-view .contacts-add-btn, .sheet-view .crit-ctl, .sheet-view .crit-heal, .sheet-view .fph-roll,
 .sheet-view .ship-shield-hint, .sheet-view .ship-report .crit-ctl, .sheet-view .crit-note, .sheet-view .veh-option { display: none !important; }
+/* The GM reads a player's skills: rank and dice pool, nothing to press. */
+.sheet-skill-rank { display: none; }
+.sheet-view .sheet-skill-rank { display: inline; margin-left: auto; padding-right: 8px; font-size: 0.72rem; color: var(--text); white-space: nowrap; }
+.sheet-view .sheet-skill-rank.none { color: var(--muted); opacity: 0.6; }
+.sheet-view .skill-dice-btn { pointer-events: none; cursor: default; min-width: 84px; }   /* room for 5 dice, so the ranks line up */
 html.vp-mobile .tb-member { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "face who" "vitals vitals" "extra extra"; }
 html.vp-mobile .tb-vitals { justify-content: flex-start; gap: 20px; }
 html.vp-mobile .tb-row .contact-input { min-height: 40px; }

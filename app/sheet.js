@@ -174,7 +174,7 @@ const Sheet = (() => {
   function renderSocial(container, state) {
     const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
     container.innerHTML = `
-      <div class="step-header"><h2>Dossier</h2>
+      <div class="step-header"><h2>Profile</h2>
         <p>Who the character owes, who they know, and what they need to remember.</p></div>
       <div class="sheet-root social-root">
         ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
@@ -943,7 +943,7 @@ const Sheet = (() => {
       `<button type="button" class="crystal${cur === k ? ' on' : ''}${k ? '' : ' skin'}" data-crystal="${k}" style="--c:${c}" aria-pressed="${cur === k}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div>`;
   }
 
-  // ── Galaxy map journal (Dossier, Play mode) ───────────────────────────
+  // ── Galaxy map journal (Profile, Play mode) ───────────────────────────
   // Every world the group jumps to, in order, with a line on what happened
   // there, plotted on a galaxy map with the route between them.
   function gridXY(grid) {
@@ -1426,7 +1426,7 @@ const Sheet = (() => {
       ${mapInfoHtml(state)}`;
   }
 
-  // The Job Board's own tab (Play mode). It was a card on the Dossier.
+  // The Job Board's own tab (Play mode). It was a card on the Profile.
   function renderJobs(container, state) {
     container.innerHTML = `
       <div class="step-header map-head"><h2>Job Board</h2>
@@ -1435,7 +1435,7 @@ const Sheet = (() => {
   }
 
   // The Galaxy Map's own page (header compass button, Play mode): the map and
-  // its journal, always open. It was a card on the Dossier until it got a page.
+  // its journal, always open. It was a card on the Profile until it got a page.
   function renderMap(container, state) {
     container.innerHTML = `
       <div class="step-header map-head"><h2>Galaxy Map</h2>
@@ -1492,7 +1492,7 @@ const Sheet = (() => {
       </div>`;
   }
 
-  // ── ID card (Dossier, Play mode) ──────────────────────────────────────
+  // ── ID card (Profile, Play mode) ──────────────────────────────────────
   const ID_DOC = { eote: 'an Imperial identity chit', aor: 'an Alliance personnel file', fad: 'a Jedi archive record' };
   function idCardBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
@@ -1879,6 +1879,7 @@ const Sheet = (() => {
         html += `
           <div class="sheet-skill-row${zebra}">
             <span class="sheet-skill-name" style="${nameCol}" data-tip-type="skill" data-tip-name="${esc(skill.name)}">${skill.name}<span class="sheet-skill-char${charOver[skill.key] ? ' swapped' : ''}"${charOver[skill.key] ? ` title="Rolled off ${esc(useChar)} instead of ${esc(skill.characteristic)}"` : ''}>${(charOver[skill.key] || skill.characteristic).slice(0,3).toUpperCase()}</span>${gearRanks[skill.key] ? `<span class="skill-from-gear" title="${gearRanks[skill.key]} rank(s) from equipped gear">+${gearRanks[skill.key]} gear</span>` : ''}${namedBy[skill.key] ? `<span class="skill-named-by" title="${esc(namedBy[skill.key].join(', '))}">${esc(namedBy[skill.key][0])}</span>` : ''}</span>
+            <span class="sheet-skill-rank${rank ? '' : ' none'}">Rank ${rank}</span>
             <button class="skill-dice skill-dice-btn" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}"${optsAttr(derived, skill.name, { seeded: true })} title="Send ${seeds.join(' + ')} to the dice pool" aria-label="Roll ${esc(skill.name)}: ${seeds.join(' + ')}">${dicePool(charVal, rank, setbackOut[skill.key], boost, adv)}</button>
           </div>`;
       }
@@ -2462,7 +2463,7 @@ const Sheet = (() => {
     return 'launch';
   }
 
-  // ── Job board (Dossier, Play mode) ────────────────────────────────────
+  // ── Job board (Profile, Play mode) ────────────────────────────────────
   // The work the character has taken on (state.jobs: {id, title, client,
   // pay, status, note, t, paidT}): contracts, bounties, smuggling runs. A job
   // is open, then done and waiting for its pay, then paid; or it failed.
