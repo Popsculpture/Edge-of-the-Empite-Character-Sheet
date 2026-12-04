@@ -9808,7 +9808,7 @@ const Wizard = (() => {
         playing: () => getPlayMode() === 'play',
         charId: () => state.id,
         seed: skill => (state.speciesKey && Sheet.skillSeed ? Sheet.skillSeed(state, Engine.derive(state), skill) : null),
-        answer: (id, roll) => Cloud.table.answerCall(id, roll),
+        answer: (id, roll, spend) => Cloud.table.answerCall(id, roll, spend),
         // The tray lives on the Sheet tab; a call shows it on whichever tab is open.
         show: () => document.body.classList.add('dc-anywhere'),
       });
@@ -10712,6 +10712,7 @@ const Wizard = (() => {
       log: calls => { const tv = Cloud.table.view(); return tv.table && GM.desk() === tv.table.id ? GM.logRolls(calls) : []; },
       rolls: () => GM.rolls(),
       dropRoll: id => GM.dropRoll(id),
+      setGmSpend: (id, words) => GM.setRollSpend(id, words),
       show: () => document.body.classList.add('dc-anywhere'),
       hide: () => document.body.classList.remove('dc-anywhere'),
       icon: Sheet.DICE_ICON,

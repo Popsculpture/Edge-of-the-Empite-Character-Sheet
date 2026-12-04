@@ -145,7 +145,10 @@ test('the GM keeps each roll that comes back once, and says which calls to clear
   assert.deepEqual(Calls.logRolled(log, [rolled('a'), { id: 'w', status: 'waiting' }, rolled('b', { src: '' })]), ['a', 'b']);
   assert.equal(log.length, 2);
   assert.deepEqual(log[0], { id: 'a', src: 'scene:s1:k1', group: 'g1', who: 'Mannix', uid: 'ann', skill: 'Cool', difficulty: 2, text: 'Hold your nerve',
-    result: { s: 1, a: 0, tr: 0, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'Cool check' }, at: 1, rolledAt: 2 });
+    result: { s: 1, a: 0, tr: 0, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'Cool check' }, at: 1, rolledAt: 2, spend: [], gmSpend: [] });
+  Calls.logRolled(log, [rolled('s', { spend: ['Advantage: Recover 1 strain ×2', '', 7] })]);
+  assert.deepEqual(log[log.length - 1].spend, ['Advantage: Recover 1 strain ×2', '7'], 'the player\'s spends ride along, tidied');
+  log.pop();
   assert.deepEqual(Calls.logRolled(log, [rolled('a')]), ['a'], 'one already kept is still to be cleared');
   assert.equal(log.length, 2, 'but not kept twice');
   const many = Array.from({ length: 90 }, (_, i) => rolled('r' + i));
@@ -153,6 +156,36 @@ test('the GM keeps each roll that comes back once, and says which calls to clear
   assert.equal(log.length, Calls.LOG_MAX);
   assert.equal(log[log.length - 1].id, 'r89', 'the newest are kept');
   assert.deepEqual(Calls.tidyLog([log[0], log[0], { id: 'x' }, null]).length, 1, 'tidying drops repeats and entries with no roll');
+});
+
+test('a pick-list keeps to what the roll made, counts repeats, and says what it bought', () => {
+  const Calls = require('../app/calls.js');
+  const opts = [{ c: 1, t: 'Recover 1 strain', rep: true, fx: 'strain' }, { c: 2, t: 'Finish faster' }, { c: 1, t: 'Cool: Recover 3 strain per Triumph', fx: 'strain', per: 3 }];
+  const p = {};
+  Calls.pickSet(opts, p, 1, 1, 3, true);           // a box: 2 of 3
+  Calls.pickSet(opts, p, 0, 1, 3, false);          // a step: 3 of 3
+  Calls.pickSet(opts, p, 0, 1, 3, false);          // over budget: refused
+  assert.deepEqual(p, { 0: 1, 1: 1 });
+  assert.equal(Calls.pickUsed(opts, p), 3);
+  Calls.pickSet(opts, p, 1, 0, 3, true);           // unticked
+  Calls.pickSet(opts, p, 0, 1, 3, false);
+  Calls.pickSet(opts, p, 1, 1, 3, true);           // 2 + 2 > 3: refused
+  assert.deepEqual(p, { 0: 2 });
+  Calls.pickSet(opts, p, 2, 1, 3, true);
+  assert.deepEqual(Calls.pickWords('Advantage', opts, p), ['Advantage: Recover 1 strain ×2', 'Advantage: Cool: Recover 3 strain per Triumph']);
+  assert.equal(Calls.pickStrain(opts, p), 5);
+  assert.equal(Calls.pickHtml('tray', 'a', 'Spend', opts, 0, p), '', 'nothing to spend, no list');
+  assert.match(Calls.pickHtml('tray', 'a', 'Spend', opts, 3, p), /0 of 3 left/);
+  assert.equal(Calls.tidySpend(Array.from({ length: 20 }, (_, i) => 'x' + i)).length, Calls.SPEND_MAX);
+});
+
+test('the player\'s spends go back with the roll', async () => {
+  const { gm, ann } = await table();
+  await gm.seat.callCheck({ skill: 'Cool', difficulty: 1 }, ['ann']);
+  await tick();
+  await ann.seat.answerCall(ann.view().calls[0].id, roll, ['Advantage: Recover 1 strain ×2', '  ', 'x'.repeat(200)]);
+  await tick();
+  assert.deepEqual(gm.view().calls[0].spend, ['Advantage: Recover 1 strain ×2', 'x'.repeat(120)]);
 });
 
 test('a roll is tidied to whole numbers in range and known dice', () => {

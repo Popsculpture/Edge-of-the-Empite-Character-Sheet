@@ -1989,6 +1989,32 @@ body.gm-mode .dcg-toggle { display: inline-flex; }
 .dcg-note { color: var(--accent); font-size: 0.75rem; min-height: 1em; margin-top: 4px; }
 .dcg-sub { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 6px 0 3px; }
 .dcg-lists .sc-calls { margin: 0; }
+/* Spending a called roll's Advantage and Triumph (the player) or its
+   Threat and Despair (the GM): a pick-list against what the roll made. */
+.dc-cspend:empty { display: none; }
+.dc-cspend { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+.pk { flex: 1 1 260px; min-width: 0; font-size: 0.78rem; }
+.pk-h { color: var(--accent); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+.pk-left { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.pk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; line-height: 1.35; }
+.pk-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; width: 100%; }
+.pk-row.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.pk-row input:disabled + .pk-cost, .pk-row input:disabled ~ span { opacity: 0.45; }
+.pk-cost { flex: none; font-style: normal; font-weight: 700; min-width: 16px; text-align: center; color: var(--accent); }
+.pk-step { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.pk-step button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer; }
+.pk-step button:disabled { opacity: 0.35; cursor: default; }
+.pk-step b { min-width: 12px; text-align: center; }
+.pk-done { color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+.sc-spend { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
+.sc-spend:empty { display: none; }
+.pk-lines { flex: 1 1 100%; display: flex; flex-direction: column; gap: 1px; }
+.pk-line { font-size: 0.74rem; color: var(--muted); }
+.pk-line.pk-gm { color: var(--danger, #e66); }
+.pk-open { background: none; border: 1px dashed var(--border); border-radius: 4px; color: var(--muted); font-size: 0.72rem; padding: 2px 8px; cursor: pointer; }
+.pk-open:hover { color: var(--text); border-color: var(--accent); }
+.pk-acts { flex: 1 1 100%; display: flex; gap: 6px; }
 .dc-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 /* Top and right padding leave room for the minus badge, which pokes out past
    each chip's corner and would otherwise be clipped by the scrolling pool. */

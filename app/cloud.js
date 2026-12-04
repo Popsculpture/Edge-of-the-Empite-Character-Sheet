@@ -980,13 +980,17 @@ const Cloud = (() => {
       }
       return to.length;
     }
-    // The player sends their roll back. A call is answered once.
-    async function answerCall(cid, roll) {
+    // The player sends their roll back, with how they spend its Advantage
+    // and Triumph (up to 12 lines of words). A call is answered once.
+    async function answerCall(cid, roll, spend) {
       if (!table) throw new Error('You are not in a campaign.');
       const c = calls.find(x => x.id === cid && x.to === me.uid);
       if (!c) throw new Error('The GM took that call back.');
       if (c.status !== 'waiting') throw new Error('That check is already answered.');
-      await backend.answerCall(table.id, cid, { status: 'rolled', result: tidyCallRoll(roll), rolledAt: Date.now() });
+      const patch = { status: 'rolled', result: tidyCallRoll(roll), rolledAt: Date.now() };
+      const words = (Array.isArray(spend) ? spend : []).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 120)).filter(Boolean).slice(0, 12);
+      if (words.length) patch.spend = words;
+      await backend.answerCall(table.id, cid, patch);
     }
     // The GM takes a call back, or clears an answered one.
     async function dropCall(cid) {
@@ -1581,7 +1585,7 @@ const Cloud = (() => {
     award: act((t, uids, xp, credits, note, items) => t.award(uids, xp, credits, note, items)),
     cancelAward: act((t, id) => t.cancelAward(id)),
     callCheck: act((t, check, uids) => t.callCheck(check, uids)),
-    answerCall: act((t, id, roll) => t.answerCall(id, roll)),
+    answerCall: act((t, id, roll, spend) => t.answerCall(id, roll, spend)),
     dropCall: act((t, id) => t.dropCall(id)),
     setDestiny: act((t, l, d) => t.setDestiny(l, d)),
     flipDestiny: act(t => t.flipDestiny()),

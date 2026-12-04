@@ -72,9 +72,9 @@ const GMCalls = (() => {
   function listsHtml(T) {
     const waiting = ((T && T.calls) || []).filter(c => c.status === 'waiting').sort((a, b) => (b.at || 0) - (a.at || 0));
     const rolls = (hooks.rolls ? hooks.rolls() : []).slice(-6).reverse();
-    const row = (who, what, out, small, act, id, label) => `<li class="sc-call-row${out.cls}"><b>${esc(who)}</b>
+    const row = (who, what, out, small, act, id, label, extra) => `<li class="sc-call-row${out.cls}"><b>${esc(who)}</b>
         <span>${esc(what)}</span><span class="sc-call-out">${out.html}</span>${small ? `<small>${esc(small)}</small>` : ''}
-        <button type="button" class="sc-x" data-dcg="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}">&times;</button></li>`;
+        <button type="button" class="sc-x" data-dcg="${act}" data-id="${esc(id)}" aria-label="${label}" title="${label}">&times;</button>${extra || ''}</li>`;
     let h = '';
     if (waiting.length) {
       h += `<div class="dcg-sub">Waiting<span class="sell-count">${waiting.length}</span></div><ul class="sc-calls">${waiting.map(c =>
@@ -83,7 +83,7 @@ const GMCalls = (() => {
     if (rolls.length) {
       h += `<div class="dcg-sub">Latest rolls</div><ul class="sc-calls">${rolls.map(e =>
         row(e.who || 'A player', Calls.title(e), { cls: e.result.s > 0 ? ' ok' : ' bad', html: esc(Calls.summary(e.result)) },
-          Calls.diceLine(e.result.dice), 'unlog', e.id, 'Remove from the log')).join('')}</ul>`;
+          Calls.diceLine(e.result.dice), 'unlog', e.id, 'Remove from the log', Calls.spendBoxHtml(e))).join('')}</ul>`;
     }
     return h;
   }
@@ -217,6 +217,23 @@ const GMCalls = (() => {
       else if (a === 'send') send(b.dataset.to);
       else if (a === 'take') hooks.drop(b.dataset.id).catch(err => { note = (err && err.message) || String(err); paint(); });
       else if (a === 'unlog') { if (hooks.dropRoll) hooks.dropRoll(b.dataset.id); paint(); if (hooks.redraw) hooks.redraw(); }
+    });
+    // Spending a roll's Threat and Despair, wherever the roll is listed.
+    const rollOf = id => (hooks.rolls ? hooks.rolls() : []).find(x => x.id === id);
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-gmspend]');
+      if (!b) return;
+      const r = rollOf(b.dataset.id);
+      if (!r) return;
+      if (b.dataset.gmspend === 'open') { if (typeof Dice !== 'undefined') Calls.gmSpendOpen(r, Dice.spendLists(r.skill)); return; }
+      const words = Calls.gmSpendDone(r, b.dataset.gmspend === 'save');
+      if (words && hooks.setGmSpend) hooks.setGmSpend(r.id, words);
+      paint();
+      if (hooks.redraw) hooks.redraw();
+    });
+    Calls.onPick('gm', (scope, kind, i, d, set) => {
+      const r = rollOf(scope.slice(3));
+      if (r) Calls.gmSpendPick(r, kind, i, d, set);
     });
     document.addEventListener('input', e => {
       const f = e.target.closest && e.target.closest('[data-dcg-in]');

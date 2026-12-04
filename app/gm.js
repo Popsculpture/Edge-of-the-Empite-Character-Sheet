@@ -807,7 +807,15 @@ const GM = (() => {
     return `<li class="sc-call-row ${r.s > 0 ? 'ok' : 'bad'}"><b>${esc(e.who || 'A player')}</b>
           <span class="sc-call-out">${esc(Calls.summary(r))}</span>
           ${Calls.diceLine(r.dice) ? `<small>${esc(Calls.diceLine(r.dice))}</small>` : ''}
-          <button type="button" class="sc-x" data-gm-act="${act}" data-id="${esc(e.id)}" aria-label="Remove this roll from the log" title="Remove">&times;</button></li>`;
+          <button type="button" class="sc-x" data-gm-act="${act}" data-id="${esc(e.id)}" aria-label="Remove this roll from the log" title="Remove">&times;</button>
+          ${Calls.spendBoxHtml(e)}</li>`;
+  }
+  // The GM's Threat and Despair spends on a logged roll (app/calls.js).
+  function setRollSpend(id, words) {
+    const e = get().rolls.find(x => x.id === id);
+    if (!e) return;
+    e.gmSpend = Calls.tidySpend(words);
+    save();
   }
   // Rolls that came back (Cloud: rolled calls): kept on the desk. Gives
   // back the ids now logged, for the cloud to clear.
@@ -1503,7 +1511,7 @@ const GM = (() => {
     showView(v) { _view = viewOf(v); },
     // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
     dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),
-    showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights, logRolls, dropRoll, rolls: () => get().rolls,
+    showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights, logRolls, dropRoll, setRollSpend, rolls: () => get().rolls,
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 

@@ -44,6 +44,8 @@ const Dice = (() => {
   // {id, title, text, send(roll) -> promise, onLeave()}. The roll that
   // answers it, and how many other calls wait.
   let call = null, callRoll = null, pendingN = 0, onPending = null;
+  // How the player spends that roll's Advantage and Triumph (Calls.pickHtml).
+  let callLists = null, callPick = { a: {}, tr: {} }, callBudget = { a: 0, tr: 0 };
   // What kind of check seeded the pool: 'combat' (attack buttons), 'skill'
   // (sheet skill dice, with the skill name), or 'generic' (pool built by hand
   // in the tray). Drives which spend-your-results tips a roll offers.
@@ -167,7 +169,7 @@ const Dice = (() => {
     },
     generic: {
       a: [
-        { c: 1, t: 'Recover 1 strain (repeatable)' },
+        { c: 1, t: 'Recover 1 strain (repeatable)', fx: 'strain' },
         { c: 1, t: 'Add a boost die to an ally\'s next check' },
         { c: 1, t: 'Notice a useful detail, shortcut, or opening others missed' },
         { c: 2, t: 'Finish the task faster, quieter, or better than expected' },
@@ -201,6 +203,23 @@ const Dice = (() => {
       'Cool':        { a: 'Spot a complication early, or something you can exploit', tr: 'Recover 3 strain per Triumph', h: 'You miss a vital detail or event', de: 'Staggered for a round, overwhelmed by the chaos' },
     },
   };
+
+  // A check's spends as pick-lists (app/calls.js pickHtml): the general
+  // ones, with the skill's own first. "(repeatable)" ones take a count. fx
+  // says what the app can do itself: 'strain' is strain recovered, per
+  // pick (3 for Cool's Triumph).
+  const TIP_FX = { 'Cool:tr': { fx: 'strain', per: 3 } };
+  function spendLists(skill) {
+    const lib = SPEND.generic, sk = SPEND.skills[skill] || {};
+    const tip = k => {
+      const v = sk[k];
+      if (!v) return [];
+      const m = /^(\d+):\s*(.*)$/.exec(v);
+      return [Object.assign({ c: m ? +m[1] : 1, t: `${skill}: ${m ? m[2] : v}` }, TIP_FX[skill + ':' + k] || {})];
+    };
+    const mark = list => list.map(o => Object.assign({}, o, { rep: /\(repeatable\)/.test(o.t), t: o.t.replace(/\s*\(repeatable\)/, '') }));
+    return { a: mark(tip('a').concat(lib.a)), tr: mark(tip('tr').concat(lib.tr)), h: mark(tip('h').concat(lib.h)), de: mark(tip('de').concat(lib.de)) };
+  }
 
   // Result symbols drawn with the Edge of the Empire symbol font (see .es /
   // @font-face in the stylesheet). Each entry is [glyph letter, canonical
@@ -726,13 +745,30 @@ const Dice = (() => {
   const heldCall = () => (call ? call.id : '');
   // The GM took the call back (or it was answered on another device).
   function dropCall(id) { if (call && call.id === id) leaveCall(); }
+  const pk = () => (typeof Calls !== 'undefined' ? Calls : null);
+  function spendBoxHtml() {
+    const C = pk();
+    if (!C || !callLists) return '';
+    return C.pickHtml('tray', 'a', 'Spend your Advantage', callLists.a, callBudget.a, callPick.a)
+      + C.pickHtml('tray', 'tr', 'Spend your Triumph', callLists.tr, callBudget.tr, callPick.tr);
+  }
+  function paintSpend() {
+    const el = document.getElementById('dc-cspend');
+    if (el) el.innerHTML = spendBoxHtml();
+  }
   function sendCall(btn) {
     if (!call || !callRoll || btn.disabled) return;
-    const was = call, out = callRoll;
+    const was = call, out = callRoll, C = pk();
+    const spend = C && callLists ? C.pickWords('Advantage', callLists.a, callPick.a).concat(C.pickWords('Triumph', callLists.tr, callPick.tr)) : [];
+    const strain = C && callLists ? C.pickStrain(callLists.a, callPick.a) + C.pickStrain(callLists.tr, callPick.tr) : 0;
     btn.disabled = true;
     btn.textContent = 'Sending…';
-    Promise.resolve().then(() => was.send(out)).then(() => {
+    Promise.resolve().then(() => was.send(out, spend)).then(() => {
       btn.textContent = 'Sent to the GM';
+      // The picks are fixed now; what the app can do, it does.
+      const box = document.getElementById('dc-cspend');
+      if (box) box.innerHTML = spend.length ? `<div class="pk-done">${spend.map(esc).join('<br>')}</div>` : '';
+      if (strain > 0) document.dispatchEvent(new CustomEvent('sw:dice-apply', { detail: { kind: 'strain', n: strain } }));
       if (call === was) { call = null; callRoll = null; renderCall(); }
       if (was.onLeave) was.onLeave();
     }, err => {
@@ -1278,7 +1314,9 @@ const Dice = (() => {
       <div class="dc-tip-note">Initiative is a Simple check: no difficulty dice. The HUD's Initiative panel puts your slot in order.</div></div></div>`;
   }
 
-  function tipsHtml(t, netA, netS) {
+  // called: the roll answers the GM's call, whose own pick-list covers
+  // Advantage and Triumph.
+  function tipsHtml(t, netA, netS, called) {
     if (ctxType === 'craft') return craftTipsHtml(t, netA, netS);
     if (ctxType === 'init') return initTipsHtml(t);
     if (ctxType === 'force') return fp ? `<div class="dc-tips dc-fp" id="dc-fp">${fpPanelHtml()}</div>` : forceTipsHtml(t);
@@ -1298,11 +1336,11 @@ const Dice = (() => {
       : '';
 
     const out = [];
-    if (netA > 0) {
+    if (netA > 0 && !called) {
       out.push(section('a', `Spend ${netA} Advantage`,
         list(lib.a, netA, skill && skill.a ? `${ctxSkill}: ${skill.a}` : '')));
     }
-    if (t.tr > 0) {
+    if (t.tr > 0 && !called) {
       out.push(section('tr', `Spend ${t.tr} Triumph`,
         list(lib.tr, t.tr, skill && skill.tr ? `${ctxSkill}: ${skill.tr}` : ''),
         ctxType === 'combat' ? 'A Triumph can also buy any Advantage option, whatever its cost.' : ''));
@@ -1384,7 +1422,10 @@ const Dice = (() => {
       const dice = {};
       perDie.forEach(p => { dice[p.d] = (dice[p.d] || 0) + 1; });
       callRoll = { s: netS, a: netA, tr: t.tr || 0, de: t.de || 0, lt: t.lt || 0, dk: t.dk || 0, dice, label: labelText.slice(0, 80) };
-      callBox = `<div class="dc-call-send"><button type="button" class="dc-btn dc-roll" data-dc="call-send">Send to the GM</button>
+      callLists = spendLists(ctxSkill);
+      callPick = { a: {}, tr: {} };
+      callBudget = { a: Math.max(0, netA), tr: t.tr || 0 };
+      callBox = `<div class="dc-cspend" id="dc-cspend">${spendBoxHtml()}</div><div class="dc-call-send"><button type="button" class="dc-btn dc-roll" data-dc="call-send">Send to the GM</button>
         <span class="dc-call-err" role="status"></span></div>`;
     }
     const main = `
@@ -1400,7 +1441,7 @@ const Dice = (() => {
     // A Force power's roll puts its effect and Commit button beside the dice.
     res.innerHTML = (fp && ctxType === 'force'
       ? `<div class="dc-fpgrid"><div class="dc-fpmain">${main}</div><div class="dc-fpfx" id="dc-fpfx">${fpFxHtml()}</div></div>`
-      : main) + tipsHtml(t, netA, netS);
+      : main) + tipsHtml(t, netA, netS, !!call);
     res.style.setProperty('--land', land + 'ms');
     renderDamage();
     res.classList.add('show');
@@ -1505,7 +1546,16 @@ const Dice = (() => {
     });
   }
 
-  function init() { buildConsole(); wire(); }
+  function init() {
+    buildConsole(); wire();
+    // The call's pick-list (app/calls.js runs one listener for them all).
+    const C = pk();
+    if (C) C.onPick('tray', (scope, kind, i, d, set) => {
+      if (!callLists || !callLists[kind] || !callRoll) return;
+      C.pickSet(callLists[kind], callPick[kind], i, d, callBudget[kind], set);
+      paintSpend();
+    });
+  }
 
   // Tray controls for the phone menu's Dice bar.
   function isOpen() {
@@ -1537,7 +1587,7 @@ const Dice = (() => {
     setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider,
     holdCall, setPending, heldCall, dropCall,
     // What the tray holds now: for the GM's Call for it (app/gmcalls.js).
-    context: () => ({ skill: ctxSkill, difficulty: pool.difficulty, note: gearNote, label: labelText }) };
+    context: () => ({ skill: ctxSkill, difficulty: pool.difficulty, note: gearNote, label: labelText }), spendLists };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);
