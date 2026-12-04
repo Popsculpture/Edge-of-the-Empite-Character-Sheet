@@ -40,6 +40,10 @@ const Dice = (() => {
   // cybernetic characteristic), named so the player can see why the pool is
   // what it is. Shown under the label while the check is in the tray.
   let gearNote = '', noteLabel = '', nextNoteLabel = '';
+  // A check the GM called for, while the tray holds it (app/calls.js):
+  // {id, title, text, send(roll) -> promise, onLeave()}. The roll that
+  // answers it, and how many other calls wait.
+  let call = null, callRoll = null, pendingN = 0, onPending = null;
   // What kind of check seeded the pool: 'combat' (attack buttons), 'skill'
   // (sheet skill dice, with the skill name), or 'generic' (pool built by hand
   // in the tray). Drives which spend-your-results tips a roll offers.
@@ -242,6 +246,7 @@ const Dice = (() => {
     el.innerHTML = `
       <button class="dc-collapse" data-dc="toggle"></button>
       <div class="dc-inner">
+        <div class="dc-call" id="dc-call" hidden></div>
         <div class="dc-label" id="dc-label"></div>
         <div class="dc-gear-note" id="dc-gear-note" style="display:none"></div>
         <div class="dc-opts-host" id="dc-opts"></div>
@@ -679,7 +684,68 @@ const Dice = (() => {
         <button type="button" class="dc-odds-btn" data-dc="odds" title="Hide the odds">Never tell me the odds</button></div>`;
   }
 
+  // ── A check the GM called for ──
+  // The tray holds one at a time: it says what was called and, once the
+  // dice are rolled, offers to send the roll to the GM. Seeding another
+  // check, or "Later", sets it aside; it waits under "Pending call".
+  function renderCall() {
+    const el = document.getElementById('dc-call');
+    if (!el) return;
+    if (call) {
+      el.hidden = false;
+      el.className = 'dc-call';
+      el.innerHTML = `<div class="dc-call-h"><span class="dc-call-tag">The GM calls for</span> <b>${esc(call.title)}</b>
+          <button type="button" class="dc-call-later" data-dc="call-later" title="Set this check aside: it waits under Pending call">Later</button></div>
+        ${call.text ? `<div class="dc-call-text">${esc(call.text)}</div>` : ''}
+        ${pendingN > 0 ? `<div class="dc-call-more">${pendingN === 1 ? 'One more call waits' : pendingN + ' more calls wait'} after this one.</div>` : ''}`;
+    } else if (pendingN > 0) {
+      el.hidden = false;
+      el.className = 'dc-call dc-call-wait';
+      el.innerHTML = `<button type="button" class="dc-btn dc-call-open" data-dc="call-open">Pending call${pendingN === 1 ? '' : 's'} from the GM: ${pendingN}</button>`;
+    } else { el.hidden = true; el.innerHTML = ''; }
+  }
+  function leaveCall() {
+    const was = call;
+    call = null; callRoll = null;
+    renderCall();
+    const b = document.querySelector('.dc-call-send');
+    if (b) b.remove();
+    if (was && was.onLeave) was.onLeave();
+  }
+  // info: {id, title, text, send, onLeave}. Call it after seeding the pool.
+  function holdCall(info) {
+    call = info || null; callRoll = null;
+    renderCall();
+    flash();
+  }
+  function setPending(n, open) {
+    pendingN = Math.max(0, n | 0);
+    onPending = typeof open === 'function' ? open : null;
+    renderCall();
+  }
+  const heldCall = () => (call ? call.id : '');
+  // The GM took the call back (or it was answered on another device).
+  function dropCall(id) { if (call && call.id === id) leaveCall(); }
+  function sendCall(btn) {
+    if (!call || !callRoll || btn.disabled) return;
+    const was = call, out = callRoll;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    Promise.resolve().then(() => was.send(out)).then(() => {
+      btn.textContent = 'Sent to the GM';
+      if (call === was) { call = null; callRoll = null; renderCall(); }
+      if (was.onLeave) was.onLeave();
+    }, err => {
+      btn.disabled = false;
+      btn.textContent = 'Send to the GM';
+      const why = btn.parentNode && btn.parentNode.querySelector('.dc-call-err');
+      if (why) why.textContent = (err && err.message) || 'That did not go through. Try again.';
+    });
+  }
+
   function setPoolFromUpgrade(label, ability, prof, difficulty, context, skill, boost, force, adv, note) {
+    // Another check takes the tray: a call it held waits for later.
+    if (call) leaveCall();
     autoAdv = Math.max(0, adv | 0);
     gearNote = note || '';
     // What the note is headed with: a button may say (a scene's check says
@@ -1312,6 +1378,15 @@ const Dice = (() => {
         lt: t.lt || 0, dk: t.dk || 0, force: forceOnly, label: labelText, dice, vehicle: !!(hit && hit.vehicle) } }));
     }
     critTimes = 1; critRes = null;
+    // A roll that answers the GM's call: what goes back, and the button.
+    let callBox = '';
+    if (call) {
+      const dice = {};
+      perDie.forEach(p => { dice[p.d] = (dice[p.d] || 0) + 1; });
+      callRoll = { s: netS, a: netA, tr: t.tr || 0, de: t.de || 0, lt: t.lt || 0, dk: t.dk || 0, dice, label: labelText.slice(0, 80) };
+      callBox = `<div class="dc-call-send"><button type="button" class="dc-btn dc-roll" data-dc="call-send">Send to the GM</button>
+        <span class="dc-call-err" role="status"></span></div>`;
+    }
     const main = `
       <div class="dc-vrow">${scope}
       <div class="dc-verdict">
@@ -1321,7 +1396,7 @@ const Dice = (() => {
       ${dmgBox ? '<div class="dc-dmg" id="dc-dmg"></div>' : ''}
       ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash — nothing happens</span></div>'}
       <div class="dc-perdie">${strip}</div>
-      <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>`;
+      <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>${callBox}`;
     // A Force power's roll puts its effect and Commit button beside the dice.
     res.innerHTML = (fp && ctxType === 'force'
       ? `<div class="dc-fpgrid"><div class="dc-fpmain">${main}</div><div class="dc-fpfx" id="dc-fpfx">${fpFxHtml()}</div></div>`
@@ -1385,6 +1460,9 @@ const Dice = (() => {
         renderOdds();
         return;
       }
+      if (t.dataset.dc === 'call-send') { sendCall(t); return; }
+      if (t.dataset.dc === 'call-later') { leaveCall(); return; }
+      if (t.dataset.dc === 'call-open') { if (onPending) onPending(); return; }
       if (t.dataset.dc === 'roll') roll();
       else if (t.dataset.dc === 'clear') clearPool();
       else if (t.dataset.dc === 'toggle') {
@@ -1456,7 +1534,8 @@ const Dice = (() => {
   }
 
   return { lastCraft: () => lastCraft, init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
-    setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider };
+    setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider,
+    holdCall, setPending, heldCall, dropCall };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

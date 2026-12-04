@@ -17,6 +17,7 @@ rules_version = '2';
 //   tables/{code}/private/invite   which invite is current: the GM's only
 //   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
 //   tables/{code}/awards/{id}      XP, credits and items from the GM, until collected
+//   tables/{code}/calls/{id}       a check the GM calls for, and the player's roll: GM and player only
 //   tables/{code}/state/{doc}      the Destiny Pool, the initiative round, the session roll
 //   tables/{code}/initiative/{id}  one initiative slot each
 //   tables/{code}/vehicles/{id}    a ship a player shares, and its crew seats
@@ -184,6 +185,47 @@ service cloud.firestore {
           && request.resource.data.credits is int && request.resource.data.credits >= 0 && request.resource.data.credits <= 1000000
           && request.resource.data.note is string && request.resource.data.note.size() <= 120;
         allow read, delete: if isGm() || (signedIn() && resource.data.to == request.auth.uid);
+      }
+
+      // Checks the GM calls for: one per player called. The GM writes and
+      // removes them; the player it is for answers it once, with their roll,
+      // and may then add how they spend its Advantage ('spend'). Only the GM
+      // and that player see it.
+      match /calls/{cid} {
+        function callOk(d) {
+          return d.keys().hasOnly(['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend'])
+            && d.to is string && d.charId is string && d.charName is string && d.charName.size() <= 80
+            && d.skill is string && d.skill.size() > 0 && d.skill.size() <= 40
+            && d.difficulty is int && d.difficulty >= 0 && d.difficulty <= 5
+            && d.text is string && d.text.size() <= 200
+            && d.from is string && d.from.size() <= 80
+            && d.group is string && d.group.size() <= 40
+            && (!('src' in d) || (d.src is string && d.src.size() <= 80))
+            && (!('gmSpend' in d) || (d.gmSpend is list && d.gmSpend.size() <= 12))
+            && d.at is int && d.status in ['waiting', 'rolled'];
+        }
+        function rollOk(r) {
+          return r is map && r.keys().hasOnly(['s', 'a', 'tr', 'de', 'lt', 'dk', 'dice', 'label'])
+            && r.s is int && r.a is int && r.tr is int && r.de is int && r.lt is int && r.dk is int
+            && r.dice is map && r.dice.size() <= 7
+            && r.label is string && r.label.size() <= 80;
+        }
+        function spendOk(d) {
+          return !('spend' in d) || (d.spend is list && d.spend.size() <= 12);
+        }
+        allow read: if isGm() || (signedIn() && resource.data.to == request.auth.uid);
+        allow create: if isGm() && callOk(request.resource.data)
+          && request.resource.data.status == 'waiting'
+          && exists(/databases/$(database)/documents/tables/$(code)/members/$(request.resource.data.to));
+        allow update: if (isGm() && callOk(request.resource.data))
+          || (signedIn() && resource.data.to == request.auth.uid && resource.data.status == 'waiting'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'result', 'rolledAt', 'spend'])
+            && request.resource.data.status == 'rolled' && rollOk(request.resource.data.result)
+            && request.resource.data.rolledAt is int && spendOk(request.resource.data))
+          || (signedIn() && resource.data.to == request.auth.uid && resource.data.status == 'rolled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['spend'])
+            && spendOk(request.resource.data));
+        allow delete: if isGm() || (signedIn() && resource.data.to == request.auth.uid);
       }
 
       // What the table shares. Everyone at the table reads it.

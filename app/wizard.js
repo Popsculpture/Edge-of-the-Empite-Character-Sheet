@@ -9799,6 +9799,19 @@ const Wizard = (() => {
       });
       Cloud.table.onChange(Holonet.update);
     }
+    // Checks the GM calls for: the player's tray opens with the check loaded.
+    if (typeof Calls !== 'undefined') {
+      Calls.init({
+        view: () => Cloud.table.view(),
+        playing: () => getPlayMode() === 'play',
+        charId: () => state.id,
+        seed: skill => (state.speciesKey && Sheet.skillSeed ? Sheet.skillSeed(state, Engine.derive(state), skill) : null),
+        answer: (id, roll) => Cloud.table.answerCall(id, roll),
+        // The tray lives on the Sheet tab; a call shows it on whichever tab is open.
+        show: () => document.body.classList.add('dc-anywhere'),
+      });
+      Cloud.table.onChange(Calls.update);
+    }
     document.addEventListener('change', e => {
       const f = e.target.closest && e.target.closest('[data-duty-val]');
       if (!f) return;
@@ -10683,8 +10696,13 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
-      // A scene's check, called for on the HoloNet's channel for everyone.
-      call: text => Cloud.table.sendMessage('all', text),
+      // A scene's check, called for: every player with a character here
+      // gets it in their dice tray (app/calls.js).
+      call: check => {
+        const v = Cloud.table.view();
+        return Cloud.table.callCheck(check, (v.members || []).filter(m => m.charId).map(m => m.uid));
+      },
+      dropCall: id => Cloud.table.dropCall(id),
     });
     if (typeof GMShops !== 'undefined') GMShops.init({
       lib: () => GM.get(), save: () => GM.save(),

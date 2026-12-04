@@ -42,9 +42,22 @@
       const need = ok => { if (!ok) throw FakeCloud.denied(); };
       // A campaign's own small collections: joins, blocks, private.
       const box = (kind, id) => ((c.db[kind] = c.db[kind] || {})[id] = c.db[kind][id] || {});
+      // A call's fields and a roll's, as firestore.rules checks them.
+      const str = (v, max, min) => typeof v === 'string' && v.length <= max && v.length >= (min || 0);
+      const int = v => Number.isInteger(v);
+      const callOk = d => Object.keys(d).every(k => ['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend'].includes(k))
+        && str(d.to, 1e9) && str(d.charId, 1e9) && str(d.charName, 80) && str(d.skill, 40, 1)
+        && int(d.difficulty) && d.difficulty >= 0 && d.difficulty <= 5 && str(d.text, 200) && str(d.from, 80) && str(d.group, 40)
+        && (!('src' in d) || str(d.src, 80)) && (!('gmSpend' in d) || (Array.isArray(d.gmSpend) && d.gmSpend.length <= 12))
+        && int(d.at) && ['waiting', 'rolled'].includes(d.status);
+      const rollOk = r => !!r && typeof r === 'object' && !Array.isArray(r)
+        && Object.keys(r).every(k => ['s', 'a', 'tr', 'de', 'lt', 'dk', 'dice', 'label'].includes(k))
+        && ['s', 'a', 'tr', 'de', 'lt', 'dk'].every(k => int(r[k]))
+        && !!r.dice && typeof r.dice === 'object' && Object.keys(r.dice).length <= 7 && str(r.label, 80);
       // Delete one document of a campaign, wherever it is kept here.
       const drop = (id, col, d) => {
         if (col === 'awards') { if (c.db.awards[id]) delete c.db.awards[id][d]; }
+        else if (col === 'calls') { if (c.db.calls && c.db.calls[id]) delete c.db.calls[id][d]; }
         else if (col === 'joins' || col === 'blocks' || col === 'private') delete box(col, id)[d];
         else delete ((c.db.shared[id] || {})[col] || {})[d];
       };
@@ -167,7 +180,10 @@
           c.commit();
         },
         async leave(id, extra) {
-          for (const [col, d] of extra || []) await this.deleteShared(id, col, d);
+          for (const [col, d] of extra || []) {
+            if (col === 'calls') await this.dropCall(id, d);
+            else await this.deleteShared(id, col, d);
+          }
           if (c.db.members[id]) delete c.db.members[id][uid];
           if (c.db.sheets[id]) delete c.db.sheets[id][uid];
           delete box('joins', id)[uid];
@@ -235,6 +251,50 @@
         async cancelAward(id, aid) {
           need(isGm(id));
           if (c.db.awards[id]) delete c.db.awards[id][aid];
+          c.commit();
+        },
+        // Checks the GM calls for, under the same rules as firestore.rules:
+        // the GM writes them, to someone seated; only the GM and that player
+        // read one; the player answers it once with a roll, then may add
+        // their Advantage spends; either may delete it.
+        async sendCall(id, call) {
+          need(isGm(id) && callOk(call) && call.status === 'waiting' && !!(c.db.members[id] || {})[call.to]);
+          const cid = 'cl' + (++c.writes) + Math.random().toString(36).slice(2, 6);
+          ((c.db.calls = c.db.calls || {})[id] = c.db.calls[id] || {})[cid] = copy(call);
+          c.commit();
+          return cid;
+        },
+        watchCalls(id, to, cb) {
+          let last = null;
+          return c.watch(() => {
+            if (to ? to !== uid : !isGm(id)) return;
+            const docs = (c.db.calls && c.db.calls[id]) || {};
+            const list = Object.keys(docs).filter(k => !to || docs[k].to === to).map(k => Object.assign({ id: k }, copy(docs[k])));
+            const now = JSON.stringify(list);
+            if (now === last) return;
+            last = now;
+            cb(list);
+          });
+        },
+        async answerCall(id, cid, patch) {
+          const old = ((c.db.calls || {})[id] || {})[cid];
+          need(!!old);
+          const next = Object.assign({}, old, copy(patch));
+          const changed = Object.keys(next).filter(k => JSON.stringify(old[k]) !== JSON.stringify(next[k]));
+          const only = keys => changed.every(k => keys.includes(k));
+          const spendOk = !('spend' in next) || (Array.isArray(next.spend) && next.spend.length <= 12);
+          need((isGm(id) && callOk(next))
+            || (old.to === uid && old.status === 'waiting' && only(['status', 'result', 'rolledAt', 'spend'])
+              && next.status === 'rolled' && rollOk(next.result) && Number.isInteger(next.rolledAt) && spendOk)
+            || (old.to === uid && old.status === 'rolled' && only(['spend']) && spendOk));
+          c.db.calls[id][cid] = next;
+          c.commit();
+        },
+        async dropCall(id, cid) {
+          const old = ((c.db.calls || {})[id] || {})[cid];
+          if (!old) return;
+          need(isGm(id) || old.to === uid);
+          delete c.db.calls[id][cid];
           c.commit();
         },
         // HoloNet messages, under the same rules as firestore.rules: sent as

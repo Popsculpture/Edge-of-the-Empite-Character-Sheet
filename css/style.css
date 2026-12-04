@@ -1925,8 +1925,8 @@ body.swiping-tabs { overflow-x: hidden; }
 }
 body.on-sheet .dc-console,
 body.on-craft .dc-console,
-body.gm-mode.dc-anywhere .dc-console { display: block; }
-body.gm-mode.dc-anywhere:has(.dc-console:not(.min)) #app { padding-bottom: 300px; }
+body.dc-anywhere .dc-console { display: block; }
+body.dc-anywhere:has(.dc-console:not(.min)) #app { padding-bottom: 300px; }
 /* The console sits above the nav (z-index) so it is never obscured. The nav
    scrolls in normal flow; reserve space below it so, at rest, it clears the
    collapsed/base console when scrolled to the very bottom. When the console is
@@ -1953,6 +1953,23 @@ body.on-craft #app { padding-bottom: 200px; }
    "From gear" chip on the sheet. */
 .dc-gear-note { font-size: 0.7rem; color: #7fd3f7; margin: -3px 0 6px; line-height: 1.4; }
 .dc-console.min .dc-gear-note { display: none !important; }
+/* A check the GM called for (app/calls.js): what was called, and the way
+   back to one set aside. */
+.dc-call { margin: 0 0 8px; padding: 7px 10px; border: 1px solid var(--accent); border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 0.78rem; line-height: 1.4; }
+.dc-call[hidden] { display: none; }
+.dc-call-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dc-call-h b { color: var(--text); }
+.dc-call-tag { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.66rem; }
+.dc-call-later { margin-left: auto; background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--muted);
+  font-size: 0.68rem; padding: 2px 8px; cursor: pointer; }
+.dc-call-later:hover { color: var(--text); border-color: var(--accent); }
+.dc-call-text { color: var(--muted); margin-top: 3px; }
+.dc-call-more { color: var(--accent); font-size: 0.7rem; margin-top: 3px; }
+.dc-call.dc-call-wait { padding: 0; border: 0; background: none; }
+.dc-call-open { border-color: var(--accent); color: var(--accent); }
+.dc-call-send { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.dc-call-err { color: var(--danger, #e66); font-size: 0.74rem; }
 .dc-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 /* Top and right padding leave room for the minus badge, which pokes out past
    each chip's corner and would otherwise be clipped by the scrolling pool. */
@@ -6672,6 +6689,15 @@ html.vp-mobile .tb-code-big { font-size: 1.4rem; }
 .sc-check .sc-diff { flex: 0 0 auto; }
 .sc-check .sc-text { flex: 1 1 220px; min-width: 0; }
 .sc-check-acts { display: inline-flex; gap: 6px; margin-left: auto; }
+/* The rolls that came back for a check the GM called for. */
+.sc-calls { flex: 1 1 100%; list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.sc-call-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 0.8rem; padding: 3px 6px;
+  border-left: 3px solid var(--border); background: color-mix(in srgb, var(--text) 4%, transparent); }
+.sc-call-row.ok { border-left-color: var(--success, #5c5); }
+.sc-call-row.bad { border-left-color: var(--danger, #e66); }
+.sc-call-row i { color: var(--muted); }
+.sc-call-row small { color: var(--muted); }
+.sc-call-row .sc-x { margin-left: auto; }
 .sc-people { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .sc-person small { color: var(--muted); margin-left: 4px; }
 .sc-x { margin-left: 6px; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 2px; }

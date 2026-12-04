@@ -53,6 +53,9 @@
 //                                    device takes it (deleting it in the
 //                                    same step, so it is only ever counted
 //                                    once) and books it to the character
+//   tables/{code}/calls/{id}       a check the GM calls for, one per player:
+//                                    the player's device answers it once with
+//                                    the roll; the GM clears it
 // A player's device rewrites its own two documents as the character
 // changes; the GM's device listens. Knowing the code is the invitation.
 const Cloud = (() => {
@@ -317,14 +320,25 @@ const Cloud = (() => {
     }
     return out;
   }
+  // A roll sent back to the GM, kept to what the rules allow: the net
+  // results, the dice rolled by kind, and what the tray called the check.
+  const CALL_DICE = ['boost', 'ability', 'proficiency', 'setback', 'difficulty', 'challenge', 'force'];
+  function tidyCallRoll(r) {
+    r = r && typeof r === 'object' ? r : {};
+    const n = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || 0));
+    const dice = {};
+    CALL_DICE.forEach(k => { const c = n((r.dice || {})[k], 0, 30); if (c) dice[k] = c; });
+    return { s: n(r.s, -99, 99), a: n(r.a, -99, 99), tr: n(r.tr, 0, 30), de: n(r.de, 0, 30), lt: n(r.lt, 0, 30), dk: n(r.dk, 0, 30),
+      dice, label: String(r.label || '').replace(/\s+/g, ' ').trim().slice(0, 80) };
+  }
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   // ...and on a shared companion: its wounds, strain and Critical Injuries.
   const COMP_LIVE = ['wCur', 'sCur', 'crits', 'critMod'];
   function createTable({ backend, me, local, ui, rand }) {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName, gm}
-    let members = [], awards = [], messages = [];
-    let unwatch = null, unwatchAwards = null, unwatchMessages = null, sent = '', sentFace = null;
+    let members = [], awards = [], messages = [], calls = [];
+    let unwatch = null, unwatchAwards = null, unwatchMessages = null, unwatchCalls = null, sent = '', sentFace = null;
     let invite = '', blocks = [], unwatchGm = [];   // the GM's: the current invite token, and who is kept out
     let opening = null;    // the campaign being sat down at, while that is under way
     const claiming = new Set();
@@ -337,11 +351,12 @@ const Cloud = (() => {
       if (unwatch) { unwatch(); unwatch = null; }
       if (unwatchAwards) { unwatchAwards(); unwatchAwards = null; }
       if (unwatchMessages) { unwatchMessages(); unwatchMessages = null; }
+      if (unwatchCalls) { unwatchCalls(); unwatchCalls = null; }
       unwatchShared.forEach(f => f()); unwatchShared = [];
       unwatchGm.forEach(f => f()); unwatchGm = [];
     }
     function clearSeat() {
-      table = null; members = []; awards = []; messages = []; sent = ''; sentFace = null;
+      table = null; members = []; awards = []; messages = []; calls = []; sent = ''; sentFace = null;
       shared = blankShared(); sentShares = {}; asked.clear(); applying.clear();
       invite = ''; blocks = [];
     }
@@ -389,6 +404,16 @@ const Cloud = (() => {
         if (table.role === 'gm') { ui.changed(); return; }
         awards.forEach(a => collect(at, a));
       });
+      // Checks the GM called for: the GM follows every one; a player those
+      // sent to them, waiting or answered.
+      calls = [];
+      if (backend.watchCalls) {
+        unwatchCalls = backend.watchCalls(at, table.role === 'gm' ? null : me.uid, list => {
+          if (!table || table.id !== at) return;
+          calls = list.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+          ui.changed();
+        });
+      }
       // Messages this person may read: the table's channel and their own.
       messages = [];
       unwatchMessages = backend.watchMessages(at, list => {
@@ -579,13 +604,15 @@ const Cloud = (() => {
       }
     }
     // What this player leaves behind at a table: their shares, their
-    // initiative slot, their requests. Taken away when they go.
+    // initiative slot, their requests, checks called for them. Taken away
+    // when they go.
     function mine() {
       const out = [];
       shared.vehicles.filter(d => d.owner === me.uid).forEach(d => out.push(['vehicles', d.id]));
       shared.companions.filter(d => d.owner === me.uid).forEach(d => out.push(['companions', d.id]));
       if (shared.initiative.some(s => s.id === me.uid)) out.push(['initiative', me.uid]);
       shared.requests.filter(r => r.from === me.uid).forEach(r => out.push(['requests', r.id]));
+      calls.filter(c => c.to === me.uid).forEach(c => out.push(['calls', c.id]));
       return out;
     }
     // Leave a campaign (a player; the GM cannot leave their own). The one
@@ -633,6 +660,7 @@ const Cloud = (() => {
         else shared[col].forEach(d => extra.push([col, d.id]));
       });
       blocks.forEach(b => extra.push(['blocks', b.uid]));
+      calls.forEach(c => extra.push(['calls', c.id]));
       who.forEach(u => extra.push(['joins', u]));
       extra.push(['private', 'invite']);
       stop();
@@ -683,6 +711,7 @@ const Cloud = (() => {
       if (shared.initiative.some(x => x.id === uid)) out.push(['initiative', uid]);
       shared.requests.filter(r => r.from === uid || r.owner === uid).forEach(r => out.push(['requests', r.id]));
       awards.filter(a => a.to === uid).forEach(a => out.push(['awards', a.id]));
+      calls.filter(c => c.to === uid).forEach(c => out.push(['calls', c.id]));
       return out;
     }
     // The GM removes a player, who may come back by the link; or blocks
@@ -928,6 +957,42 @@ const Cloud = (() => {
     async function cancelAward(awardId) {
       if (table && table.role === 'gm') await backend.cancelAward(table.id, awardId);
     }
+    // ── Calling for a check ──
+    // The GM asks one or more players for a skill check: each gets their
+    // own call, for the character they play here. A party call shares a
+    // group id. src says where it came from (a scene's check), for the log.
+    async function callCheck(check, uids) {
+      if (!isGm()) throw new Error('Only the GM calls for checks.');
+      const c = check || {};
+      const skill = String(c.skill || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!skill) throw new Error('Pick the skill to call for.');
+      const difficulty = Math.max(0, Math.min(5, Math.round(+c.difficulty) || 0));
+      const text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      const to = members.filter(m => (uids || []).includes(m.uid) && m.charId);
+      if (!to.length) throw new Error('Choose who makes the check. Only players with a character here can roll.');
+      const at = Date.now();
+      const group = 'g' + at.toString(36) + Math.floor((rand || Math.random)() * 1e6).toString(36);
+      for (const m of to) {
+        const call = { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
+          skill, difficulty, text, from: String(me.name || 'the GM').slice(0, 80), at, group, status: 'waiting' };
+        if (c.src) call.src = String(c.src).slice(0, 80);
+        await backend.sendCall(table.id, call);
+      }
+      return to.length;
+    }
+    // The player sends their roll back. A call is answered once.
+    async function answerCall(cid, roll) {
+      if (!table) throw new Error('You are not in a campaign.');
+      const c = calls.find(x => x.id === cid && x.to === me.uid);
+      if (!c) throw new Error('The GM took that call back.');
+      if (c.status !== 'waiting') throw new Error('That check is already answered.');
+      await backend.answerCall(table.id, cid, { status: 'rolled', result: tidyCallRoll(roll), rolledAt: Date.now() });
+    }
+    // The GM takes a call back, or clears an answered one.
+    async function dropCall(cid) {
+      if (!isGm()) return;
+      await backend.dropCall(table.id, cid);
+    }
     // The GM reading one player's whole sheet, live. Gives back a function
     // that stops it.
     function openSheet(uid, cb) {
@@ -936,10 +1001,10 @@ const Cloud = (() => {
     }
     return {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
-      openSheet, stop, award, cancelAward,
+      openSheet, stop, award, cancelAward, callCheck, answerCall, dropCall,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules, putShops,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage, putFace,
-      view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages,
+      view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages, calls,
         invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
     };
   }
@@ -1117,6 +1182,16 @@ const Cloud = (() => {
         });
       },
       async cancelAward(id, aid) { await tables.doc(id).collection('awards').doc(aid).delete(); },
+      // Checks the GM calls for: every one (to = null, for the GM), or one
+      // player's own.
+      async sendCall(id, call) { await tables.doc(id).collection('calls').add(call); },
+      watchCalls(id, to, cb) {
+        const all = tables.doc(id).collection('calls');
+        return (to ? all.where('to', '==', to) : all).onSnapshot(
+          s => cb(s.docs.map(d => Object.assign({ id: d.id }, d.data()))), () => {});
+      },
+      async answerCall(id, cid, patch) { await tables.doc(id).collection('calls').doc(cid).update(patch); },
+      async dropCall(id, cid) { await tables.doc(id).collection('calls').doc(cid).delete(); },
 
       // HoloNet messages. Two queries, because the rules only allow asking
       // for what this person may read: their own, and the table's.
@@ -1476,7 +1551,7 @@ const Cloud = (() => {
   };
   const act = fn => (...args) => Promise.resolve().then(() => fn(needSeat(), ...args)).catch(err => { throw fair(err); });
   const table = {
-    view: () => (seat ? seat.view() : { table: null, members: [], me: user && user.uid, messages: [], invite: '', blocks: [] }),
+    view: () => (seat ? seat.view() : { table: null, members: [], me: user && user.uid, messages: [], calls: [], invite: '', blocks: [] }),
     campaigns,
     follow,
     create: act((t, name) => t.create(name).then(id => { campaignIndex[id] = { name: t.view().table.name, role: 'gm' }; tableChanged(); return id; })),
@@ -1505,6 +1580,9 @@ const Cloud = (() => {
     clearMessages: act(t => t.clearMessages()),
     award: act((t, uids, xp, credits, note, items) => t.award(uids, xp, credits, note, items)),
     cancelAward: act((t, id) => t.cancelAward(id)),
+    callCheck: act((t, check, uids) => t.callCheck(check, uids)),
+    answerCall: act((t, id, roll) => t.answerCall(id, roll)),
+    dropCall: act((t, id) => t.dropCall(id)),
     setDestiny: act((t, l, d) => t.setDestiny(l, d)),
     flipDestiny: act(t => t.flipDestiny()),
     initRoll: act((t, s, a, label) => t.initRoll(s, a, label)),
@@ -1549,7 +1627,7 @@ const Cloud = (() => {
   }
 
   return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce, gmStatus,
-           createEngine, createTable, isCampaign, newToken, tidyAwardItems, AWARD_ITEMS, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
+           createEngine, createTable, isCampaign, newToken, tidyAwardItems, tidyCallRoll, AWARD_ITEMS, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

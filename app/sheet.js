@@ -3937,6 +3937,21 @@ const Sheet = (() => {
     const o = Engine.checkOptions(derived, skillName, ctx);
     return o.opts.length || o.info.length ? ` data-dice-opts="${esc(JSON.stringify(o))}"` : '';
   }
+  // One skill's check as the skills panel hands it to the tray: its dice,
+  // the boost and Advantage that always come with it, what gear adds, and
+  // the talents that could change it. For a check the GM calls for
+  // (app/calls.js), whichever tab the player is on.
+  function skillSeed(state, derived, skillName) {
+    const sk = findSkill(skillName);
+    if (!sk || !derived) return null;
+    const chars = derived.characteristics || (state && state.characteristics) || {};
+    const useChar = (derived.skill_char_overrides || {})[sk.key] || sk.characteristic.toLowerCase();
+    const c = Math.max(0, chars[useChar] || 0), r = Math.max(0, (derived.skill_ranks || {})[sk.key] || 0);
+    const prof = Math.min(c, r), abil = Math.max(c, r) - prof;
+    const o = Engine.checkOptions ? Engine.checkOptions(derived, sk.name, { seeded: true }) : null;
+    return { name: sk.name, abil, prof, boost: (derived.skill_boost_added || {})[sk.key] || 0, adv: (derived.skill_auto_advantage || {})[sk.key] || 0,
+      note: gearRollNote(derived, sk.key, useChar), opts: o && (o.opts.length || o.info.length) ? o : null };
+  }
   function hitAttr(derived, weapon, ctx) {
     const p = Engine.attackProfile ? Engine.attackProfile(derived, weapon, ctx) : null;
     return p ? ` data-dice-hit="${esc(JSON.stringify(p))}"` : '';
@@ -3986,5 +4001,5 @@ const Sheet = (() => {
   return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
-    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool };
+    companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
 })();
