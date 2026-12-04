@@ -494,6 +494,7 @@ const Wizard = (() => {
       playVehicles:       [], // [{id, key, nickname, notes}] ships bought during play
       companions:         [], // [{id, itemKey, nickname, notes}] one record per owned droid or beast
       ledger:             [], // [{ts, kind, label, amount}] play transaction log, capped
+      rolls:              [], // the last 10 dice tray rolls in Play mode, for the GM: [{t, label, dice, s, a, tr, de, lt, dk, force?}]
       customItems:        {}, // key -> player-crafted item, shaped like a catalog entry
       craftProjects:      [], // [{id, templateKey, name}] materials bought, check not yet resolved
       craftSchematics:    {}, // template or directive key -> difficulty steps taken off by schematics
@@ -542,6 +543,7 @@ const Wizard = (() => {
     if (!Array.isArray(s.playVehicles)) s.playVehicles = [];
     if (!Array.isArray(s.companions))   s.companions   = [];
     if (!Array.isArray(s.ledger))       s.ledger       = [];
+    if (!Array.isArray(s.rolls))        s.rolls        = [];
     if (!Array.isArray(s.craftProjects)) s.craftProjects = [];
     if (!s.craftSchematics || typeof s.craftSchematics !== 'object') s.craftSchematics = {};
     if (!(s.craftLessons >= 0)) s.craftLessons = 0;
@@ -2878,21 +2880,23 @@ const Wizard = (() => {
   function ledgerKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); closeLedger(); }
   }
-  function ledgerHtml(kind) {
-    const d = Engine.derive(state);
+  // gm: the GM reading a player's ledger at the table (st is theirs): no
+  // form, and the whole history.
+  function ledgerHtml(kind, st = state, gm = false) {
+    const d = Engine.derive(st);
     if (!d) return '<p class="ref-p">No character yet.</p>';
     const xp = kind === 'xp';
-    const play = getPlayMode() === 'play';
+    const play = !gm && getPlayMode() === 'play';
     const cr = n => `${Sheet.CREDIT_ICON}${fmtCr(Math.abs(n))}`;
     const amt = n => xp ? `${n}` : cr(n);
     const signed = n => (n > 0 ? '+' : n < 0 ? '&minus;' : '') + (xp ? Math.abs(n) : cr(n));
-    const log = (state.ledger || []).filter(e => xp ? e.kind === 'xp' : e.kind !== 'xp');
+    const log = (st.ledger || []).filter(e => xp ? e.kind === 'xp' : e.kind !== 'xp');
 
     // The sum behind the balance.
     const balance = xp ? d.xp_remaining : d.credits_remaining;
     const start = xp ? d.starting_xp : d.starting_credits;
     const spent = xp ? d.xp_spent : d.credits_spent;
-    const adj = (xp ? state.xpAdjustment : state.creditsAdjustment) || 0;
+    const adj = (xp ? st.xpAdjustment : st.creditsAdjustment) || 0;
     const sumRows = [[xp ? 'Starting XP' : 'Starting credits', start, '']];
     if (xp) {
       if (adj) sumRows.push(['Awarded in play', adj, 'adj']);
@@ -2913,7 +2917,7 @@ const Wizard = (() => {
     // Where it went.
     let cats;
     if (xp) {
-      const trees = Engine.ownedSpecKeys(state).map(k => [(Engine.getSpec(k) || {}).name || k, treeXp(k)]).filter(t => t[1]);
+      const trees = Engine.ownedSpecKeys(st).map(k => [(Engine.getSpec(k) || {}).name || k, treeXp(k, st)]).filter(t => t[1]);
       cats = [
         ['Characteristics', d.char_xp || 0],
         ['Skills', d.skill_xp || 0],
@@ -2944,7 +2948,7 @@ const Wizard = (() => {
 
     // History, newest first.
     const rows = log.slice().reverse();
-    const shown = _ledgerAll ? rows : rows.slice(0, 25);
+    const shown = _ledgerAll || gm ? rows : rows.slice(0, 25);
     const histHtml = rows.length ? shown.map(e => {
       const when = new Date(e.ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       return `<div class="lg-row">
@@ -2953,7 +2957,7 @@ const Wizard = (() => {
         <span class="lg-amt${e.amount < 0 ? ' neg' : e.amount > 0 ? ' pos' : ''}">${e.amount ? signed(e.amount) : '&ndash;'}</span>
       </div>`;
     }).join('') + (rows.length > shown.length ? `<button type="button" class="btn btn-secondary btn-sm lg-more" data-ledger-act="more">Show all ${rows.length}</button>` : '')
-      : `<p class="lg-empty">${play ? 'Nothing recorded yet. Awards, purchases and sales made in Play mode appear here.' : 'History is kept in Play mode: awards, purchases and sales appear here once the character is in play.'}</p>`;
+      : `<p class="lg-empty">${gm ? 'Nothing recorded yet.' : play ? 'Nothing recorded yet. Awards, purchases and sales made in Play mode appear here.' : 'History is kept in Play mode: awards, purchases and sales appear here once the character is in play.'}</p>`;
 
     const form = play ? `
       <div class="ref-sub">${xp ? 'Add or remove XP' : 'Deposit or withdraw'}</div>
@@ -5024,8 +5028,8 @@ const Wizard = (() => {
   function resetRouting(specKey) { delete _routing[specKey]; saveRouting(); }
 
   const TALENT_COSTS = [5, 10, 15, 20, 25];
-  function treeXp(specKey) {
-    const bought = (state.talentPurchases || {})[specKey] || [];
+  function treeXp(specKey, st = state) {
+    const bought = (st.talentPurchases || {})[specKey] || [];
     return bought.reduce((s, p, i) => p ? s + TALENT_COSTS[Math.floor(i / 4)] : s, 0);
   }
 
@@ -8505,7 +8509,7 @@ const Wizard = (() => {
   // the GM's device shows every player, and any one sheet in full. The panel
   // opens from the header's table button and works in every mode.
   let _tableClick = null, _tableKey = null, _tableChange = null;   // the panel's handlers, shared with the Table page
-  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session']) };
+  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session', 'gm-rolls']) };
   // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
   // skip: players the GM has left out of the next award
   const JOIN_KEY = 'sw_join';              // an invite link's token, kept until it is used or turned down
@@ -8920,6 +8924,7 @@ const Wizard = (() => {
           <h3>${esc(who)}</h3>
         </div>${err}
         ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${m.charId ? tableAwardHtml(v, m) : ''}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the campaign.</p>'}
+        <div class="tb-sheet-extra" id="tb-sheet-extra"></div>
         <div class="tb-sheet" id="tb-sheet"></div>
         ${m ? `<div class="tb-acts">
           <button class="btn btn-secondary btn-sm" data-table-act="remove" data-name="${esc(m.name || who)}"${dis}>Remove from the campaign</button>
@@ -8968,6 +8973,8 @@ const Wizard = (() => {
   function drawTableSheet() {
     const box = $('#tb-sheet');
     if (!box || !_tb.sheet) return;
+    const extra = $('#tb-sheet-extra');
+    if (extra) extra.innerHTML = '';
     const json = _tb.sheet.json;
     if (json === undefined) { box.innerHTML = '<div class="party-empty">Fetching the sheet&hellip;</div>'; return; }
     let theirs = null;
@@ -8982,7 +8989,14 @@ const Wizard = (() => {
       // sheet is drawn, then back to this device's own.
       Engine.setCustomItems(view.customItems);
       Engine.setJuryRig(view);
-      box.innerHTML = safeHtml(Sheet.viewHtml(view, Engine.derive(view)));
+      const dv = Engine.derive(view);
+      if (extra) {
+        extra.innerHTML = safeHtml(tableSheetExtras(view, dv));
+        extra.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
+          if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
+        }));
+      }
+      box.innerHTML = safeHtml(Sheet.viewHtml(view, dv));
     } catch (e) {
       console.error(e);
       box.innerHTML = '<div class="party-empty">This sheet could not be shown.</div>';
@@ -8991,6 +9005,59 @@ const Wizard = (() => {
       Engine.setJuryRig(state);
     }
     box.inert = true;
+  }
+  // Above the GM's copy of a sheet: the player's last ten rolls and both
+  // ledgers, each folding away like the GM's table tools. Drawn while the
+  // engine holds that player's item overlays (see drawTableSheet).
+  function tableSheetExtras(view, d) {
+    const fold = (key, title, sub, body) => `
+      <details class="tb-tool" data-tool="${key}"${_tb.tools.has(key) ? ' open' : ''}>
+        <summary><span>${title}</span><span class="tb-tool-sub">${sub}</span></summary>
+        <div class="tb-tool-body">${body}</div>
+      </details>`;
+    const rolls = Array.isArray(view.rolls) ? view.rolls : [];
+    const last = rolls[rolls.length - 1];
+    const cr = n => `${n < 0 ? '&minus;' : ''}${Sheet.CREDIT_ICON}${fmtCr(Math.abs(n))}`;
+    return fold('gm-rolls', 'Recent rolls', last ? `Last: ${rollVerdict(last).text}, ${rollWhen(last.t)}` : 'None yet', rollLogHtml(rolls))
+      + fold('gm-xp', 'XP ledger', d ? `${d.xp_remaining} XP to spend` : '', `<div class="lg-gm">${ledgerHtml('xp', view, true)}</div>`)
+      + fold('gm-cr', 'Credits ledger', d ? `${cr(d.credits_remaining)} on hand` : '', `<div class="lg-gm">${ledgerHtml('credits', view, true)}</div>`);
+  }
+  // A kept roll (state.rolls), told the way the dice tray tells it.
+  const ROLL_DICE = ['boost', 'ability', 'proficiency', 'setback', 'difficulty', 'challenge', 'force'];
+  function rollVerdict(r) {
+    if (r.force) {
+      return { text: r.lt ? `${r.lt} light side` : 'No light side', cls: r.lt ? 'lt' : 'dk',
+        extras: r.dk ? [`${r.dk} dark side`] : [] };
+    }
+    const extras = [];
+    if (r.a > 0) extras.push(`${r.a} Advantage`);
+    if (r.a < 0) extras.push(`${-r.a} Threat`);
+    if (r.tr) extras.push(`${r.tr} Triumph`);
+    if (r.de) extras.push(`${r.de} Despair`);
+    if (r.lt || r.dk) extras.push(`Force ${r.lt} light / ${r.dk} dark`);
+    return r.s > 0 ? { text: `Success (${r.s})`, cls: 's', extras }
+      : r.s < 0 ? { text: `Failure (${-r.s})`, cls: 'f', extras }
+      : { text: 'No net successes', cls: '', extras };
+  }
+  // The time today, or the day and time before that.
+  function rollWhen(t) {
+    const at = new Date(t), now = new Date();
+    const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return at.toDateString() === now.toDateString() ? time
+      : at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + time;
+  }
+  function rollLogHtml(rolls) {
+    if (!rolls.length) return '<p class="lg-empty">No rolls yet. Rolls made in the dice tray in Play mode show here.</p>';
+    return `<ol class="rl-list">${rolls.slice().reverse().map(r => {
+      const v = rollVerdict(r), dice = r.dice || {};
+      const pool = ROLL_DICE.map(k => `<i class="rl-die rl-${k}"></i>`.repeat(Math.min(12, dice[k] | 0))).join('');
+      const said = ROLL_DICE.filter(k => dice[k]).map(k => `${dice[k]} ${k}`).join(', ');
+      return `<li class="rl-row">
+          <div class="rl-top"><span class="rl-what">${esc(r.label || 'Dice tray')}</span><span class="rl-when">${rollWhen(r.t)}</span></div>
+          <div class="rl-bot"><span class="rl-pool" role="img" aria-label="${esc(said || 'No dice')}">${pool}</span>
+            <span class="rl-res ${v.cls}">${v.text}${v.extras.length ? `<small>${v.extras.join(' &middot; ')}</small>` : ''}</span></div>
+        </li>`;
+    }).join('')}</ol>`;
   }
   function closeTableSheet() {
     if (_tb.sheet && _tb.sheet.stop) _tb.sheet.stop();
@@ -12229,10 +12296,28 @@ const Wizard = (() => {
   // Rolls in the dice tray (app/dice.js) bring the right droid in with a tip.
   window.addEventListener('sw-roll', e => {
     const r = e.detail || {};
+    if (r.force) return;   // Force dice on their own: nothing to say
     let topic = null;
     if (r.ctx === 'combat') topic = r.vehicle ? 'shipattack' : r.de ? 'despair' : r.s > 0 ? 'attack-hit' : 'attack-miss';
     else if (r.ctx === 'skill') topic = r.de ? 'despair' : r.tr ? 'triumph' : r.s <= 0 ? 'skill-fail' : r.a >= 2 ? 'skill-adv' : null;
     if (topic) setTimeout(() => droidSay(topic, 0.45), 2200);
+  });
+
+  // The character keeps its last ten rolls (state.rolls), which go to the
+  // table with the rest of the sheet, so the GM can see them. Play mode
+  // only: test rolls while building a character are not kept.
+  const ROLLS_KEPT = 10;
+  window.addEventListener('sw-roll', e => {
+    if (getPlayMode() !== 'play' || !hasCharacter()) return;
+    const r = e.detail || {};
+    const dice = {};
+    for (const [k, n] of Object.entries(r.dice || {})) if (n > 0) dice[k] = n | 0;
+    const n = v => v | 0;
+    const entry = { t: Date.now(), label: String(r.label || '').slice(0, 80), dice,
+      s: n(r.s), a: n(r.a), tr: n(r.tr), de: n(r.de), lt: n(r.lt), dk: n(r.dk) };
+    if (r.force) entry.force = 1;
+    state.rolls = (Array.isArray(state.rolls) ? state.rolls : []).concat([entry]).slice(-ROLLS_KEPT);
+    saveState();
   });
 
   // ── Start-up sequence ─────────────────────────────────────────────────

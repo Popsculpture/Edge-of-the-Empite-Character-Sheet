@@ -6668,6 +6668,33 @@ html.vp-mobile .tb-aw-note { flex-basis: 100%; min-height: 40px; }
 .tb-tool-body { padding: 0 12px 12px; }
 .tb-tool .destiny-tokens { margin: 4px 0 8px; }
 @media (prefers-reduced-motion: reduce) { .tb-tool > summary::before { transition: none; } }
+/* The GM's copy of a player: their last rolls and both ledgers, above the
+   sheet (wizard.js tableSheetExtras). */
+.tb-sheet-extra { margin: 10px 0 4px; }
+.tb-sheet-extra .tb-tool-sub svg { width: 0.8em; height: 0.8em; }
+.lg-gm .ref-sub { margin-top: 14px; }
+.lg-gm .lg-hist { max-height: 320px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.rl-list { list-style: none; margin: 0; padding: 0; }
+.rl-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.rl-row:last-child { border-bottom: none; }
+.rl-top, .rl-bot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rl-bot { margin-top: 5px; align-items: flex-start; }
+.rl-what { min-width: 0; font-size: 0.86rem; color: var(--text); overflow-wrap: anywhere; }
+.rl-when { flex: none; font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.rl-pool { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; padding-top: 2px; }
+.rl-die { display: block; width: 12px; height: 12px; flex: none; }
+/* The dice's own shapes: square boost and setback, diamond ability and
+   difficulty, hexagon proficiency and challenge, round Force. */
+.rl-boost, .rl-setback { clip-path: inset(1px); }
+.rl-ability, .rl-difficulty { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.rl-proficiency, .rl-challenge { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.rl-force { border-radius: 50%; }
+.rl-boost { background: #6cc4e8; } .rl-ability { background: #4fae54; } .rl-proficiency { background: #e6c01f; }
+.rl-setback { background: #3a3a3a; box-shadow: inset 0 0 0 1px #54657a; } .rl-difficulty { background: #8a5bb0; }
+.rl-challenge { background: #c43a2d; } .rl-force { background: #eef2f5; }
+.rl-res { flex: none; max-width: 62%; text-align: right; font-weight: 700; font-size: 0.84rem; color: var(--text); }
+.rl-res.s { color: #4bd5a0; } .rl-res.f { color: #ff8f8f; } .rl-res.lt { color: #dfe9ff; } .rl-res.dk { color: #ff6a70; }
+.rl-res small { display: block; margin-top: 2px; font-weight: 400; font-size: 0.74rem; color: var(--muted); }
 
 /* ── Shared ships and companions (play.js renderSharedFleet) ─────────────── */
 .share-tabs { margin-bottom: 12px; }
@@ -6793,7 +6820,7 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .cstat-kit > summary::before { transition: none; } }
 
 /* ── Game Master mode (app/gm.js, wizard.js renderGmTable) ───────────────── */
-.tb-page-inner { max-width: 760px; }
+.tb-page-inner, .tb-page-inner.wide { width: auto; max-width: 760px; }
 .tb-page-title { font: 700 1.05rem var(--font-display, inherit); color: var(--accent); margin: 0 0 10px; }
 .tb-page .tb-sheet-head { position: static; }
 .gm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
