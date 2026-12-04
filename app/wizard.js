@@ -72,6 +72,7 @@ const Wizard = (() => {
   //   hyper  the hyperspace streak that plays when a tab opens (default on)
   //   holo   the hologram treatment, which is the whole of css/hologram.css (default on)
   //   sound  sound effects, see app/sound.js (default off)
+  const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
     hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
@@ -321,77 +322,124 @@ const Wizard = (() => {
     const autoKey = resolveTheme('auto');
     const viewMode = getViewMode();
     const playMode = _home ? 'home' : getPlayMode();
+    // Settings comes in tabs; the last one open opens again.
+    const SET_TABS = [['account', 'Account'], ['display', 'Display'], ['theme', 'Theme'], ['sound', 'Sound & Droids']];
+    let setTab = localStorage.getItem(SET_TAB_KEY);
+    if (!SET_TABS.some(([k]) => k === setTab)) setTab = 'account';
+    // One effect's switch. A row that only works with another switch on (needs)
+    // sits under it, and dims while that one is off.
+    const fxRow = (name, needs) => { const f = FX[name]; return `
+          <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}>
+            <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
+            ${name === 'boot' ? '<button type="button" class="btn btn-secondary btn-sm fx-preview" data-settings-act="boot-preview">Preview</button>' : ''}
+            ${saberSwitch(name, f.label, fxOn(name))}
+          </div>`; };
     modal.innerHTML = `
-      <div class="theme-modal-inner">
-        <div class="theme-modal-header">
-          <h3>Settings</h3>
-          <button class="theme-close-btn" id="theme-close">&#x2715;</button>
-        </div>
-        <div class="settings-section-label">Cloud saves</div>
-        <div class="cloud-box" id="cloud-box">${cloudBoxHtml()}</div>
-        <div class="settings-section-label">Characters</div>
-        <div class="roster-bar">
-          <select class="roster-select" id="roster-select">${rosterOptionsHtml()}</select>
-          <button class="btn btn-secondary btn-sm roster-half" data-settings-act="import">&#x2912; Import</button>
-          <button class="btn btn-secondary btn-sm roster-half" data-settings-act="export">&#x2913; Export</button>
-          <button class="btn btn-secondary btn-sm roster-full" data-settings-act="manage">Manage Characters</button>
-          <button class="btn btn-primary btn-sm roster-full" data-settings-act="new">New Character</button>
-        </div>
-        <div class="settings-section-label">Mode</div>
-        <div class="view-toggle" id="mode-toggle">
-          <button class="view-mode-btn${playMode === 'home' ? ' active' : ''}" data-mode="home">Home</button>
-          <button class="view-mode-btn${playMode === 'creation' ? ' active' : ''}" data-mode="creation">Creation</button>
-          <button class="view-mode-btn${playMode === 'play' ? ' active' : ''}" data-mode="play">Play</button>
-          <button class="view-mode-btn${playMode === 'gm' ? ' active' : ''}" data-mode="gm">Game Master</button>
-        </div>
-        <div class="view-toggle-note">Home lists your characters and the ways in. Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
-        <div class="settings-section-label">Display</div>
-        <div class="view-toggle" id="view-toggle">
-          <button class="view-mode-btn${viewMode === 'auto' ? ' active' : ''}" data-view="auto">Auto</button>
-          <button class="view-mode-btn${viewMode === 'mobile' ? ' active' : ''}" data-view="mobile">Mobile</button>
-          <button class="view-mode-btn${viewMode === 'desktop' ? ' active' : ''}" data-view="desktop">Desktop</button>
-        </div>
-        <div class="view-toggle-note">Auto follows your screen size. Mobile or Desktop forces that layout everywhere.</div>
-        <div class="fx-row">
-          <div class="fx-row-text"><span class="fx-row-name">HUD layout</span><span class="fx-row-note">The order of the HUD's panels</span></div>
-          <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
-        </div>
-        <div class="settings-section-label">Effects</div>
-        ${Object.entries(FX).map(([name, f]) => `
-        <div class="fx-row">
-          <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
-          ${name === 'boot' ? '<button type="button" class="btn btn-secondary btn-sm fx-preview" data-settings-act="boot-preview">Preview</button>' : ''}
-          ${saberSwitch(name, f.label, fxOn(name))}
-        </div>`).join('')}
-        <div class="fx-row">
-          <div class="fx-row-text"><span class="fx-row-name">Tab change</span><span class="fx-row-note">Panels power on, or a screen wipe like the films</span></div>
-          <div class="view-toggle" data-trans-group>
-            <button class="view-mode-btn${transitionMode() === 'readout' ? ' active' : ''}" data-trans="readout">Readout</button>
-            <button class="view-mode-btn${transitionMode() === 'wipe' ? ' active' : ''}" data-trans="wipe">Wipes</button>
+      <div class="theme-modal-inner set-inner">
+        <div class="set-top">
+          <div class="theme-modal-header">
+            <h3>Settings</h3>
+            <button class="theme-close-btn" id="theme-close" aria-label="Close">&#x2715;</button>
           </div>
+          <div class="equip-tabs set-tabs" role="tablist" aria-label="Settings">${SET_TABS.map(([k, name]) =>
+            `<button type="button" role="tab" class="equip-tab${k === setTab ? ' active' : ''}" aria-selected="${k === setTab}" data-set-tab="${k}">${name}</button>`).join('')}</div>
         </div>
-        <div class="fx-row fx-row-crystal">
-          <div class="fx-row-text"><span class="fx-row-name">Kyber crystal</span><span class="fx-row-note">This character's lightsaber colour, for these switches and lightsaber weapons</span></div>
-          ${Sheet.crystalPicker(state, false)}
-        </div>
-        <div class="fx-row fx-row-droid">
-          <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up when Droid chatter is on. R2 and T3 coach the ship, HK-47 combat and skill checks, and B1 and B2 bring the comedy. Tap one to bring it aboard or send it off.</span></div>
-          <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
+
+        <section class="set-pane" data-set-pane="account"${setTab === 'account' ? '' : ' hidden'}>
+          <div class="settings-section-label">Cloud saves</div>
+          <div class="cloud-box" id="cloud-box">${cloudBoxHtml()}</div>
+          <div class="settings-section-label">Characters</div>
+          <div class="roster-bar">
+            <select class="roster-select" id="roster-select">${rosterOptionsHtml()}</select>
+            <button class="btn btn-secondary btn-sm roster-half" data-settings-act="import">&#x2912; Import</button>
+            <button class="btn btn-secondary btn-sm roster-half" data-settings-act="export">&#x2913; Export</button>
+            <button class="btn btn-secondary btn-sm roster-full" data-settings-act="manage">Manage Characters</button>
+            <button class="btn btn-primary btn-sm roster-full" data-settings-act="new">New Character</button>
           </div>
-        </div>
-        <div class="settings-section-label">Faction Skin</div>
-        <div class="theme-swatches">
-          ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
-          ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
-        </div>
-        <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks The Fringe for Edge of the Empire, Rebel Alliance for Age of Rebellion and Jedi Order for Force and Destiny.</div>
-        <div class="settings-section-label">Color Theme</div>
-        <div class="theme-swatches">
-          ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
-        </div>
+          <div class="settings-section-label">Mode</div>
+          <div class="view-toggle" id="mode-toggle">
+            <button class="view-mode-btn${playMode === 'home' ? ' active' : ''}" data-mode="home">Home</button>
+            <button class="view-mode-btn${playMode === 'creation' ? ' active' : ''}" data-mode="creation">Creation</button>
+            <button class="view-mode-btn${playMode === 'play' ? ' active' : ''}" data-mode="play">Play</button>
+            <button class="view-mode-btn${playMode === 'gm' ? ' active' : ''}" data-mode="gm">Game Master</button>
+          </div>
+          <div class="view-toggle-note">Home lists your characters and the ways in. Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
+        </section>
+
+        <section class="set-pane" data-set-pane="display"${setTab === 'display' ? '' : ' hidden'}>
+          <div class="settings-section-label">Layout</div>
+          <div class="view-toggle" id="view-toggle">
+            <button class="view-mode-btn${viewMode === 'auto' ? ' active' : ''}" data-view="auto">Auto</button>
+            <button class="view-mode-btn${viewMode === 'mobile' ? ' active' : ''}" data-view="mobile">Mobile</button>
+            <button class="view-mode-btn${viewMode === 'desktop' ? ' active' : ''}" data-view="desktop">Desktop</button>
+          </div>
+          <div class="view-toggle-note">Auto follows your screen size. Mobile or Desktop forces that layout everywhere.</div>
+          <div class="fx-row">
+            <div class="fx-row-text"><span class="fx-row-name">HUD layout</span><span class="fx-row-note">The order of the HUD's panels, which are pinned and which are hidden</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
+          </div>
+          <div class="settings-section-label">Effects</div>
+          ${fxRow('hyper')}
+          ${fxRow('holo')}
+          ${fxRow('scope')}
+          ${fxRow('boot')}
+          <div class="fx-row">
+            <div class="fx-row-text"><span class="fx-row-name">Tab change</span><span class="fx-row-note">Panels power on, or a screen wipe like the films</span></div>
+            <div class="view-toggle" data-trans-group>
+              <button class="view-mode-btn${transitionMode() === 'readout' ? ' active' : ''}" data-trans="readout">Readout</button>
+              <button class="view-mode-btn${transitionMode() === 'wipe' ? ' active' : ''}" data-trans="wipe">Wipes</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="set-pane" data-set-pane="theme"${setTab === 'theme' ? '' : ' hidden'}>
+          <div class="settings-section-label">Faction skin</div>
+          <div class="theme-swatches">
+            ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
+            ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
+          </div>
+          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks The Fringe for Edge of the Empire, Rebel Alliance for Age of Rebellion and Jedi Order for Force and Destiny.</div>
+          <div class="settings-section-label">Color theme</div>
+          <div class="theme-swatches">
+            ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
+          </div>
+          <div class="settings-section-label">Kyber crystal</div>
+          <div class="fx-row fx-row-crystal">
+            <div class="fx-row-text"><span class="fx-row-note">This character's lightsaber colour, for the switches in Settings and for lightsaber weapons</span></div>
+            ${Sheet.crystalPicker(state, false)}
+          </div>
+        </section>
+
+        <section class="set-pane" data-set-pane="sound"${setTab === 'sound' ? '' : ' hidden'}>
+          <div class="settings-section-label">Sound</div>
+          ${fxRow('sound')}
+          ${fxRow('hum', 'sound')}
+          <div class="settings-section-label">Droids</div>
+          ${fxRow('droid')}
+          ${fxRow('tips', 'droid')}
+          <div class="fx-row fx-row-droid fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
+            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat and skill checks, and B1 and B2 bring the comedy. Tap one to bring it aboard or send it off.</span></div>
+            <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
+            </div>
+          </div>
+        </section>
       </div>`;
     function close() { modal.classList.add('hidden'); modal.removeEventListener('click', handler); modal._settingsHandler = null; }
     function handler(e) {
+      const tb = e.target.closest('[data-set-tab]');
+      if (tb) {
+        const k = tb.dataset.setTab;
+        localStorage.setItem(SET_TAB_KEY, k);
+        modal.querySelectorAll('[data-set-tab]').forEach(el => {
+          const on = el === tb;
+          el.classList.toggle('active', on);
+          el.setAttribute('aria-selected', String(on));
+        });
+        modal.querySelectorAll('[data-set-pane]').forEach(el => { el.hidden = el.dataset.setPane !== k; });
+        const inner = modal.querySelector('.set-inner');
+        if (inner) inner.scrollTop = 0;
+        return;
+      }
       const sw = e.target.closest('[data-theme]');
       if (sw) {
         applyTheme(sw.dataset.theme);
@@ -432,6 +480,7 @@ const Wizard = (() => {
         fx.setAttribute('aria-checked', String(on));
         const st = fx.querySelector('.saber-state');
         if (st) st.textContent = on ? 'On' : 'Off';
+        modal.querySelectorAll(`[data-fx-needs="${fx.dataset.fx}"]`).forEach(el => el.classList.toggle('fx-off', !on));
         return;
       }
       const vb = e.target.closest('[data-view]');

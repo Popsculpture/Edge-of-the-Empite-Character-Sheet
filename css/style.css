@@ -7537,6 +7537,27 @@ html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; ma
   .crew-count { order: 3; flex-basis: 100%; }
 }
 
+/* ── Settings: tabs, spacing, and rows that need another switch on ───── */
+.set-inner { padding-top: 0; }
+.set-top { position: sticky; top: 0; z-index: 3; background: var(--surface); margin: 0 -24px 14px; padding: 24px 24px 0; border-bottom: 1px solid var(--border); }
+.set-top .theme-modal-header { margin-bottom: 12px; }
+.set-tabs { margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-bottom: none; }
+.set-tabs::-webkit-scrollbar { display: none; }
+.set-tabs .equip-tab { flex: none; white-space: nowrap; }
+.set-pane[hidden] { display: none; }
+.set-pane .settings-section-label { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--border); }
+.set-pane > .settings-section-label:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
+.set-pane .fx-row { margin-bottom: 12px; }
+.set-pane .view-toggle-note { margin-bottom: 14px; }
+.fx-sub { margin-left: 14px; padding-left: 12px; border-left: 2px solid var(--border); transition: opacity 0.2s; }
+.fx-sub.fx-off { opacity: 0.45; }
+html.vp-mobile .set-top { margin: 0 -16px 12px; padding: 16px 16px 0; }
+html.vp-mobile .set-tabs { gap: 4px; }
+html.vp-mobile .set-tabs .equip-tab { flex: 1 1 auto; padding: 6px 7px; font-size: 0.72rem; }
+/* A row with a button and a switch: its words take the whole line, the controls go under. */
+html.vp-mobile .set-pane .fx-row:has(.fx-preview) { flex-wrap: wrap; }
+html.vp-mobile .set-pane .fx-row:has(.fx-preview) .fx-row-text { flex: 1 1 100%; }
+
 /* Settings: replay the start-up sequence. */
 .fx-row .fx-preview { flex: 0 0 auto; margin-left: auto; margin-right: -4px; }
 
