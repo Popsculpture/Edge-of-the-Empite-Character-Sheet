@@ -301,6 +301,22 @@ const Cloud = (() => {
   //             campaign (removed, blocked, or the GM ended it)
   const SHARED = ['state', 'initiative', 'vehicles', 'companions', 'requests', 'jobs'];
   const MESSAGES = 100;           // how many HoloNet messages a device keeps to hand
+  // Items in an award: Market items by key ({cat: 'weapon' | 'armor' | 'gear',
+  // key, name, qty}), or story items the GM types in ({cat: 'story', name,
+  // text, qty}). Anything else is left out. Also run by the player's app on
+  // what arrives, since the rules can only count the list.
+  const AWARD_ITEMS = 10;
+  function tidyAwardItems(list) {
+    const out = [];
+    for (const it of Array.isArray(list) ? list : []) {
+      if (!it || typeof it !== 'object' || out.length >= AWARD_ITEMS) continue;
+      const qty = Math.max(1, Math.min(99, Math.round(+it.qty) || 1));
+      const name = String(it.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (it.cat === 'story') { if (name) out.push({ cat: 'story', name, text: String(it.text || '').trim().slice(0, 300), qty }); }
+      else if (['weapon', 'armor', 'gear'].includes(it.cat) && it.key && /^[\w.-]{1,40}$/.test(String(it.key))) out.push({ cat: it.cat, key: String(it.key), name: name || String(it.key), qty });
+    }
+    return out;
+  }
   // What anyone at the table may change on a shared ship without asking.
   const SHIP_LIVE = ['htCur', 'ssCur', 'shields', 'crits', 'critMod'];
   // ...and on a shared companion: its wounds, strain and Critical Injuries.
@@ -875,21 +891,25 @@ const Cloud = (() => {
         delete sentShares[col + '/' + id];
       }
     }
-    // The GM sends XP and credits to one or more players. Each gets their own
-    // award, for the character they are playing at the table.
-    async function award(uids, xp, credits, note) {
+    // The GM sends XP, credits and items to one or more players. Each gets
+    // their own award, for the character they are playing at the table.
+    async function award(uids, xp, credits, note, items) {
       if (!table || table.role !== 'gm') throw new Error('Only the GM can give awards.');
       const whole = v => (v === '' || v == null ? 0 : Number(v));
       const x = whole(xp), c = whole(credits);
       if (!Number.isInteger(x) || x < 0 || x > 1000) throw new Error('XP must be a whole number from 0 to 1,000.');
       if (!Number.isInteger(c) || c < 0 || c > 1000000) throw new Error('Credits must be a whole number from 0 to 1,000,000.');
-      if (!x && !c) throw new Error('Enter some XP or credits to give.');
+      if ((items || []).length > AWARD_ITEMS) throw new Error(`Up to ${AWARD_ITEMS} items go in one award.`);
+      const things = tidyAwardItems(items);
+      if (!x && !c && !things.length) throw new Error('Enter some XP or credits, or add an item, to give.');
       const to = members.filter(m => (uids || []).includes(m.uid) && m.charId);   // someone with a character here
       if (!to.length) throw new Error('Choose who gets it.');
       const words = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       for (const m of to) {
-        await backend.sendAward(table.id, { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
-          xp: x, credits: c, note: words, from: (me.name || 'the GM').slice(0, 80), at: Date.now() });
+        const a = { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
+          xp: x, credits: c, note: words, from: (me.name || 'the GM').slice(0, 80), at: Date.now() };
+        if (things.length) a.items = things;
+        await backend.sendAward(table.id, a);
       }
       return to.length;
     }
@@ -1471,7 +1491,7 @@ const Cloud = (() => {
     block: act((t, uid) => t.kick(uid, true)),
     unblock: act((t, uid) => t.unblock(uid)),
     clearMessages: act(t => t.clearMessages()),
-    award: act((t, uids, xp, credits, note) => t.award(uids, xp, credits, note)),
+    award: act((t, uids, xp, credits, note, items) => t.award(uids, xp, credits, note, items)),
     cancelAward: act((t, id) => t.cancelAward(id)),
     setDestiny: act((t, l, d) => t.setDestiny(l, d)),
     flipDestiny: act(t => t.flipDestiny()),
@@ -1516,7 +1536,7 @@ const Cloud = (() => {
   }
 
   return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce, gmStatus,
-           createEngine, createTable, isCampaign, newToken, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
+           createEngine, createTable, isCampaign, newToken, tidyAwardItems, AWARD_ITEMS, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Cloud;

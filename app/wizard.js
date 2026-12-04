@@ -7259,7 +7259,8 @@ const Wizard = (() => {
     const rows = entries.map(e => {
       const amt = e.kind === 'xp'
         ? `${e.amount > 0 ? '+' : ''}${e.amount} XP`
-        : `${e.amount > 0 ? '+' : e.amount < 0 ? '-' : ''}${Sheet.CREDIT_ICON}${fmtCr(Math.abs(e.amount))}`;
+        : !e.amount ? '&ndash;'
+          : `${e.amount > 0 ? '+' : e.amount < 0 ? '-' : ''}${Sheet.CREDIT_ICON}${fmtCr(Math.abs(e.amount))}`;
       const d = new Date(e.ts);
       const when = `${d.getMonth() + 1}/${d.getDate()}`;
       return `<div class="ledger-row">
@@ -8750,10 +8751,11 @@ const Wizard = (() => {
   // player's device shows the campaign the character being played is in;
   // the GM's device shows every player, and any one sheet in full. The panel
   // opens from the header's table button and works in every mode.
-  let _tableClick = null, _tableKey = null, _tableChange = null;   // the panel's handlers, shared with the Table page
-  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session', 'gm-rolls']) };
+  let _tableClick = null, _tableKey = null, _tableChange = null, _tableInput = null;   // the panel's handlers, shared with the Table page
+  let _tb = { busy: false, err: '', code: '', sheet: null, flash: '', skip: new Set(), tools: new Set(['destiny', 'init', 'session', 'gm-rolls']), awItems: [], awQ: '' };
   // sheet: { uid, stop, json } while the GM reads one; flash: what the last award did;
-  // skip: players the GM has left out of the next award
+  // skip: players the GM has left out of the next award; awItems: the items
+  // going in the next award; awQ: what the GM searched the Market for
   const JOIN_KEY = 'sw_join';              // an invite link's token, kept until it is used or turned down
   const GM_PICK_KEY = 'sw_gm_campaign';    // {uid, id}: the campaign Game Master mode shows on this device
   let _joinBusy = false, _joinLater = false, _joinToldSignIn = false;
@@ -8904,9 +8906,37 @@ const Wizard = (() => {
   // An award from the GM arrives for a character on this device: add it to
   // that character's XP and credits, with a line in each ledger, and say so.
   function tableHasChar(id) { return !!id && (id === state.id || !!readSaved(id)); }
+  // One awarded item, into a character's gear (st: the one being played, or
+  // a saved one): free, on the play layer, with a ledger line. A story item
+  // becomes a piece of gear of its own; a Market item this version of the
+  // app does not know arrives as a story item by the same name.
+  function bookAwardItem(st, it, label, note) {
+    let cat = it.cat, key = it.key, name = it.name;
+    const known = cat !== 'story' && Engine.getItem(cat, key);
+    if (!known) {
+      key = 'STORY-' + genId();
+      if (!st.customItems || typeof st.customItems !== 'object') st.customItems = {};
+      st.customItems[key] = { key, cat: 'gear', name, description: it.text || (cat === 'story' ? 'Given by the GM.' : 'Given by the GM. This version of the app does not know this item.'),
+        short: '', encumbrance: 0, price: 0, rarity: 0, restricted: false, type: 'Story item', core: false, sources: [], story: true };
+      cat = 'gear';
+    } else name = known.name;
+    if (!st.playEquipment || typeof st.playEquipment !== 'object') st.playEquipment = { weapon: {}, armor: {}, gear: {} };
+    const bag = st.playEquipment[cat] || (st.playEquipment[cat] = {});
+    const line = bag[key] || (bag[key] = { qty: 0 });
+    line.qty = (line.qty || 0) + it.qty;
+    // A companion walks beside you; it is never luggage on your back.
+    if (known && Engine.isCompanionItem(cat, known)) line.carry = false;
+    if (!Array.isArray(st.ledger)) st.ledger = [];
+    const entry = { ts: Date.now(), kind: 'gift', label: `${label}: ${name}${it.qty > 1 ? ' ×' + it.qty : ''}`.slice(0, 120), amount: 0 };
+    if (note) entry.note = note;
+    st.ledger.push(entry);
+    while (st.ledger.length > 500) st.ledger.shift();
+    return !!(known && Engine.isCompanionItem(cat, known));
+  }
   function tableReceive(a) {
     const xp = Math.max(0, Math.round(+a.xp) || 0), cr = Math.max(0, Math.round(+a.credits) || 0);
-    if (!xp && !cr) return;
+    const items = Cloud.tidyAwardItems ? Cloud.tidyAwardItems(a.items) : [];
+    if (!xp && !cr && !items.length) return;
     const label = 'Award from ' + (String(a.from || 'the GM').slice(0, 40));
     const note = String(a.note || '').slice(0, 80);
     let who;
@@ -8914,6 +8944,13 @@ const Wizard = (() => {
       who = (state.name || '').trim() || 'your character';
       if (xp) { state.xpAdjustment = (state.xpAdjustment || 0) + xp; postLedger('xp', label, xp, note); }
       if (cr) { state.creditsAdjustment = (state.creditsAdjustment || 0) + cr; postLedger('deposit', label, cr, note); }
+      let pets = false;
+      items.forEach(it => { if (bookAwardItem(state, it, label, note)) pets = true; });
+      if (items.length) {
+        Engine.setCustomItems(state.customItems);
+        if (pets) syncCompanions();
+        if (!xp && !cr) Sound.play('credits');
+      }
       saveState();
       render();
     } else {
@@ -8927,14 +8964,16 @@ const Wizard = (() => {
       const line = (kind, amount) => { const e = { ts: at, kind, label, amount }; if (note) e.note = note; s.ledger.push(e); };
       if (xp) { s.xpAdjustment = (s.xpAdjustment || 0) + xp; line('xp', xp); }
       if (cr) { s.creditsAdjustment = (s.creditsAdjustment || 0) + cr; line('deposit', cr); }
+      items.forEach(it => bookAwardItem(s, it, label, note));
       while (s.ledger.length > 500) s.ledger.shift();
       s.rev = at;
       try { localStorage.setItem('sw_saved_v1_' + a.charId, JSON.stringify(s)); } catch (e) { return; }
       Sound.play(xp ? 'heal' : 'credits');
       Cloud.syncNow();
     }
-    const what = [xp && `${xp} XP`, cr && crWords(cr)].filter(Boolean).join(' and ');
-    askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\nIt is in the ledger${xp && cr ? 's' : ''}.`);
+    const what = [xp && `${xp} XP`, cr && crWords(cr), items.length && awItemWords(items)].filter(Boolean).join(' and ');
+    const where = [xp || cr ? `It is in the ledger${xp && cr ? 's' : ''}.` : '', items.length ? `${items.length === 1 && items[0].qty === 1 ? 'The item is' : 'The items are'} in ${a.charId === state.id ? 'your' : 'their'} gear.` : ''].filter(Boolean).join(' ');
+    askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\n${where}`);
   }
 
   // Markup built from another person's character: take out anything that
@@ -9045,18 +9084,66 @@ const Wizard = (() => {
         }).join('')}</div>`;
     return `
       <div class="tb-award">
-        <div class="settings-section-label">${only ? `Award ${esc(String(only.charName || 'this player').slice(0, 40))}` : 'Award XP and credits'}</div>
+        <div class="settings-section-label">${only ? `Award ${esc(String(only.charName || 'this player').slice(0, 40))}` : 'Award XP, credits and items'}</div>
         <div class="tb-aw-row">
           <label class="tb-aw-num"><span>XP</span><input class="contact-input" type="number" data-table-in="aw-xp" min="0" max="1000" step="1" inputmode="numeric" placeholder="0"></label>
           <label class="tb-aw-num"><span>Credits</span><input class="contact-input" type="number" data-table-in="aw-cr" min="0" max="1000000" step="1" inputmode="numeric" placeholder="0"></label>
           <input class="contact-input tb-aw-note" data-table-in="aw-note" maxlength="120" placeholder="What for, such as Session 12" aria-label="What the award is for">
-        </div>${to}
+        </div>
+        ${awardItemsHtml()}${to}
         <div class="tb-acts tb-aw-go">
           <button class="btn btn-primary btn-sm" data-table-act="award"${only ? ` data-only="${esc(only.uid)}"` : ''}${dis}>${only ? 'Send award' : 'Send to the players chosen'}</button>
           ${_tb.flash ? `<span class="tb-flash" role="status">${esc(_tb.flash)}</span>` : ''}
         </div>
       </div>`;
   }
+  // The items going in the next award: from the Market, or typed in.
+  const AW_CATS = [['weapon', 'Weapon'], ['armor', 'Armour'], ['gear', 'Gear']];
+  function awMarketResults(q) {
+    q = String(q || '').trim().toLowerCase();
+    if (q.length < 2) return '<div class="tb-aw-hint">Type two letters or more to search the Market.</div>';
+    const hits = [];
+    for (const [cat, label] of AW_CATS) {
+      for (const it of (SW[cat === 'armor' ? 'armor' : cat === 'weapon' ? 'weapons' : 'gear'] || [])) {
+        if (it && it.name && it.name.toLowerCase().includes(q)) hits.push({ cat, label, it });
+      }
+    }
+    hits.sort((a, b) => (a.it.name.toLowerCase().indexOf(q) - b.it.name.toLowerCase().indexOf(q)) || a.it.name.localeCompare(b.it.name));
+    const shown = hits.slice(0, 12);
+    return shown.map(h => `
+      <div class="tb-aw-hit">
+        <span><b>${esc(h.it.name)}</b> <small>${esc(h.label)}${h.it.type ? ' &middot; ' + esc(h.it.type) : ''}${typeof h.it.price === 'number' ? ' &middot; ' + fmtCr(h.it.price) + ' cr' : ''}</small></span>
+        <button type="button" class="btn btn-secondary btn-sm" data-table-act="aw-item-add" data-cat="${h.cat}" data-key="${esc(h.it.key)}">Add</button>
+      </div>`).join('') + (hits.length > shown.length ? `<div class="tb-aw-hint">${hits.length - shown.length} more: keep typing to narrow it down.</div>` : '')
+      || '<div class="tb-aw-hint">Nothing in the Market by that name. Add it as a story item instead.</div>';
+  }
+  function awardItemsHtml() {
+    const list = _tb.awItems;
+    const room = (typeof Cloud !== 'undefined' && Cloud.AWARD_ITEMS) || 10;
+    return `
+        <details class="tb-aw-items"${list.length || _tb.awQ ? ' open' : ''}>
+          <summary>Items${list.length ? `<span class="sell-count">${list.length}</span>` : ''}<span class="tb-aw-sub">from the Market, or a story item you describe</span></summary>
+          ${list.length ? `<div class="tb-aw-list">${list.map((it, i) => `
+            <div class="tb-aw-line">
+              <span><b>${esc(it.name)}</b> <small>${it.cat === 'story' ? 'Story item' : (AW_CATS.find(c => c[0] === it.cat) || [])[1] || ''}</small>${it.text ? `<i>${esc(it.text)}</i>` : ''}</span>
+              <span class="tb-aw-qty">
+                <button type="button" class="btn btn-secondary btn-sm" data-table-act="aw-item-qty" data-i="${i}" data-d="-1" aria-label="One fewer"${it.qty <= 1 ? ' disabled' : ''}>&minus;</button>
+                <b>&times;${it.qty}</b>
+                <button type="button" class="btn btn-secondary btn-sm" data-table-act="aw-item-qty" data-i="${i}" data-d="1" aria-label="One more"${it.qty >= 99 ? ' disabled' : ''}>+</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-table-act="aw-item-del" data-i="${i}" aria-label="Take ${esc(it.name)} out">&times;</button>
+              </span>
+            </div>`).join('')}</div>` : ''}
+          ${list.length >= room ? `<div class="tb-aw-hint">${room} items is the most one award holds.</div>` : `
+          <input class="contact-input tb-aw-q" data-table-in="aw-q" value="${esc(_tb.awQ)}" placeholder="Search the Market: blaster, medpac, armour..." aria-label="Search the Market" autocomplete="off" spellcheck="false">
+          <div class="tb-aw-hits" data-aw-hits>${_tb.awQ ? awMarketResults(_tb.awQ) : ''}</div>
+          <div class="tb-aw-story">
+            <input class="contact-input" data-table-in="aw-story-name" maxlength="80" placeholder="Or a story item: a data chip, a key card..." aria-label="Story item name" autocomplete="off">
+            <input class="contact-input" data-table-in="aw-story-text" maxlength="300" placeholder="What it is (optional)" aria-label="What the story item is" autocomplete="off">
+            <button type="button" class="btn btn-secondary btn-sm" data-table-act="aw-story-add">Add</button>
+          </div>`}
+        </details>`;
+  }
+  const awItemWords = list => (list || []).map(it => `${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}`).join(', ');
   // Awards a player has not collected yet (they are away, or their device
   // is not holding that character).
   function tableWaitingHtml(v, only) {
@@ -9067,7 +9154,7 @@ const Wizard = (() => {
         <div class="settings-section-label">Waiting to be collected</div>
         ${list.map(a => `
           <div class="tb-wait-row">
-            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${[a.xp && `${a.xp} XP`, a.credits && crWords(a.credits)].filter(Boolean).join(', ')}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
+            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${esc([a.xp && `${a.xp} XP`, a.credits && crWords(a.credits), awItemWords(Cloud.tidyAwardItems(a.items))].filter(Boolean).join(', '))}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
             <button class="btn btn-secondary btn-sm" data-table-act="award-cancel" data-id="${esc(a.id)}">Take back</button>
           </div>`).join('')}
         <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
@@ -9131,7 +9218,7 @@ const Wizard = (() => {
       ${ready ? tableAwardHtml(v) : `<div class="settings-section-label">Award XP and credits</div>
         <div class="party-empty">${v.members.length ? 'Nobody has brought a character into the campaign yet.' : 'Nobody has joined yet. The invite link is on the Campaign tab.'}</div>`}
       ${tableWaitingHtml(v)}
-      <p class="cloud-note">An award lands in the character's own XP and credits ledgers, with your note beside it. To send to one player only, tap the others off, or open that player from the Campaign tab.</p>`;
+      <p class="cloud-note">An award lands in the character's own XP and credits ledgers, with your note beside it; items go straight into their gear, free, with a line in the ledger. To send to one player only, tap the others off, or open that player from the Campaign tab.</p>`;
   }
   // For the players: the optional rules their GM has switched on, and the
   // parts of the app switched off.
@@ -9379,6 +9466,12 @@ const Wizard = (() => {
   function tableAct(b) {
     const act = b.dataset.tableAct, modal = b.closest('#gm-table-host, #table-modal') || $('#table-modal');
     const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
+    // Redraw the award form, keeping what was typed in its other boxes.
+    const awRedraw = () => {
+      const kept = ['aw-xp', 'aw-cr', 'aw-note'].map(k => [k, val(k)]);
+      drawTable();
+      kept.forEach(([k, v]) => { const i = modal.querySelector(`[data-table-in="${k}"]`); if (i) i.value = v; });
+    };
     const name = b.dataset.name || '';
     if (act === 'shut') closeTablePanel();
     else if (act === 'gm-mode') { closeTablePanel(); setPlayMode('gm'); }
@@ -9412,14 +9505,39 @@ const Wizard = (() => {
     else if (act === 'award') {
       const v = Cloud.table.view();
       const to = b.dataset.only ? [b.dataset.only] : v.members.filter(m => m.charId).map(m => m.uid).filter(u => !_tb.skip.has(u));
-      const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), note = val('aw-note');
+      const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), note = val('aw-note'), items = _tb.awItems.slice();
       _tb.flash = '';
-      tableDo(() => Cloud.table.award(to, xp, cr, note).then(n => {
+      tableDo(() => Cloud.table.award(to, xp, cr, note, items).then(n => {
         modal.querySelectorAll('[data-table-in^="aw-"]').forEach(i => { i.value = ''; });
-        const what = [+xp && `${+xp} XP`, +cr && crWords(+cr)].filter(Boolean).join(' and ');
+        _tb.awItems = []; _tb.awQ = '';
+        const what = [+xp && `${+xp} XP`, +cr && crWords(+cr), awItemWords(items)].filter(Boolean).join(' and ');
         _tb.flash = `Sent ${what} to ${n === 1 ? (v.members.find(m => m.uid === to[0]) || {}).charName || '1 player' : n + ' players'}.`;
         Sound.play('credits');
       }));
+    } else if (act === 'aw-item-add' || act === 'aw-story-add') {
+      if (_tb.awItems.length >= Cloud.AWARD_ITEMS) return;
+      let item = null;
+      if (act === 'aw-item-add') {
+        const it = Engine.getItem(b.dataset.cat, b.dataset.key);
+        if (!it) return;
+        const same = _tb.awItems.find(x => x.cat === b.dataset.cat && x.key === it.key);
+        if (same) { same.qty = Math.min(99, same.qty + 1); awRedraw(); return; }
+        item = { cat: b.dataset.cat, key: it.key, name: it.name, qty: 1 };
+      } else {
+        const name = val('aw-story-name').trim();
+        if (!name) { const el = modal.querySelector('[data-table-in="aw-story-name"]'); if (el) el.focus(); return; }
+        item = { cat: 'story', name: name.slice(0, 80), text: val('aw-story-text').trim().slice(0, 300), qty: 1 };
+      }
+      _tb.awItems.push(item);
+      awRedraw();
+      const q = modal.querySelector(act === 'aw-item-add' ? '[data-table-in="aw-q"]' : '[data-table-in="aw-story-name"]');
+      if (q) q.focus();
+    } else if (act === 'aw-item-qty') {
+      const it = _tb.awItems[+b.dataset.i];
+      if (it) { it.qty = Math.max(1, Math.min(99, it.qty + (+b.dataset.d || 0))); awRedraw(); }
+    } else if (act === 'aw-item-del') {
+      _tb.awItems.splice(+b.dataset.i, 1);
+      awRedraw();
     } else if (act === 'award-cancel') {
       const id = b.dataset.id;
       askConfirm('Take this award back? The player has not collected it yet.', () => tableDo(() => Cloud.table.cancelAward(id)));
@@ -9482,7 +9600,8 @@ const Wizard = (() => {
       if (i) {
         e.preventDefault();
         const k = i.dataset.tableIn;
-        const go = modal.querySelector(`[data-table-act="${k.startsWith('aw-') ? 'award' : k === 'rename' ? 'rename' : 'create'}"]`);
+        if (k === 'aw-q') return;
+        const go = modal.querySelector(`[data-table-act="${k.startsWith('aw-story') ? 'aw-story-add' : k.startsWith('aw-') ? 'award' : k === 'rename' ? 'rename' : 'create'}"]`);
         if (go) go.click();
       }
     };
@@ -9495,6 +9614,15 @@ const Wizard = (() => {
       if (g && g.value) { closeTableSheet(); setGmPick(g.value); Cloud.table.follow(); drawTable(); }
     };
     modal.addEventListener('change', _tableChange);
+    // Searching the Market for an award redraws only the results.
+    _tableInput = e => {
+      const q = e.target.closest('[data-table-in="aw-q"]');
+      if (!q) return;
+      _tb.awQ = q.value;
+      const box = e.currentTarget.querySelector('[data-aw-hits]');
+      if (box) box.innerHTML = q.value ? awMarketResults(q.value) : '';
+    };
+    modal.addEventListener('input', _tableInput);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
     let seatWas = '', jobsWas = '', tabsWas = '';
@@ -10269,7 +10397,7 @@ const Wizard = (() => {
     const host = $('#gm-table-host');
     // What the last page said (an award sent, a rename) stays on that page.
     if (_tb.where !== where) { _tb.where = where; _tb.flash = ''; _tb.err = ''; }
-    if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); host.addEventListener('change', _tableChange); }
+    if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); host.addEventListener('change', _tableChange); host.addEventListener('input', _tableInput); }
     if (typeof Cloud === 'undefined' || !Cloud.table) { host.innerHTML = '<div class="cart-empty">Campaigns need the app\'s cloud support, which did not load.</div>'; return; }
     drawTable();
     Cloud.warm();
@@ -10360,7 +10488,7 @@ const Wizard = (() => {
     wireCampSubs();
   }
   function renderGmLogistics() {
-    gmPanelPage('payouts', 'Logistics', 'What you hand out. Send XP and credits to the whole group or to the players you choose.');
+    gmPanelPage('payouts', 'Logistics', 'What you hand out. Send XP, credits and items to the whole group or to the players you choose.');
   }
   function renderGmHolonet() {
     const c = $('#step-content');

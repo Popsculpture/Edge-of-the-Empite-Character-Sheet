@@ -6631,6 +6631,20 @@ html.vp-mobile .tb-code-big { font-size: 1.4rem; }
 .tb-aw-num { display: flex; flex-direction: column; gap: 3px; font: 600 0.58rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .tb-aw-num input { width: 96px; text-align: center; font: 700 1rem var(--font-display, inherit); }
 .tb-aw-note { flex: 1 1 180px; min-width: 0; }
+.tb-aw-items { margin-top: 10px; }
+.tb-aw-items > summary { cursor: pointer; font: 600 0.72rem var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.tb-aw-sub { margin-left: 8px; text-transform: none; letter-spacing: 0; font: 400 0.78rem var(--font-body, inherit); color: var(--muted); }
+.tb-aw-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.tb-aw-line, .tb-aw-hit { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); }
+.tb-aw-line > span:first-child, .tb-aw-hit > span { min-width: 0; font-size: 0.86rem; }
+.tb-aw-line small, .tb-aw-hit small { color: var(--muted); }
+.tb-aw-line i { display: block; color: var(--muted); font-size: 0.78rem; }
+.tb-aw-qty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.tb-aw-q { width: 100%; margin-top: 8px; }
+.tb-aw-hits { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; max-height: 300px; overflow-y: auto; }
+.tb-aw-hint { color: var(--muted); font-size: 0.8rem; padding: 4px 0; }
+.tb-aw-story { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tb-aw-story input { flex: 1 1 180px; min-width: 0; }
 .tb-aw-to { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tb-aw-chip {
   padding: 5px 10px; min-height: 32px; cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
