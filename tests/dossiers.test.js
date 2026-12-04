@@ -38,8 +38,23 @@ test('the name generator gives names in each style, and the same roll gives the 
   Dossiers.names('droid', 10, seeded(11)).forEach(n => assert.match(n, /^[A-Z0-9]+-[A-Z0-9]+/, 'a droid has a designation'));
   assert.equal(Dossiers.styleFor('Twi\'lek'), 'twilek');
   assert.equal(Dossiers.styleFor('Corellian Human'), 'core');
-  assert.equal(Dossiers.styleFor('Ithorian'), 'alien');
+  assert.equal(Dossiers.styleFor('Ithorian'), 'ithorian');
+  assert.equal(Dossiers.styleFor('Klatooinian'), 'alien');
   assert.equal(Dossiers.styleFor(''), '');
+});
+
+test('every people a quick build can pick has its own names, rolled a part at a time', () => {
+  const species = [...new Set(Dossiers.STYLES.map(s => s.species).filter(Boolean).concat(Dossiers.MORE_SPECIES))];
+  species.forEach(sp => assert.notEqual(Dossiers.styleFor(sp), 'alien', `${sp} has a style of its own`));
+  // A Hutt can carry a given name, a clan, a family and a title: four dice.
+  const hutt = Dossiers.names('hutt', 40, seeded(5));
+  assert.ok(hutt.some(n => n.split(' ').length >= 3), 'some Hutts have clan and family names');
+  assert.ok(hutt.some(n => !n.includes(' ')), 'and some go by one name');
+  // A part's pool belongs to its people: no Twi'lek gets a Wookiee's name.
+  const wook = new Set(Dossiers.STYLES.find(s => s.key === 'wookiee').parts[0].pool);
+  Dossiers.names('twilek', 30, seeded(8)).forEach(n => assert.ok(!wook.has(n.split(' ')[0]), n));
+  // Never the same word twice in a row (an old family's double name).
+  Dossiers.names('core', 60, seeded(2)).forEach(n => assert.doesNotMatch(n, /\b(\w+)-\1\b/));
 });
 
 test('a rolled personality has a demeanour, a quirk and a secret, and a want and an offer beside it', () => {

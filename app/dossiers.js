@@ -3,7 +3,8 @@
 // things up, and nothing is kept here.
 //
 //   names(style, n)      names in the sound of a people (or a droid's
-//                        designation), made from syllables
+//                        designation), each rolled part by part from that
+//                        people's own pools
 //   persona()            a demeanour, a quirk and a secret; plus a want and
 //                        what an ally can offer the party
 //   build(opts)          a whole dossier at once: a name, a personality and,
@@ -18,40 +19,91 @@ const Dossiers = (() => {
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   // ── Names ──────────────────────────────────────────────────────────────
-  // Each style: parts joined in order. An array in `first` or `last` is a
-  // list of syllable lists, one picked from each.
+  // Each people has its own pools, and a name is rolled one part at a time,
+  // a die for each: the given name, then a family or clan name, and for
+  // some a third or fourth part (a Hutt's clan and family, an Ithorian's
+  // herd, a spacer's nickname). A part with a `chance` is only there when
+  // its die comes up; `sep` is what joins it to the name so far (a space
+  // unless said). A pool of lists is syllables, one picked from each.
+  // Every name here is this app's own invention.
+  const NICKS = ['Two-Shot', 'Patch', 'Spanner', 'Red', 'Sixes', 'Chalk', 'Grit', 'Scrap', 'Smiles', 'Lucky', 'Dusty', 'Quiet', 'Slip', 'Hatch', 'Boots', 'Fuse', 'Ledger', 'Coil', 'Ember', 'Static',
+    'Knuckles', 'Rivet', 'Snake-Eyes', 'Tinker', 'Hush', 'Cinders', 'Ratchet', 'Longshot'];
+  const W = s => s.split(' ');
+  const CORE_LAST = W('Asterly Bramwell Calloway Daventry Everholt Faraday Grantham Holloway Iversen Kestrel Lockridge Marlow Northam Pellham Ravensworth Sterling Thorne Vantress Whitlock Ashgrove Corvane Delacourt Merriden Tallis');
   const STYLES = [
-    { key: 'core', name: 'Human (Core Worlds)', species: 'Human',
-      first: [['Ar', 'Bel', 'Cor', 'Da', 'El', 'Fen', 'Ga', 'Hal', 'Is', 'Jor', 'Ka', 'Le', 'Mar', 'Nel', 'Or', 'Pe', 'Ral', 'Sa', 'Te', 'Va', 'Wes', 'Ya', 'Zan'],
-        ['', '', 'a', 'e', 'i', 'o', 'ri', 'la', 'ne'], ['n', 's', 'x', 'ra', 'ric', 'lin', 'na', 'dan', 'sa', 'ek', 'to', 'lle', 'vin', 'th']],
-      last: [['Ast', 'Bran', 'Cald', 'Dar', 'Ev', 'Gall', 'Hart', 'Ivo', 'Kell', 'Lorr', 'Mott', 'Norr', 'Pell', 'Quin', 'Rask', 'Sorr', 'Tarr', 'Vex', 'Wynn', 'Brae'],
-        ['', 'en', 'is', 'ov', 'ane', 'ick', 'ley', 'ari', 'ow', 'ett', 'os', 'ura']] },
-    { key: 'rim', name: 'Human (Outer Rim)', species: 'Human', nick: 0.35,
-      first: [['Bo', 'Cy', 'Dax', 'Edd', 'Fy', 'Gil', 'Hux', 'Jet', 'Kip', 'Lux', 'Mo', 'Nix', 'Pip', 'Rook', 'Sy', 'Tam', 'Vee', 'Wix', 'Zed', 'Ash'],
-        ['', '', '', 'a', 'o', 'y', 'ie', 'en']],
-      last: [['Dray', 'Fosk', 'Grell', 'Hask', 'Jandt', 'Kolb', 'Mudd', 'Noll', 'Pask', 'Rudd', 'Skeel', 'Tobb', 'Varn', 'Wexx', 'Yull'], ['', '', 'er', 'o', 'by', 'en']] },
-    { key: 'twilek', name: 'Twi\'lek', species: 'Twi\'lek',
-      first: [['Ay', 'Bi', 'Cha', 'Ha', 'La', 'Ni', 'Oo', 'Re', 'Se', 'Ty', 'Vi', 'Ze', 'Nu', 'Ka'], ['\''], ['la', 'ra', 'sa', 'na', 'ka', 'li', 'ri', 'ta', 'ndra', 'lla', 'mi', 'tes']] },
-    { key: 'rodian', name: 'Rodian', species: 'Rodian',
-      first: [['Gre', 'Ne', 'Pa', 'To', 'Wee', 'Ree', 'Do', 'Kee', 'Nee', 'Sko', 'Tii', 'Vee'], ['do', 'ko', 'vo', 'bo', 'tak', 'dak', 'lo', 'reet', 'nok', 'deel']] },
-    { key: 'trando', name: 'Trandoshan', species: 'Trandoshan',
-      first: [['Ss', 'Ks', 'Gr', 'Ts', 'Zr', 'Hss', 'Bos', 'Kr', 'Vss'], ['ak', 'ik', 'orr', 'esk', 'ash', 'ith', 'ok', 'ar'], ['', '', 'k', 'ssk', 'ul']] },
-    { key: 'wookiee', name: 'Wookiee', species: 'Wookiee',
-      first: [['Wa', 'Ra', 'Ka', 'Cho', 'Lo', 'Gr', 'Ro', 'Ta', 'Mu', 'Ha'], ['rr', 'aa', 'wh', 'kk', 'r'], ['akka', 'ooh', 'ikka', 'rr', 'ow', 'yyk', 'arr', 'ahh']] },
-    { key: 'hutt', name: 'Hutt', species: 'Hutt',
-      first: [['Bor', 'Go', 'Ja', 'Mo', 'Ne', 'Ra', 'Zo', 'Dur', 'Sor', 'Ko', 'Ul'], ['ga', 'ba', 'da', 'rra', 'mba', 'lla', 'sha'], ['', '', 'ro', 'ic', 'ilo']],
-      last: [['Desi', 'Gorr', 'Anj', 'Besa', 'Shada', 'Kadu', 'Tagga'], ['lic', 'jic', 'dii', 'rra', 'ma']] },
-    { key: 'mando', name: 'Mandalorian', species: 'Mandalorian Human',
-      first: [['Ka', 'Ra', 'Ve', 'Bo', 'Ji', 'Ta', 'Ur', 'Sa', 'Mer', 'Tor'], ['rn', 'vok', 'den', 'ra', 'ss', 'lo', 'ran', 'ika', 'ek']],
-      last: [['Vel', 'Kad', 'Bral', 'Tov', 'Skir', 'Vhett', 'Rau', 'Gher', 'Kyr'], ['ar', 'enn', 'ik', 'os', 'ad', 'ira', 'an']] },
-    { key: 'alien', name: 'Other aliens', species: '',
-      first: [['Bo', 'Kru', 'Ma', 'Te', 'Vo', 'Qa', 'Ul', 'Iss', 'Ny', 'Oxa', 'Phe', 'Xi', 'Yor', 'Gha', 'Ze'], ['', 'ren', 'loq', 'vash', 'dor', 'min', 'tal', 'zek', 'nu', 'thi'], ['', '', 'a', 'i', 'ux', 'ol']] },
+    { key: 'core', name: 'Human (Core Worlds)', species: 'Human', nick: 0.04, parts: [
+      { pool: W('Alder Brannick Celise Darian Elsbeth Ferris Gavrel Halden Isolde Jorran Kesia Lysander Maren Nevin Orsella Perrin Quillon Rhosan Seren Talia Varek Wynne Aurel Cassia Edric Liora') },
+      { pool: CORE_LAST },
+      { pool: CORE_LAST, chance: 0.15, sep: '-' }] },          // an old family's double name
+    { key: 'rim', name: 'Human (Outer Rim)', species: 'Human', nick: 0.35, parts: [
+      { pool: W('Bodie Cass Dax Edda Fitch Gil Hask Jessa Kip Lark Mags Nyle Pell Rook Sully Tam Vex Wren Zeke Ashe Bram Dell Jory Tibb') },
+      { pool: W('Drayby Fosk Grell Haskett Jandt Kolby Mudd Nollan Pask Ruddock Skeel Tobbin Varn Wexley Yull Cobb Dunmore Garrow Brack Sallow Tulley Rusk') }] },
+    { key: 'aqualish', name: 'Aqualish', species: 'Aqualish', parts: [
+      { pool: W('Gorvo Ploon Dukka Bisso Tavvo Mubba Krell Snoob Vadda Huggo Okko Rubbo Glubb Tossk Wabbo Drekk') },
+      { pool: W('Baboss Gattro Mullen Ployk Serrab Tunkko Vogga Wubbin Kroddo Sulgar Pobbet Grummel'), chance: 0.7 }] },
+    { key: 'bothan', name: 'Bothan', species: 'Bothan', parts: [
+      { pool: W('Kevrik Tarsa Melk Ashka Vorr Dren Tylla Breska Korlo Essen Haskin Sorra Ivrek Javva Nolla Teskan Rilla Fenn') },
+      { pool: W("Bel'tra Fey'shan Kres'ta Vor'lyn Mel'sor Dar'kesh Tey'lan Sor'veth Ko'rissa Ash'val Bre'kor Lan'tessa Ves'kar Tor'ella") }] },
+    { key: 'devaronian', name: 'Devaronian', species: 'Devaronian', parts: [
+      { pool: W('Vilmar Kessic Torvin Dhessa Merrik Gavron Ilyss Rakes Saveen Thorrek Volka Zaron Brisk Nethis Orvane Kavrin') },
+      { pool: W('Grevassa Taalkor Morrovic Dravoss Kelvane Sarnath Ulvarre Bexton Haddrix Sorrovel Vantik Feyrass') }] },
+    { key: 'duros', name: 'Duros', species: 'Duros', parts: [
+      { pool: W('Cadro Bannik Teem Ondo Vessik Kaddar Ruul Sorrak Neep Tallo Boshk Iddik Vemm Lorvo Doshk Ebbin') },
+      { pool: W('Tarbane Nesh Vorral Kesk Bodari Lekko Murro Sabane Teshik Vandrel Orrik Pesk Delvane Gorrane') }] },
+    { key: 'gand', name: 'Gand', species: 'Gand', parts: [
+      { pool: W('Zuvvo Ghessk Tuuk Orvek Rhaask Vyrr Kesst Puusk Iskko Thuuz Moovek Garrsk Zhoot Ulvvik') },
+      { pool: W('Zhannar Uskivv Teroszk Vaank Hrooz Kessirr Ozzhal Druusk Phaazz Yuvvek'), chance: 0.5 },
+      { pool: ['the Seeker', 'Who-Watches', 'the Patient', 'of the Mists', 'the Tracker', 'Far-Seer'], chance: 0.2 }] },   // a title earned on the hunt
+    { key: 'gran', name: 'Gran', species: 'Gran', parts: [
+      { pool: W('Tobbo Neerik Gaavo Hobbal Mutto Rebbo Seelo Dovvan Kaabo Lomma Peevo Teeba Vobbin Wenno') },
+      { pool: W('Hoddrin Kaaboss Meelor Nobbrik Rakkovan Seebol Tarrok Voomar Gebbish Lummok Paavon Deebo') }] },
+    { key: 'hutt', name: 'Hutt', species: 'Hutt', parts: [
+      { pool: W('Gorrba Zoruga Mobba Neshka Ragga Dulla Sorrbo Kodda Ulgar Bogga Jirro Mozzo Tagra Grubba Vorra Shabba Oggra Dezzo') },
+      { pool: W('Dolorrga Vensadii Kurbaraa Hessilic Morradii Talgunja Ursiddic Belloga Zhadaal Orramic Gruddalic Pashadii'), chance: 0.75 },   // the clan
+      { pool: W('Tiraa Gorrdu Mazzic Volla Rennu Dhassa Kubba Orruk Sabba Juuro'), chance: 0.5 },   // the family within it
+      { pool: ['the Hutt', 'the Magnificent', 'the Elder', 'the Generous'], chance: 0.15 }] },
+    { key: 'ithorian', name: 'Ithorian', species: 'Ithorian', parts: [
+      { pool: W('Aalu Ooren Taamo Lehwa Muunar Saleeh Waavi Eelon Hooli Nuuma Raahan Ulaan Ommeli Fawaan') },
+      { pool: W('Nedaan Toowa Halaal Moorun Saawey Leethan Vuulan Ohran Teelowa Mahaali') },
+      { pool: ['of the Ommaraa herd', 'of the Teeluun herd', 'of the Waahra herd', 'of the Saalvo herd', 'of the Hollowind herd', 'of the Greenrise herd'], chance: 0.3 }] },
+    { key: 'keldor', name: 'Kel Dor', species: 'Kel Dor', parts: [
+      { pool: W('Pho Tal Gev Ruun Kosh Dal Mev Sil Bok Voh Lun Tek Ahn Zeel') },
+      { pool: W('Taakon Ruveen Soshaan Maakor Kelleen Dhoon Vaasko Lorkhan Teshaal Baraan') }] },
+    { key: 'mando', name: 'Mandalorian', species: 'Mandalorian Human', parts: [
+      { pool: W('Kaern Ravok Veden Borra Jiska Taran Urros Sarika Merrek Torvan Aldra Davik Gerra Kyrisa Ressa Tovan Vhenna Brask') },
+      { pool: W('Vellar Kadros Bralen Tovik Skiradd Vhettan Rauvik Gherrin Kyrsar Ordessa Dravek Haalen Kotyr Bevrin') },
+      { pool: ['of Clan Vellar', 'of Clan Kadros', 'of Clan Skiradd', 'of Clan Ordessa', 'of Clan Kotyr', 'of House Bevrin'], chance: 0.12 }] },
+    { key: 'nikto', name: 'Nikto', species: 'Nikto', parts: [
+      { pool: W('Kurrk Vessk Morg Tuhr Gekko Rusk Saal Drogg Phurr Kenn Varg Ozz Thakk Brool') },
+      { pool: W('Morrnik Tesskar Grull Vonnak Duur Kaazh Rekkot Shuul Vagga Toorsk'), chance: 0.6 }] },
+    { key: 'rodian', name: 'Rodian', species: 'Rodian', parts: [
+      { pool: W('Neebo Pakko Tevdo Weeska Reesko Dovok Keelan Navreet Skotto Tiidak Veebo Hoddak Leelo Bryko Saddo Wekko Nuvvo Teevik') },
+      { pool: W("Taaneek Rees'dak Vodaan Kittoro Boshaav Nedoro Pelleek Tavrosk Deekon Muuvo Sarreet Gweebo"), chance: 0.7 }] },
+    { key: 'sullustan', name: 'Sullustan', species: 'Sullustan', parts: [
+      { pool: W('Dunno Tebb Lanna Mirrin Sunn Beebo Nessa Turrn Ebbo Kibbs Rennu Dabbi Sibbo Tunna') },
+      { pool: W('Nubbik Daruun Tessb Mennol Sorrb Bayyo Livvik Tunn Gubbet Hennib') }] },
+    { key: 'trando', name: 'Trandoshan', species: 'Trandoshan', parts: [
+      { pool: W('Ssarik Kessk Grosh Tsavik Zrakka Hssiss Krasht Vssorr Gaarsk Tsillok Rrask Sskeer Drassk Kossak Thrakk Ussak') },
+      { pool: W('Ssalaka Krevvik Hossk Tarrsk Vozzak Grissak Sskolar Zhavek'), chance: 0.35 }] },
+    { key: 'twilek', name: 'Twi\'lek', species: 'Twi\'lek', parts: [
+      { pool: W("Aleela Bri'sa Chalaya Dren'ka Eshla Hessa Ilani Kesh'ra Lyshaa Mi'thra Nalla Oryssa Rhyla Sen'ta Tayli Vessra Yennil Zhora Kalec Ro'mah") },
+      { pool: W('Venari Dossla Kreyan Nissar Oronne Selvhar Talasq Vashti Lekkuran Ryllai Coviss Eldaro'), chance: 0.6 }] },   // the clan
+    { key: 'weequay', name: 'Weequay', species: 'Weequay', parts: [
+      { pool: W('Dorrak Khegg Lutt Morrak Ruuk Sekka Tuvvo Yarrgh Brakk Joggo Narsk Ottra Hekk Vurro') },
+      { pool: W('Arrkosh Daggrin Fesskar Ghuul Korrvat Oskaar Treggun Vashh'), chance: 0.4 }] },
+    { key: 'wookiee', name: 'Wookiee', species: 'Wookiee', parts: [
+      { pool: W('Rawrrak Gorrowa Tarrakk Lowwrah Chorrba Wahrrok Mulakka Hrrowan Rookarr Kallahh Arrhuun Yowwakka Grrallo Tahwoor Shyrrba Wurrakk Okkarrah Rawhaan') },
+      { pool: W('Akkaruu Hrrunnak Woorlakk Tchowa Rrrgan Kowarra Ahrrnu Gwahhr'), chance: 0.35 }] },   // the family line
+    { key: 'zabrak', name: 'Zabrak', species: 'Zabrak', parts: [
+      { pool: W('Maarek Kessra Dovan Rianna Tarvik Saalo Edrek Valla Koros Nyssa Garrik Hessa Jorek Tyrra Zarel Breya') },
+      { pool: W('Varo Toreth Kandir Morrovan Iskar Desharo Valkis Orvanne Teroth Dralis Ruvak Saarkos') }] },
+    { key: 'alien', name: 'Other aliens', species: '', parts: [
+      { pool: [['Bo', 'Kru', 'Ma', 'Te', 'Vo', 'Qa', 'Ul', 'Iss', 'Ny', 'Oxa', 'Phe', 'Xi', 'Yor', 'Gha', 'Ze'], ['', 'ren', 'loq', 'vash', 'dor', 'min', 'tal', 'zek', 'nu', 'thi'], ['', '', 'a', 'i', 'ux', 'ol']] },
+      { pool: [['Ta', 'Vro', 'Ess', 'Mo', 'Ki', 'Durr', 'Sa', 'Yl'], ['ven', 'qor', 'ith', 'ma', 'zul', 'rak']], chance: 0.5 }] },
     { key: 'droid', name: 'Droid', species: 'Droid' },
   ];
-  // Spacer nicknames, for the Outer Rim (and any name, now and then).
-  const NICKS = ['Two-Shot', 'Patch', 'Spanner', 'Red', 'Sixes', 'Chalk', 'Grit', 'Scrap', 'Smiles', 'Lucky', 'Dusty', 'Quiet', 'Slip', 'Hatch', 'Boots', 'Fuse', 'Ledger', 'Coil', 'Ember', 'Static'];
-  // Other aliens to put a face on a quick build, beside the styles above.
-  const MORE_SPECIES = ['Duros', 'Bothan', 'Zabrak', 'Gran', 'Weequay', 'Aqualish', 'Sullustan', 'Ithorian', 'Gand', 'Nikto', 'Devaronian', 'Kel Dor'];
+  // Other aliens to put a face on a quick build, beside the peoples above.
+  const MORE_SPECIES = [];
   const LETTERS = 'ABCDEGHKLMRTVXZ';
   function droidName(rnd) {
     const L = () => LETTERS[Math.floor(rnd() * LETTERS.length) % LETTERS.length], D = () => Math.floor(rnd() * 10);
@@ -71,15 +123,23 @@ const Dossiers = (() => {
     const hit = STYLES.find(x => x.species && x.species.toLowerCase() === s);
     return hit ? hit.key : 'alien';
   }
+  // One roll of a style's dice: each part in turn, then perhaps a nickname
+  // after the given name.
   function name(key, rnd) {
     rnd = rnd || Math.random;
     const s = style(key) || pickOf(rnd, STYLES);
     if (s.key === 'droid') return droidName(rnd);
-    let out = join(rnd, s.first);
-    if (s.last && (s.key !== 'hutt' || rnd() < 0.5)) out += ' ' + join(rnd, s.last);
-    if (rnd() < (s.nick || 0.08)) {
-      const nick = `"${pickOf(rnd, NICKS)}"`;
-      out = out.includes(' ') ? out.replace(' ', ` ${nick} `) : `${out} ${nick}`;
+    const got = [];
+    for (const p of s.parts) {
+      if (p.chance != null && rnd() >= p.chance) continue;
+      const word = Array.isArray(p.pool[0]) ? join(rnd, p.pool) : pickOf(rnd, p.pool);
+      if (got.length && got[got.length - 1].word === word) continue;   // no "Thorne-Thorne"
+      got.push({ word, sep: p.sep || ' ' });
+    }
+    let out = got.map((g, i) => (i ? g.sep : '') + g.word).join('');
+    if (rnd() < (s.nick != null ? s.nick : 0.05)) {
+      const nick = `"${pickOf(rnd, NICKS)}"`, first = got[0].word;
+      out = got.length > 1 ? first + ' ' + nick + out.slice(first.length) : `${out} ${nick}`;
     }
     return out.slice(0, 60);
   }
@@ -192,7 +252,7 @@ const Dossiers = (() => {
     const p = persona(rnd);
     const tier = TIERS[opts.tier] ? opts.tier : '';
     return {
-      name: name(styleFor(species), rnd), species, role: role.name, kind: /droid/i.test(species) ? 'droid' : 'living',
+      name: name(/^human$/i.test(species) && rnd() < 0.4 ? 'rim' : styleFor(species), rnd), species, role: role.name, kind: /droid/i.test(species) ? 'droid' : 'living',
       persona: p.text, wants: p.wants, offers: opts.list === 'ally' ? p.offers : '',
       stats: tier ? statsFor(tier, role, rnd) : null,
     };
