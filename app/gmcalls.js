@@ -50,16 +50,31 @@ const GMCalls = (() => {
       <div class="dcg-head"><b>Call for a check</b>
         <button type="button" class="dc-call-later" data-dcg="close">Close</button></div>
       <div class="dcg-form">
-        <input class="contact-input dcg-skill" data-dcg-in="skill" list="dcg-skills" maxlength="40" placeholder="Skill" aria-label="Skill" value="${esc(form.skill)}">
+        <select class="contact-input dcg-skill" data-dcg-in="skill" aria-label="Skill">${skillOptions(skills)}</select>
         <select class="contact-input dcg-diff" data-dcg-in="difficulty" aria-label="Difficulty">${DIFFS.map((n, i) =>
           `<option value="${i}"${i === form.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select>
         <input class="contact-input dcg-text" data-dcg-in="text" maxlength="200" placeholder="What it is for (optional)" aria-label="What it is for" value="${esc(form.text)}">
       </div>
-      <datalist id="dcg-skills">${skills.map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
       ${form.src ? '<div class="dcg-from">From a scene: the rolls are logged under its check too.</div>' : ''}
       <div class="dcg-who" id="dcg-who"></div>
       <div class="dcg-note" id="dcg-note" role="status"></div>
       <div class="dcg-lists" id="dcg-lists"></div>`;
+  }
+  // The skill picker: every skill, grouped as the sheet groups them. A
+  // skill a scene asked for that is not on the list stays at the top.
+  function skillOptions(skills) {
+    const groups = [];
+    for (const s of skills) {
+      const g = s.type || 'Other';
+      let grp = groups.find(x => x.name === g);
+      if (!grp) groups.push(grp = { name: g, list: [] });
+      grp.list.push(s.name);
+    }
+    const opt = n => `<option value="${esc(n)}"${n === form.skill ? ' selected' : ''}>${esc(n)}</option>`;
+    const known = skills.some(s => s.name === form.skill);
+    return `<option value=""${form.skill ? '' : ' selected'}>Pick a skill</option>`
+      + (form.skill && !known ? opt(form.skill) : '')
+      + groups.map(g => `<optgroup label="${esc(g.name)}">${g.list.map(opt).join('')}</optgroup>`).join('');
   }
   function whoHtml(T) {
     if (!T) return '<span class="dcg-empty">Open a campaign you run to call for checks.</span>';
@@ -242,8 +257,10 @@ const GMCalls = (() => {
       form[k] = k === 'difficulty' ? (+f.value || 0) : f.value;
     });
     document.addEventListener('change', e => {
-      const f = e.target.closest && e.target.closest('[data-dcg-in="difficulty"]');
-      if (f) form.difficulty = +f.value || 0;
+      const f = e.target.closest && e.target.closest('[data-dcg-in]');
+      if (!f) return;
+      const k = f.dataset.dcgIn;
+      form[k] = k === 'difficulty' ? (+f.value || 0) : f.value;
     });
     update();
   }
