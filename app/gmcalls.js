@@ -138,7 +138,8 @@ const GMCalls = (() => {
       ${form.vsFoe ? '' : `<input class="contact-input dcg-vs-name" data-dcg-vs="name" maxlength="80" placeholder="Who (optional)" aria-label="Who the check is against" value="${esc(form.vsName)}">`}
       <select class="contact-input dcg-vs-skill" data-dcg-vs="skill" aria-label="The skill they oppose with">${skillOptions(allSkills(), form.vsSkill, 'Their skill')}</select>
       ${vsNeedsSkill() ? '' : num('ch', 'Characteristic', 6) + num('rank', 'Ranks', 5)}
-      <span class="dcg-vs-pool" id="dcg-vs-pool">${vsPoolHtml()}</span>`;
+      <span class="dcg-vs-pool" id="dcg-vs-pool">${vsPoolHtml()}</span>
+      ${typeof Reference !== 'undefined' && Reference.link ? Reference.link('opposed', 'Opposed checks') : ''}`;
   }
   function paintVs() {
     const box = document.getElementById('dcg-vs');
