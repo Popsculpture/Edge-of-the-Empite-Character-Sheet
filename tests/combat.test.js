@@ -103,3 +103,11 @@ test('saved fights keep conditions, acted marks and the round', () => {
   assert.deepEqual(e.foes[0].conds, [{ id: 'c', name: 'Prone', rounds: null }]);
   assert.deepEqual([e.foes[0].acted, e.foes[0].init], [true, { s: 2, a: 1 }]);
 });
+
+test('the encounter opened on the Table is kept only while it exists', () => {
+  const enc = id => ({ id, name: id, notes: '', foes: [] });
+  const both = GM.tidy({ encounters: [enc('e1'), enc('e2')], active: 'e2', live: 'e1' });
+  assert.deepEqual([both.active, both.live], ['e2', 'e1'], 'the one being built and the one being fought are separate');
+  assert.equal(GM.tidy({ encounters: [enc('e1')], live: 'gone' }).live, '', 'a deleted one is not on the table');
+  assert.equal(GM.tidy({ encounters: [enc('e1')] }).live, '', 'an older save has nothing on the table');
+});

@@ -112,6 +112,35 @@ test('a dead link says so; resetting the link keeps everyone in', async () => {
   assert.equal(cy.view().table, null);
 });
 
+test('the GM renames the campaign: same link, new name, and players catch up', async () => {
+  const cloud = new FakeCloud();
+  const { gm, id, link } = await campaign(cloud);
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  await joins(ann, link(), id);
+  const old = link();
+  await assert.rejects(ann.seat.rename('Mine now'), /Only the GM/);
+  await assert.rejects(gm.seat.rename('   '), /Give the campaign a name/);
+  assert.equal(await gm.seat.rename('  Saturday   night '), 'Saturday night');
+  await tick();
+  assert.equal(gm.view().table.name, 'Saturday night');
+  assert.equal(cloud.db.tables[id].name, 'Saturday night');
+  assert.deepEqual(cloud.db.users.gm.tables[id], { name: 'Saturday night', role: 'gm' });
+  assert.equal(link(), old, 'the link is the same');
+  assert.equal((await ann.seat.lookInvite(old)).name, 'Saturday night', 'and carries the new name');
+  assert.deepEqual(gm.names(), ['Mannix'], 'nobody was moved');
+  // Going round the app: a player cannot rename it.
+  await assert.rejects(cloud.as('ann').renameTable(id, 'Hers'), { code: 'permission-denied' });
+  // A newcomer joins under the new name.
+  const bo = person(cloud, 'bo', 'Bo', { id: 'c2', name: 'Zed', wound: 0 });
+  await joins(bo, link(), id);
+  assert.deepEqual(cloud.db.users.bo.tables[id], { name: 'Saturday night', role: 'player' });
+  // Ann's app, opened again, sits down under the new name.
+  ann.seat.stop();
+  const again = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  assert.equal(await again.seat.open(id), 'player');
+  assert.equal(again.view().table.name, 'Saturday night');
+});
+
 test('kicked players can come back; blocked ones cannot until unblocked', async () => {
   const cloud = new FakeCloud();
   const { gm, id, link } = await campaign(cloud);

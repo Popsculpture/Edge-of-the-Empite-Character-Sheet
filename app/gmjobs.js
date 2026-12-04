@@ -263,7 +263,7 @@ const GMJobs = (() => {
     return `
       <div class="step-header"><h2>Jobs</h2>
         <p>Roll up work for the crew, keep what only you should know, and post it to their Job Board. Pay it out from here when it is done.</p></div>
-      ${T ? '' : '<div class="gm-note">Open a campaign on the Table tab to post jobs to your players and pay them. Everything else works without one.</div>'}
+      ${T ? '' : '<div class="gm-note">Open a campaign on the Campaign tab to post jobs to your players and pay them. Everything else works without one.</div>'}
       ${generatorHtml()}
       <div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-jb-act="blank">New blank job</button></div>
       <div class="settings-section-label">Job log<span class="sell-count">${live.length}</span></div>
@@ -313,12 +313,13 @@ const GMJobs = (() => {
       return;
     }
     if (a === 'encounter') {
-      if (job.encId && GM.openEncounter(job.encId)) { hooks.goto('gm-encounter'); return; }
+      // Onto the Table, ready to run.
+      if (job.encId && GM.openEncounter(job.encId)) { hooks.goto('gm-table'); return; }
       const id = GM.buildEncounter(name, job.foes);
       if (!id) return;
       job.encId = id;
-      GM.save();
-      hooks.goto('gm-encounter');
+      GM.openEncounter(id);
+      hooks.goto('gm-table');
       return;
     }
     if (a === 'done' || a === 'fail' || a === 'reopen') {

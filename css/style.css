@@ -7314,3 +7314,24 @@ html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; ma
 
 /* Settings: replay the start-up sequence. */
 .fx-row .fx-preview { flex: 0 0 auto; margin-left: auto; margin-right: -4px; }
+
+/* ── Game Master mode: the seven-tab layout ──────────────────────────────── */
+.gm-subtabs { margin: 0 0 12px; }
+.tb-rename { align-items: center; }
+.tb-rename .contact-input { flex: 1 1 220px; font-weight: 700; }
+.gm-party { display: grid; gap: 4px; margin: 6px 0 12px; }
+.gm-pc {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; padding: 7px 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: var(--card-radius, 0); font: inherit;
+}
+.gm-pc:hover, .gm-pc:focus-visible { border-color: var(--accent-border); }
+.gm-pc b { flex: 1 1 140px; min-width: 0; font: 700 0.9rem/1.25 var(--font-display, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-pc-facts { font-size: 0.74rem; color: var(--muted); white-space: nowrap; }
+.gm-pc-facts em { font-style: normal; font-weight: 700; color: #e0a93a; }
+.gm-on-table { font: 700 0.66rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.gm-enc-row.on { border-color: var(--accent-border); }
+.gm-enc-head { align-items: center; }
+.gm-enc-head .gm-enc-name { flex: 1 1 220px; min-width: 0; margin: 0; }
+.gm-fight-notes { margin: 8px 0; white-space: pre-wrap; }
+.hn-page .hn-page-inner { display: flex; flex-direction: column; max-width: 760px; height: min(620px, 68vh); min-height: 360px; }
+html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }

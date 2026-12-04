@@ -81,6 +81,19 @@
         },
         // Only its GM and its players may look at a campaign.
         async getTable(id) { need(isGm(id) || isMember(id)); return copy(tbl(id)); },
+        async renameTable(id, name) {
+          need(isGm(id) && typeof name === 'string' && name.length <= 60);
+          tbl(id).name = name;
+          user().tables[id] = { name, role: 'gm' };
+          c.commit();
+        },
+        async noteTable(id, name, role) { user().tables[id] = { name, role }; c.commit(); },
+        async nameInvite(id, token, info) {
+          const inv = (c.db.invites = c.db.invites || {});
+          need(isGm(id) && inv[token] && inv[token].campaign === id);
+          inv[token] = { campaign: id, name: info.name, gmName: info.gmName };
+          c.commit();
+        },
         async getMember(id, who) { need(isGm(id) || isMember(id) || who === uid); return copy((c.db.members[id] || {})[who] || null); },
         // Invites: anyone signed in reads one by its token; only the
         // campaign's GM makes or removes one.

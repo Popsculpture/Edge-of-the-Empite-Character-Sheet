@@ -279,7 +279,8 @@ const Cloud = (() => {
   // One person's seat at a campaign, on one device. A device sits at one
   // campaign at a time (the app says which, with open); the person may be in
   // several.
-  //   backend   createTable, getTable, getMember, getInvite, setInvite,
+  //   backend   createTable, getTable, renameTable, nameInvite, noteTable,
+  //             getMember, getInvite, setInvite,
   //             readInvite, joinCampaign, publish, resetSeat, leave, kick,
   //             unblock, forget, closeTable, watchMembers, watchSheet,
   //             watchInvite, watchBlocks, readShared, sendAward,
@@ -624,6 +625,27 @@ const Cloud = (() => {
       await backend.closeTable(id, who, waiting, extra, token);
       drop();
     }
+    // The GM renames the campaign. The invite link stays the same and carries
+    // the new name; players' own lists catch up when they next open it.
+    async function rename(name) {
+      if (!isGm()) throw new Error('Only the GM can rename the campaign.');
+      const title = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!title) throw new Error('Give the campaign a name.');
+      if (title === table.name) return title;
+      const id = table.id, info = { name: title, gmName: table.gmName };
+      await backend.renameTable(id, title);
+      table.name = title;
+      ui.changed();
+      const token = invite || await backend.readInvite(id).catch(() => '');
+      if (token) {
+        try { await backend.nameInvite(id, token, info); } catch (e) {
+          // The link may have gone half way through: make sure one works.
+          const still = await backend.getInvite(token).catch(() => null);
+          if (!still) { const fresh = newToken(); await backend.setInvite(id, fresh, '', info); invite = fresh; ui.changed(); }
+        }
+      }
+      return title;
+    }
     // A new invite link: the old one stops working; nobody in the campaign
     // is touched.
     async function resetInvite() {
@@ -841,7 +863,7 @@ const Cloud = (() => {
       return backend.watchSheet(table.id, uid, cb);
     }
     return {
-      create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, resetInvite, kick, unblock, clearMessages,
+      create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
       openSheet, stop, award, cancelAward,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage,
@@ -906,6 +928,14 @@ const Cloud = (() => {
         await b.commit();
       },
       async getTable(id) { const s = await tables.doc(id).get(); return s.exists ? s.data() : null; },
+      async renameTable(id, name) {
+        const b = db.batch();
+        b.update(tables.doc(id), { name });
+        b.set(mine, { tables: { [id]: { name, role: 'gm' } }, updated: FV.serverTimestamp() }, { merge: true });
+        await b.commit();
+      },
+      // This person's own note of a campaign they are in (its name changed).
+      async noteTable(id, name, role) { await mine.set({ tables: { [id]: { name, role } }, updated: FV.serverTimestamp() }, { merge: true }); },
       async getMember(id, who) { const s = await tables.doc(id).collection('members').doc(who).get(); return s.exists ? s.data() : null; },
       // Campaigns: the invitation (a top-level record, found by its token),
       // and the GM's own note of which token is current.
@@ -916,6 +946,13 @@ const Cloud = (() => {
         b.set(tables.doc(id).collection('private').doc('invite'), { token });
         if (old) b.delete(db.collection('invites').doc(old));
         await b.commit();
+      },
+      // The same link under a new campaign name. The rules let an invite be
+      // made or removed, never changed: so it is removed, then made again.
+      async nameInvite(id, token, info) {
+        const ref = db.collection('invites').doc(token);
+        await ref.delete();
+        await ref.set({ campaign: id, name: info.name, gmName: info.gmName });
       },
       async readInvite(id) { const s = await tables.doc(id).collection('private').doc('invite').get(); return s.exists ? s.data().token : ''; },
       watchInvite(id, cb) {
@@ -1165,7 +1202,17 @@ const Cloud = (() => {
   // the one already open, so the app may ask often.
   function follow() {
     if (!seat || !hooks || !hooks.want) return;
-    seat.open(hooks.want()).catch(() => {});
+    const s = seat;
+    seat.open(hooks.want()).then(role => { if (seat === s && (role === 'gm' || role === 'player')) sameName(s); }).catch(() => {});
+  }
+  // The GM renamed the campaign since this person's list was written: bring
+  // the list (on this device and in their index) in step.
+  function sameName(s) {
+    const t = s.view().table, known = t && campaignIndex[t.id];
+    if (!t || !known || known.name === t.name) return;
+    campaignIndex[t.id] = { name: t.name, role: known.role };
+    if (gmBackend && gmBackend.noteTable) gmBackend.noteTable(t.id, t.name, known.role).catch(() => {});
+    tableChanged();
   }
 
   // Someone is signed in (or nobody is): start, or stop, everything that
@@ -1334,6 +1381,12 @@ const Cloud = (() => {
       const was = t.view().table;
       return t.close().then(() => { if (was) delete campaignIndex[was.id]; tableChanged(); });
     }),
+    rename: act((t, name) => t.rename(name).then(title => {
+      const now = t.view().table;
+      if (now && campaignIndex[now.id]) campaignIndex[now.id] = { name: title, role: 'gm' };
+      tableChanged();
+      return title;
+    })),
     resetInvite: act(t => t.resetInvite()),
     remove: act((t, uid) => t.kick(uid, false)),
     block: act((t, uid) => t.kick(uid, true)),

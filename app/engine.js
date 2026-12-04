@@ -1357,9 +1357,15 @@ const Engine = (() => {
   // raised higher than rank 2 during character creation" (EotE Core p.100).
   const SKILL_MAX = 5;
   const SKILL_CREATION_MAX = 2;
-  // Knight-level characters may train to rank 3 while being built.
-  function skillCreationMax(state) {
-    return state && state.knightLevel ? KNIGHT_SKILL_MAX : SKILL_CREATION_MAX;
+  // Knight-level characters may train to rank 3 while being built, and a few
+  // species may take one particular skill higher (Corellians and Piloting).
+  // Pass a skill key to get that skill's own ceiling.
+  function skillCreationMax(state, key) {
+    const base = state && state.knightLevel ? KNIGHT_SKILL_MAX : SKILL_CREATION_MAX;
+    if (!key || !state) return base;
+    const sp = getSpecies(state.speciesKey);
+    const own = sp && sp.creation_skill_max ? sp.creation_skill_max[key] : 0;
+    return Math.max(base, Number.isInteger(own) ? own : 0);
   }
 
   // "Training a career skill to the next highest rank costs five times the rank
@@ -1389,12 +1395,103 @@ const Engine = (() => {
     return out;
   }
 
-  // Ranks a skill has before any XP is spent on it: one per free pick, and two
-  // if the same skill was picked from both lists.
-  function skillFreeRanks(state, key) {
+  // ── Species starting skill ranks ─────────────────────────────────────────
+  // Many species start with a rank in a skill. species.free_skill_ranks lists
+  // them, one entry per grant:
+  //   { skill: 'BRAWL' }                     a rank in that skill, always
+  //   { pick: n, from: [...] | pool }        n different skills from a list or
+  //                                          a pool: 'any', 'noncareer', or a
+  //                                          skill type such as 'Combat'
+  //   { oneOf: [{ label, pick, from }, ...] } take one of these options
+  // The player's choices live in state.speciesSkillPicks, keyed by the grant's
+  // position. Fixed grants are never stored, so a save made before this
+  // existed picks them up as it loads and can never count them twice.
+  function speciesSkillGrants(state) {
+    const sp = state ? getSpecies(state.speciesKey) : null;
+    return (sp && Array.isArray(sp.free_skill_ranks)) ? sp.free_skill_ranks : [];
+  }
+  function speciesGrantOptions(grant) {
+    if (!grant || grant.skill) return [];
+    return Array.isArray(grant.oneOf) ? grant.oneOf : [grant];
+  }
+  // The skills an option may draw from. 'noncareer' means outside the
+  // character's career skills when the pick is made; strict asks for that
+  // check. Once picked the rank stays even if the skill later becomes a career
+  // skill (a new specialization, say), so reading picks back is not strict.
+  function speciesPoolKeys(from, state, strict) {
+    if (Array.isArray(from)) return from.filter(k => getSkill(k));
+    if (from === 'any') return SW.skills.map(s => s.key);
+    if (from === 'noncareer') {
+      if (!strict) return SW.skills.map(s => s.key);
+      const career = careerSkillSet(state);
+      return SW.skills.map(s => s.key).filter(k => !career.has(k));
+    }
+    return SW.skills.filter(s => s.type === from).map(s => s.key);
+  }
+  // Which option of a grant the stored picks fit, and the picks that count.
+  // A one-of grant's options draw on separate skills, so the picks show which
+  // option was taken.
+  function speciesGrantState(state, index) {
+    const grant = speciesSkillGrants(state)[index];
+    if (!grant) return { option: null, keys: [] };
+    if (grant.skill) return { option: null, keys: getSkill(grant.skill) ? [grant.skill] : [] };
+    const raw = ((state.speciesSkillPicks || {})[index]);
+    const picked = Array.isArray(raw) ? [...new Set(raw.filter(k => getSkill(k)))] : [];
+    if (!picked.length) return { option: null, keys: [] };
+    const options = speciesGrantOptions(grant);
+    for (let i = 0; i < options.length; i++) {
+      const pool = new Set(speciesPoolKeys(options[i].from, state, false));
+      if (picked.every(k => pool.has(k))) return { option: i, keys: picked.slice(0, options[i].pick || 1) };
+    }
+    return { option: null, keys: [] };
+  }
+  // Skill key -> ranks the species gives, fixed grants and picks together.
+  function speciesSkillRanks(state) {
+    const out = {};
+    speciesSkillGrants(state).forEach((g, i) => {
+      for (const k of speciesGrantState(state, i).keys) out[k] = (out[k] || 0) + 1;
+    });
+    return out;
+  }
+  // Every choice the species offers has been made in full.
+  function speciesPicksComplete(state) {
+    return speciesSkillGrants(state).every((g, i) => {
+      if (g.skill) return true;
+      const st = speciesGrantState(state, i);
+      if (st.option === null) return false;
+      return st.keys.length === (speciesGrantOptions(g)[st.option].pick || 1);
+    });
+  }
+
+  // How many career skills and specialization skills get a free rank: four and
+  // two, unless the species says otherwise (droids take six and three). A
+  // specialization with fewer bonus skills than that offers only what it has.
+  function careerPickCount(state) {
+    const sp = state ? getSpecies(state.speciesKey) : null;
+    return sp && Number.isInteger(sp.career_skill_picks) ? sp.career_skill_picks : 4;
+  }
+  function specPickCount(state, spec) {
+    const sp = state ? getSpecies(state.speciesKey) : null;
+    const n = sp && Number.isInteger(sp.spec_skill_picks) ? sp.spec_skill_picks : 2;
+    if (!spec) return n;
+    return Math.min(n, new Set(specBonusSkillKeys(spec, state).filter(Boolean)).size);
+  }
+
+  // Ranks from the career and specialization picks alone: one per pick, and
+  // two if the same skill was picked from both lists.
+  function skillPickRanks(state, key) {
     if (!state) return 0;
     return ((state.freeCareerSkillPicks || []).includes(key) ? 1 : 0)
          + ((state.specBonusSkillPicks  || []).includes(key) ? 1 : 0);
+  }
+  // Ranks a skill has before any XP is spent on it: the career and
+  // specialization picks plus whatever the species gives. Free ranks are all
+  // part of building the character, so together they never pass the creation
+  // ceiling.
+  function skillFreeRanks(state, key) {
+    if (!state) return 0;
+    const n = skillPickRanks(state, key) + (speciesSkillRanks(state)[key] || 0);
+    return Math.min(n, skillCreationMax(state, key));
   }
   // What was paid for each bought rank, oldest first. The price of a rank is
   // fixed when it is bought: the book never refunds XP because a skill became a
@@ -1413,7 +1510,7 @@ const Engine = (() => {
   // What the next rank of this skill would cost, or null at the ceiling. Pass a
   // prebuilt career set when pricing a whole table, so it is not rebuilt per row.
   function skillNextCost(state, key, creating, careerSet) {
-    const cap = creating ? skillCreationMax(state) : SKILL_MAX;
+    const cap = creating ? skillCreationMax(state, key) : SKILL_MAX;
     const at  = skillOwnedRank(state, key);
     if (at >= cap) return null;
     const set = careerSet || careerSkillSet(state);
@@ -1438,7 +1535,9 @@ const Engine = (() => {
       if (Array.isArray(v)) continue;
       const n = Number.isInteger(v) && v > 0 ? v : 0;
       if (!n) { delete bag[key]; continue; }
-      const free = skillFreeRanks(state, key);
+      // Species ranks are left out: these saves were priced before the app
+      // counted them, so this rebuilds what was actually charged.
+      const free = skillPickRanks(state, key);
       const paid = [];
       for (let i = 0; i < n; i++) paid.push(skillCostToRaise(free + i + 1, career.has(key)));
       bag[key] = paid;
@@ -1663,13 +1762,13 @@ const Engine = (() => {
     const bonusPickKeys   = state.specBonusSkillPicks  || [];  // the 2 chosen for a free rank
 
     // Compute skill ranks: one free rank per chosen career pick and per chosen
-    // specialization pick; a skill chosen in both lists starts at Rank 2.
+    // specialization pick, plus any the species gives; together they stop at
+    // the creation ceiling (see skillFreeRanks).
+    const speciesRanks = speciesSkillRanks(state);
     const skillRanks = {};
-    for (const key of freePickKeys) {
-      skillRanks[key] = (skillRanks[key] || 0) + 1;
-    }
-    for (const key of bonusPickKeys) {
-      skillRanks[key] = Math.min(2, (skillRanks[key] || 0) + 1);
+    for (const key of new Set([...freePickKeys, ...bonusPickKeys, ...Object.keys(speciesRanks)])) {
+      const n = skillFreeRanks(state, key);
+      if (n) skillRanks[key] = n;
     }
     // Ranks bought with XP sit on top of the free picks and are the character's
     // own, so they set the price of the next rank.
@@ -1904,7 +2003,8 @@ const Engine = (() => {
       signature_xp:     sigXp,
       force_power_xp:   forceXp,
       bought_skill_ranks: boughtSkillKeys,
-      spec_xp:          specXp,
+      species_skill_ranks: speciesRanks,
+      spec_xp:         specXp,
       spec_keys:        ownedSpecKeys(state),
       dedication_ids:   dedIds,
       starting_credits:  startingCredits,
@@ -2162,7 +2262,9 @@ const Engine = (() => {
     xpToRaise, totalCharXp,
     SKILL_MAX, SKILL_CREATION_MAX, skillCreationMax, skillCostToRaise, careerSkillSet,
     startingOmsValue, OMS_OPTIONS, omsOptionsCost, MORALITY_OPTIONS, KNIGHT_XP, KNIGHT_CREDITS, startingBonus,
-    skillFreeRanks, skillBoughtRanks, skillOwnedRank, skillNextCost, skillXpSpent,
+    skillFreeRanks, skillPickRanks, skillBoughtRanks, skillOwnedRank, skillNextCost, skillXpSpent,
+    speciesSkillGrants, speciesGrantOptions, speciesPoolKeys, speciesGrantState,
+    speciesSkillRanks, speciesPicksComplete, careerPickCount, specPickCount,
     skillPaidList, migrateSkillPurchases,
     TALENT_CHOICES, talentChoicePool, talentChoiceSlots, skillCharOverrides,
     nameToKey, skillNameMap,

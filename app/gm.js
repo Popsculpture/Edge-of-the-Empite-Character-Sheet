@@ -12,14 +12,20 @@
 //                it was started from; '' is a custom one.
 //   encounters   {id, name, notes, foes}. A foe is a copy of a library entry
 //                plus what the fight does to it (size for a minion group,
-//                wCur, sCur, crits, critMod).
-//   the tabs     Adversaries, Encounter and Campaign are drawn here. Table
-//                is drawn by wizard.js, which owns the table panel.
+//                wCur, sCur, crits, critMod). `active` is the one being
+//                built on the Encounters subtab; `live` is the one opened
+//                on the Table, where its fight is run.
+//   the tabs     Table (the party, the session check, notes, prepared
+//                encounters, Destiny, initiative and the running fight, with
+//                an Encounters subtab for building) and Dossiers are drawn
+//                here. Campaign, Logistics and HoloNet are drawn by
+//                wizard.js, which owns the campaign panel.
 //
 // wizard.js gives this module what it cannot reach itself through init():
 //   redraw()  changed()  ask(message, onYes)  notice(message)  genId()
 //   table()   the table view when this device is its GM, else null
 //   tools(v, keys)   the shared Destiny / initiative / session tools
+//   sheet(uid)       open one player's sheet (on the Campaign tab)
 const GM = (() => {
   const KEY = 'sw_gm_v1', BACKUP = 'sw_gm_backup';
   let data = null, hooks = {};
@@ -28,7 +34,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { rev: 0, npcs: [], encounters: [], active: '', notes: '', jobs: [], draft: null }; }
+  function blank() { return { rev: 0, npcs: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
   function tidyRec(r) {
     if (!r || typeof r !== 'object' || !r.id) return null;
     return {
@@ -61,6 +67,7 @@ const GM = (() => {
       }).filter(Boolean).slice(0, 40),
     }));
     out.active = out.encounters.some(e => e.id === d.active) ? d.active : (out.encounters[0] ? out.encounters[0].id : '');
+    out.live = out.encounters.some(e => e.id === d.live) ? d.live : '';
     out.notes = str(d.notes, 20000);
     // The Jobs tab's own (app/gmjobs.js), which knows their shape.
     const jobs = typeof GMJobs !== 'undefined' ? GMJobs : null;
@@ -152,6 +159,12 @@ const GM = (() => {
   }
   const baseStats = rec => Sheet.companionStats(rec) || Sheet.cleanCompStats({ tier: 'rival', ch: { br: 2, ag: 2, int: 2, cun: 2, will: 2, pr: 2 }, soak: 2, wounds: 10 });
   const activeEnc = () => get().encounters.find(e => e.id === get().active) || null;
+  const liveEnc = () => get().encounters.find(e => e.id === get().live) || null;
+  // The Table tab's two views: the table itself, and the encounter builder.
+  let _view = 'table';
+  // The encounter the buttons on screen are about: the one being built on
+  // the Encounters subtab, otherwise the one being fought on the Table.
+  const curEnc = () => (_view === 'encounters' ? activeEnc() : liveEnc());
   // A foe as it fights. A minion group shares one pool of wounds (each
   // minion's threshold times the group's size), loses a minion each time the
   // damage passes another minion's share, and rolls its group skills at one
@@ -206,7 +219,7 @@ const GM = (() => {
           <div class="pf-card-bar">
             <span class="pf-tag">${TIER[st.tier] || 'Rival'}</span>
             <input class="pg-nickname" data-gm-field="npc-name" data-id="${esc(rec.id)}" value="${esc(rec.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
-            <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-fight" data-id="${esc(rec.id)}" title="${enc ? 'Add a copy to ' + esc(enc.name || 'the encounter') : 'Start an encounter with it'}">+ Encounter</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-fight" data-id="${esc(rec.id)}" title="${enc ? 'Add a copy to ' + esc(enc.name || 'the encounter') + ', the one open on the Encounters subtab' : 'Start an encounter with it'}">+ Encounter</button>
             ${tg.chev}
           </div>
           <div class="comp-model">${rec.itemKey ? esc((catalogue().find(e => e.key === rec.itemKey) || {}).name || 'From the rulebooks') + esc((s => s ? ' · ' + s : '')((catalogue().find(e => e.key === rec.itemKey) || {}).source)) : rec.kind === 'droid' ? 'Custom droid' : 'Custom adversary'}</div>
@@ -223,8 +236,9 @@ const GM = (() => {
         </div>`;
     }).join('');
     return `
-      <div class="step-header"><h2>Adversaries ${Reference.link('adversaries')}</h2>
-        <p>Your library of enemies and other characters the party meets. Add one from the rulebooks or build your own, change it to suit, then send copies into an encounter. Tap a skill or weapon to roll it.</p></div>
+      <div class="step-header"><h2>Dossiers ${Reference.link('adversaries')}</h2>
+        <p>Everyone the party meets, kept on file. Add an adversary from the rulebooks or build your own, change it to suit, then send copies into an encounter. Tap a skill or weapon to roll it.</p></div>
+      <div class="settings-section-label">Adversaries</div>
       <div class="gm-bar">
         <button type="button" class="btn btn-primary btn-sm" data-gm-act="npc-new">New adversary</button>
       </div>
@@ -359,7 +373,9 @@ const GM = (() => {
         data-dice-label="${esc(foe.name || 'Enemy')}: Initiative (${sk})" data-dice-context="init" data-dice-skill="${sk}" data-init-name="${esc(foe.name || 'Enemy')}">Initiative: ${sk}</button>`;
     }).join('');
   }
-  function foeRow(enc, foe) {
+  // run: on the Table, with everything a fight changes. Otherwise the
+  // builder's row: who it is, how many, and its stat block.
+  function foeRow(enc, foe, run) {
     const view = foeView(foe), it = itemFor(foe), st = view.stats;
     const rec = Object.assign(clone(foe), { stats: st });
     const tg = Sheet.cardToggle('gmfoe:' + foe.id, { inner: true });
@@ -378,15 +394,22 @@ const GM = (() => {
     ].filter(Boolean);
     const factLine = facts[0] + '<span class="gm-tier-fact"> &middot; </span>' + facts.slice(1).join(' &middot; ');
     return `
-        <div class="comp-card gm-card gm-foe${down ? ' down' : ''}${foe.acted ? ' acted' : ''}${tg.cls}"${tg.attrs} data-foe="${esc(foe.id)}">
+        <div class="comp-card gm-card gm-foe${run && down ? ' down' : ''}${run && foe.acted ? ' acted' : ''}${run ? '' : ' gm-foe-build'}${tg.cls}"${tg.attrs} data-foe="${esc(foe.id)}">
           <div class="pf-card-bar">
-            <button type="button" class="gm-acted" data-gm-act="foe-acted" ${id} aria-pressed="${!!foe.acted}" title="${foe.acted ? 'Has acted this round' : 'Mark as having acted this round'}">${foe.acted ? '&#10003;' : ''}</button>
+            ${run ? `<button type="button" class="gm-acted" data-gm-act="foe-acted" ${id} aria-pressed="${!!foe.acted}" title="${foe.acted ? 'Has acted this round' : 'Mark as having acted this round'}">${foe.acted ? '&#10003;' : ''}</button>` : ''}
             <span class="pf-tag">${TIER[st.tier] || 'Rival'}</span>
             <input class="pg-nickname" data-gm-field="foe-name" ${id} value="${esc(foe.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
-            ${meter('W', foe.wCur || 0, W)}${S ? meter('S', foe.sCur || 0, S) : ''}
+            ${run ? meter('W', foe.wCur || 0, W) + (S ? meter('S', foe.sCur || 0, S) : '') : ''}
             ${tg.chev}
           </div>
-          <div class="gm-combat" data-no-toggle>
+          ${run ? '' : `<div class="gm-combat" data-no-toggle>
+            ${view.group ? `<div class="gm-group">Group of
+              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="-1" ${id} aria-label="one fewer">&minus;</button>
+              <b>${view.group.size}</b>
+              <button type="button" class="track-btn" data-gm-act="foe-size" data-d="1" ${id} aria-label="one more">+</button></div>` : ''}
+            <div class="gm-facts">${[`Soak ${st.soak || 0}`, `Wounds ${W}`, S ? `Strain ${S}` : '', st.defM || st.defR ? `Def ${st.defM || 0} | ${st.defR || 0}` : ''].filter(Boolean).join(' &middot; ')}</div>
+          </div>`}
+          <div class="gm-combat${run ? '' : ' hidden'}" data-no-toggle>
             ${view.group ? `<div class="gm-group">Group of
               <button type="button" class="track-btn" data-gm-act="foe-size" data-d="-1" ${id} aria-label="one fewer">&minus;</button>
               <b>${view.group.size}</b>
@@ -414,44 +437,53 @@ const GM = (() => {
             </div>
           </div>
           <div class="card-detail">
-            <div class="gm-acts">${initButtons(foe, st)}
+            <div class="gm-acts">${run ? initButtons(foe, st) : ''}
               <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-del" ${id}>Remove</button></div>
             ${Sheet.companionStatsHtml(rec, it, { ref, label: foe.name || it.name })}
             ${foe.notes ? `<div class="sveh-notes">${esc(foe.notes)}</div>` : ''}
           </div>
         </div>`;
   }
-  function encounterHtml() {
-    const d = get(), enc = activeEnc(), T = hooks.table && hooks.table();
-    const it = T ? Sheet.tableInit(T) : null;
-    if (enc && it && followRound(enc, it)) save();
-    const picker = d.encounters.length ? `
-        <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
-    const shared = T ? hooks.tools(T, ['destiny', 'init'])
-      : '<div class="gm-note">Open a campaign on the Table tab to share the Destiny Pool and the initiative order with your players. Enemies, damage, conditions and rounds work here either way.</div>';
-    const foes = enc ? enc.foes.map(f => foeRow(enc, f)).join('') : '';
-    const lib = d.npcs.length ? `
-        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your library">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
-          <button type="button" class="btn btn-primary btn-sm" data-gm-act="foe-add">Add to the fight</button></span>` : '<span class="gm-note">Your library is empty: add adversaries on the Adversaries tab first.</span>';
+  const SUBS = [['table', 'Table'], ['encounters', 'Encounters']];
+  function subTabs() {
+    const n = get().encounters.length;
+    return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Table views">${SUBS.map(([k, name]) =>
+      `<button type="button" role="tab" class="equip-tab${_view === k ? ' active' : ''}" aria-selected="${_view === k}" data-gm-act="sub" data-sub="${k}">${name}${k === 'encounters' ? `<span class="equip-tab-count">${n}</span>` : ''}</button>`).join('')}</div>`;
+  }
+  // The party at a glance: one slim row each. Tap one to read their sheet.
+  function partyHtml(T) {
+    const pcs = T.members.filter(m => m.charId);
+    const meter = (label, cur, max) => { cur = Math.max(0, +cur || 0); max = Math.max(0, +max || 0);
+      return `<span class="gm-meter${max && cur > max ? ' out' : cur * 2 >= max && cur ? ' hurt' : ''}"><small>${label}</small> ${cur}/${max}</span>`; };
+    return `
+      <div class="settings-section-label">Party<span class="sell-count">${pcs.length}</span></div>
+      <div class="gm-party">${pcs.map(m => {
+        const crits = Math.max(0, +m.crits || 0);
+        return `<button type="button" class="gm-pc" data-gm-act="pc-sheet" data-uid="${esc(m.uid)}" title="Read ${esc(str(m.charName || 'this character', 60))}'s sheet">
+          <b>${esc(str(m.charName || 'Unnamed', 40))}</b>
+          ${meter('W', m.wound, m.woundMax)}${meter('S', m.strain, m.strainMax)}
+          <span class="gm-pc-facts">Soak ${+m.soak || 0} &middot; Def ${+m.defM || 0} | ${+m.defR || 0}${crits ? ` &middot; <em>${crits} Crit${crits === 1 ? '' : 's'}</em>` : ''}</span>
+        </button>`;
+      }).join('') || `<div class="cart-empty">${T.members.length ? 'Nobody has brought a character into the campaign yet.' : 'Nobody has joined yet. The invite link is on the Campaign tab.'}</div>`}</div>`;
+  }
+  // The fight opened on the Table: the round, then everyone in it.
+  function fightHtml(T, it) {
+    const d = get(), enc = liveEnc();
+    if (!enc) {
+      return `<div class="settings-section-label">Fight</div>
+      <div class="cart-empty">No fight on the table. Open a prepared encounter above${d.encounters.length ? '' : ', once you have built one on the Encounters subtab'}.</div>`;
+    }
     const live = !!(it && it.slots.length);
     const top = _undo.length ? _undo[_undo.length - 1] : null;
-    const said = _note || (top && enc && top.encId === enc.id ? top.label : '');
+    const said = _note || (top && top.encId === enc.id ? top.label : '');
+    const lib = d.npcs.length ? `
+        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your dossiers">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
+          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-add">Add to the fight</button></span>` : '';
     return `
-      <div class="step-header"><h2>Encounter ${Reference.link('turn')}</h2>
-        <p>Run a fight. Enemies here are copies from your library: their wounds, strain, conditions and Critical Injuries are yours alone to see.</p></div>
-      <div class="gm-bar">
-        ${picker}
-        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-new">New encounter</button>
-        ${enc ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-reset">Reset fight</button>
-        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-del">Delete</button>` : ''}
-      </div>
-      ${enc ? `<input class="contact-input gm-enc-name" data-gm-field="enc-name" value="${esc(enc.name)}" maxlength="60" placeholder="Name this encounter" aria-label="Encounter name">` : ''}
-      ${shared}
-      ${enc ? `
-      <div class="settings-section-label">Combat<span class="sell-count">${enc.foes.length}</span></div>
+      <div class="settings-section-label">Fight: ${esc(enc.name || 'Untitled encounter')}<span class="sell-count">${enc.foes.length}</span></div>
       <div class="gm-roundbar">
         <b class="gm-round">Round ${live ? it.round : enc.round}</b>
-        ${live ? '<span class="gm-round-note">follows the table</span>'
+        ${live ? '<span class="gm-round-note">follows the initiative order</span>'
           : '<button type="button" class="btn btn-secondary btn-sm" data-gm-act="round-next">Next round</button>'}
         ${enc.foes.length ? `<span class="gm-rollall">Roll initiative
           <button type="button" class="btn btn-secondary btn-sm" data-gm-act="init-all" data-skill="Cool" title="Everyone saw it coming">Cool</button>
@@ -461,15 +493,75 @@ const GM = (() => {
         : top && top.encId === enc.id ? '<div class="gm-last"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="undo">Undo</button></div>' : ''}
       <datalist id="gm-conditions">${CONDITIONS.map(c => `<option value="${c}">`).join('')}</datalist>
       <div class="play-inv play-comp gm-list">
-        ${foes || '<div class="cart-empty">Nobody in this fight yet.</div>'}
+        ${enc.foes.map(f => foeRow(enc, f, true)).join('') || '<div class="cart-empty">Nobody in this fight yet.</div>'}
+      </div>
+      ${enc.notes ? `<div class="sveh-notes gm-fight-notes">${esc(enc.notes)}</div>` : ''}
+      <div class="gm-bar">${lib}
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-reset">Reset fight</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-away" title="Clear it off the Table. The encounter and what has happened in it are kept.">Put away</button>
+      </div>`;
+  }
+  function tableHtml() {
+    const d = get(), T = hooks.table && hooks.table();
+    const it = T ? Sheet.tableInit(T) : null, enc = liveEnc();
+    if (enc && it && followRound(enc, it)) save();
+    const none = what => `<div class="gm-note">Open a campaign on the Campaign tab to ${what}.</div>`;
+    return `
+      ${T ? partyHtml(T) : ''}
+      ${T ? hooks.tools(T, ['session']) : none('roll the group\'s Obligation or Duty check against your players\' characters')}
+      <div class="settings-section-label">Session notes</div>
+      <textarea class="veh-notes gm-notes" data-gm-field="notes" rows="8" maxlength="20000" placeholder="Where the last session ended, loose threads, names you made up on the spot...">${esc(d.notes)}</textarea>
+      <div class="settings-section-label">Prepared encounters<span class="sell-count">${d.encounters.length}</span></div>
+      ${d.encounters.map(e => `
+        <div class="sell-row gm-enc-row${e.id === d.live ? ' on' : ''}">
+          <div class="sell-main"><span class="sell-name">${esc(e.name || 'Untitled encounter')}</span>
+            <span class="sell-sub">${e.foes.length} ${e.foes.length === 1 ? 'enemy' : 'enemies'}${e.notes ? ' &middot; ' + esc(e.notes.slice(0, 80)) : ''}</span></div>
+          ${e.id === d.live ? '<span class="gm-on-table">On the table</span>'
+            : `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-open" data-id="${esc(e.id)}">Open</button>`}
+        </div>`).join('') || '<div class="cart-empty">None yet. Build them on the Encounters subtab.</div>'}
+      ${T ? hooks.tools(T, ['destiny', 'init']) : none('share the Destiny Pool and the initiative order with your players. Enemies, damage, conditions and rounds work here either way')}
+      ${fightHtml(T, it)}`;
+  }
+  // The Encounters subtab: name, build and save a fight ahead of time.
+  function builderHtml() {
+    const d = get(), enc = activeEnc();
+    const picker = d.encounters.length ? `
+        <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
+    const lib = d.npcs.length ? `
+        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your dossiers">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
+          <button type="button" class="btn btn-primary btn-sm" data-gm-act="foe-add">Add to the encounter</button></span>` : '<span class="gm-note">You have no adversaries on file: add some on the Dossiers tab first.</span>';
+    return `
+      <div class="gm-bar">
+        ${picker}
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-new">New encounter</button>
+        ${enc ? '<button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-del">Delete</button>' : ''}
+      </div>
+      ${enc ? `
+      <div class="gm-bar gm-enc-head">
+        <input class="contact-input gm-enc-name" data-gm-field="enc-name" value="${esc(enc.name)}" maxlength="60" placeholder="Name this encounter" aria-label="Encounter name">
+        ${enc.id === d.live ? '<span class="gm-on-table">On the table</span>'
+          : `<button type="button" class="btn btn-primary btn-sm" data-gm-act="enc-open" data-id="${esc(enc.id)}">Open on the Table</button>`}
+      </div>
+      <div class="settings-section-label">Enemies<span class="sell-count">${enc.foes.length}</span></div>
+      <div class="play-inv play-comp gm-list">
+        ${enc.foes.map(f => foeRow(enc, f, false)).join('') || '<div class="cart-empty">Nobody in this encounter yet.</div>'}
       </div>
       <div class="gm-bar">${lib}</div>
       <textarea class="veh-notes gm-enc-notes" data-gm-field="enc-notes" rows="3" maxlength="4000" placeholder="The scene: terrain, cover, what the enemies want, what happens on round three...">${esc(enc.notes)}</textarea>`
-        : '<div class="cart-empty">No encounter yet. Start one, or send an adversary here from the Adversaries tab.</div>'}`;
+        : '<div class="cart-empty">No encounter yet. Start one, or send an adversary here from the Dossiers tab.</div>'}`;
+  }
+  function tablePageHtml() {
+    const build = _view === 'encounters';
+    return `
+      <div class="step-header"><h2>Table ${Reference.link(build ? 'adversaries' : 'turn')}</h2>
+        <p>${build ? 'Name, build and save your fights ahead of time. Enemies are copies from your dossiers, so changing one here leaves the original alone. Open one on the Table when the shooting starts.'
+          : 'Everything you run a session from. Enemies\' wounds, strain, conditions and Critical Injuries are yours alone to see.'}</p></div>
+      ${subTabs()}
+      ${build ? builderHtml() : tableHtml()}`;
   }
   // The combat list's buttons. True when it was one of them.
   function combatAct(b, root) {
-    const a = b.dataset.gmAct, enc = activeEnc();
+    const a = b.dataset.gmAct, enc = curEnc();
     if (a === 'undo') { if (undo()) { save(); hooks.redraw(); } return true; }
     if (!enc) return false;
     if (a === 'round-next') { enc.round++; tickRound(enc, 1); save(); hooks.redraw(); return true; }
@@ -540,30 +632,13 @@ const GM = (() => {
     save();
     return enc.id;
   }
+  // Put a prepared encounter on the Table, ready to run.
   function openEncounter(id) {
     if (!get().encounters.some(e => e.id === id)) return false;
-    get().active = id;
+    get().active = id; get().live = id;
+    _view = 'table';
     save();
     return true;
-  }
-
-  // ── Campaign ───────────────────────────────────────────────────────────
-  function campaignHtml() {
-    const d = get(), T = hooks.table && hooks.table();
-    return `
-      <div class="step-header"><h2>Campaign ${Reference.link('gmtools')}</h2>
-        <p>The session check and your own notes. Nothing here is shown to players except the result of the check.</p></div>
-      ${T ? hooks.tools(T, ['session'])
-        : '<div class="gm-note">Open a campaign on the Table tab to roll the group\'s Obligation or Duty check against your players\' characters.</div>'}
-      <div class="settings-section-label">Session notes</div>
-      <textarea class="veh-notes gm-notes" data-gm-field="notes" rows="14" maxlength="20000" placeholder="Where the last session ended, loose threads, names you made up on the spot...">${esc(d.notes)}</textarea>
-      <div class="settings-section-label">Prepared encounters<span class="sell-count">${d.encounters.length}</span></div>
-      ${d.encounters.map(e => `
-        <div class="sell-row gm-enc-row">
-          <div class="sell-main"><span class="sell-name">${esc(e.name || 'Untitled encounter')}</span>
-            <span class="sell-sub">${e.foes.length} ${e.foes.length === 1 ? 'enemy' : 'enemies'}${e.notes ? ' &middot; ' + esc(e.notes.slice(0, 80)) : ''}</span></div>
-          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="enc-open" data-id="${esc(e.id)}">Open</button>
-        </div>`).join('') || '<div class="cart-empty">None yet. Build them on the Encounter tab.</div>'}`;
   }
 
   // ── Buttons and fields ─────────────────────────────────────────────────
@@ -589,7 +664,9 @@ const GM = (() => {
   function act(b, root) {
     const d = get(), a = b.dataset.gmAct, id = b.dataset.id;
     const val = k => { const el = root.querySelector(`[data-gm-in="${k}"]`); return el ? el.value : ''; };
-    const enc = activeEnc();
+    const enc = curEnc();
+    if (a === 'sub') { _view = b.dataset.sub === 'encounters' ? 'encounters' : 'table'; hooks.redraw(); return; }
+    if (a === 'pc-sheet') { if (hooks.sheet) hooks.sheet(b.dataset.uid); return; }
     if (a === 'npc-new' || a === 'npc-book') {
       if (d.npcs.length >= 300) { hooks.notice('The library holds up to 300 adversaries.'); return; }
       const rec = newNpc(a === 'npc-book' ? b.dataset.key : '');
@@ -629,6 +706,7 @@ const GM = (() => {
       hooks.ask(`Delete ${enc.name || 'this encounter'} and the enemies in it? Your library is not touched.`, () => {
         d.encounters = d.encounters.filter(e => e.id !== enc.id);
         d.active = d.encounters[0] ? d.encounters[0].id : '';
+        if (d.live === enc.id) d.live = '';
         save(); hooks.redraw();
       });
       return;
@@ -641,16 +719,18 @@ const GM = (() => {
       });
       return;
     } else if (a === 'enc-open') {
-      d.active = id;
-      save();
-      hooks.goto('gm-encounter');
+      if (!openEncounter(id)) return;
+      hooks.redraw();
+      window.scrollTo(0, 0);
       return;
+    } else if (a === 'enc-away') {
+      d.live = '';
     } else return;
     save(); hooks.redraw();
   }
   // Typed fields save as they change, without a redraw (so focus stays put).
   function field(el, live) {
-    const d = get(), f = el.dataset.gmField, id = el.dataset.id, enc = activeEnc();
+    const d = get(), f = el.dataset.gmField, id = el.dataset.id, enc = curEnc();
     const npc = d.npcs.find(r => r.id === id), foe = enc && enc.foes.find(x => x.id === id);
     if (f === 'npc-name' && npc) npc.name = str(el.value, 60);
     else if (f === 'npc-notes' && npc) npc.notes = str(el.value, 2000);
@@ -698,12 +778,13 @@ const GM = (() => {
     root.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-gm-fold="catalogue"]')) _find.open = e.target.open; }, true);
   }
   function render(tab, root) {
-    root.innerHTML = tab === 'gm-adversaries' ? adversariesHtml() : tab === 'gm-encounter' ? encounterHtml() : campaignHtml();
+    root.innerHTML = tab === 'gm-dossiers' ? adversariesHtml() : tablePageHtml();
     wire(root);
   }
 
   function init(h) { hooks = h || {}; }
   return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy, buildEncounter, openEncounter,
+    showView(v) { _view = v === 'encounters' ? 'encounters' : 'table'; },
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 

@@ -7,6 +7,9 @@
 //
 //   Holonet.init(hooks)  once, in a browser
 //   Holonet.update()     whenever the table changes
+//   Holonet.mount(el)    draw it in a page (Game Master mode's HoloNet tab)
+//                        in place of the pop-up; mount(null) when that page
+//                        is left
 //
 // hooks:
 //   view()                  Cloud.table.view()
@@ -101,7 +104,10 @@ const Holonet = (() => {
     try { localStorage.setItem(KEY, JSON.stringify({ table: tableId, seen: [...seen].slice(-KEEP), told: [...told].slice(-KEEP) })); } catch (e) {}
   }
   const $ = s => document.querySelector(s);
-  const modal = () => $('#holonet-modal');
+  // Where it is drawn: the pop-up, or a page that has taken it over.
+  let page = null, pinned = false;
+  const paged = () => !!(page && page.isConnected);
+  const modal = () => (paged() ? page : $('#holonet-modal'));
 
   function badge(v) {
     const btn = $('#btn-holonet');
@@ -164,7 +170,9 @@ const Holonet = (() => {
     if (!hooks) return;
     const v = hooks.view();
     const id = v && v.table ? v.table.id : '';
-    if (!id) { if (open) close(); badge(v); return; }
+    if (page && !paged()) { page = null; open = false; }   // its page was left without a word
+    if (!id) { if (paged()) { open = false; draw(); } else if (open) close(); badge(v); return; }
+    if (paged() && !open) { open = true; shownThread = ''; }
     if (id !== tableId) load(id);
     const fresh = unseen(v, seen).filter(m => !heard.has(m.id));
     fresh.forEach(m => heard.add(m.id));
@@ -225,6 +233,9 @@ const Holonet = (() => {
   function show(thread) {
     const m = modal();
     if (!m) return;
+    // In Game Master mode the HoloNet is a tab: go there, on that thread.
+    if (!paged() && hooks.page && hooks.page()) { if (thread) { current = thread; pinned = true; } hooks.goPage(); return; }
+    if (paged()) { if (thread) { current = thread; err = ''; draw(); badge(hooks.view()); } return; }
     open = true;
     hidePop(true);
     if (stack) stack.fold();
@@ -242,10 +253,35 @@ const Holonet = (() => {
     if (input && !document.documentElement.classList.contains('vp-mobile')) input.focus();
   }
   function close() {
+    if (paged()) return;   // a page stays until it is left
     open = false;
     const m = modal();
     if (m) { m.classList.add('hidden'); m.innerHTML = ''; }
     if (hooks) renderHeads(hooks.view());
+  }
+  // A page takes the HoloNet over (el), or gives it back (null).
+  function mount(el) {
+    if (!hooks) return;
+    if (!el) { page = null; open = false; renderHeads(hooks.view()); return; }
+    const pop = $('#holonet-modal');
+    if (pop) { pop.classList.add('hidden'); pop.innerHTML = ''; }
+    // Drawn again in place (the page redrew): stay on the same conversation.
+    const again = open && !!page;
+    page = el;
+    wire(el);
+    hidePop(true);
+    if (stack) stack.fold();
+    const v = hooks.view();
+    if (!v || !v.table) { open = false; draw(); return; }
+    open = true;
+    if (!again && !pinned) {
+      const waiting = threads(v, seen).find(t => t.unread);
+      if (waiting) current = waiting.id;
+    }
+    pinned = false;
+    shownThread = '';
+    draw();
+    badge(v);
   }
 
   const clock = at => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -254,7 +290,11 @@ const Holonet = (() => {
   // around the box being typed in.
   function draw() {
     const m = modal(), v = hooks.view();
-    if (!m || !v || !v.table) return;
+    if (!m) return;
+    if (!v || !v.table) {
+      if (paged()) m.innerHTML = '<div class="gm-note">Open a campaign on the Campaign tab to message your players. The HoloNet carries a channel for the whole table and a private line to each player.</div>';
+      return;
+    }
     let list = threads(v, seen);
     if (!list.some(t => t.id === current)) current = 'all';
     const mine = (v.messages || []).filter(x => threadOf(x, v.me) === current);
@@ -263,10 +303,10 @@ const Holonet = (() => {
     if (marked) { save(); list = threads(v, seen); }
     if (!m.querySelector('.hn-log')) {
       m.innerHTML = `
-        <div class="theme-modal-inner hn-inner">
-          <div class="theme-modal-header"><h3>HoloNet</h3>
+        <div class="${paged() ? 'hn-inner hn-page-inner' : 'theme-modal-inner hn-inner'}">
+          <div class="theme-modal-header"><h3>${paged() ? 'Conversations' : 'HoloNet'}</h3>
             <button type="button" class="btn btn-secondary btn-sm hn-clear hidden" data-hn-act="clear">Clear all</button>
-            <button type="button" class="theme-close-btn" data-hn-act="shut" aria-label="Close">&#10005;</button></div>
+            ${paged() ? '' : '<button type="button" class="theme-close-btn" data-hn-act="shut" aria-label="Close">&#10005;</button>'}</div>
           <div class="hn-threads" role="tablist" aria-label="Conversations"></div>
           <p class="cloud-note hn-about"></p>
           <div class="hn-log" aria-live="polite"></div>
@@ -325,14 +365,12 @@ const Holonet = (() => {
     }).then(() => { busy = false; if (open) draw(); });
   }
 
-  function init(h) {
-    hooks = h;
-    const btn = $('#btn-holonet'), m = modal();
-    if (!btn || !m) return;
-    initHeads();
-    btn.addEventListener('click', () => show());
+  // The pop-up, or a page: the same buttons either way.
+  function wire(m) {
+    if (m._hnWired) return;
+    m._hnWired = true;
     m.addEventListener('click', e => {
-      if (e.target === m || e.target.closest('[data-hn-act="shut"]')) { close(); return; }
+      if (m.id === 'holonet-modal' && (e.target === m || e.target.closest('[data-hn-act="shut"]'))) { close(); return; }
       if (e.target.closest('[data-hn-act="send"]')) { send(); return; }
       if (e.target.closest('[data-hn-act="clear"]')) { if (hooks.clear) hooks.clear(); return; }
       const t = e.target.closest('[data-hn-thread]');
@@ -344,10 +382,19 @@ const Holonet = (() => {
       if (e.key === 'Escape') { close(); return; }
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('[data-hn-input]')) { e.preventDefault(); send(); }
     });
+  }
+
+  function init(h) {
+    hooks = h;
+    const btn = $('#btn-holonet'), m = modal();
+    if (!btn || !m) return;
+    initHeads();
+    btn.addEventListener('click', () => show());
+    wire(m);
     update();
   }
 
-  return { init, update, show, close, threadOf, threads, unseen, toAnnounce, toToast, initials, faceOf, MAX_TEXT };
+  return { init, update, show, close, mount, threadOf, threads, unseen, toAnnounce, toToast, initials, faceOf, MAX_TEXT };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Holonet;

@@ -149,7 +149,16 @@ const Wizard = (() => {
   // about no character at all, sharing only the Holocron. Like Play it is a
   // strip of tabs with no Back/Next, so the two share that machinery
   // (stripIds); what they show is entirely separate.
-  const GM_TAB_IDS = ['gm-table', 'gm-encounter', 'gm-jobs', 'gm-adversaries', 'gm-campaign', 'reference'];
+  const GM_TAB_IDS = ['gm-campaign', 'gm-table', 'gm-dossiers', 'gm-jobs', 'gm-logistics', 'gm-holonet', 'reference'];
+  // Tabs of the strip before it: a save or a link that names one lands on
+  // the tab that holds its work now.
+  const GM_TAB_MOVED = { 'gm-encounter': 'gm-table', 'gm-adversaries': 'gm-dossiers' };
+  // Where Game Master mode opens: the Table once there is a campaign to
+  // run, otherwise Campaign, where one is started.
+  function gmHomeTab() {
+    const runs = typeof Cloud !== 'undefined' && Cloud.table && Cloud.table.campaigns().some(c => c.role === 'gm');
+    return runs ? 'gm-table' : 'gm-campaign';
+  }
   const MODES = ['creation', 'play', 'gm'];
   // A missing or unrecognised setting reads as Creation here, so the rest of
   // the app always has a real mode; boot shows Home over it (see canResume).
@@ -160,7 +169,7 @@ const Wizard = (() => {
     _tabHist = [];   // Back does not cross into another mode's tabs
     localStorage.setItem(PLAY_KEY, mode);
     if (mode === 'gm') {
-      const ix = STEPS.findIndex(s => s.id === 'gm-table');
+      const ix = STEPS.findIndex(s => s.id === gmHomeTab());
       if (ix >= 0) state.step = ix;
     } else if (mode === 'play') {
       const sheetIx = STEPS.findIndex(s => s.id === 'sheet');
@@ -184,7 +193,8 @@ const Wizard = (() => {
     const step = STEPS[state.step];
     if (getPlayMode() === 'gm') {
       if (step && GM_TAB_IDS.includes(step.id)) return;
-      const ix = STEPS.findIndex(s => s.id === 'gm-table');
+      const to = (step && GM_TAB_MOVED[step.id]) || gmHomeTab();
+      const ix = STEPS.findIndex(s => s.id === to);
       if (ix >= 0) state.step = ix;
       return;
     }
@@ -455,6 +465,7 @@ const Wizard = (() => {
       characteristics: null,
       freeCareerSkillPicks: [],
       specBonusSkillPicks: [],
+      speciesSkillPicks:  {}, // species grant index -> skill keys chosen for a species' free ranks
       skillPurchases:     {}, // skill key -> ranks bought with XP
       name: '',
       player: '',
@@ -644,6 +655,11 @@ const Wizard = (() => {
       if (!Array.isArray(rec.upgrades) || rec.upgrades.length !== 8) rec.upgrades = new Array(8).fill(false);
       rec.base = !!rec.base;
     }
+    // A species taken out of the data (homebrew that was removed) leaves the
+    // character without one; clear it so the Species step asks again rather
+    // than looking finished with nothing behind it.
+    if (s.speciesKey && !Engine.getSpecies(s.speciesKey)) { s.speciesKey = null; s.speciesSkillPicks = {}; }
+    if (!s.speciesSkillPicks || typeof s.speciesSkillPicks !== 'object' || Array.isArray(s.speciesSkillPicks)) s.speciesSkillPicks = {};
     if (!s.skillPurchases || typeof s.skillPurchases !== 'object' || Array.isArray(s.skillPurchases)) s.skillPurchases = {};
     // Older saves stored a rank count; convert those to the prices they paid.
     Engine.migrateSkillPurchases(s);
@@ -1294,9 +1310,9 @@ const Wizard = (() => {
     { id: 'skills',  label: 'Skills',          tab: 'Skills',
                      valid: () => {
                        const spec = Engine.getSpec(state.specKey);
-                       const need = spec ? Math.min(2, Engine.specBonusSkillKeys(spec, state).length) : 2;
-                       return (state.freeCareerSkillPicks || []).length === 4
-                           && (state.specBonusSkillPicks || []).length === need;
+                       return (state.freeCareerSkillPicks || []).length === Engine.careerPickCount(state)
+                           && (state.specBonusSkillPicks || []).length === Engine.specPickCount(state, spec)
+                           && Engine.speciesPicksComplete(state);
                      } },
     { id: 'oms',     label: () => ({ obligation: 'Obligation', duty: 'Duty', morality: 'Morality' })[Engine.activeMechanic(state)],
                      tab:   () => ({ obligation: 'Oblig.',     duty: 'Duty', morality: 'Morality' })[Engine.activeMechanic(state)],
@@ -1330,6 +1346,11 @@ const Wizard = (() => {
     { id: 'map',            label: 'Galaxy Map',  tab: 'Map',         valid: () => true, mode: 'play' },
     // APPEND: the Job Board, its own Play tab (it was a card on the Profile).
     { id: 'jobs',           label: 'Job Board',   tab: 'Jobs',        valid: () => true, mode: 'play' },
+    // APPEND: Game Master mode's later tabs. (gm-encounter and gm-adversaries
+    // above are no longer on the strip: see GM_TAB_MOVED.)
+    { id: 'gm-dossiers',    label: 'Dossiers',    tab: 'Dossiers',    valid: () => true, mode: 'gm' },
+    { id: 'gm-logistics',   label: 'Logistics',   tab: 'Logistics',   valid: () => true, mode: 'gm' },
+    { id: 'gm-holonet',     label: 'HoloNet',     tab: 'HoloNet',     valid: () => true, mode: 'gm' },
   ];
   // Creation's steps, as STEPS indices in on-screen order. The order is a
   // list of ids, not the array order above (which is frozen: see APPEND), and
@@ -2285,11 +2306,12 @@ const Wizard = (() => {
     'crafting':   ['Crafting',   'Build and modify'],
     'reference':  ['Holocron',   'Rules on hand'],
     'map':        ['Galaxy Map', 'Jumps and star logs'],
-    'gm-table':       ['Table',       'Your players'],
-    'gm-encounter':   ['Encounter',   'Run a fight'],
+    'gm-campaign':    ['Campaign',    'Players and invites'],
+    'gm-table':       ['Table',       'Run the session'],
+    'gm-dossiers':    ['Dossiers',    'Enemies and NPCs'],
     'gm-jobs':        ['Jobs',        'Work for the crew'],
-    'gm-adversaries': ['Adversaries', 'Enemies and NPCs'],
-    'gm-campaign':    ['Campaign',    'Checks and notes'],
+    'gm-logistics':   ['Logistics',   'XP and credits'],
+    'gm-holonet':     ['HoloNet',     'Message your players'],
   };
   // Menu tile icons: simple original line drawings, one per section, drawn in
   // the tile's accent colour. Market reuses the credit sign and Settings the
@@ -2325,6 +2347,9 @@ const Wizard = (() => {
     'gm-jobs':        '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="20" width="44" height="34" rx="4"/><path d="M24 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6M10 34h44M32 30v9"/></g></svg>',
     'gm-adversaries': '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
     'gm-campaign':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="8" width="36" height="48" rx="4"/><path d="M22 20h20M22 30h20M22 40h12"/></g></svg>',
+    'gm-dossiers':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
+    'gm-logistics':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l22 11v26L32 56 10 45V19z"/><path d="M10 19l22 11 22-11M32 30v26M21 13.5l22 11v9"/></g></svg>',
+    'gm-holonet':     '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="28" r="5"/><path d="M32 33v23M22 56h20M20 40a16 16 0 0 1 0-24M44 16a16 16 0 0 1 0 24M12 48a27 27 0 0 1 0-40M52 8a27 27 0 0 1 0 40"/></g></svg>',
     'reference':  '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 16 232 76V190L128 248 24 190V76Z M24 76 128 136 232 76 M128 136V248"/><path d="M128 35 214 84 M128 35 42 84 M128 16V35 M128 35 187 69 128 104 69 69Z"/><path d="M24 76H58L128 117 198 76H232 M128 117V136"/><ellipse cx="128" cy="69" rx="25" ry="15"/><path d="M40 101 111 142V220L40 180Z M145 142 216 101V180L145 220Z"/><path d="M40 140 73 121 111 182 78 201Z M145 182 183 121 216 140 178 201Z"/><ellipse cx="76" cy="162" rx="15" ry="24" transform="rotate(-30 76 162)"/><ellipse cx="180" cy="162" rx="15" ry="24" transform="rotate(30 180 162)"/></g></svg>',
     // Settings: the data port.
     'settings':   '<svg viewBox="-30 -30 613 613" aria-hidden="true" focusable="false"><circle cx="276.5" cy="276.5" r="294" fill="none" stroke="currentColor" stroke-width="16"/><use href="#port-art" fill="currentColor"/></svg>',
@@ -2363,7 +2388,7 @@ const Wizard = (() => {
       const [name, sub] = mobileNavMeta(STEPS[i]);
       const active = i === state.step;
       return `<button type="button" class="mnav-tile${active ? ' active' : ''}" data-mnav-step="${i}"${active ? ' aria-current="page"' : ''}>
-          <span class="mnav-ico">${NAV_ICONS[id] || ''}</span>
+          <span class="mnav-ico">${NAV_ICONS[id] || ''}${id === 'gm-holonet' && hnUnread() ? `<span class="mnav-badge">${esc(hnUnread())}</span>` : ''}</span>
           <span class="mnav-text"><span class="mnav-name">${esc(name)}</span><span class="mnav-sub">${esc(sub)}</span></span>
         </button>`;
     }).join('');
@@ -2376,7 +2401,7 @@ const Wizard = (() => {
         </button>
         <div class="mnav-grid">
           ${tiles}
-          ${extraTile('holonet', 'holonet', 'HoloNet', 'Table messages')}
+          ${getPlayMode() === 'gm' ? '' : extraTile('holonet', 'holonet', 'HoloNet', 'Table messages')}
           ${extraTile('table', 'campaigns', 'Campaigns', 'Your table and party')}
           <button type="button" class="mnav-tile" data-mnav="settings">
             <span class="mnav-ico">${NAV_ICONS.settings}</span>
@@ -3376,9 +3401,13 @@ const Wizard = (() => {
                   market: renderMarket, 'play-gear': renderPlayGear,
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
                   crafting: renderCrafting, force: renderForcePowers, social: renderSocial, map: renderMapPage, jobs: renderJobsPage,
-                  'gm-table': renderGmTable, 'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, 'gm-campaign': renderGmTab, 'gm-jobs': renderGmTab, review: renderReview };
-    // The sheet a GM was reading closes when they leave the Table tab.
-    if (STEPS[state.step].id !== 'gm-table' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
+                  'gm-campaign': renderGmCampaign, 'gm-table': renderGmTab, 'gm-dossiers': renderGmTab, 'gm-jobs': renderGmTab,
+                  'gm-logistics': renderGmLogistics, 'gm-holonet': renderGmHolonet,
+                  'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, review: renderReview };
+    // The sheet a GM was reading closes when they leave the Campaign tab.
+    if (STEPS[state.step].id !== 'gm-campaign' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
+    // The HoloNet goes back to being a pop-up away from its tab.
+    if (STEPS[state.step].id !== 'gm-holonet' && typeof Holonet !== 'undefined') Holonet.mount(null);
     fns[STEPS[state.step].id]();
   }
 
@@ -3610,6 +3639,11 @@ const Wizard = (() => {
               brawn: sp.brawn, agility: sp.agility, intellect: sp.intellect,
               cunning: sp.cunning, willpower: sp.willpower, presence: sp.presence,
             };
+            // The old species' skill choices mean nothing to the new one, and
+            // its fixed ranks may now crowd out picks or purchases.
+            state.speciesSkillPicks = {};
+            dropOverflowingPicks();
+            trimSkillPurchases();
           }
           saveState();
           draw();
@@ -3664,6 +3698,7 @@ const Wizard = (() => {
         if (state.careerKey !== ca.key) {
           state.careerKey = ca.key; state.specKey = null; state.freeCareerSkillPicks = []; state.specBonusSkillPicks = [];
           clearExtraSpecs();   // extras were priced against the old career
+          pruneSpeciesPicks(); // a non-career species pick may now be a career skill
         }
         saveState(); renderStep(); renderNav();
       });
@@ -3751,6 +3786,7 @@ const Wizard = (() => {
               }
             }
             _ttSpec = null;
+            pruneSpeciesPicks(); // its bonus skills may cover a non-career species pick
           }
           saveState(); draw(); renderNav();
         });
@@ -3869,9 +3905,10 @@ const Wizard = (() => {
   // allowed at this point in the character's life. Hand back the surplus ranks
   // at the price they were bought for rather than leaving an illegal rank.
   function trimSkillPurchases() {
-    const cap = getPlayMode() === 'play' ? Engine.SKILL_MAX : Engine.skillCreationMax(state);
+    const play = getPlayMode() === 'play';
     const trimmed = [];
     for (const key of Object.keys(state.skillPurchases || {})) {
+      const cap  = play ? Engine.SKILL_MAX : Engine.skillCreationMax(state, key);
       const free = Engine.skillFreeRanks(state, key);
       const paid = Engine.skillPaidList(state, key);
       const room = Math.max(0, cap - free);
@@ -3887,6 +3924,169 @@ const Wizard = (() => {
         .concat(trimmed).join(String.fromCharCode(10)));
     }
     return trimmed.length;
+  }
+
+  // ── Species starting ranks ────────────────────────────────────────────────
+  // A pool longer than this is chosen from drop-downs, not a row per skill.
+  const SPECIES_ROW_LIMIT = 6;
+  // A free rank may not take a skill past the creation ceiling; free ranks
+  // cost nothing, so one that would be capped away is simply wasted.
+  function freeRankAtCap(key) {
+    return Engine.skillFreeRanks(state, key) >= Engine.skillCreationMax(state, key);
+  }
+  // "A free rank in ..." for one option of a species grant.
+  function speciesPickPhrase(o) {
+    const n = o.pick || 1;
+    if (Array.isArray(o.from)) {
+      if (o.from.length <= n) return o.from.map(skillName).join(' and ');
+      return n === 1 ? 'one of these' : `each of ${n} of these`;
+    }
+    const many = n > 1;
+    const noun = o.from === 'any'       ? (many ? 'skills of your choice' : 'skill of your choice')
+               : o.from === 'noncareer' ? (many ? 'skills outside your career skills' : 'skill outside your career skills')
+               : `${o.from} skill${many ? 's' : ''}`;
+    return many ? `each of ${n} different ${noun}` : `one ${noun}`;
+  }
+  // Keep only species picks the character may still take, for instance when a
+  // new career makes a "non-career" pick a career skill. Of a grant's options
+  // the one holding the most surviving picks wins.
+  function pruneSpeciesPicks() {
+    const bag = Object.assign({}, state.speciesSkillPicks || {});
+    const grants = Engine.speciesSkillGrants(state);
+    for (const k of Object.keys(bag)) {
+      const raw = Array.isArray(bag[k]) ? bag[k] : [];
+      let best = [];
+      for (const o of Engine.speciesGrantOptions(grants[k])) {
+        const pool = Engine.speciesPoolKeys(o.from, state, true);
+        const kept = raw.filter(x => pool.includes(x)).slice(0, o.pick || 1);
+        if (kept.length > best.length) best = kept;
+      }
+      if (best.length) bag[k] = best; else delete bag[k];
+    }
+    state.speciesSkillPicks = bag;
+  }
+  // A species picked after the career and specialization picks can give a
+  // fixed rank in a skill those picks already took to the ceiling. Release the
+  // surplus picks, specialization first, so the player can place them again.
+  function dropOverflowingPicks() {
+    // Leaving a droid behind leaves more picks than the new species takes.
+    state.freeCareerSkillPicks = (state.freeCareerSkillPicks || []).slice(0, Engine.careerPickCount(state));
+    state.specBonusSkillPicks  = (state.specBonusSkillPicks  || []).slice(0, Engine.specPickCount(state, Engine.getSpec(state.specKey)));
+    const sp = Engine.speciesSkillRanks(state);
+    for (const key of Object.keys(sp)) {
+      const cap = Engine.skillCreationMax(state, key);
+      for (const list of ['specBonusSkillPicks', 'freeCareerSkillPicks']) {
+        if (Engine.skillPickRanks(state, key) + sp[key] <= cap) break;
+        state[list] = (state[list] || []).filter(k => k !== key);
+      }
+    }
+  }
+  function setSpeciesPicks(index, keys) {
+    const bag = Object.assign({}, state.speciesSkillPicks || {});
+    if (keys.length) bag[index] = keys; else delete bag[index];
+    state.speciesSkillPicks = bag;
+    trimSkillPurchases();
+    saveState();
+  }
+
+  // The species' free ranks: fixed ones listed, choices offered as rows (short
+  // lists) or drop-downs (long pools). after() redraws whatever shares the
+  // ranks, such as the career picks and the training table.
+  function renderSpeciesPicks(host, after) {
+    const sp     = Engine.getSpecies(state.speciesKey);
+    const grants = Engine.speciesSkillGrants(state);
+    if (!host) return;
+    if (!sp || !grants.length) { host.innerHTML = ''; host.hidden = true; return; }
+    host.hidden = false;
+    const creating = getPlayMode() !== 'play';
+    const done = Engine.speciesPicksComplete(state);
+    const hasChoice = grants.some(g => !g.skill);
+    host.innerHTML = `
+      <h3>${esc(sp.name)} Species Skills${hasChoice ? ` &mdash; <span>${done ? 'chosen' : 'choose below'}</span>` : ''}</h3>
+      <p style="margin:0 0 10px;font-size:0.78rem;color:var(--muted)">Your species starts with a free rank in
+      ${hasChoice ? 'the skills below; pick where the choices land' : 'each skill below'}.
+      Free ranks from every source together stop at rank ${Engine.skillCreationMax(state)} while you build the character.</p>
+      <div class="sp-skill-grants"></div>`;
+    const list = host.querySelector('.sp-skill-grants');
+    const changed = () => { after(); renderNav(); renderHeaderXp(); hideTooltip(); };
+
+    const tipName = key => esc(skillName(key));
+    function pickRow(key, picked, blocked, onClick, fixed) {
+      const row = document.createElement('div');
+      row.className = 'skill-pick-row' + (fixed ? ' granted' : picked ? ' selected' : blocked ? ' disabled' : '');
+      row.innerHTML = `
+        <div class="skill-pick-check">${fixed || picked ? '✓' : ''}</div>
+        <span class="skill-pick-name" data-tip-type="skill" data-tip-name="${tipName(key)}">${esc(skillName(key))}</span>
+        <span class="skill-pick-char">${skillChar(key)}</span>
+        <span class="skill-pick-rank">${fixed || picked ? '+1 rank' : blocked ? 'at cap' : ''}</span>`;
+      if (onClick && !blocked) row.addEventListener('click', onClick);
+      return row;
+    }
+    function subhead(text) {
+      const el = document.createElement('div');
+      el.style.cssText = 'font-size:0.78rem;color:var(--muted);margin:10px 0 4px';
+      el.textContent = text;
+      return el;
+    }
+
+    grants.forEach((g, i) => {
+      if (g.skill) { list.appendChild(pickRow(g.skill, true, false, null, true)); return; }
+      const st   = Engine.speciesGrantState(state, i);
+      const opts = Engine.speciesGrantOptions(g);
+      if (opts.length > 1) list.appendChild(subhead('Choose one of these:'));
+      opts.forEach((o, j) => {
+        const n    = o.pick || 1;
+        const pool = Engine.speciesPoolKeys(o.from, state, creating);
+        const mine = st.option === j ? st.keys.slice() : [];
+        const what = speciesPickPhrase(o);
+        list.appendChild(subhead(o.label ? `${o.label}: a free rank in ${what}` : `A free rank in ${what}`));
+        const blocked = key => creating && !mine.includes(key) && freeRankAtCap(key);
+        if (pool.length <= SPECIES_ROW_LIMIT) {
+          for (const key of pool) {
+            const picked = mine.includes(key);
+            list.appendChild(pickRow(key, picked, blocked(key), () => {
+              let next;
+              if (picked) next = mine.filter(k => k !== key);
+              else if (mine.length < n) next = mine.concat(key);
+              else if (n === 1) next = [key];
+              else return;
+              setSpeciesPicks(i, next);
+              changed();
+            }));
+          }
+          return;
+        }
+        // Long pools: one drop-down per rank to place.
+        for (let slot = 0; slot < n; slot++) {
+          const cur = mine[slot] || '';
+          const row = document.createElement('div');
+          row.className = 'skill-pick-row' + (cur ? ' selected' : '');
+          row.style.cursor = 'default';
+          const others = mine.filter((k, x) => x !== slot);
+          const sel = document.createElement('select');
+          sel.className = 'skill-choice-select';
+          sel.style.marginLeft = '0';
+          sel.innerHTML = `<option value="">Choose a skill&hellip;</option>` + pool.map(k => {
+            const off = others.includes(k) || (k !== cur && blocked(k));
+            return `<option value="${esc(k)}"${k === cur ? ' selected' : ''}${off ? ' disabled' : ''}>${esc(skillName(k))}${off && !others.includes(k) ? ' (at cap)' : ''}</option>`;
+          }).join('');
+          sel.addEventListener('change', () => {
+            const next = others.slice();
+            if (sel.value) next.splice(Math.min(slot, next.length), 0, sel.value);
+            setSpeciesPicks(i, next);
+            changed();
+          });
+          row.innerHTML = `<div class="skill-pick-check">${cur ? '✓' : ''}</div>`;
+          row.appendChild(sel);
+          const rank = document.createElement('span');
+          rank.className = 'skill-pick-rank';
+          rank.textContent = cur ? '+1 rank' : '';
+          row.appendChild(rank);
+          list.appendChild(row);
+        }
+      });
+    });
+    initTipListeners(list);
   }
 
   // ── Step: Skills ──────────────────────────────────────────────────────────
@@ -3905,6 +4105,7 @@ const Wizard = (() => {
         const free   = Engine.skillFreeRanks(state, sk.key);
         const bought = Engine.skillBoughtRanks(state, sk.key);
         const at     = free + bought;
+        const skCap  = creating ? Engine.skillCreationMax(state, sk.key) : Engine.SKILL_MAX;
         const isCar  = careerSet.has(sk.key);
         const cost   = Engine.skillNextCost(state, sk.key, creating, careerSet);
         const afford = cost !== null && cost <= d.xp_remaining;
@@ -3914,7 +4115,7 @@ const Wizard = (() => {
           <span class="sk-train-name" data-tip-type="skill" data-tip-name="${esc(sk.name)}">${esc(sk.name)}</span>
           <span class="sk-train-char">${esc(sk.characteristic.slice(0,3).toUpperCase())}</span>
           <span class="sk-train-pips" title="${free} free, ${bought} bought">${pips}</span>
-          <span class="sk-train-cost">${cost === null ? (at >= cap ? (creating && at >= Engine.skillCreationMax(state) ? 'creation cap' : 'max') : '') : cost + ' XP'}</span>
+          <span class="sk-train-cost">${cost === null ? (at >= skCap ? (creating && at < Engine.SKILL_MAX ? 'creation cap' : 'max') : '') : cost + ' XP'}</span>
           <span class="sk-train-acts">
             <button class="btn btn-secondary btn-sm" data-sk-act="down" data-sk="${esc(sk.key)}" ${bought ? '' : 'disabled'}>&minus;</button>
             <button class="btn btn-primary btn-sm" data-sk-act="up" data-sk="${esc(sk.key)}" ${afford ? '' : 'disabled'}>+</button>
@@ -3959,12 +4160,18 @@ const Wizard = (() => {
         <div class="step-header"><h2>Skills ${Reference.link('skills')}</h2>
           <p>Spend the XP you earn at the table to train skills. Ranks bought here are permanent, and
           refunds stay open so long as you have not spent past them.</p></div>
+        <div class="skills-section" id="species-picks-host" style="margin-bottom:20px"></div>
         ${skillTrainingHtml(false)}`;
       // Bind on the freshly-built table, never on #step-content: that element
       // outlives every render, so listeners would stack up one per visit.
       const host = c.querySelector('.sk-train');
       bindSkillTraining(host);
       initTipListeners(host);
+      // A character built before species ranks were counted may still owe its
+      // species choices; offer them until they are made.
+      const spHost = c.querySelector('#species-picks-host');
+      if (Engine.speciesPicksComplete(state)) spHost.hidden = true;
+      else renderSpeciesPicks(spHost, () => renderStep());
       return;
     }
 
@@ -3975,21 +4182,31 @@ const Wizard = (() => {
     const bonusResolved= bonusNames.map((n, i) => (skillChoice && i === skillChoice.index)
       ? ((state.specSkillChoices || {})[spec.key] || null) : Engine.nameToKey(n));
     const bonusKeySet  = new Set(bonusResolved.filter(Boolean));
-    const bonusNeeded  = Math.min(2, bonusKeySet.size);
+    const careerNeeded = Engine.careerPickCount(state);              // 4, or 6 for a droid
+    const bonusNeeded  = Math.min(Engine.specPickCount(state), bonusKeySet.size);   // 2, or 3 for a droid
+    const wordOf = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] || String(n);
+
+    // Choices the career or specialization changed while this step was away.
+    const before = JSON.stringify([state.speciesSkillPicks, state.freeCareerSkillPicks, state.specBonusSkillPicks]);
+    pruneSpeciesPicks();
+    dropOverflowingPicks();
+    const trimmed = trimSkillPurchases();
+    if (trimmed || before !== JSON.stringify([state.speciesSkillPicks, state.freeCareerSkillPicks, state.specBonusSkillPicks])) saveState();
 
     c.innerHTML = `
       <div class="step-header"><h2>Starting Skills ${Reference.link('skills')}</h2>
-        <p>Pick <strong>4 of 8</strong> career skills and <strong>2 of 4</strong> specialization skills to gain one free rank in each. A skill chosen in both lists starts at Rank 2.</p></div>
+        <p>Pick <strong>${careerNeeded} of ${careerKeys.length}</strong> career skills and <strong>${Engine.specPickCount(state)} of ${bonusNames.length}</strong> specialization skills to gain one free rank in each. A skill chosen in both lists starts at Rank 2.</p></div>
+      <div class="skills-section" id="species-picks-host" style="margin-bottom:20px"></div>
       <div class="skills-layout">
         <div class="skills-section">
-          <h3>Career Skills &mdash; <span id="career-counter">0 / 4 chosen</span></h3>
+          <h3>Career Skills &mdash; <span id="career-counter">0 / ${careerNeeded} chosen</span></h3>
           <div id="career-picks"></div>
         </div>
         <div class="skills-section">
           <h3>${spec.name} Bonus Skills${bonusNeeded ? ` &mdash; <span id="bonus-counter">0 / ${bonusNeeded} chosen</span>` : ''}</h3>
           <div id="bonus-list"></div>
           ${bonusNeeded ? `<p style="margin-top:14px;font-size:0.78rem;color:var(--muted)">
-            All four are career skills (cheaper to raise later); choose <strong>two</strong> for a free rank.
+            All four are career skills (cheaper to raise later); choose <strong>${wordOf(bonusNeeded)}</strong> for a free rank.
             Skills marked <span style="color:var(--accent)">★</span> also appear in the career list and start at Rank 2 if chosen in both.</p>`
           : `<p style="margin-top:14px;font-size:0.78rem;color:var(--muted)">
             This specialization grants no bonus career skills; it provides a Force rating and Force powers instead.</p>`}
@@ -3997,38 +4214,37 @@ const Wizard = (() => {
       </div>
       <div id="sk-train-host"></div>`;
 
-    function rankOf(key) {
-      const cP = state.freeCareerSkillPicks || [];
-      const bP = state.specBonusSkillPicks  || [];
-      return (cP.includes(key) ? 1 : 0) + (bP.includes(key) ? 1 : 0);
-    }
+    // Free rank from every source, species included.
+    function rankOf(key) { return Engine.skillFreeRanks(state, key); }
 
     function refresh() {
+      renderSpeciesPicks($('#species-picks-host'), refresh);
       const cPicks = state.freeCareerSkillPicks || [];
       const bPicks = state.specBonusSkillPicks  || [];
-      $('#career-counter').textContent = `${cPicks.length} / 4 chosen`;
+      $('#career-counter').textContent = `${cPicks.length} / ${careerNeeded} chosen`;
       const bonusCounterEl = $('#bonus-counter');
       if (bonusCounterEl) bonusCounterEl.textContent = `${bPicks.length} / ${bonusNeeded} chosen`;
 
-      // Career skills: pick 4 of 8
+      // Career skills: pick 4 of 8 (a droid picks 6)
       const pickList = $('#career-picks');
       pickList.innerHTML = '';
       for (const key of careerKeys) {
         const picked  = cPicks.includes(key);
         const overlap = bonusKeySet.has(key);
-        const isR2    = picked && rankOf(key) === 2;
-        const cls = 'skill-pick-row' + (isR2 ? ' rank2' : picked ? ' selected' : '');
+        const isR2    = picked && rankOf(key) >= 2;
+        const full    = !picked && freeRankAtCap(key);   // the species rank already took it to the cap
+        const cls = 'skill-pick-row' + (isR2 ? ' rank2' : picked ? ' selected' : full ? ' disabled' : '');
         const row = document.createElement('div');
         row.className = cls;
         row.innerHTML = `
           <div class="skill-pick-check">${picked ? '✓' : ''}</div>
           <span class="skill-pick-name" data-tip-type="skill" data-tip-name="${skillName(key).replace(/"/g,'&quot;')}">${skillName(key)}${overlap ? ' <span style="color:var(--accent)">★</span>' : ''}</span>
           <span class="skill-pick-char">${skillChar(key)}</span>
-          <span class="skill-pick-rank">${picked ? (isR2 ? 'Rank 2' : 'Rank 1') : ''}</span>`;
-        row.addEventListener('click', () => {
+          <span class="skill-pick-rank">${picked ? `Rank ${rankOf(key)}` : full ? 'at cap' : ''}</span>`;
+        if (!full) row.addEventListener('click', () => {
           const idx = cPicks.indexOf(key);
           if (idx !== -1) cPicks.splice(idx, 1);
-          else if (cPicks.length < 4) cPicks.push(key);
+          else if (cPicks.length < careerNeeded) cPicks.push(key);
           state.freeCareerSkillPicks = cPicks;
           trimSkillPurchases();
           saveState(); refresh(); renderNav(); renderHeaderXp(); hideTooltip();
@@ -4036,7 +4252,7 @@ const Wizard = (() => {
         pickList.appendChild(row);
       }
 
-      // Specialization bonus skills: pick 2 of 4
+      // Specialization bonus skills: pick 2 of 4 (a droid picks 3)
       const bonusList = $('#bonus-list');
       bonusList.innerHTML = '';
       for (let i = 0; i < bonusNames.length; i++) {
@@ -4045,16 +4261,17 @@ const Wizard = (() => {
         const display = isChoice && key ? skillName(key) : cleanSkillName(bonusNames[i]);
         const inCar   = key && careerKeys.includes(key);
         const picked  = key && bPicks.includes(key);
-        const isR2    = picked && rankOf(key) === 2;
-        const cls = 'skill-pick-row' + (isR2 ? ' rank2' : picked ? ' selected' : '') + (key ? '' : ' disabled');
+        const isR2    = picked && rankOf(key) >= 2;
+        const full    = key && !picked && freeRankAtCap(key);
+        const cls = 'skill-pick-row' + (isR2 ? ' rank2' : picked ? ' selected' : '') + (key && !full ? '' : ' disabled');
         const tipAttr = key ? ` data-tip-type="skill" data-tip-name="${skillName(key).replace(/"/g,'&quot;')}"` : '';
         const row = document.createElement('div');
         row.className = cls;
         row.innerHTML = `
           <div class="skill-pick-check">${picked ? '✓' : ''}</div>
           <span class="skill-pick-name"${tipAttr}>${esc(display)}${inCar ? ' <span style="color:var(--accent)">★</span>' : ''}</span>
-          <span class="skill-pick-rank">${picked ? (isR2 ? 'Rank 2' : 'Rank 1') : ''}</span>`;
-        if (key) row.addEventListener('click', () => {
+          <span class="skill-pick-rank">${picked ? `Rank ${rankOf(key)}` : full ? 'at cap' : ''}</span>`;
+        if (key && !full) row.addEventListener('click', () => {
           const idx = bPicks.indexOf(key);
           if (idx !== -1) bPicks.splice(idx, 1);
           else if (bPicks.length < bonusNeeded) bPicks.push(key);
@@ -8827,13 +9044,14 @@ const Wizard = (() => {
         <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
       </div>`;
   }
-  // where: 'modal' (the pop-up) or 'page' (Game Master mode's Table tab).
-  // In Game Master mode the GM runs a campaign from the page; the pop-up
-  // keeps only its link and players. Otherwise the pop-up picks the
-  // character's campaign and lists the person's campaigns.
+  // where: 'modal' (the pop-up), 'page' (Game Master mode's Campaign tab)
+  // or 'payouts' (its Logistics tab). In Game Master mode the GM runs a
+  // campaign from the pages; the pop-up keeps only its link and players.
+  // Otherwise the pop-up picks the character's campaign and lists the
+  // person's campaigns.
   function tablePanelHtml(where) {
     const s = Cloud.status(), v = Cloud.table.view();
-    const page = where === 'page';
+    const page = where !== 'modal';
     const shut = page ? '' : '<button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>';
     const head = title => page ? `<div class="tb-page-title">${title}</div>` : `<div class="theme-modal-header"><h3>${title}</h3>${shut}</div>`;
     const err = _tb.err ? `<div class="tb-err" role="alert">${esc(_tb.err)}</div>` : '';
@@ -8845,6 +9063,7 @@ const Wizard = (() => {
         <p class="cloud-note">Campaigns need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
         <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>`;
     }
+    if (where === 'payouts') return payoutsHtml(v, err);
     if (page || getPlayMode() === 'gm') return gmPanelHtml(page, v, head, shut, err, dis);
     const mine = Cloud.table.campaigns(), playing = mine.filter(c => c.role === 'player');
     const char = (state.name || '').trim() || 'This character';
@@ -8873,6 +9092,17 @@ const Wizard = (() => {
         <div class="settings-section-label">Run a campaign</div>
         <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="gm-mode">Start or run one in Game Master mode</button></div>`;
   }
+  // Logistics: what the GM hands out. XP and credits, to everyone chosen.
+  function payoutsHtml(v, err) {
+    const t = v.table && v.table.role === 'gm' ? v.table : null;
+    if (!t) return `${err}<div class="gm-note">Open a campaign on the Campaign tab to send your players XP and credits.</div>`;
+    const ready = v.members.some(m => m.charId);
+    return `${err}
+      ${ready ? tableAwardHtml(v) : `<div class="settings-section-label">Award XP and credits</div>
+        <div class="party-empty">${v.members.length ? 'Nobody has brought a character into the campaign yet.' : 'Nobody has joined yet. The invite link is on the Campaign tab.'}</div>`}
+      ${tableWaitingHtml(v)}
+      <p class="cloud-note">An award lands in the character's own XP and credits ledgers, with your note beside it. To send to one player only, tap the others off, or open that player from the Campaign tab.</p>`;
+  }
   function gmPanelHtml(page, v, head, shut, err, dis) {
     const mine = Cloud.table.campaigns().filter(c => c.role === 'gm');
     const t = v.table && v.table.role === 'gm' ? v.table : null;
@@ -8891,8 +9121,8 @@ const Wizard = (() => {
     if (!t) {
       if (!page) {
         return `${head('Campaigns')}${err}
-        <p class="cloud-note">You run your campaigns from the Table tab of Game Master mode.</p>
-        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-table">Open the Table tab</button></div>`;
+        <p class="cloud-note">You run your campaigns from Game Master mode. Pick one, or start one, on its Campaign tab.</p>
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-campaign">Open the Campaign tab</button></div>`;
       }
       return `${err}${picker}
         <div class="settings-section-label">Start a campaign</div>${startForm}
@@ -8902,7 +9132,7 @@ const Wizard = (() => {
     const link = v.invite ? Cloud.table.link(v.invite) : '';
     const linkBox = `
         <div class="tb-codebox">
-          <span class="tb-code-lbl">Invite link</span>
+          ${page ? '' : '<span class="tb-code-lbl">Invite link</span>'}
           <span class="tb-link">${link ? esc(link) : 'Making the link&hellip;'}</span>
           <span class="tb-link-acts">
             <button class="btn btn-secondary btn-sm" data-table-act="copy" data-link="${esc(link)}"${link ? '' : ' disabled'}>Copy link</button>
@@ -8913,14 +9143,14 @@ const Wizard = (() => {
     if (!page) {
       return `${head(esc(t.name))}${err}${linkBox}
         <div class="tb-list">${v.members.map(m => Sheet.memberCard(m)).join('') || '<div class="party-empty">Nobody has joined yet.</div>'}</div>
-        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-table">Open the Table tab</button></div>`;
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-campaign">Open the Campaign tab</button></div>`;
     }
     // The GM, reading one player's sheet.
     if (_tb.sheet) {
       const m = v.members.find(x => x.uid === _tb.sheet.uid);
       const who = m ? (m.charName || m.name || 'Player') : 'Player';
       return `<div class="theme-modal-header tb-sheet-head">
-          <button class="btn btn-secondary btn-sm" data-table-act="back">&#8592; Table</button>
+          <button class="btn btn-secondary btn-sm" data-table-act="back">&#8592; ${_tb.sheet.from === 'gm-table' ? 'Table' : 'Campaign'}</button>
           <h3>${esc(who)}</h3>
         </div>${err}
         ${m ? `<div class="tb-list">${Sheet.memberCard(m)}</div>${m.charId ? tableAwardHtml(v, m) : ''}${tableWaitingHtml(v, m.uid)}` : '<p class="cloud-note">This player has left the campaign.</p>'}
@@ -8930,15 +9160,23 @@ const Wizard = (() => {
           <button class="btn btn-secondary btn-sm" data-table-act="remove" data-name="${esc(m.name || who)}"${dis}>Remove from the campaign</button>
           <button class="btn btn-secondary btn-sm" data-table-act="block" data-name="${esc(m.name || who)}"${dis}>Block</button></div>` : ''}`;
     }
-    return `${picker}${head(esc(t.name))}${err}${linkBox}
+    return `${picker}${err}
+      <div class="settings-section-label">Campaign name</div>
+      <div class="tb-row tb-rename">
+        <input class="contact-input" data-table-in="rename" value="${esc(t.name)}" maxlength="60" aria-label="Campaign name" autocomplete="off" spellcheck="false">
+        <button class="btn btn-secondary btn-sm" data-table-act="rename"${dis}>Rename</button>
+        ${_tb.flash ? `<span class="tb-flash" role="status">${esc(_tb.flash)}</span>` : ''}
+      </div>
+      <div class="settings-section-label">Invite link</div>
+      ${linkBox}
+      <div class="settings-section-label">Roster<span class="sell-count">${v.members.length}</span></div>
       <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { gm: true })).join('') || '<div class="party-empty">Nobody has joined yet. Send your players the link.</div>'}</div>
-      ${tableAwardHtml(v)}
-      ${tableWaitingHtml(v)}
-      ${v.blocks.length ? `
-      <div class="settings-section-label">Blocked</div>
-      <div class="tb-camps">${v.blocks.map(b => `
+      ${v.members.length ? '<p class="cloud-note">Tap a player to read their sheet as they play, send them an award, or remove them.</p>' : ''}
+      <div class="settings-section-label">Blocked<span class="sell-count">${v.blocks.length}</span></div>
+      ${v.blocks.length ? `<div class="tb-camps">${v.blocks.map(b => `
         <div class="tb-camp"><span><b>${esc(b.name || 'Player')}</b><small>Can't join, even with the link</small></span>
-          <button class="btn btn-secondary btn-sm" data-table-act="unblock" data-uid="${esc(b.uid)}"${dis}>Unblock</button></div>`).join('')}</div>` : ''}
+          <button class="btn btn-secondary btn-sm" data-table-act="unblock" data-uid="${esc(b.uid)}"${dis}>Unblock</button></div>`).join('')}</div>`
+        : '<div class="party-empty">Nobody is blocked. Blocking a player, from their sheet, removes them and keeps them out even with the link.</div>'}
       <details class="tb-more"><summary>Start another campaign</summary>${startForm}</details>
       <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="close" data-name="${esc(t.name)}"${dis}>End campaign</button></div>`;
   }
@@ -8946,7 +9184,7 @@ const Wizard = (() => {
     const modal = $('#table-modal');
     if (modal && !modal.classList.contains('hidden')) drawTableInto(modal, 'modal');
     const page = $('#gm-table-host');
-    if (page) drawTableInto(page, 'page');
+    if (page) drawTableInto(page, page.dataset.where || 'page');
     drawCrew();
   }
   function drawTableInto(modal, where) {
@@ -8956,9 +9194,10 @@ const Wizard = (() => {
     const FIELDS = ['table-in', 'init-in', 'sess-in'];
     const keyOf = el => FIELDS.map(f => el.getAttribute('data-' + f) && f + '=' + el.getAttribute('data-' + f)).find(Boolean);
     const typed = {};
-    modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { typed[keyOf(i)] = i.value; });
+    // (A box that starts filled in, the campaign's name, counts only once it is changed.)
+    modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { typed[keyOf(i)] = i.defaultValue && i.value === i.defaultValue ? null : i.value; });
     const focus = document.activeElement && modal.contains(document.activeElement) ? keyOf(document.activeElement) : '';
-    modal.innerHTML = `<div class="${where === 'page' ? 'tb-inner tb-page-inner' : 'theme-modal-inner tb-inner'}${_tb.sheet ? ' wide' : ''}">${tablePanelHtml(where)}</div>`;
+    modal.innerHTML = `<div class="${where !== 'modal' ? 'tb-inner tb-page-inner' : 'theme-modal-inner tb-inner'}${_tb.sheet && where !== 'payouts' ? ' wide' : ''}">${tablePanelHtml(where)}</div>`;
     modal.querySelectorAll(FIELDS.map(f => `[data-${f}]`).join(',')).forEach(i => { const t = typed[keyOf(i)]; if (t != null && t !== '' && t !== '0') i.value = t; });
     if (focus) { const [f, k] = focus.split('='); const el = modal.querySelector(`[data-${f}="${k}"]`); if (el) el.focus(); }
     modal.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
@@ -8966,7 +9205,7 @@ const Wizard = (() => {
     }));
     drawTableSheet();
     const now = modal.querySelector('.tb-inner');
-    if (now && where !== 'page') now.scrollTop = top;
+    if (now && where === 'modal') now.scrollTop = top;
   }
   // The sheet the GM is reading: another character, drawn with this app's
   // own sheet, open and inert.
@@ -9063,6 +9302,15 @@ const Wizard = (() => {
     if (_tb.sheet && _tb.sheet.stop) _tb.sheet.stop();
     _tb.sheet = null;
   }
+  // The GM starts reading one player's sheet. from: the tab to go back to,
+  // when it was not opened from the roster itself.
+  function openTableSheet(uid, from) {
+    closeTableSheet();
+    _tb.flash = '';
+    _tb.sheet = { uid, json: undefined, stop: null, from: from || '' };
+    const mine = _tb.sheet;
+    mine.stop = Cloud.table.openSheet(uid, json => { if (_tb.sheet !== mine) return; mine.json = json; drawTableSheet(); });
+  }
   function openTablePanel() {
     const modal = $('#table-modal');
     if (!modal) return;
@@ -9090,7 +9338,15 @@ const Wizard = (() => {
     const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
     const name = b.dataset.name || '';
     if (act === 'shut') closeTablePanel();
-    else if (act === 'gm-mode' || act === 'gm-table') { closeTablePanel(); setPlayMode('gm'); }
+    else if (act === 'gm-mode') { closeTablePanel(); setPlayMode('gm'); }
+    else if (act === 'gm-campaign') { closeTablePanel(); setPlayMode('gm'); const t = stepIx('gm-campaign'); if (t >= 0 && state.step !== t) goToStep(t); }
+    else if (act === 'rename') {
+      _tb.flash = '';
+      tableDo(() => Cloud.table.rename(val('rename')).then(title => {
+        modal.querySelectorAll('[data-table-in="rename"]').forEach(i => { i.value = title; });
+        _tb.flash = 'Renamed.';
+      }));
+    }
     else if (act === 'gm-open') { setGmPick(b.dataset.id); closeTablePanel(); setPlayMode('gm'); }
     else if (act === 'settings') { closeTablePanel(); openThemePanel(); }
     else if (act === 'create') tableDo(() => Cloud.table.create(val('name')).then(id => { setGmPick(id); }));
@@ -9103,7 +9359,13 @@ const Wizard = (() => {
         () => { closeTableSheet(); tableDo(() => Cloud.table.close().then(() => setGmPick(''))); });
     } else if (act === 'reset-link') {
       askConfirm('Make a new invite link? The old one stops working. Everyone already in the campaign stays.', () => tableDo(() => Cloud.table.resetInvite()));
-    } else if (act === 'back') { closeTableSheet(); _tb.flash = ''; drawTable(); }
+    } else if (act === 'back') {
+      // Back to where the sheet was opened from: the roster, or the Table's party strip.
+      const from = _tb.sheet && _tb.sheet.from;
+      closeTableSheet(); _tb.flash = '';
+      const t = from ? stepIx(from) : -1;
+      if (t >= 0 && getPlayMode() === 'gm') goToStep(t); else drawTable();
+    }
     else if (act === 'award') {
       const v = Cloud.table.view();
       const to = b.dataset.only ? [b.dataset.only] : v.members.filter(m => m.charId).map(m => m.uid).filter(u => !_tb.skip.has(u));
@@ -9157,12 +9419,7 @@ const Wizard = (() => {
       }
       const m = e.target.closest('[data-table-sheet]');
       if (m) {
-        closeTableSheet();
-        _tb.flash = '';
-        const uid = m.dataset.tableSheet;
-        _tb.sheet = { uid, json: undefined, stop: null };
-        const mine = _tb.sheet;
-        mine.stop = Cloud.table.openSheet(uid, json => { if (_tb.sheet !== mine) return; mine.json = json; drawTableSheet(); });
+        openTableSheet(m.dataset.tableSheet, '');
         drawTable();
         const inner = e.currentTarget.querySelector('.tb-inner');
         if (inner) inner.scrollTop = 0;
@@ -9182,7 +9439,7 @@ const Wizard = (() => {
       if (i) {
         e.preventDefault();
         const k = i.dataset.tableIn;
-        const go = modal.querySelector(`[data-table-act="${k.startsWith('aw-') ? 'award' : 'create'}"]`);
+        const go = modal.querySelector(`[data-table-act="${k.startsWith('aw-') ? 'award' : k === 'rename' ? 'rename' : 'create'}"]`);
         if (go) go.click();
       }
     };
@@ -9219,7 +9476,7 @@ const Wizard = (() => {
         redrawTablePanels();
         const tab = STEPS[state.step] && STEPS[state.step].id;
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
-        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-encounter' || tab === 'gm-campaign' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved)) && !typing) {
+        if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved)) && !typing) {
           const y = window.scrollY;
           render();
           window.scrollTo(0, y);
@@ -9235,6 +9492,9 @@ const Wizard = (() => {
           () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
         sound: () => Sound.play('comm'),
         alert: holonetAlert,
+        // In Game Master mode the HoloNet is a tab, not a pop-up.
+        page: () => getPlayMode() === 'gm' && !_home,
+        goPage: () => { const t = stepIx('gm-holonet'); if (t >= 0 && state.step !== t) goToStep(t); },
       });
       Cloud.table.onChange(Holonet.update);
     }
@@ -9804,7 +10064,7 @@ const Wizard = (() => {
     }
     else if (act === 'import') importCharacterFiles();
     else if (act === 'new') { closeCrew(); newCharacter(); }
-    else if (act === 'new-camp') { closeCrew(); setPlayMode('gm'); const t = stepIx('gm-table'); if (t >= 0) goToStep(t); }
+    else if (act === 'new-camp') { closeCrew(); setPlayMode('gm'); const t = stepIx('gm-campaign'); if (t >= 0 && state.step !== t) goToStep(t); }
     else if (act === 'run') { setGmPick(id); closeCrew(); setPlayMode('gm'); }
     else if (act === 'leave') {
       const name = b.dataset.name || 'this campaign';
@@ -9936,23 +10196,43 @@ const Wizard = (() => {
   }
 
   // ── Game Master mode's pages ──────────────────────────────────────────
-  // Table is the table panel, in the page. The rest are drawn by app/gm.js.
-  function renderGmTable() {
+  // Campaign and Logistics are the campaign panel, in the page. Table,
+  // Dossiers and Jobs are drawn by app/gm.js and app/gmjobs.js; HoloNet by
+  // app/holonet.js.
+  function gmPanelPage(where, title, intro) {
     const c = $('#step-content');
     c.innerHTML = `
-      <div class="step-header"><h2>Table</h2>
-        <p>Your campaign and its players at a glance. Tap a player to read their sheet as they play, and send XP and credits from here.</p></div>
-      <div id="gm-table-host" class="tb-page"></div>`;
+      <div class="step-header"><h2>${title}</h2><p>${intro}</p></div>
+      <div id="gm-table-host" class="tb-page" data-where="${where}"></div>`;
     const host = $('#gm-table-host');
+    // What the last page said (an award sent, a rename) stays on that page.
+    if (_tb.where !== where) { _tb.where = where; _tb.flash = ''; _tb.err = ''; }
     if (_tableClick) { host.addEventListener('click', _tableClick); host.addEventListener('keydown', _tableKey); host.addEventListener('change', _tableChange); }
     if (typeof Cloud === 'undefined' || !Cloud.table) { host.innerHTML = '<div class="cart-empty">Campaigns need the app\'s cloud support, which did not load.</div>'; return; }
     drawTable();
     Cloud.warm();
   }
+  function renderGmCampaign() {
+    gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link you send your players, the roster, and anyone you keep out.');
+  }
+  function renderGmLogistics() {
+    gmPanelPage('payouts', 'Logistics', 'What you hand out. Send XP and credits to the whole group or to the players you choose.');
+  }
+  function renderGmHolonet() {
+    const c = $('#step-content');
+    c.innerHTML = `
+      <div class="step-header"><h2>HoloNet</h2>
+        <p>Message your players: the whole table at once, or one of them in private. Players' messages to each other are theirs alone.</p></div>
+      <div id="gm-holonet-host" class="hn-page"></div>`;
+    if (typeof Holonet === 'undefined') { $('#gm-holonet-host').innerHTML = '<div class="cart-empty">The HoloNet did not load.</div>'; return; }
+    Holonet.mount($('#gm-holonet-host'));
+    if (typeof Cloud !== 'undefined') Cloud.warm();
+  }
   function renderGmTab() {
     const c = $('#step-content');
-    if (STEPS[state.step].id === 'gm-jobs') GMJobs.render(c);
-    else GM.render(STEPS[state.step].id, c);
+    const id = GM_TAB_MOVED[STEPS[state.step].id] || STEPS[state.step].id;
+    if (id === 'gm-jobs') GMJobs.render(c);
+    else GM.render(id, c);
     // The shared tools fold away, and stay as they were left.
     c.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
@@ -9965,6 +10245,13 @@ const Wizard = (() => {
       ask: askConfirm, notice: askNotice, genId,
       table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
       tools: (v, keys) => tableToolsHtml(v, keys),
+      // A player's sheet, from the Table's party strip: it opens on Campaign.
+      sheet: uid => {
+        if (!uid || typeof Cloud === 'undefined' || !Cloud.table) return;
+        openTableSheet(uid, 'gm-table');
+        const t = stepIx('gm-campaign');
+        if (t >= 0) goToStep(t);
+      },
       // Every enemy's initiative at once: an earlier slot under the same name
       // is replaced, so rolling again never doubles the order.
       postInit: async slots => {
@@ -11636,7 +11923,7 @@ const Wizard = (() => {
       if (det.kind === 'init') {
         const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
         if (getPlayMode() === 'gm') {
-          if (!tv || !tv.table || tv.table.role !== 'gm') { askNotice('Open a campaign on the Table tab to keep an initiative order with your players.'); return; }
+          if (!tv || !tv.table || tv.table.role !== 'gm') { askNotice('Open a campaign on the Campaign tab to keep an initiative order with your players.'); return; }
           Cloud.table.initAdd({ side: 'npc', label: (_initName || 'Enemy').slice(0, 30), s: Math.round(+det.s) || 0, a: Math.round(+det.a) || 0 })
             .then(() => Sound.play('tab')).catch(err => askNotice(err.message));
           return;
