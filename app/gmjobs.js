@@ -12,6 +12,7 @@
 //   redraw()  ask(message, onYes)  notice(message)  genId()  goto(tab)
 //   table()   the table view when this device is its GM, else null
 //   putJob(id, doc)  dropJob(id)  award(uids, xp, credits, note)  (promises)
+//   boardOff()  the campaign has switched its players' Job Board off
 const GMJobs = (() => {
   let hooks = {};
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -264,6 +265,7 @@ const GMJobs = (() => {
       <div class="step-header"><h2>Jobs</h2>
         <p>Roll up work for the crew, keep what only you should know, and post it to their Job Board. Pay it out from here when it is done.</p></div>
       ${T ? '' : '<div class="gm-note">Open a campaign on the Campaign tab to post jobs to your players and pay them. Everything else works without one.</div>'}
+      ${T && hooks.boardOff && hooks.boardOff() ? '<div class="gm-note">The Job Board is switched off for your players, under Campaign &rsaquo; Optional Rules. Jobs you post wait there, unseen, until you switch it back on.</div>' : ''}
       ${generatorHtml()}
       <div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-jb-act="blank">New blank job</button></div>
       <div class="settings-section-label">Job log<span class="sell-count">${live.length}</span></div>

@@ -38,7 +38,9 @@
 //                                    text, for the GM and the player only
 //   tables/{code}/state/{doc}      what the table shares: destiny {light,
 //                                    dark}, initiative {round, cur}, session
-//                                    {roll, at} (the Obligation or Duty roll)
+//                                    {roll, at} (the Obligation or Duty roll),
+//                                    rules {features, rules, at} (what the GM
+//                                    switched on or off: app/camprules.js)
 //   tables/{code}/initiative/{id}  one slot each: a player's own (id = uid)
 //                                    or one the GM added
 //   tables/{code}/vehicles/{id}    a ship a player shares (id = uid_entry):
@@ -756,6 +758,18 @@ const Cloud = (() => {
       await backend.setShared(table.id, 'state', 'session', { roll: 0, at: Date.now() }, false);
     }
 
+    // ── Optional rules ──
+    // What the GM has switched on or off for the campaign (app/camprules.js
+    // knows the switches). rules: {features: {key: bool}, rules: [keys]}.
+    async function setRules(rules) {
+      if (!isGm()) throw new Error('Only the GM sets the campaign rules.');
+      const r = rules && typeof rules === 'object' ? rules : {};
+      const features = {};
+      Object.keys(r.features || {}).slice(0, 20).forEach(k => { features[String(k).slice(0, 30)] = r.features[k] !== false; });
+      const on = (Array.isArray(r.rules) ? r.rules : []).map(k => String(k).slice(0, 30)).slice(0, 40);
+      await backend.setShared(table.id, 'state', 'rules', { features, rules: on, at: Date.now() }, false);
+    }
+
     // ── Posted jobs ──
     // The GM's copy for the crew: only what the players are meant to read.
     async function putJob(id, doc) {
@@ -865,7 +879,7 @@ const Cloud = (() => {
     return {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
       openSheet, stop, award, cancelAward,
-      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd,
+      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage,
       view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages,
         invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
@@ -1442,6 +1456,7 @@ const Cloud = (() => {
     initEnd: act(t => t.initEnd()),
     sessionRoll: act((t, roll) => t.sessionRoll(roll)),
     sessionEnd: act(t => t.sessionEnd()),
+    setRules: act((t, r) => t.setRules(r)),
     sendMessage: act((t, to, text) => t.sendMessage(to, text)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),
     compLive: act((t, id, p) => t.compLive(id, p)),

@@ -163,7 +163,32 @@ const Wizard = (() => {
   // A missing or unrecognised setting reads as Creation here, so the rest of
   // the app always has a real mode; boot shows Home over it (see canResume).
   function getPlayMode() { const m = localStorage.getItem(PLAY_KEY); return MODES.includes(m) ? m : 'creation'; }
-  const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : PLAY_TAB_IDS);
+  const stripIds = () => (getPlayMode() === 'gm' ? GM_TAB_IDS : playIds());
+  // Play mode's tabs, less those the character's campaign has switched off
+  // (its optional rules: app/camprules.js).
+  function playIds() {
+    const r = campRules();
+    return r ? PLAY_TAB_IDS.filter(id => !((id === 'jobs' && !r.features.jobs) || (id === 'map' && !r.features.map))) : PLAY_TAB_IDS;
+  }
+  // The optional rules of the campaign this device's character plays in,
+  // tidied (null: none known, so everything is on). The table's own copy
+  // while sitting at it; before that, the last one seen.
+  const RULES_SEEN_KEY = 'sw_camp_rules';   // {campaign id: rules}
+  function campRules() {
+    if (typeof CampRules === 'undefined') return null;
+    const v = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    const id = getPlayMode() === 'gm' ? (v && v.table && v.table.role === 'gm' ? v.table.id : '') : (state.campaign || '');
+    if (!id) return null;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(RULES_SEEN_KEY)) || {}; } catch (e) {}
+    const raw = v && v.table && v.table.id === id ? (v.shared.state || {}).rules : null;
+    if (raw && JSON.stringify(seen[id]) !== JSON.stringify(raw)) {
+      seen[id] = raw;
+      try { localStorage.setItem(RULES_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+    }
+    return raw || seen[id] ? CampRules.tidy(raw || seen[id]) : null;
+  }
+  const featureOn = key => { const r = campRules(); return !r || r.features[key] !== false; };
   function setPlayMode(mode) {
     _home = false;   // choosing a mode always leaves Home
     _tabHist = [];   // Back does not cross into another mode's tabs
@@ -199,7 +224,7 @@ const Wizard = (() => {
       return;
     }
     if (getPlayMode() === 'play') {
-      if (step && (PLAY_TAB_IDS.includes(step.id))) return;
+      if (step && (playIds().includes(step.id))) return;
     } else {
       if (step && creationOrder().includes(state.step)) return;
     }
@@ -9084,7 +9109,8 @@ const Wizard = (() => {
     const party = t ? `
         <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. The GM sees ${esc(char)}'s whole sheet; the party sees what is below.</p>
         <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
-        <p class="cloud-note">XP and credits the GM awards land in the character's ledgers by themselves.</p>` : '';
+        <p class="cloud-note">XP and credits the GM awards land in the character's ledgers by themselves.</p>
+        ${rulesInForceHtml(v.shared.state.rules)}` : '';
     const list = mine.length ? `
         <div class="settings-section-label">Your campaigns</div>
         <div class="tb-camps">${mine.map(c => `
@@ -9106,6 +9132,19 @@ const Wizard = (() => {
         <div class="party-empty">${v.members.length ? 'Nobody has brought a character into the campaign yet.' : 'Nobody has joined yet. The invite link is on the Campaign tab.'}</div>`}
       ${tableWaitingHtml(v)}
       <p class="cloud-note">An award lands in the character's own XP and credits ledgers, with your note beside it. To send to one player only, tap the others off, or open that player from the Campaign tab.</p>`;
+  }
+  // For the players: the optional rules their GM has switched on, and the
+  // parts of the app switched off.
+  function rulesInForceHtml(raw) {
+    if (typeof CampRules === 'undefined') return '';
+    const on = CampRules.rulesOn(raw), off = CampRules.featuresOff(raw);
+    if (!on.length && !off.length) return '';
+    return `
+        <div class="settings-section-label">Optional rules in force</div>
+        ${on.length ? `<div class="camp-rules-in">${on.map(x => `
+          <div class="camp-rule-in"><b>${esc(x.name)}</b><span>${esc(x.about)}</span><small>${esc(x.source)}</small></div>`).join('')}</div>`
+          : '<p class="cloud-note">None: the books\' standard rules.</p>'}
+        ${off.length ? `<p class="cloud-note">Switched off in this campaign: ${off.map(x => esc(x.name)).join(', ')}.</p>` : ''}`;
   }
   function gmPanelHtml(page, v, head, shut, err, dis) {
     const mine = Cloud.table.campaigns().filter(c => c.role === 'gm');
@@ -9458,7 +9497,7 @@ const Wizard = (() => {
     modal.addEventListener('change', _tableChange);
     // The table changed (someone joined, was hurt, left; or this device sat
     // down or got up): redraw the panel, the header button and the HUD.
-    let seatWas = '', jobsWas = '';
+    let seatWas = '', jobsWas = '', tabsWas = '';
     const follow = () => {
       const v = Cloud.table.view();
       btn.dataset.table = v.table ? v.table.role : '';
@@ -9475,12 +9514,19 @@ const Wizard = (() => {
       const jobsNow = v.table ? JSON.stringify((v.shared && v.shared.jobs) || []) : '';
       const jobsMoved = jobsNow !== jobsWas;
       jobsWas = jobsNow;
-      if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && /^(sheet$|social$|jobs$|gm-)/.test(STEPS[state.step].id)) render(); }
+      // The campaign switched a tab on or off: the strip changes, and a tab
+      // that went away gives way to the HUD.
+      const tabsNow = getPlayMode() === 'play' ? playIds().join() : '';
+      const tabsMoved = tabsNow !== tabsWas;
+      tabsWas = tabsNow;
+      if (tabsMoved && getPlayMode() === 'play') { ensurePlayStepValid(); render(); }
+      else if (now !== seatWas || applied) { seatWas = now; if (STEPS[state.step] && /^(sheet$|social$|jobs$|gm-)/.test(STEPS[state.step].id)) render(); }
       else {
         if (strip) strip.innerHTML = Sheet.partyStripHtml();
         redrawTablePanels();
         const tab = STEPS[state.step] && STEPS[state.step].id;
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
+        if (tab === 'gm-campaign' && _campSub === 'rules' && !typing) drawCampRules();
         if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-jobs' || ((tab === 'social' || tab === 'jobs') && jobsMoved)) && !typing) {
           const y = window.scrollY;
           render();
@@ -9491,7 +9537,11 @@ const Wizard = (() => {
     Cloud.table.onChange(follow);
     if (typeof Holonet !== 'undefined') {
       Holonet.init({
-        view: () => Cloud.table.view(),
+        // A campaign that has switched the HoloNet off hides it from its players.
+        view: () => {
+          const v = Cloud.table.view();
+          return v.table && v.table.role === 'player' && !featureOn('holonet') ? Object.assign({}, v, { table: null, messages: [] }) : v;
+        },
         send: (to, text) => Cloud.table.sendMessage(to, text),
         clear: () => askConfirm('Clear every HoloNet message in this campaign, for everyone? This cannot be undone.',
           () => Cloud.table.clearMessages().catch(err => askNotice(err.message))),
@@ -10220,7 +10270,7 @@ const Wizard = (() => {
   }
   // The Campaign tab's subtabs. A sheet being read is always on the first.
   let _campSub = 'campaign';
-  const CAMP_SUBS = [['campaign', 'Campaign'], ['data', 'Data']];
+  const CAMP_SUBS = [['campaign', 'Campaign'], ['rules', 'Optional Rules'], ['data', 'Data']];
   function campSubTabs() {
     return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Campaign views" data-camp-subs>${CAMP_SUBS.map(([k, name]) =>
       `<button type="button" role="tab" class="equip-tab${_campSub === k ? ' active' : ''}" aria-selected="${_campSub === k}" data-camp-sub="${k}">${name}</button>`).join('')}</div>`;
@@ -10235,8 +10285,60 @@ const Wizard = (() => {
       render();
     });
   }
+  // Optional Rules: the switches for this campaign (app/camprules.js).
+  function campRulesHtml() {
+    const v = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    if (!v || !v.table || v.table.role !== 'gm') return '<div class="gm-note">Open a campaign on the Campaign subtab to set its optional rules. Players in no campaign have every part of the app.</div>';
+    const r = CampRules.tidy(v.shared.state.rules);
+    const row = (x, on) => `
+      <div class="fx-row camp-rule">
+        <span class="fx-row-text"><span class="fx-row-name">${esc(x.name)}</span>
+          <span class="fx-row-note">${esc(x.about)}${x.source ? `<i class="camp-rule-src">${esc(x.source)}</i>` : ''}</span></span>
+        <button type="button" class="saber" role="switch" aria-checked="${on}" aria-label="${esc(x.name)}" data-camp-rule="${esc(x.key)}">
+          <span class="saber-state" aria-hidden="true">${on ? 'On' : 'Off'}</span>
+          <span class="saber-hilt" aria-hidden="true"><i class="saber-stud"></i></span>
+          <span class="saber-blade" aria-hidden="true"></span>
+        </button>
+      </div>`;
+    return `
+      <div class="settings-section-label">Features</div>
+      <p class="cloud-note">Parts of your players' app. Switch one off and it is gone from every player's app while they play in this campaign. Nothing in it is lost, and it comes back when you switch it on.</p>
+      ${CampRules.FEATURES.map(x => row(x, r.features[x.key])).join('')}
+      <div class="settings-section-label">Rules from the books</div>
+      <p class="cloud-note">Optional rules the books offer for groups that want them. The app does not play them for you: the ones you switch on are listed for your players, in their Campaigns panel, as in force at your table.</p>
+      ${CampRules.RULES.map(x => row(x, r.rules.includes(x.key))).join('')}`;
+  }
+  function drawCampRules() {
+    const host = $('#gm-rules-host');
+    if (host) host.innerHTML = campRulesHtml();
+  }
+  function campRuleFlip(b) {
+    const v = Cloud.table.view();
+    if (!v.table || v.table.role !== 'gm') return;
+    const on = b.getAttribute('aria-checked') !== 'true';
+    b.setAttribute('aria-checked', String(on));
+    const st = b.querySelector('.saber-state');
+    if (st) st.textContent = on ? 'On' : 'Off';
+    Sound.play(on ? 'ignite' : 'retract');
+    Cloud.table.setRules(CampRules.flip(v.shared.state.rules, b.dataset.campRule, on))
+      .catch(err => { askNotice((err && err.message) || String(err)); drawCampRules(); });
+  }
   function renderGmCampaign() {
     if (_tb.sheet) _campSub = 'campaign';
+    if (_campSub === 'rules') {
+      const c = $('#step-content');
+      c.innerHTML = `
+        <div class="step-header"><h2>Campaign</h2>
+          <p>What this campaign plays with: parts of the app your players have, and optional rules from the books.</p></div>
+        ${campSubTabs()}
+        <div id="gm-rules-host"></div>`;
+      wireCampSubs();
+      const host = $('#gm-rules-host');
+      host.addEventListener('click', e => { const b = e.target.closest('[data-camp-rule]'); if (b) campRuleFlip(b); });
+      drawCampRules();
+      if (typeof Cloud !== 'undefined') Cloud.warm();
+      return;
+    }
     if (_campSub === 'data') {
       const c = $('#step-content');
       c.innerHTML = `
@@ -10259,6 +10361,7 @@ const Wizard = (() => {
     c.innerHTML = `
       <div class="step-header"><h2>HoloNet</h2>
         <p>Message your players: the whole table at once, or one of them in private. Players' messages to each other are theirs alone.</p></div>
+      ${featureOn('holonet') ? '' : '<div class="gm-note">The HoloNet is switched off for your players, under Campaign &rsaquo; Optional Rules. They see none of it until you switch it back on.</div>'}
       <div id="gm-holonet-host" class="hn-page"></div>`;
     if (typeof Holonet === 'undefined') { $('#gm-holonet-host').innerHTML = '<div class="cart-empty">The HoloNet did not load.</div>'; return; }
     Holonet.mount($('#gm-holonet-host'));
@@ -10314,6 +10417,7 @@ const Wizard = (() => {
       table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
       putJob: (id, doc) => Cloud.table.putJob(id, doc),
+      boardOff: () => !featureOn('jobs'),
       dropJob: id => Cloud.table.dropJob(id),
       award: (uids, xp, credits, note) => Cloud.table.award(uids, xp, credits, note).then(n => { Sound.play('credits'); return n; }),
     });

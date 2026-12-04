@@ -7340,3 +7340,10 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 .gm-sync { font-size: 0.8rem; color: var(--muted); }
 .gm-sync-ok { color: #4bd5a0; }
 .gm-sync-err { color: #d6493a; }
+.camp-rule { padding: 8px 0; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+.camp-rule-src { display: block; margin-top: 2px; font-style: normal; opacity: 0.8; }
+.camp-rules-in { display: grid; gap: 6px; margin: 6px 0 10px; }
+.camp-rule-in { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); background: var(--surface2); border-radius: var(--card-radius, 0); }
+.camp-rule-in b { font: 700 0.86rem var(--font-display, inherit); color: var(--text); }
+.camp-rule-in span { font-size: 0.8rem; color: var(--text); line-height: 1.4; }
+.camp-rule-in small { font-size: 0.7rem; color: var(--muted); }
