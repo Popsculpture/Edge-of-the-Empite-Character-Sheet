@@ -1,7 +1,7 @@
 'use strict';
 window.SW = window.SW || {};
 
-// Worlds for the Dossier's galaxy map journal, placed by their square on the
+// Worlds for the Profile's galaxy map journal, placed by their square on the
 // standard galaxy grid (columns A to U west to east, rows 1 to 21 north to
 // south). A world the player names that is not here is still logged; the map
 // puts it somewhere out past the Rim as uncharted.

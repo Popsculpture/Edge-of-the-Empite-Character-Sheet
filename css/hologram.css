@@ -68,7 +68,7 @@
   /* The holo portrait: the picture drained of colour and lit hologram blue,
      added to what is behind it (so its darks are see-through), fading out
      towards the top, with drifting scanlines, a flicker and the odd glitch.
-     On the Dossier it rises from a projector, standing in its light cone. */
+     On the Profile it rises from a projector, standing in its light cone. */
   .hp-projection {
     z-index: 1; isolation: isolate; mix-blend-mode: screen; border-color: transparent; background: #000;
     /* Faded out at the top, and cut to the shape of the projector's light cone
