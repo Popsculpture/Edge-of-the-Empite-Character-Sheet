@@ -15,11 +15,16 @@
 //                the copy that lost is kept once in sw_gm_backup).
 //                sw_gm_v1 is the single store of before: split once, into
 //                the library and the desk of the campaign then picked.
-//   the library  npcs: adversaries with stat blocks. Each is shaped like a
-//                companion record ({id, name, itemKey, kind, stats, kit,
-//                stockOff, notes}), so sheet.js draws and edits it with the
-//                companion stat card. itemKey names a droid or beast block
-//                it was started from; '' is a custom one.
+//   the library  npcs: everyone in the Dossiers, each filed under one list
+//                (list: 'adv' adversaries, 'ally' allies, 'npc' other NPCs).
+//                Each is shaped like a companion record ({id, name, itemKey,
+//                kind, stats, kit, stockOff, notes}), so sheet.js draws and
+//                edits it with the companion stat card. itemKey names a
+//                droid or beast block it was started from; '' is a custom
+//                one. An ally or NPC may have no stat block (stats null and
+//                no itemKey); an adversary always has one. The story card
+//                adds role, species, where, tie (a player character), wants,
+//                offers, persona and face (a small JPEG data URL).
 //   encounters   {id, name, notes, foes}. A foe is a copy of a library entry
 //                plus what the fight does to it (size for a minion group,
 //                wCur, sCur, crits, critMod). `active` is the one being
@@ -53,25 +58,38 @@ const GM = (() => {
 
   // ── The store ──────────────────────────────────────────────────────────
   function blank() { return { npcs: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
-  function tidyRec(r) {
+  const LIST_KEYS = ['adv', 'ally', 'npc'];
+  // A portrait: a small picture, nothing else.
+  const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+  // A library entry (story: with its story card) or a foe (without).
+  function tidyRec(r, story) {
     if (!r || typeof r !== 'object' || !r.id) return null;
-    return {
+    const out = {
       id: str(r.id, 40), name: str(r.name, 60), itemKey: str(r.itemKey, 40), kind: r.kind === 'droid' ? 'droid' : 'living',
       stats: r.stats && typeof r.stats === 'object' ? Sheet.cleanCompStats(r.stats) : null,
       kit: Array.isArray(r.kit) ? r.kit.filter(e => e && e.id && e.src === 'custom').slice(0, 20) : [],
       stockOff: r.stockOff && typeof r.stockOff === 'object' ? { w: (r.stockOff.w || []).slice(0, 20), g: (r.stockOff.g || []).slice(0, 20) } : { w: [], g: [] },
       notes: str(r.notes, 2000),
     };
+    if (!story) return out;
+    Object.assign(out, {
+      list: LIST_KEYS.includes(r.list) ? r.list : 'adv',
+      role: str(r.role, 60), species: str(r.species, 40), where: str(r.where, 80), tie: str(r.tie, 60),
+      wants: str(r.wants, 300), offers: str(r.offers, 300), persona: str(r.persona, 400), face: okFace(r.face) ? r.face : '',
+    });
+    // An adversary always fights, so it always has numbers.
+    if (out.list === 'adv' && !out.stats && !out.itemKey) out.stats = baseStats({});
+    return out;
   }
   function tidy(d) {
     const out = blank();
     if (!d || typeof d !== 'object') return out;
-    out.npcs = (Array.isArray(d.npcs) ? d.npcs : []).map(tidyRec).filter(Boolean).slice(0, 300);
+    out.npcs = (Array.isArray(d.npcs) ? d.npcs : []).map(r => tidyRec(r, true)).filter(Boolean).slice(0, 300);
     out.encounters = (Array.isArray(d.encounters) ? d.encounters : []).filter(e => e && e.id).slice(0, 60).map(e => ({
       id: str(e.id, 40), name: str(e.name, 60), notes: str(e.notes, 4000),
       round: Math.max(1, Math.round(+e.round) || 1), seen: Math.max(0, Math.round(+e.seen) || 0),
       foes: (Array.isArray(e.foes) ? e.foes : []).map(f => {
-        const r = tidyRec(f);
+        const r = tidyRec(f, false);
         if (!r) return null;
         return Object.assign(r, {
           size: Math.max(1, Math.min(12, Math.round(+f.size) || 1)), wCur: Math.max(0, Math.round(+f.wCur) || 0), sCur: Math.max(0, Math.round(+f.sCur) || 0),
@@ -340,46 +358,196 @@ const GM = (() => {
       } };
   }
 
-  // ── Adversaries ────────────────────────────────────────────────────────
+  // ── Dossiers ──────────────────────────────────────────────────────────
   const TIER = { minion: 'Minion', rival: 'Rival', nemesis: 'Nemesis' };
-  function adversariesHtml() {
-    const d = get(), enc = activeEnc();
-    const cards = d.npcs.map(rec => {
-      const it = itemFor(rec), st = baseStats(rec);
-      const tg = Sheet.cardToggle('gmnpc:' + rec.id, { inner: true });
-      return `
-        <div class="comp-card gm-card${tg.cls}"${tg.attrs}>
+  const LISTS = [['adv', 'Adversaries'], ['ally', 'Allies'], ['npc', 'NPCs']];
+  const ONE = { adv: 'Adversary', ally: 'Ally', npc: 'NPC' };
+  const ABOUT = {
+    adv: 'Everyone who wants the party dead, kept on file. Add one from the rulebooks, build your own or quick-build one, change it to suit, then send copies into an encounter. Tap a skill or weapon to roll it.',
+    ally: 'Contacts, mentors, fixers: the people who care whether the party lives. Each has a story card, and a stat block if they ever fight.',
+    npc: 'Everyone else the party deals with: officials, shopkeepers, informants, rivals who are not shooting at them yet.',
+  };
+  let _dos = 'adv';
+  const _fold = new Set(['qb']);
+  const _qb = { tier: { adv: 'rival', ally: '', npc: '' }, role: '', species: '' };
+  const _names = { style: '', list: [] };
+  let _dosQ = '';
+  // The last one moved to another list, said once on the list it left.
+  let _moved = null;
+  // Whether it can fight: an adversary always can; an ally or NPC once it
+  // has a stat block.
+  const fights = rec => rec.list === 'adv' || !rec.list || !!rec.stats || !!rec.itemKey;
+  const fightable = () => get().npcs.filter(fights);
+  const npcName = rec => rec.name || itemFor(rec).name;
+  // A colour of its own for a face with no picture.
+  const hue = id => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  const initialsOf = name => (String(name || '?').replace(/["(].*$/, '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || '?').toUpperCase();
+  function faceHtml(rec) {
+    return rec.face ? `<img class="gm-face" src="${esc(rec.face)}" alt="">`
+      : `<span class="gm-face none" style="--face-h:${hue(rec.id)}" aria-hidden="true">${esc(initialsOf(npcName(rec)))}</span>`;
+  }
+  function fightOptions(sel) {
+    return LISTS.map(([k, label]) => {
+      const recs = fightable().filter(r => (r.list || 'adv') === k);
+      return recs.length ? `<optgroup label="${label}">${recs.map(r => `<option value="${esc(r.id)}"${r.id === sel ? ' selected' : ''}>${esc(npcName(r))}</option>`).join('')}</optgroup>` : '';
+    }).join('');
+  }
+  function storyHtml(rec) {
+    const id = esc(rec.id);
+    const f = (k, label, ph, max, extra) => `
+      <label class="gm-story-f${extra && extra.wide ? ' wide' : ''}"><span>${label}</span>
+        <input class="contact-input" data-gm-field="npc-${k}" data-id="${id}" value="${esc(rec[k])}" maxlength="${max}" placeholder="${esc(ph)}"${extra && extra.list ? ` list="${extra.list}"` : ''} spellcheck="false" autocomplete="off"></label>`;
+    return `
+      <div class="gm-story">
+        ${f('role', 'Role', 'Fixer, mechanic, Imperial captain...', 60)}
+        ${f('species', 'Species', 'Human', 40, { list: 'gm-species' })}
+        ${f('where', 'Where', 'The cantina by docking bay 9', 80)}
+        ${f('tie', 'Tied to', 'A player character', 60, { list: 'gm-pcs' })}
+        ${f('wants', 'Wants', 'What they are after', 300, { wide: true })}
+        ${rec.list === 'adv' ? '' : f('offers', 'Offers the party', 'What they can do for the party', 300, { wide: true })}
+      </div>
+      <div class="gm-persona">
+        <textarea class="veh-notes" data-gm-field="npc-persona" data-id="${id}" rows="2" maxlength="400" placeholder="Personality: how they come across, a quirk, a secret">${esc(rec.persona)}</textarea>
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-persona" data-id="${id}" title="Roll a demeanour, a quirk and a secret (and a want, if there is none)">Roll</button>
+      </div>
+      <div class="gm-face-row">${faceHtml(rec)}
+        <label class="btn btn-secondary btn-sm portrait-pick">${rec.face ? 'Change picture' : 'Add a picture'}<input type="file" accept="image/*" data-gm-face="${id}" class="portrait-file"></label>
+        ${rec.face ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-face-del" data-id="${id}">Remove</button>` : ''}
+      </div>`;
+  }
+  function cardHtml(rec, enc) {
+    const list = rec.list || 'adv', it = itemFor(rec), armed = fights(rec), st = armed ? baseStats(rec) : null, id = esc(rec.id);
+    const tg = Sheet.cardToggle('gmnpc:' + rec.id, { inner: true });
+    const book = rec.itemKey ? catalogue().find(e => e.key === rec.itemKey) : null;
+    const model = [list === 'adv' ? (book ? book.name : rec.kind === 'droid' ? 'Custom droid' : 'Custom adversary') : '', rec.role, rec.species, list === 'adv' ? '' : rec.where]
+      .filter(Boolean).join(' · ') || (armed ? 'Has a stat block' : 'Story card');
+    const tag = list === 'adv' ? TIER[st.tier] || 'Rival' : ONE[list] + (st ? ' · ' + (TIER[st.tier] || 'Rival') : '');
+    const hay = [rec.name, it.name, rec.role, rec.species, rec.where, rec.tie, rec.wants, rec.offers, rec.notes].join(' ').toLowerCase();
+    const shown = !_dosQ || hay.includes(_dosQ);
+    return `
+        <div class="comp-card gm-card${tg.cls}"${tg.attrs} data-gm-q="${esc(hay)}"${shown ? '' : ' hidden'}>
           <div class="pf-card-bar">
-            <span class="pf-tag">${TIER[st.tier] || 'Rival'}</span>
-            <input class="pg-nickname" data-gm-field="npc-name" data-id="${esc(rec.id)}" value="${esc(rec.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
-            <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-fight" data-id="${esc(rec.id)}" title="${enc ? 'Add a copy to ' + esc(enc.name || 'the encounter') + ', the one open on the Encounters subtab' : 'Start an encounter with it'}">+ Encounter</button>
+            ${faceHtml(rec)}
+            <span class="pf-tag">${esc(tag)}</span>
+            <input class="pg-nickname" data-gm-field="npc-name" data-id="${id}" value="${esc(rec.name)}" placeholder="${esc(it.name)}" maxlength="60" spellcheck="false" aria-label="Name">
+            <button type="button" class="gm-dice" data-gm-act="npc-name-roll" data-id="${id}" title="Roll a new name" aria-label="Roll a new name"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+            ${armed ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-fight" data-id="${id}" title="${enc ? 'Add a copy to ' + esc(enc.name || 'the encounter') + ', the one open on the Encounters subtab' : 'Start an encounter with it'}">+ Encounter</button>` : ''}
             ${tg.chev}
           </div>
-          <div class="comp-model">${rec.itemKey ? esc((catalogue().find(e => e.key === rec.itemKey) || {}).name || 'From the rulebooks') + esc((s => s ? ' · ' + s : '')((catalogue().find(e => e.key === rec.itemKey) || {}).source)) : rec.kind === 'droid' ? 'Custom droid' : 'Custom adversary'}</div>
+          <div class="comp-model"><span class="gm-tier-fact">${esc(tag)} · </span>${esc(model)}${book && book.source ? ' · ' + esc(book.source) : ''}</div>
           <div class="card-detail">
-            ${Sheet.companionStatsHtml(rec, it, { ref: `data-gm-npc="${esc(rec.id)}"`, edit: 'own', editKey: 'gm:' + rec.id, noGive: true, label: rec.name || it.name })}
-            ${rec.itemKey ? '' : `<label class="gm-kind">Kind <select class="contact-input" data-gm-field="npc-kind" data-id="${esc(rec.id)}">
-              <option value="living"${rec.kind === 'droid' ? '' : ' selected'}>Living (heals with Medicine)</option><option value="droid"${rec.kind === 'droid' ? ' selected' : ''}>Droid (repairs with Mechanics)</option></select></label>`}
-            <textarea class="veh-notes" data-gm-field="npc-notes" data-id="${esc(rec.id)}" rows="2" maxlength="2000" placeholder="Tactics, motives, where the party meets them...">${esc(rec.notes)}</textarea>
+            ${list === 'adv' ? `<details class="gm-story-fold"${rec.role || rec.persona || rec.wants || rec.face ? ' open' : ''}><summary>Story</summary>${storyHtml(rec)}</details>` : storyHtml(rec)}
+            ${armed ? Sheet.companionStatsHtml(rec, it, { ref: `data-gm-npc="${id}"`, edit: 'own', editKey: 'gm:' + rec.id, noGive: true, label: npcName(rec) }) : ''}
+            ${armed && !rec.itemKey ? `<label class="gm-kind">Kind <select class="contact-input" data-gm-field="npc-kind" data-id="${id}">
+              <option value="living"${rec.kind === 'droid' ? '' : ' selected'}>Living (heals with Medicine)</option><option value="droid"${rec.kind === 'droid' ? ' selected' : ''}>Droid (repairs with Mechanics)</option></select></label>` : ''}
+            ${list === 'adv' ? '' : armed
+              ? `<div class="gm-acts"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-stats-del" data-id="${id}">Remove the stat block</button></div>`
+              : `<div class="gm-acts"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-stats-add" data-id="${id}">Add a stat block</button><span class="gm-note-inline">for when they fight</span></div>`}
+            <textarea class="veh-notes" data-gm-field="npc-notes" data-id="${id}" rows="2" maxlength="2000" placeholder="${list === 'adv' ? 'Tactics, motives, where the party meets them...' : 'History with the party, what they know, what happened last time...'}">${esc(rec.notes)}</textarea>
+            <div class="gm-acts gm-move">
+              <span>File under</span>
+              ${LISTS.map(([k, label]) => `<button type="button" class="btn btn-sm ${k === list ? 'btn-primary' : 'btn-secondary'}" data-gm-act="npc-move" data-id="${id}" data-to="${k}"${k === list ? ' aria-pressed="true" disabled' : ''}>${label}</button>`).join('')}
+            </div>
             <div class="gm-acts">
-              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-copy" data-id="${esc(rec.id)}">Duplicate</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-del" data-id="${esc(rec.id)}">Delete</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-copy" data-id="${id}">Duplicate</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-del" data-id="${id}">Delete</button>
             </div>
           </div>
         </div>`;
-    }).join('');
+  }
+  function quickBuildHtml() {
+    const tiers = (_dos === 'adv' ? [] : [['', 'No stat block']]).concat(Object.keys(TIER).map(k => [k, TIER[k]]));
+    const species = [...new Set(Dossiers.STYLES.map(x => x.species).filter(Boolean).concat(Dossiers.MORE_SPECIES))].sort();
+    const opt = (v, label, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(label)}</option>`;
     return `
-      <div class="step-header"><h2>Dossiers ${Reference.link('adversaries')}</h2>
-        <p>Everyone the party meets, kept on file. Add an adversary from the rulebooks or build your own, change it to suit, then send copies into an encounter. Tap a skill or weapon to roll it.</p></div>
-      <div class="settings-section-label">Adversaries</div>
+      <details class="tb-tool gm-qb" data-gm-fold="qb"${_fold.has('qb') ? ' open' : ''}>
+        <summary><span>Quick build</span><span class="tb-tool-sub">a whole dossier in one tap</span></summary>
+        <div class="tb-tool-body">
+          <div class="gm-bar">
+            <select class="contact-input" data-gm-in="qb-tier" aria-label="Type">${tiers.map(([k, l]) => opt(k, l, _qb.tier[_dos])).join('')}</select>
+            <select class="contact-input" data-gm-in="qb-role" aria-label="Role">${opt('', 'Any role', _qb.role)}${Dossiers.ROLES.map(r => opt(r.key, r.name, _qb.role)).join('')}</select>
+            <select class="contact-input" data-gm-in="qb-species" aria-label="Species">${opt('', 'Any species', _qb.species)}${species.map(x => opt(x, x, _qb.species)).join('')}</select>
+            <button type="button" class="btn btn-primary btn-sm" data-gm-act="qb-build">Build ${_dos === 'adv' ? 'an adversary' : _dos === 'ally' ? 'an ally' : 'an NPC'}</button>
+          </div>
+          <p class="gm-tool-note">${esc((Dossiers.ROLES.find(r => r.key === _qb.role) || {}).about || 'A name, a personality, and the numbers for the type and role you pick. Change anything afterwards.')}</p>
+        </div>
+      </details>`;
+  }
+  function namesHtml() {
+    return `
+      <details class="tb-tool gm-names" data-gm-fold="names"${_fold.has('names') ? ' open' : ''}>
+        <summary><span>Name generator</span><span class="tb-tool-sub">for when the players ask who they are talking to</span></summary>
+        <div class="tb-tool-body">
+          <div class="gm-bar">
+            <select class="contact-input" data-gm-in="name-style" aria-label="Kind of name"><option value="">Any kind of name</option>${Dossiers.STYLES.map(x => `<option value="${x.key}"${x.key === _names.style ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+            <button type="button" class="btn btn-secondary btn-sm" data-gm-act="name-roll">Roll names</button>
+          </div>
+          ${_names.list.length ? `<div class="gm-name-list">${_names.list.map(n => `<button type="button" class="gm-name" data-gm-act="name-use" data-name="${esc(n)}" title="Start a dossier for ${esc(n)}">${esc(n)}</button>`).join('')}</div>
+          <p class="gm-tool-note">Tap a name to start a dossier for them under ${LISTS.find(([k]) => k === _dos)[1]}.</p>` : ''}
+        </div>
+      </details>`;
+  }
+  function dossiersHtml() {
+    const d = get(), enc = activeEnc();
+    const mine = d.npcs.filter(r => (r.list || 'adv') === _dos);
+    const count = k => d.npcs.filter(r => (r.list || 'adv') === k).length;
+    const T = hooks.table && hooks.table();
+    const pcs = T ? [...new Set(T.members.map(m => m.charName).filter(Boolean))] : [];
+    const species = typeof SW !== 'undefined' && SW.species ? SW.species.map(x => x.name) : [];
+    const shown = _dosQ ? mine.filter(r => [r.name, itemFor(r).name, r.role, r.species, r.where, r.tie, r.wants, r.offers, r.notes].join(' ').toLowerCase().includes(_dosQ)).length : mine.length;
+    const moved = _moved && _moved.from === _dos ? _moved : null;
+    _moved = null;
+    const empty = { adv: 'No adversaries yet. Add one from the rulebooks, quick-build one, or make your own.',
+      ally: 'No allies yet. Quick-build one, or start a blank card.', npc: 'Nobody here yet. Quick-build one, or start a blank card.' }[_dos];
+    return `
+      <div class="step-header"><h2>Dossiers ${Reference.link('adversaries')}</h2><p>${ABOUT[_dos]}</p></div>
+      <div class="equip-tabs gm-subtabs" role="tablist" aria-label="Dossiers">${LISTS.map(([k, label]) =>
+        `<button type="button" role="tab" class="equip-tab${_dos === k ? ' active' : ''}" aria-selected="${_dos === k}" data-gm-act="dos-sub" data-sub="${k}">${label}<span class="equip-tab-count">${count(k)}</span></button>`).join('')}</div>
+      <datalist id="gm-pcs">${pcs.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <datalist id="gm-species">${species.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       <div class="gm-bar">
-        <button type="button" class="btn btn-primary btn-sm" data-gm-act="npc-new">New adversary</button>
+        <button type="button" class="btn btn-primary btn-sm" data-gm-act="npc-new">New ${_dos === 'adv' ? 'adversary' : _dos === 'ally' ? 'ally' : 'NPC'}</button>
       </div>
-      ${catalogueHtml()}
-      <div class="settings-section-label">Your library<span class="sell-count">${d.npcs.length}</span></div>
+      ${quickBuildHtml()}
+      ${namesHtml()}
+      ${_dos === 'adv' ? catalogueHtml() : ''}
+      <div class="settings-section-label">Your ${LISTS.find(([k]) => k === _dos)[1].toLowerCase().replace('npcs', 'NPCs')}<span class="sell-count" data-gm-dos-count>${_dosQ ? `${shown} of ${mine.length}` : mine.length}</span></div>
+      ${moved ? `<div class="gm-last" role="status"><span>${esc(moved.name)} is now filed under ${LISTS.find(([k]) => k === moved.to)[1]}.</span>
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="dos-sub" data-sub="${moved.to}">Show</button></div>` : ''}
+      ${mine.length > 5 || _dosQ ? `<input class="contact-input gm-dos-q" data-gm-dos-q value="${esc(_dosQ)}" placeholder="Find by name, role, species, place..." aria-label="Find in this list" autocomplete="off" spellcheck="false">` : ''}
       <div class="play-inv play-comp gm-list">
-        ${cards || '<div class="cart-empty">No adversaries yet. Add one from the rulebooks above, or make your own.</div>'}
+        ${mine.map(r => cardHtml(r, enc)).join('') || `<div class="cart-empty">${empty}</div>`}
       </div>`;
+  }
+  // A picture for a dossier: cropped square from the top (where the face
+  // usually is) and shrunk small, since every dossier shares one document
+  // in the cloud.
+  const FACE_PX = 96, LIB_ROOM = 800000;
+  function shrinkFace(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2, sy = img.naturalHeight > img.naturalWidth ? Math.min((img.naturalHeight - side) / 2, side * 0.1) : 0;
+        const c = document.createElement('canvas');
+        c.width = c.height = FACE_PX;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, FACE_PX, FACE_PX);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, FACE_PX, FACE_PX);
+        let q = 0.78, data = c.toDataURL('image/jpeg', q);
+        while (data.length > 16000 && q > 0.3) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+        resolve(data);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+      img.src = url;
+    });
+  }
+  function setFace(rec, data) {
+    const lib = JSON.stringify(pick(get(), LIB_FIELDS)).length - (rec.face || '').length;
+    if (lib + data.length > LIB_ROOM) return false;
+    rec.face = data;
+    return true;
   }
 
   // ── Combat ─────────────────────────────────────────────────────────────
@@ -609,8 +777,8 @@ const GM = (() => {
     const live = !!(it && it.slots.length);
     const top = _undo.length ? _undo[_undo.length - 1] : null;
     const said = _note || (top && top.encId === enc.id ? top.label : '');
-    const lib = d.npcs.length ? `
-        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your dossiers">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
+    const lib = fightable().length ? `
+        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="Someone from your dossiers">${fightOptions()}</select>
           <button type="button" class="btn btn-secondary btn-sm" data-gm-act="foe-add">Add to the fight</button></span>` : '';
     return `
       <div class="settings-section-label">Fight: ${esc(enc.name || 'Untitled encounter')}<span class="sell-count">${enc.foes.length}</span></div>
@@ -661,8 +829,8 @@ const GM = (() => {
     const d = get(), enc = activeEnc();
     const picker = d.encounters.length ? `
         <select class="contact-input" data-gm-field="enc-pick" aria-label="Encounter">${d.encounters.map(e => `<option value="${esc(e.id)}"${e.id === d.active ? ' selected' : ''}>${esc(e.name || 'Untitled encounter')}</option>`).join('')}</select>` : '';
-    const lib = d.npcs.length ? `
-        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="An adversary from your dossiers">${d.npcs.map(r => `<option value="${esc(r.id)}">${esc(r.name || itemFor(r).name)}</option>`).join('')}</select>
+    const lib = fightable().length ? `
+        <span class="gm-bar-pair"><select class="contact-input" data-gm-in="foe" aria-label="Someone from your dossiers">${fightOptions()}</select>
           <button type="button" class="btn btn-primary btn-sm" data-gm-act="foe-add">Add to the encounter</button></span>` : '<span class="gm-note">You have no adversaries on file: add some on the Dossiers tab first.</span>';
     return `
       <div class="gm-bar">
@@ -861,10 +1029,23 @@ const GM = (() => {
   }
 
   // ── Buttons and fields ─────────────────────────────────────────────────
-  function newNpc(itemKey) {
+  // A new library entry: from a rulebook block, or blank. list says which
+  // list it goes in; an ally or NPC starts with no stat block.
+  function newNpc(itemKey, list) {
     const base = itemKey && catalogue().find(e => e.key === itemKey);
+    list = LIST_KEYS.includes(list) ? list : 'adv';
     return { id: hooks.genId(), name: base ? base.name : '', itemKey: base ? itemKey : '', kind: base && base.kind === 'droid' ? 'droid' : 'living',
-      stats: base ? null : baseStats({}), kit: [], stockOff: { w: [], g: [] }, notes: '' };
+      stats: base || list !== 'adv' ? null : baseStats({}), kit: [], stockOff: { w: [], g: [] }, notes: '',
+      list, role: '', species: '', where: '', tie: '', wants: '', offers: '', persona: '', face: '' };
+  }
+  // Put a new entry at the top of its list, open, and give how it went.
+  function addNpc(rec) {
+    const d = get();
+    if (d.npcs.length >= 300) { hooks.notice('The Dossiers hold up to 300 people.'); return false; }
+    d.npcs.unshift(rec);
+    if (!Sheet.cardToggle('gmnpc:' + rec.id).open) Sheet.toggleCard('gmnpc:' + rec.id);
+    _dosQ = '';
+    return true;
   }
   function ensureEnc() {
     const d = get();
@@ -875,7 +1056,8 @@ const GM = (() => {
   function addFoe(enc, npc) {
     const st = baseStats(npc);
     const n = enc.foes.filter(f => f.itemKey === npc.itemKey && (f.name || '').replace(/ \d+$/, '') === (npc.name || itemFor(npc).name)).length;
-    const foe = Object.assign(clone(npc), { id: hooks.genId(), name: (npc.name || itemFor(npc).name) + (n ? ' ' + (n + 1) : ''),
+    // Only the fighting part goes: the story card stays in the Dossiers.
+    const foe = Object.assign(tidyRec(clone(npc), false), { id: hooks.genId(), name: (npc.name || itemFor(npc).name) + (n ? ' ' + (n + 1) : ''),
       size: st.tier === 'minion' ? 3 : 1, wCur: 0, sCur: 0, crits: [], critMod: 0 });
     if (!foe.stats) foe.stats = clone(st);   // a copy: later edits to the library leave this fight alone
     enc.foes.push(foe);
@@ -886,13 +1068,55 @@ const GM = (() => {
     const enc = curEnc();
     if (a === 'sub') { _view = b.dataset.sub === 'encounters' ? 'encounters' : 'table'; hooks.redraw(); return; }
     if (a === 'pc-sheet') { if (hooks.sheet) hooks.sheet(b.dataset.uid); return; }
+    const rec = id ? d.npcs.find(r => r.id === id) : null;
+    if (a === 'dos-sub') { _dos = LIST_KEYS.includes(b.dataset.sub) ? b.dataset.sub : 'adv'; _dosQ = ''; _moved = null; hooks.redraw(); return; }
     if (a === 'npc-new' || a === 'npc-book') {
-      if (d.npcs.length >= 300) { hooks.notice('The library holds up to 300 adversaries.'); return; }
-      const rec = newNpc(a === 'npc-book' ? b.dataset.key : '');
-      if (a === 'npc-book' && !rec.itemKey) return;
-      d.npcs.unshift(rec);
-      if (!Sheet.cardToggle('gmnpc:' + rec.id).open) Sheet.toggleCard('gmnpc:' + rec.id);
-      if (!rec.itemKey) Sheet.compEditing.add('gm:' + rec.id);
+      const fresh = newNpc(a === 'npc-book' ? b.dataset.key : '', a === 'npc-book' ? 'adv' : _dos);
+      if (a === 'npc-book' && !fresh.itemKey) return;
+      if (!addNpc(fresh)) return;
+      if (fresh.stats) Sheet.compEditing.add('gm:' + fresh.id);
+    } else if (a === 'qb-build') {
+      _qb.tier[_dos] = val('qb-tier'); _qb.role = val('qb-role'); _qb.species = val('qb-species');
+      const made = Dossiers.build({ tier: _dos === 'adv' ? _qb.tier.adv || 'rival' : _qb.tier[_dos], role: _qb.role, species: _qb.species, list: _dos });
+      if (!addNpc(Object.assign(newNpc('', _dos), made))) return;
+    } else if (a === 'name-roll') {
+      _names.style = val('name-style');
+      _names.list = Dossiers.names(_names.style, 8);
+    } else if (a === 'name-use') {
+      const style = Dossiers.STYLES.find(x => x.key === _names.style);
+      const fresh = Object.assign(newNpc('', _dos), { name: str(b.dataset.name, 60), species: style ? style.species : '' });
+      if (style && style.key === 'droid') fresh.kind = 'droid';
+      if (!addNpc(fresh)) return;
+    } else if (a === 'npc-name-roll') {
+      if (!rec) return;
+      rec.name = Dossiers.name(Dossiers.styleFor(rec.species) || (rec.kind === 'droid' ? 'droid' : ''));
+    } else if (a === 'npc-persona') {
+      if (!rec) return;
+      const p = Dossiers.persona();
+      rec.persona = p.text;
+      if (!rec.wants) rec.wants = p.wants;
+      if (rec.list === 'ally' && !rec.offers) rec.offers = p.offers;
+    } else if (a === 'npc-move') {
+      const to = b.dataset.to;
+      if (!rec || !LIST_KEYS.includes(to) || rec.list === to) return;
+      rec.list = to;
+      if (to === 'adv' && !rec.stats && !rec.itemKey) rec.stats = baseStats({});
+      _moved = { name: npcName(rec), to, from: _dos };
+      save(); hooks.redraw();
+      return;
+    } else if (a === 'npc-stats-add') {
+      if (!rec) return;
+      rec.stats = baseStats({});
+      Sheet.compEditing.add('gm:' + rec.id);
+    } else if (a === 'npc-stats-del') {
+      if (!rec) return;
+      hooks.ask(`Remove ${npcName(rec)}'s stat block? Their story card stays, and copies already in encounters are not touched.`, () => {
+        rec.stats = null; rec.itemKey = ''; save(); hooks.redraw();
+      });
+      return;
+    } else if (a === 'npc-face-del') {
+      if (!rec) return;
+      rec.face = '';
     } else if (a === 'npc-copy') {
       const src = d.npcs.find(r => r.id === id);
       if (!src) return;
@@ -900,7 +1124,7 @@ const GM = (() => {
     } else if (a === 'npc-del') {
       const src = d.npcs.find(r => r.id === id);
       if (!src) return;
-      hooks.ask(`Delete ${src.name || itemFor(src).name} from your library? Copies already in encounters stay.`, () => { d.npcs = d.npcs.filter(r => r.id !== id); save(); hooks.redraw(); });
+      hooks.ask(`Delete ${npcName(src)} from your Dossiers? Copies already in encounters stay.`, () => { d.npcs = d.npcs.filter(r => r.id !== id); save(); hooks.redraw(); });
       return;
     } else if (a === 'npc-fight') {
       const src = d.npcs.find(r => r.id === id);
@@ -947,12 +1171,14 @@ const GM = (() => {
     } else return;
     save(); hooks.redraw();
   }
+  const STORY_FIELDS = { 'npc-role': 60, 'npc-species': 40, 'npc-where': 80, 'npc-tie': 60, 'npc-wants': 300, 'npc-offers': 300, 'npc-persona': 400 };
   // Typed fields save as they change, without a redraw (so focus stays put).
   function field(el, live) {
     const d = get(), f = el.dataset.gmField, id = el.dataset.id, enc = curEnc();
     const npc = d.npcs.find(r => r.id === id), foe = enc && enc.foes.find(x => x.id === id);
     if (f === 'npc-name' && npc) npc.name = str(el.value, 60);
     else if (f === 'npc-notes' && npc) npc.notes = str(el.value, 2000);
+    else if (STORY_FIELDS[f] && npc) npc[f.slice(4)] = str(el.value, STORY_FIELDS[f]);
     else if (f === 'npc-kind' && npc) { npc.kind = el.value === 'droid' ? 'droid' : 'living'; save(); hooks.redraw(); return; }
     else if (f === 'foe-name' && foe) foe.name = str(el.value, 60);
     else if (f === 'enc-name' && enc) enc.name = str(el.value, 60);
@@ -994,16 +1220,55 @@ const GM = (() => {
     };
     root.addEventListener('input', search);
     root.addEventListener('change', search);
-    root.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-gm-fold="catalogue"]')) _find.open = e.target.open; }, true);
+    root.addEventListener('toggle', e => {
+      const fold = e.target.matches && e.target.matches('[data-gm-fold]') ? e.target.dataset.gmFold : '';
+      if (fold === 'catalogue') _find.open = e.target.open;
+      else if (fold) { if (e.target.open) _fold.add(fold); else _fold.delete(fold); }
+    }, true);
+    // Finding in a list hides the cards that do not match, without a redraw.
+    root.addEventListener('input', e => {
+      const q = e.target.closest('[data-gm-dos-q]');
+      if (!q) return;
+      _dosQ = q.value.trim().toLowerCase();
+      let n = 0;
+      const cards = root.querySelectorAll('.gm-card[data-gm-q]');
+      cards.forEach(c => { const on = !_dosQ || c.dataset.gmQ.includes(_dosQ); c.hidden = !on; if (on) n++; });
+      const count = root.querySelector('[data-gm-dos-count]');
+      if (count) count.textContent = _dosQ ? `${n} of ${cards.length}` : String(cards.length);
+    });
+    // The quick build's role says what it is as it is picked.
+    root.addEventListener('change', e => {
+      const sel = e.target.closest('[data-gm-in="qb-role"]');
+      if (!sel) return;
+      _qb.role = sel.value;
+      const note = root.querySelector('.gm-qb .gm-tool-note');
+      if (note) note.textContent = (Dossiers.ROLES.find(r => r.key === sel.value) || {}).about || 'A name, a personality, and the numbers for the type and role you pick. Change anything afterwards.';
+    });
+    // A dossier's picture, picked from the device.
+    root.addEventListener('change', e => {
+      const pickEl = e.target.closest('[data-gm-face]');
+      if (!pickEl || !pickEl.files || !pickEl.files[0]) return;
+      const file = pickEl.files[0], rec = get().npcs.find(r => r.id === pickEl.dataset.gmFace);
+      pickEl.value = '';
+      if (!rec) return;
+      if (!/^image\//.test(file.type || 'image/')) { hooks.notice('That file is not a picture.'); return; }
+      shrinkFace(file).then(data => {
+        if (!setFace(rec, data)) { hooks.notice('Your Dossiers are nearly too big to sync. Remove a picture or two first.'); return; }
+        save(); hooks.redraw();
+      }).catch(() => hooks.notice('That picture could not be read. Try a JPEG or PNG.'));
+    });
   }
   function render(tab, root) {
-    root.innerHTML = tab === 'gm-dossiers' ? adversariesHtml() : tablePageHtml();
+    root.innerHTML = tab === 'gm-dossiers' ? dossiersHtml() : tablePageHtml();
     wire(root);
   }
 
   function init(h) { hooks = h || {}; }
   return { init, render, find, get, save, parts, useDesk, desk: () => (get(), deskId), exportFile, readFile, importFile, renderData, syncShown, foeView, tidy, buildEncounter, openEncounter,
     showView(v) { _view = v === 'encounters' ? 'encounters' : 'table'; },
+    // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
+    dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),
+    showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights,
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 

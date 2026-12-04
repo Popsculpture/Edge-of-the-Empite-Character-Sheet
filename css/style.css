@@ -6839,6 +6839,33 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-card .pf-card-bar .pg-nickname { flex: 1 1 60px; min-width: 0; }
 .gm-card .pf-card-bar .btn { white-space: nowrap; }
 .gm-foe.down { opacity: 0.6; }
+/* Dossiers: faces, story cards and the tools */
+.gm-card[hidden] { display: none; }
+.gm-face { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
+.gm-face.none { display: inline-flex; align-items: center; justify-content: center; font: 700 0.72rem/1 var(--font-display, inherit); letter-spacing: 0.5px;
+  color: hsl(var(--face-h, 210) 70% 78%); background: hsl(var(--face-h, 210) 45% 18%); border-color: hsl(var(--face-h, 210) 45% 35%); }
+.gm-face-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.gm-face-row .gm-face { width: 56px; height: 56px; flex-basis: 56px; font-size: 1.1rem; }
+.gm-dice { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+  background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+.gm-dice:hover, .gm-dice:focus-visible { color: var(--accent); border-color: var(--accent-border); }
+.gm-dice svg { width: 18px; height: 18px; }
+.gm-story { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
+.gm-story-f { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; color: var(--muted); min-width: 0; }
+.gm-story-f.wide { grid-column: 1 / -1; }
+.gm-story-f .contact-input { width: 100%; }
+.gm-story-fold { margin: 6px 0 10px; }
+.gm-story-fold > summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.gm-persona { display: flex; gap: 8px; align-items: flex-start; }
+.gm-persona textarea { flex: 1; min-width: 0; }
+.gm-move { align-items: center; margin: 8px 0; }
+.gm-move > span, .gm-note-inline { color: var(--muted); font-size: 0.78rem; }
+.gm-note-inline { align-self: center; }
+.gm-tool-note { color: var(--muted); font-size: 0.8rem; margin: 4px 0 0; }
+.gm-name-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.gm-name { background: var(--surface2, rgba(255,255,255,0.04)); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; cursor: pointer; font: inherit; font-size: 0.86rem; }
+.gm-name:hover, .gm-name:focus-visible { border-color: var(--accent-border); color: var(--accent); }
+.gm-dos-q { width: 100%; margin: 4px 0 8px; }
 .gm-foe-hp { font: 700 0.86rem var(--font-display, inherit); color: var(--text); white-space: nowrap; }
 .gm-foe-hp.out { color: #d6493a; }
 .gm-group { display: inline-flex; align-items: center; gap: 6px; }
@@ -6893,7 +6920,8 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-tier-fact { display: none; }
 /* On a phone the name needs the banner's room: the tier moves to the facts. */
 @media (max-width: 480px) {
-  .gm-foe .pf-card-bar .pf-tag { display: none; }
+  .gm-card .pf-card-bar .pf-tag { display: none; }
+  .gm-card .pf-card-bar .gm-face { width: 26px; height: 26px; flex-basis: 26px; }
   .gm-tier-fact { display: inline; font-weight: 700; color: var(--text); }
 }
 
