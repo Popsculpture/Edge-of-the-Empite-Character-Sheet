@@ -494,7 +494,7 @@ const Wizard = (() => {
       playVehicles:       [], // [{id, key, nickname, notes}] ships bought during play
       companions:         [], // [{id, itemKey, nickname, notes}] one record per owned droid or beast
       ledger:             [], // [{ts, kind, label, amount}] play transaction log, capped
-      rolls:              [], // the last 10 dice tray rolls in Play mode, for the GM: [{t, label, dice, s, a, tr, de, lt, dk, force?}]
+      rolls:              [], // the last 10 dice tray rolls, for the GM: [{t, label, dice, s, a, tr, de, lt, dk, force?}]
       customItems:        {}, // key -> player-crafted item, shaped like a catalog entry
       craftProjects:      [], // [{id, templateKey, name}] materials bought, check not yet resolved
       craftSchematics:    {}, // template or directive key -> difficulty steps taken off by schematics
@@ -9047,7 +9047,7 @@ const Wizard = (() => {
       : at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + time;
   }
   function rollLogHtml(rolls) {
-    if (!rolls.length) return '<p class="lg-empty">No rolls yet. Rolls made in the dice tray in Play mode show here.</p>';
+    if (!rolls.length) return '<p class="lg-empty">No rolls yet. Rolls from the player&rsquo;s dice tray show here.</p>';
     return `<ol class="rl-list">${rolls.slice().reverse().map(r => {
       const v = rollVerdict(r), dice = r.dice || {};
       const pool = ROLL_DICE.map(k => `<i class="rl-die rl-${k}"></i>`.repeat(Math.min(12, dice[k] | 0))).join('');
@@ -12304,11 +12304,11 @@ const Wizard = (() => {
   });
 
   // The character keeps its last ten rolls (state.rolls), which go to the
-  // table with the rest of the sheet, so the GM can see them. Play mode
-  // only: test rolls while building a character are not kept.
+  // table with the rest of the sheet, so the GM can see them. Rolls
+  // made in GM mode belong to the GM, not to this character.
   const ROLLS_KEPT = 10;
   window.addEventListener('sw-roll', e => {
-    if (getPlayMode() !== 'play' || !hasCharacter()) return;
+    if (getPlayMode() === 'gm' || !hasCharacter()) return;
     const r = e.detail || {};
     const dice = {};
     for (const [k, n] of Object.entries(r.dice || {})) if (n > 0) dice[k] = n | 0;
