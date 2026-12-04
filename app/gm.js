@@ -1518,6 +1518,8 @@ const GM = (() => {
     showView(v) { _view = viewOf(v); },
     // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
     dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),
+    // For a contested check: the foes in the fight on the Table (or the encounter being built).
+    liveFoes() { const e = liveEnc() || activeEnc(); return e ? e.foes.map(f => ({ id: f.id, name: nameOf(f), stats: foeView(f).stats })) : []; },
     showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights, logRolls, dropRoll, setRollSpend, rolls: () => get().rolls,
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();

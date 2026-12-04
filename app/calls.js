@@ -11,8 +11,14 @@ const Calls = (() => {
   const DIFFS = ['Simple', 'Easy', 'Average', 'Hard', 'Daunting', 'Formidable'];
   const diffName = n => DIFFS[Math.max(0, Math.min(5, n | 0))];
   // "Average Piloting (Planetary) check"
+  // A contested one: "Stealth check vs. ZE-27's Vigilance".
   function title(c) {
+    if (c && c.vs) return `${String(c.skill || 'skill')} check vs. ${vsWho(c.vs)}`;
     return `${diffName(c && c.difficulty)} ${String((c && c.skill) || 'skill')} check`;
+  }
+  function vsWho(v) {
+    const n = String(v.name || '').trim(), k = String(v.skill || '').trim();
+    return n && k ? `${n}'s ${k}` : n || (k ? `an opposing ${k}` : 'an opposed roll');
   }
   // What a roll came to, in a line: "Success (2), 1 Threat, 1 Triumph".
   function summary(r) {
@@ -117,13 +123,15 @@ const Calls = (() => {
     if (!e || typeof e !== 'object' || !e.id || !e.result || typeof e.result !== 'object') return null;
     const r = e.result, dice = {};
     DICE_ORDER.forEach(([k]) => { const n = int((r.dice || {})[k], 0, 30); if (n) dice[k] = n; });
-    return {
+    const out = {
       id: s(e.id, 40), src: s(e.src, 80), group: s(e.group, 40), who: s(e.who, 80), uid: s(e.uid, 128),
       skill: s(e.skill, 40), difficulty: int(e.difficulty, 0, 5), text: s(e.text, 200),
       result: { s: int(r.s, -99, 99), a: int(r.a, -99, 99), tr: int(r.tr, 0, 30), de: int(r.de, 0, 30), lt: int(r.lt, 0, 30), dk: int(r.dk, 0, 30), dice, label: s(r.label, 80) },
       at: int(e.at, 0, 1e14), rolledAt: int(e.rolledAt, 0, 1e14),
       spend: tidySpend(e.spend), gmSpend: tidySpend(e.gmSpend),
     };
+    if (e.vs && typeof e.vs === 'object') out.vs = { name: s(e.vs.name, 80), skill: s(e.vs.skill, 40), d: int(e.vs.d, 0, 6), c: int(e.vs.c, 0, 6) };
+    return out;
   }
   function tidyLog(list) {
     const seen = new Set(), out = [];
@@ -133,7 +141,7 @@ const Calls = (() => {
   // A rolled call, as the log keeps it.
   function entryOf(c) {
     return tidyEntry({ id: c.id, src: c.src, group: c.group, who: c.charName, uid: c.to, skill: c.skill, difficulty: c.difficulty,
-      text: c.text, result: c.result, at: c.at, rolledAt: c.rolledAt, spend: c.spend, gmSpend: c.gmSpend });
+      text: c.text, result: c.result, at: c.at, rolledAt: c.rolledAt, spend: c.spend, gmSpend: c.gmSpend, vs: c.vs });
   }
   // Add the rolled calls the log does not have yet. Gives back the ids of
   // every rolled call now in the log (to clear from the cloud).
@@ -220,7 +228,9 @@ const Calls = (() => {
     if (hooks.show) hooks.show();
     opening = true;   // seeding sets aside a call the tray held: count it once this one is in
     try {
-      Dice.setPoolFromUpgrade(`${s.name} check`, s.abil, s.prof, c.difficulty, 'skill', s.name, s.boost, 0, s.adv, s.note);
+      // A contested check sets the opposing dice: Difficulty, some upgraded to Challenge.
+      Dice.setPoolFromUpgrade(`${s.name} check`, s.abil, s.prof, c.vs ? (c.vs.d | 0) : c.difficulty, 'skill', s.name, s.boost, 0, s.adv, s.note);
+      if (c.vs && c.vs.c > 0) Dice.addDie('challenge', c.vs.c | 0);
       if (s.opts) Dice.setOptions(s.opts, null);
       Dice.holdCall({ id: c.id, title: title(c), text: c.text || '', send: (roll, spend) => hooks.answer(c.id, roll, spend), onLeave: update });
     } finally { opening = false; }

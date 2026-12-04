@@ -45,10 +45,12 @@
       // A call's fields and a roll's, as firestore.rules checks them.
       const str = (v, max, min) => typeof v === 'string' && v.length <= max && v.length >= (min || 0);
       const int = v => Number.isInteger(v);
-      const callOk = d => Object.keys(d).every(k => ['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend'].includes(k))
+      const callOk = d => Object.keys(d).every(k => ['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend', 'vs'].includes(k))
         && str(d.to, 1e9) && str(d.charId, 1e9) && str(d.charName, 80) && str(d.skill, 40, 1)
         && int(d.difficulty) && d.difficulty >= 0 && d.difficulty <= 5 && str(d.text, 200) && str(d.from, 80) && str(d.group, 40)
         && (!('src' in d) || str(d.src, 80)) && (!('gmSpend' in d) || (Array.isArray(d.gmSpend) && d.gmSpend.length <= 12))
+        && (!('vs' in d) || (!!d.vs && typeof d.vs === 'object' && Object.keys(d.vs).every(k => ['name', 'skill', 'd', 'c'].includes(k))
+          && str(d.vs.name, 80) && str(d.vs.skill, 40) && int(d.vs.d) && d.vs.d >= 0 && d.vs.d <= 6 && int(d.vs.c) && d.vs.c >= 0 && d.vs.c <= 6))
         && int(d.at) && ['waiting', 'rolled'].includes(d.status);
       const rollOk = r => !!r && typeof r === 'object' && !Array.isArray(r)
         && Object.keys(r).every(k => ['s', 'a', 'tr', 'de', 'lt', 'dk', 'dice', 'label'].includes(k))

@@ -10712,6 +10712,7 @@ const Wizard = (() => {
       log: calls => { const tv = Cloud.table.view(); return tv.table && GM.desk() === tv.table.id ? GM.logRolls(calls) : []; },
       rolls: () => GM.rolls(),
       dropRoll: id => GM.dropRoll(id),
+      foes: () => GM.liveFoes(),
       setGmSpend: (id, words) => GM.setRollSpend(id, words),
       show: () => document.body.classList.add('dc-anywhere'),
       hide: () => document.body.classList.remove('dc-anywhere'),

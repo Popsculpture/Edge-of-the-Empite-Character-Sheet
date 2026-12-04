@@ -193,7 +193,7 @@ service cloud.firestore {
       // and that player see it.
       match /calls/{cid} {
         function callOk(d) {
-          return d.keys().hasOnly(['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend'])
+          return d.keys().hasOnly(['to', 'charId', 'charName', 'skill', 'difficulty', 'text', 'from', 'at', 'group', 'src', 'status', 'result', 'rolledAt', 'spend', 'gmSpend', 'vs'])
             && d.to is string && d.charId is string && d.charName is string && d.charName.size() <= 80
             && d.skill is string && d.skill.size() > 0 && d.skill.size() <= 40
             && d.difficulty is int && d.difficulty >= 0 && d.difficulty <= 5
@@ -202,6 +202,10 @@ service cloud.firestore {
             && d.group is string && d.group.size() <= 40
             && (!('src' in d) || (d.src is string && d.src.size() <= 80))
             && (!('gmSpend' in d) || (d.gmSpend is list && d.gmSpend.size() <= 12))
+            // A contested check: who it is against, their skill, and their dice.
+            && (!('vs' in d) || (d.vs is map && d.vs.keys().hasOnly(['name', 'skill', 'd', 'c'])
+              && d.vs.name is string && d.vs.name.size() <= 80 && d.vs.skill is string && d.vs.skill.size() <= 40
+              && d.vs.d is int && d.vs.d >= 0 && d.vs.d <= 6 && d.vs.c is int && d.vs.c >= 0 && d.vs.c <= 6))
             && d.at is int && d.status in ['waiting', 'rolled'];
         }
         function rollOk(r) {

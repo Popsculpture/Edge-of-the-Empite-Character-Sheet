@@ -968,6 +968,14 @@ const Cloud = (() => {
       if (!skill) throw new Error('Pick the skill to call for.');
       const difficulty = Math.max(0, Math.min(5, Math.round(+c.difficulty) || 0));
       const text = String(c.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      // A contested check carries what the player is up against: who, with
+      // what skill, and the dice (d Difficulty, c of them upgraded to Challenge).
+      let vs = null;
+      if (c.vs && typeof c.vs === 'object') {
+        const n = v => Math.max(0, Math.min(6, Math.round(+v) || 0));
+        vs = { name: String(c.vs.name || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+          skill: String(c.vs.skill || '').replace(/\s+/g, ' ').trim().slice(0, 40), d: n(c.vs.d), c: n(c.vs.c) };
+      }
       const to = members.filter(m => (uids || []).includes(m.uid) && m.charId);
       if (!to.length) throw new Error('Choose who makes the check. Only players with a character here can roll.');
       const at = Date.now();
@@ -976,6 +984,7 @@ const Cloud = (() => {
         const call = { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
           skill, difficulty, text, from: String(me.name || 'the GM').slice(0, 80), at, group, status: 'waiting' };
         if (c.src) call.src = String(c.src).slice(0, 80);
+        if (vs) call.vs = vs;
         await backend.sendCall(table.id, call);
       }
       return to.length;

@@ -192,3 +192,27 @@ test('a roll is tidied to whole numbers in range and known dice', () => {
   assert.deepEqual(Cloud.tidyCallRoll({ s: 2.4, a: -300, tr: '1', dice: { ability: 2, wild: 4, force: 0 }, label: '  A   check ' }),
     { s: 2, a: -99, tr: 1, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'A check' });
 });
+
+test('a contested check carries who it is against and their dice, under the rules', async () => {
+  const { cloud, gm, ann, id } = await table();
+  await gm.seat.callCheck({ skill: 'Stealth', difficulty: 3, text: '', vs: { name: '  ZE-27 ', skill: 'Vigilance', d: 1, c: 2.4, extra: 'x' } }, ['ann']);
+  await tick();
+  const c = ann.view().calls[0];
+  assert.deepEqual(c.vs, { name: 'ZE-27', skill: 'Vigilance', d: 1, c: 2 }, 'tidied: trimmed, whole dice, known keys only');
+  await gm.seat.callCheck({ skill: 'Cool', difficulty: 2 }, ['ann']);
+  await tick();
+  assert.equal('vs' in ann.view().calls[1], false, 'a plain check has none');
+  const no = { code: 'permission-denied' };
+  const call = extra => Object.assign({ to: 'ann', charId: 'c1', charName: 'Mannix', skill: 'Cool', difficulty: 2, text: '', from: 'Gina', at: 1, group: 'g1', status: 'waiting' }, extra);
+  await assert.rejects(cloud.as('gm').sendCall(id, call({ vs: { name: 'X', skill: '', d: 7, c: 0 } })), no, 'no more than 6 dice');
+  await assert.rejects(cloud.as('gm').sendCall(id, call({ vs: { name: 'X', skill: '', d: 1, c: 0, who: 'y' } })), no, 'no other fields');
+  await cloud.as('gm').sendCall(id, call({ vs: { name: '', skill: '', d: 0, c: 0 } }));
+
+  const Calls = require('../app/calls.js');
+  assert.equal(Calls.title(c), 'Stealth check vs. ZE-27\'s Vigilance');
+  assert.equal(Calls.title({ skill: 'Stealth', vs: { name: 'ZE-27', skill: '' } }), 'Stealth check vs. ZE-27');
+  assert.equal(Calls.title({ skill: 'Stealth', vs: { name: '', skill: 'Vigilance' } }), 'Stealth check vs. an opposing Vigilance');
+  const log = [];
+  Calls.logRolled(log, [Object.assign({}, c, { id: 'r1', status: 'rolled', rolledAt: 2, result: roll })]);
+  assert.deepEqual(log[0].vs, { name: 'ZE-27', skill: 'Vigilance', d: 1, c: 2 }, 'the GM\'s log keeps it');
+});

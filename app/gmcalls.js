@@ -19,11 +19,17 @@
 //     show(), hide()   let the tray show on any tab, or stop
 //     icon             the dice picture for the floating button
 //     redraw()         the page, after the log changed
+//     foes()           the encounter's foes, for a contested check:
+//                      [{id, name, stats: {ch: {br, ag, ...}, skills: [[name, rank]]}}]
 const GMCalls = (() => {
   const DIFFS = ['Simple', 'Easy', 'Average', 'Hard', 'Daunting', 'Formidable'];
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   let hooks = null, dock = null, isOpen = false, note = '';
-  let form = { skill: '', difficulty: 2, text: '', src: '' };
+  // A contested check (vs) is rolled against an opponent's pool instead of
+  // a set difficulty: who (a foe from the encounter, or a name typed in),
+  // the skill they oppose with, and their characteristic and ranks.
+  const noVs = () => ({ vs: false, vsFoe: '', vsName: '', vsSkill: '', vsCh: 2, vsRank: 0 });
+  let form = Object.assign({ skill: '', difficulty: 2, text: '', src: '' }, noVs());
   const dropping = new Set();
   const gmMode = () => document.body.classList.contains('gm-mode');
   const table = () => (hooks && hooks.table ? hooks.table() : null);
@@ -50,11 +56,13 @@ const GMCalls = (() => {
       <div class="dcg-head"><b>Call for a check</b>
         <button type="button" class="dc-call-later" data-dcg="close">Close</button></div>
       <div class="dcg-form">
-        <select class="contact-input dcg-skill" data-dcg-in="skill" aria-label="Skill">${skillOptions(skills)}</select>
+        <select class="contact-input dcg-skill" data-dcg-in="skill" aria-label="Skill">${skillOptions(skills, form.skill, 'Pick a skill')}</select>
         <select class="contact-input dcg-diff" data-dcg-in="difficulty" aria-label="Difficulty">${DIFFS.map((n, i) =>
-          `<option value="${i}"${i === form.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          `<option value="${i}"${!form.vs && i === form.difficulty ? ' selected' : ''}>${n}</option>`).join('')}
+          <option value="vs"${form.vs ? ' selected' : ''}>Contested</option></select>
         <input class="contact-input dcg-text" data-dcg-in="text" maxlength="200" placeholder="What it is for (optional)" aria-label="What it is for" value="${esc(form.text)}">
       </div>
+      <div class="dcg-vs" id="dcg-vs"${form.vs ? '' : ' hidden'}>${form.vs ? vsHtml() : ''}</div>
       ${form.src ? '<div class="dcg-from">From a scene: the rolls are logged under its check too.</div>' : ''}
       <div class="dcg-who" id="dcg-who"></div>
       <div class="dcg-note" id="dcg-note" role="status"></div>
@@ -62,7 +70,7 @@ const GMCalls = (() => {
   }
   // The skill picker: every skill, grouped as the sheet groups them. A
   // skill a scene asked for that is not on the list stays at the top.
-  function skillOptions(skills) {
+  function skillOptions(skills, cur, none) {
     const groups = [];
     for (const s of skills) {
       const g = s.type || 'Other';
@@ -70,11 +78,68 @@ const GMCalls = (() => {
       if (!grp) groups.push(grp = { name: g, list: [] });
       grp.list.push(s.name);
     }
-    const opt = n => `<option value="${esc(n)}"${n === form.skill ? ' selected' : ''}>${esc(n)}</option>`;
-    const known = skills.some(s => s.name === form.skill);
-    return `<option value=""${form.skill ? '' : ' selected'}>Pick a skill</option>`
-      + (form.skill && !known ? opt(form.skill) : '')
+    const opt = n => `<option value="${esc(n)}"${n === cur ? ' selected' : ''}>${esc(n)}</option>`;
+    const known = skills.some(s => s.name === cur);
+    return `<option value=""${cur ? '' : ' selected'}>${none}</option>`
+      + (cur && !known ? opt(cur) : '')
       + groups.map(g => `<optgroup label="${esc(g.name)}">${g.list.map(opt).join('')}</optgroup>`).join('');
+  }
+  // ── A contested check ──
+  const allSkills = () => (typeof SW !== 'undefined' && SW.skills ? SW.skills : []);
+  const foes = () => (hooks && hooks.foes ? hooks.foes() || [] : []);
+  const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.round(+v) || 0));
+  // The opposing dice: the higher of characteristic and ranks in Difficulty
+  // dice, as many of them as the lower upgraded to Challenge.
+  function vsPool() {
+    const c = clamp(form.vsCh, 6), r = clamp(form.vsRank, 5);
+    const up = Math.min(c, r);
+    return { d: Math.max(c, r) - up, c: up };
+  }
+  function vsPoolHtml() {
+    const p = vsPool();
+    const dice = '<i class="rl-die rl-challenge"></i>'.repeat(p.c) + '<i class="rl-die rl-difficulty"></i>'.repeat(p.d);
+    const words = [p.c ? `${p.c} Challenge` : '', p.d ? `${p.d} Difficulty` : ''].filter(Boolean).join(' + ') || 'no dice';
+    return `<span class="rl-pool" aria-hidden="true">${dice}</span> Opposed by ${words}`;
+  }
+  // A foe's characteristic and ranks for the opposing skill fill themselves in.
+  const CH = { Brawn: 'br', Agility: 'ag', Intellect: 'int', Cunning: 'cun', Willpower: 'will', Presence: 'pr' };
+  const norm = n => String(n || '').toLowerCase().replace(/[^a-z]/g, '');
+  function vsFill() {
+    const f = foes().find(x => x.id === form.vsFoe), sk = allSkills().find(x => x.name === form.vsSkill);
+    if (!f || !sk) return;
+    const st = f.stats || {};
+    form.vsCh = clamp((st.ch || {})[CH[sk.characteristic]], 6);
+    const has = (st.skills || []).find(([n]) => norm(n) === norm(sk.name));
+    form.vsRank = has ? clamp(has[1], 5) : 0;
+  }
+  function vsHtml() {
+    const list = foes();
+    const num = (k, label, hi) => `<label class="dcg-num">${label}<input type="number" class="contact-input" data-dcg-vs="${k}" min="0" max="${hi}" inputmode="numeric" value="${clamp(form[k === 'ch' ? 'vsCh' : 'vsRank'], hi)}"></label>`;
+    return `<span class="dcg-lab">Against</span>
+      <select class="contact-input dcg-vs-foe" data-dcg-vs="foe" aria-label="Who the check is against">
+        ${list.map(f => `<option value="${esc(f.id)}"${f.id === form.vsFoe ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}
+        <option value=""${form.vsFoe ? '' : ' selected'}>${list.length ? 'Someone else' : 'Someone'}</option></select>
+      ${form.vsFoe ? '' : `<input class="contact-input dcg-vs-name" data-dcg-vs="name" maxlength="80" placeholder="Who (optional)" aria-label="Who the check is against" value="${esc(form.vsName)}">`}
+      <select class="contact-input dcg-vs-skill" data-dcg-vs="skill" aria-label="The skill they oppose with">${skillOptions(allSkills(), form.vsSkill, 'Their skill')}</select>
+      ${num('ch', 'Characteristic', 6)}${num('rank', 'Ranks', 5)}
+      <span class="dcg-vs-pool" id="dcg-vs-pool">${vsPoolHtml()}</span>`;
+  }
+  function paintVs() {
+    const box = document.getElementById('dcg-vs');
+    if (!box) return;
+    box.hidden = !form.vs;
+    box.innerHTML = form.vs ? vsHtml() : '';
+  }
+  function setDifficulty(v) {
+    if (v === 'vs') {
+      if (!form.vs) {
+        form.vs = true;
+        const list = foes();
+        if (!form.vsFoe && list.length) form.vsFoe = list[0].id;
+        vsFill();
+      }
+    } else { form.vs = false; form.difficulty = clamp(v, 5); }
+    paintVs();
   }
   function whoHtml(T) {
     if (!T) return '<span class="dcg-empty">Open a campaign you run to call for checks.</span>';
@@ -121,7 +186,7 @@ const GMCalls = (() => {
   // Show the tray with Call for Roll open, filled in (a scene's check).
   function openForm(pre) {
     const p = pre || {};
-    form = { skill: String(p.skill || ''), difficulty: Math.max(0, Math.min(5, p.difficulty | 0)), text: String(p.text || ''), src: String(p.src || '') };
+    form = Object.assign({ skill: String(p.skill || ''), difficulty: Math.max(0, Math.min(5, p.difficulty | 0)), text: String(p.text || ''), src: String(p.src || '') }, noVs());
     note = '';
     showTray();
     setOpen(true);
@@ -132,7 +197,7 @@ const GMCalls = (() => {
   function toggle() {
     if (isOpen) { setOpen(false); return; }
     const c = typeof Dice !== 'undefined' && Dice.context ? Dice.context() : null;
-    if (c && c.skill) form = { skill: c.skill, difficulty: Math.max(0, Math.min(5, c.difficulty | 0)), text: '', src: '' };
+    if (c && c.skill) form = Object.assign({ skill: c.skill, difficulty: Math.max(0, Math.min(5, c.difficulty | 0)), text: '', src: '' }, noVs());
     note = '';
     setOpen(true);
   }
@@ -142,7 +207,12 @@ const GMCalls = (() => {
     if (!form.skill.trim()) { note = 'Pick the skill first.'; paint(); return; }
     const list = players(T), one = list.find(m => m.uid === to);
     const uids = to === 'all' ? list.map(m => m.uid) : one ? [one.uid] : [];
-    const check = Object.assign({}, form);
+    const check = { skill: form.skill, difficulty: form.difficulty, text: form.text, src: form.src };
+    if (form.vs) {
+      const p = vsPool(), f = foes().find(x => x.id === form.vsFoe);
+      check.vs = { name: f ? f.name : form.vsName.trim(), skill: form.vsSkill, d: p.d, c: p.c };
+      check.difficulty = Math.min(5, p.d + p.c);   // what an older player app rolls against
+    }
     note = 'Sending…'; paint();
     hooks.call(check, uids).then(n => {
       note = `${Calls.title(check)} sent to ${to === 'all' ? `the whole party (${n})` : (one.charName || 'them')}.`;
@@ -250,18 +320,30 @@ const GMCalls = (() => {
       const r = rollOf(scope.slice(3));
       if (r) Calls.gmSpendPick(r, kind, i, d, set);
     });
-    document.addEventListener('input', e => {
+    const typed = e => {
       const f = e.target.closest && e.target.closest('[data-dcg-in]');
-      if (!f) return;
-      const k = f.dataset.dcgIn;
-      form[k] = k === 'difficulty' ? (+f.value || 0) : f.value;
-    });
-    document.addEventListener('change', e => {
-      const f = e.target.closest && e.target.closest('[data-dcg-in]');
-      if (!f) return;
-      const k = f.dataset.dcgIn;
-      form[k] = k === 'difficulty' ? (+f.value || 0) : f.value;
-    });
+      if (f) {
+        const k = f.dataset.dcgIn;
+        if (k === 'difficulty') { if (e.type === 'change') setDifficulty(f.value); } else form[k] = f.value;
+        return;
+      }
+      // The contested check's own boxes.
+      const v = e.target.closest && e.target.closest('[data-dcg-vs]');
+      if (!v) return;
+      const k = v.dataset.dcgVs;
+      if (k === 'name') form.vsName = v.value;
+      else if (k === 'ch' || k === 'rank') {
+        form[k === 'ch' ? 'vsCh' : 'vsRank'] = clamp(v.value, k === 'ch' ? 6 : 5);
+        const pool = document.getElementById('dcg-vs-pool');
+        if (pool) pool.innerHTML = vsPoolHtml();
+      } else if (e.type === 'change') {
+        if (k === 'foe') form.vsFoe = v.value; else form.vsSkill = v.value;
+        vsFill();
+        paintVs();
+      }
+    };
+    document.addEventListener('input', typed);
+    document.addEventListener('change', typed);
     update();
   }
 

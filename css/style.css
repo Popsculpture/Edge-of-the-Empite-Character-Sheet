@@ -1982,6 +1982,13 @@ body.gm-mode .dcg-toggle { display: inline-flex; }
 .dcg-form .dcg-skill { flex: 0 1 190px; min-width: 0; }
 .dcg-form .dcg-diff { flex: 0 0 auto; }
 .dcg-form .dcg-text { flex: 1 1 220px; min-width: 0; }
+/* A contested check: who, their skill, their characteristic and ranks, and the dice that makes. */
+.dcg-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; }
+.dcg-vs[hidden] { display: none; }
+.dcg-vs .dcg-vs-foe, .dcg-vs .dcg-vs-name, .dcg-vs .dcg-vs-skill { flex: 0 1 170px; min-width: 0; }
+.dcg-num { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--muted); }
+.dcg-num input { width: 52px; }
+.dcg-vs-pool { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text); }
 .dcg-from { color: var(--muted); font-size: 0.72rem; margin-top: 4px; }
 .dcg-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .dcg-lab { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
