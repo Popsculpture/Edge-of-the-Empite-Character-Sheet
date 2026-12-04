@@ -39,7 +39,7 @@ const Dice = (() => {
   // Bonuses gear is lending this check (an implant's rank or Advantage, a
   // cybernetic characteristic), named so the player can see why the pool is
   // what it is. Shown under the label while the check is in the tray.
-  let gearNote = '';
+  let gearNote = '', noteLabel = '', nextNoteLabel = '';
   // What kind of check seeded the pool: 'combat' (attack buttons), 'skill'
   // (sheet skill dice, with the skill name), or 'generic' (pool built by hand
   // in the tray). Drives which spend-your-results tips a roll offers.
@@ -600,7 +600,7 @@ const Dice = (() => {
     const lbl = document.getElementById('dc-label');
     if (lbl) lbl.textContent = labelText;
     const gn = document.getElementById('dc-gear-note');
-    if (gn) { gn.textContent = gearNote ? 'From gear: ' + gearNote : ''; gn.style.display = gearNote ? '' : 'none'; }
+    if (gn) { gn.textContent = gearNote ? (noteLabel || 'From gear') + ': ' + gearNote : ''; gn.style.display = gearNote ? '' : 'none'; }
     renderOdds();
   }
 
@@ -682,6 +682,9 @@ const Dice = (() => {
   function setPoolFromUpgrade(label, ability, prof, difficulty, context, skill, boost, force, adv, note) {
     autoAdv = Math.max(0, adv | 0);
     gearNote = note || '';
+    // What the note is headed with: a button may say (a scene's check says
+    // what success buys); otherwise it comes from gear.
+    noteLabel = nextNoteLabel; nextNoteLabel = '';
     labelText = (label || '') + (autoAdv ? ` (+${autoAdv} automatic Advantage)` : '');
     // Remember what kind of check this is so the results can offer the right
     // spend options. A hand-built pool (no seeding button) stays generic.
@@ -1339,6 +1342,7 @@ const Dice = (() => {
     document.addEventListener('click', e => {
       const roller = e.target.closest('[data-dice-ability],[data-dice-force]');
       if (roller) {
+        nextNoteLabel = roller.dataset.diceNoteLabel || '';
         setPoolFromUpgrade(roller.dataset.diceLabel || '', +roller.dataset.diceAbility || 0, +roller.dataset.diceProf || 0, +roller.dataset.diceDifficulty || 0,
                            roller.dataset.diceContext || '', roller.dataset.diceSkill || '', +roller.dataset.diceBoost || 0,
                            +roller.dataset.diceForce || 0, +roller.dataset.diceAdv || 0,

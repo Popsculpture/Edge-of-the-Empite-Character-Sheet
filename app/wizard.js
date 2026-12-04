@@ -10683,6 +10683,8 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
+      // A scene's check, called for on the HoloNet's channel for everyone.
+      call: text => Cloud.table.sendMessage('all', text),
     });
     if (typeof GMShops !== 'undefined') GMShops.init({
       lib: () => GM.get(), save: () => GM.save(),
@@ -10706,6 +10708,9 @@ const Wizard = (() => {
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-dice-context="init"]');
       if (b) _initName = b.dataset.initName || '';
+      // Game Master mode has no tray of its own on any tab: a button that
+      // fills it (an enemy's initiative, a scene's check) shows it there.
+      if (getPlayMode() === 'gm' && e.target.closest && e.target.closest('[data-dice-ability],[data-dice-force]')) document.body.classList.add('dc-anywhere');
     }, true);
   }
   let _initName = '';

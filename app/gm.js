@@ -7,7 +7,7 @@
 //                                shops (the saved storefronts)
 //                                (localStorage sw_gm_lib)
 //                  a desk        one campaign's own: encounters, notes, the
-//                                job log (sw_gm_desk_<campaign>, or
+//                                job log, scenes (sw_gm_desk_<campaign>, or
 //                                sw_gm_desk_none for prep with no campaign)
 //                The desk in use follows the campaign Game Master mode runs
 //                (useDesk). In memory the two are one object, as before the
@@ -48,7 +48,7 @@ const GM = (() => {
   const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
   const deskKey = id => 'sw_gm_desk_' + (id || 'none');
   const deskDoc = id => 'desk_' + (id || 'none');
-  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft'];
+  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene'];
   let data = null, hooks = {};
   // Which desk is in memory, and each part's stamp and what was last kept.
   let deskId = null;
@@ -58,7 +58,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
+  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '' }; }
   const LIST_KEYS = ['adv', 'ally', 'npc'];
   // A portrait: a small picture, nothing else.
   const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -111,12 +111,15 @@ const GM = (() => {
     const jobs = typeof GMJobs !== 'undefined' ? GMJobs : null;
     out.jobs = jobs ? jobs.tidy(d.jobs) : (Array.isArray(d.jobs) ? d.jobs : []);
     out.draft = jobs ? jobs.tidyDraft(d.draft) : d.draft || null;
+    // Scenes (app/scenes.js knows their shape), and the one open.
+    out.scenes = typeof Scenes !== 'undefined' ? Scenes.tidy(d.scenes) : (Array.isArray(d.scenes) ? d.scenes : []);
+    out.scene = out.scenes.some(s => s.id === d.scene) ? d.scene : (out.scenes[0] ? out.scenes[0].id : '');
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
   const pick = (d, fields) => { const o = {}; fields.forEach(k => { o[k] = d[k]; }); return o; };
-  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length;
+  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length && !(d.scenes || []).length;
   // The single store of before, split once: its library becomes the
   // library and the rest the desk of the campaign then picked. Each keeps
   // the old stamp, so two devices that held the same copy agree.
@@ -750,11 +753,190 @@ const GM = (() => {
           </div>
         </div>`;
   }
-  const SUBS = [['table', 'Table'], ['encounters', 'Encounters']];
+  const SUBS = [['table', 'Table'], ['encounters', 'Encounters'], ['scenes', 'Scenes']];
+  const viewOf = v => (SUBS.some(([k]) => k === v) ? v : 'table');
   function subTabs() {
-    const n = get().encounters.length;
+    const d = get(), n = { encounters: d.encounters.length, scenes: d.scenes.length };
     return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Table views">${SUBS.map(([k, name]) =>
-      `<button type="button" role="tab" class="equip-tab${_view === k ? ' active' : ''}" aria-selected="${_view === k}" data-gm-act="sub" data-sub="${k}">${name}${k === 'encounters' ? `<span class="equip-tab-count">${n}</span>` : ''}</button>`).join('')}</div>`;
+      `<button type="button" role="tab" class="equip-tab${_view === k ? ' active' : ''}" aria-selected="${_view === k}" data-gm-act="sub" data-sub="${k}">${name}${k in n ? `<span class="equip-tab-count">${n[k]}</span>` : ''}</button>`).join('')}</div>`;
+  }
+
+  // ── Scenes ─────────────────────────────────────────────────────────────
+  // The Scenes subtab: a chase, a slicing job, a negotiation (app/scenes.js
+  // holds the templates and the shape). Everything is edited where it is.
+  let _scNote = '';
+  const curScene = () => { const d = get(); return d.scenes.find(s => s.id === d.scene) || null; };
+  function trackerHtml(t) {
+    const id = `data-id="${esc(t.id)}"`;
+    const del = `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-trk-del" ${id} aria-label="Remove ${esc(t.name || 'this tracker')}">&times;</button>`;
+    const pm = (d, label) => `<button type="button" class="track-btn" data-gm-act="sc-bump" ${id} data-d="${d}" aria-label="${label}">${d < 0 ? '&minus;' : '+'}</button>`;
+    if (t.type === 'steps') {
+      return `
+        <div class="sc-trk">
+          <div class="sc-trk-head"><input class="contact-input sc-trk-name" data-gm-field="sc-trk-name" ${id} value="${esc(t.name)}" maxlength="40" placeholder="Track" aria-label="Track name">
+            ${pm(-1, 'One step back')}${pm(1, 'One step on')}${del}</div>
+          <div class="sc-steps" role="group" aria-label="${esc(t.name || 'Track')}">${t.steps.map((s, i) =>
+            `<button type="button" class="sc-step${i === t.value ? ' on' : i < t.value ? ' past' : ''}" data-gm-act="sc-step" ${id} data-i="${i}" aria-pressed="${i === t.value}">${esc(s)}</button>`).join('')}</div>
+          <label class="sc-edit-steps"><span>Steps</span><input class="contact-input" data-gm-field="sc-trk-steps" ${id} value="${esc(t.steps.join(', '))}" maxlength="400" aria-label="Steps, separated by commas"></label>
+        </div>`;
+    }
+    return `
+        <div class="sc-trk">
+          <div class="sc-trk-head"><input class="contact-input sc-trk-name" data-gm-field="sc-trk-name" ${id} value="${esc(t.name)}" maxlength="40" placeholder="Counter" aria-label="Counter name">
+            ${pm(-1, 'One less')}<b class="sc-val">${t.value}${t.max ? `<small>/${t.max}</small>` : ''}</b>${pm(1, 'One more')}${del}</div>
+          <label class="sc-edit-steps"><span>Most</span><input class="contact-input sc-max" type="number" min="0" max="999" inputmode="numeric" data-gm-field="sc-trk-max" ${id} value="${t.max || ''}" placeholder="None" aria-label="The most it can reach (blank for no limit)"></label>
+        </div>`;
+  }
+  function checkHtml(x, T) {
+    const id = `data-id="${esc(x.id)}"`;
+    return `
+        <div class="sc-check">
+          <button type="button" class="btn btn-primary btn-sm sc-roll" data-dice-ability="0" data-dice-prof="0" data-dice-difficulty="${x.diff}"
+            data-dice-label="${esc((x.skill || 'Check') + ' (' + Scenes.DIFFS[x.diff] + ')')}" data-dice-skill="${esc(x.skill)}" data-dice-note="${esc(x.text)}" data-dice-note-label="Success"
+            title="Put its difficulty in the dice tray; add the character's dice there">Roll</button>
+          <input class="contact-input sc-skill" data-gm-field="sc-chk-skill" ${id} value="${esc(x.skill)}" list="sc-skills" maxlength="40" placeholder="Skill" aria-label="Skill">
+          <select class="contact-input sc-diff" data-gm-field="sc-chk-diff" ${id} aria-label="Difficulty">${Scenes.DIFFS.map((n, i) =>
+            `<option value="${i}"${i === x.diff ? ' selected' : ''}>${n}</option>`).join('')}</select>
+          <input class="contact-input sc-text" data-gm-field="sc-chk-text" ${id} value="${esc(x.text)}" maxlength="200" placeholder="What success buys" aria-label="What success buys">
+          <span class="sc-check-acts">
+            ${T ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-call" ${id} title="Send it to everyone on the HoloNet">Call for it</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-del" ${id} aria-label="Remove this check">&times;</button>
+          </span>
+        </div>`;
+  }
+  function scenesHtml() {
+    const d = get(), sc = curScene(), T = hooks.table && hooks.table();
+    const picker = d.scenes.length ? `
+        <select class="contact-input" data-gm-field="sc-pick" aria-label="Scene">${d.scenes.map(s => `<option value="${esc(s.id)}"${s.id === d.scene ? ' selected' : ''}>${esc(s.name || 'Untitled scene')}</option>`).join('')}</select>` : '';
+    const tpl = `<select class="contact-input" data-gm-in="sc-tpl" aria-label="Start from">${Scenes.TEMPLATES.map(t => `<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select>`;
+    const bar = `
+      <div class="gm-bar">
+        ${picker}
+        <span class="gm-bar-pair"><span class="sc-from">Start from</span>${tpl}<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-new">New scene</button></span>
+        ${sc ? '<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-del">Delete</button>' : ''}
+      </div>`;
+    if (!sc) return bar + '<div class="cart-empty">No scene yet. Pick a template above and start one: a chase, a slicing job, a tense negotiation.</div>';
+    const t = Scenes.TEMPLATES.find(x => x.key === sc.kind);
+    const who = sc.npcs.map(id => d.npcs.find(r => r.id === id)).filter(Boolean);
+    const LIST_NAMES = { adv: 'Adversary', ally: 'Ally', npc: 'NPC' };
+    const others = d.npcs.filter(r => !sc.npcs.includes(r.id));
+    return `${bar}
+      <div class="gm-bar gm-enc-head">
+        <input class="contact-input gm-enc-name" data-gm-field="sc-name" value="${esc(sc.name)}" maxlength="60" placeholder="Name this scene" aria-label="Scene name">
+        ${t && t.key ? `<span class="sc-kind" title="${esc(t.about)}">${esc(t.name)}</span>` : ''}
+      </div>
+      ${_scNote ? `<div class="gm-last" role="status"><span>${esc(_scNote)}</span></div>` : ''}
+      <div class="settings-section-label">Trackers<span class="sell-count">${sc.trackers.length}</span></div>
+      <div class="sc-trks">${sc.trackers.map(trackerHtml).join('') || '<div class="cart-empty">No trackers. Add a counter or a stepped track below.</div>'}</div>
+      ${sc.trackers.length < Scenes.LIMITS.trackers ? `
+      <div class="gm-bar">
+        <span class="gm-bar-pair"><input class="contact-input" data-gm-in="sc-trk-name" maxlength="40" placeholder="New tracker: Gap, Alarm, Clues..." aria-label="New tracker's name">
+          <select class="contact-input" data-gm-in="sc-trk-type" aria-label="Kind of tracker"><option value="count">Counter</option><option value="steps">Stepped track</option></select>
+          <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-trk-add">Add</button></span>
+      </div>` : ''}
+      <div class="settings-section-label">Checks<span class="sell-count">${sc.checks.length}</span></div>
+      <p class="cloud-note">Roll puts the difficulty in the dice tray, for you to add the character's dice to.${T ? ' Call for it tells the whole table on the HoloNet which check to make.' : ''}</p>
+      <datalist id="sc-skills">${(typeof SW !== 'undefined' && SW.skills ? SW.skills : []).map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
+      <div class="sc-checks">${sc.checks.map(x => checkHtml(x, T)).join('') || '<div class="cart-empty">No checks yet.</div>'}</div>
+      ${sc.checks.length < Scenes.LIMITS.checks ? '<div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-add">Add a check</button></div>' : ''}
+      <div class="settings-section-label">People in the scene<span class="sell-count">${who.length}</span></div>
+      <div class="sc-people">${who.map(r => `<span class="gm-cond sc-person">${esc(npcName(r))} <small>${LIST_NAMES[r.list] || ''}${r.role ? ' &middot; ' + esc(r.role) : ''}</small>
+          <button type="button" class="sc-x" data-gm-act="sc-npc-del" data-id="${esc(r.id)}" aria-label="Take ${esc(npcName(r))} out of the scene">&times;</button></span>`).join('')
+        || `<span class="cart-empty">${d.npcs.length ? 'Nobody yet.' : 'Your Dossiers are empty: add people there first.'}</span>`}</div>
+      ${others.length && who.length < Scenes.LIMITS.npcs ? `
+      <div class="gm-bar"><span class="gm-bar-pair"><select class="contact-input" data-gm-in="sc-npc" aria-label="Someone from your Dossiers">${LIST_KEYS.map(k => {
+        const rows = others.filter(r => (r.list || 'adv') === k);
+        return rows.length ? `<optgroup label="${LIST_NAMES[k]}s">${rows.map(r => `<option value="${esc(r.id)}">${esc(npcName(r))}</option>`).join('')}</optgroup>` : '';
+      }).join('')}</select>
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-npc-add">Add to the scene</button></span></div>` : ''}
+      <div class="settings-section-label">Notes</div>
+      <textarea class="veh-notes gm-enc-notes" data-gm-field="sc-notes" rows="4" maxlength="4000" placeholder="What is going on, what each side wants, what happens if the players stall...">${esc(sc.notes)}</textarea>`;
+  }
+  // The Scenes subtab's buttons. True when it was one of them.
+  function sceneAct(b, root) {
+    const a = b.dataset.gmAct;
+    if (!/^sc-/.test(a)) return false;
+    const d = get(), sc = curScene(), id = b.dataset.id;
+    const val = k => { const el = root.querySelector(`[data-gm-in="${k}"]`); return el ? el.value : ''; };
+    _scNote = '';
+    if (a === 'sc-new') {
+      if (d.scenes.length >= Scenes.LIMITS.scenes) { hooks.notice(`Up to ${Scenes.LIMITS.scenes} scenes can be kept.`); return true; }
+      const s = Scenes.fromTemplate(val('sc-tpl'), hooks.genId);
+      if (!s.kind) s.name = 'Scene ' + (d.scenes.length + 1);
+      d.scenes.push(s); d.scene = s.id;
+    } else if (a === 'sc-del') {
+      if (!sc) return true;
+      hooks.ask(`Delete ${sc.name || 'this scene'}? Your Dossiers are not touched.`, () => {
+        d.scenes = d.scenes.filter(s => s.id !== sc.id);
+        d.scene = d.scenes[0] ? d.scenes[0].id : '';
+        save(); hooks.redraw();
+      });
+      return true;
+    } else if (!sc) {
+      return true;
+    } else if (a === 'sc-bump' || a === 'sc-step') {
+      const t = sc.trackers.find(x => x.id === id);
+      if (!t) return true;
+      if (a === 'sc-bump') Scenes.bump(t, +b.dataset.d || 0); else Scenes.setStep(t, +b.dataset.i);
+    } else if (a === 'sc-trk-add') {
+      if (sc.trackers.length >= Scenes.LIMITS.trackers) return true;
+      const type = val('sc-trk-type') === 'steps' ? 'steps' : 'count';
+      sc.trackers.push(Scenes.tidyTracker({ id: hooks.genId(), name: val('sc-trk-name') || (type === 'steps' ? 'Track' : 'Counter'), type,
+        steps: type === 'steps' ? ['Start', 'Halfway', 'Done'] : [], value: 0, max: 0 }));
+    } else if (a === 'sc-trk-del') {
+      sc.trackers = sc.trackers.filter(x => x.id !== id);
+    } else if (a === 'sc-chk-add') {
+      if (sc.checks.length >= Scenes.LIMITS.checks) return true;
+      sc.checks.push(Scenes.tidyCheck({ id: hooks.genId(), skill: '', diff: 2, text: '' }));
+    } else if (a === 'sc-chk-del') {
+      sc.checks = sc.checks.filter(x => x.id !== id);
+    } else if (a === 'sc-call') {
+      const x = sc.checks.find(y => y.id === id);
+      if (!x || !hooks.call) return true;
+      const text = Scenes.callFor(x);
+      hooks.call(text).then(() => { _scNote = 'Sent to everyone: ' + text; hooks.redraw(); }, err => hooks.notice((err && err.message) || String(err)));
+      return true;
+    } else if (a === 'sc-npc-add') {
+      const r = d.npcs.find(x => x.id === val('sc-npc'));
+      if (!r || sc.npcs.includes(r.id) || sc.npcs.length >= Scenes.LIMITS.npcs) return true;
+      sc.npcs.push(r.id);
+    } else if (a === 'sc-npc-del') {
+      sc.npcs = sc.npcs.filter(x => x !== id);
+    } else return true;
+    save(); hooks.redraw();
+    return true;
+  }
+  // The Scenes subtab's typed fields; true when it was one of them.
+  function sceneField(el, live) {
+    const f = el.dataset.gmField, d = get(), sc = curScene();
+    if (!/^sc-/.test(f)) return false;
+    if (f === 'sc-pick') { if (!live) { d.scene = el.value; _scNote = ''; save(); hooks.redraw(); } return true; }
+    if (!sc) return true;
+    const id = el.dataset.id, t = sc.trackers.find(x => x.id === id), x = sc.checks.find(y => y.id === id);
+    if (f === 'sc-name') sc.name = str(el.value, Scenes.LIMITS.name);
+    else if (f === 'sc-notes') sc.notes = str(el.value, Scenes.LIMITS.notes);
+    else if (f === 'sc-trk-name' && t) t.name = str(el.value, Scenes.LIMITS.tracker);
+    else if (f === 'sc-chk-skill' && x) x.skill = str(el.value, Scenes.LIMITS.skill);
+    else if (f === 'sc-chk-text' && x) x.text = str(el.value, Scenes.LIMITS.text);
+    else if (f === 'sc-chk-diff' && x) { if (live) return true; x.diff = Math.max(0, Math.min(5, +el.value || 0)); }
+    else if ((f === 'sc-trk-steps' || f === 'sc-trk-max') && t) {
+      // Redrawn only once the box is left, so typing is not interrupted.
+      if (live) return true;
+      Object.assign(t, Scenes.tidyTracker(Object.assign({}, t, f === 'sc-trk-steps' ? { steps: el.value.split(',') } : { max: el.value })));
+      if (t.type === 'count' && t.max) t.value = Math.max(0, Math.min(t.value, t.max));
+      save(); hooks.redraw();
+      return true;
+    } else return true;
+    // The roll button carries the check: keep it in step without a redraw.
+    if (x) {
+      const roll = el.closest('.sc-check') && el.closest('.sc-check').querySelector('.sc-roll');
+      if (roll) {
+        roll.dataset.diceDifficulty = x.diff; roll.dataset.diceSkill = x.skill; roll.dataset.diceNote = x.text;
+        roll.dataset.diceLabel = `${x.skill || 'Check'} (${Scenes.DIFFS[x.diff]})`;
+      }
+    }
+    save();
+    return true;
   }
   // The party at a glance: one slim row each. Tap one to read their sheet.
   function partyHtml(T) {
@@ -858,13 +1040,14 @@ const GM = (() => {
         : '<div class="cart-empty">No encounter yet. Start one, or send an adversary here from the Dossiers tab.</div>'}`;
   }
   function tablePageHtml() {
-    const build = _view === 'encounters';
+    const build = _view === 'encounters', scenes = _view === 'scenes' && typeof Scenes !== 'undefined';
     return `
       <div class="step-header"><h2>Table ${Reference.link(build ? 'adversaries' : 'turn')}</h2>
         <p>${build ? 'Name, build and save your fights ahead of time. Enemies are copies from your dossiers, so changing one here leaves the original alone. Open one on the Table when the shooting starts.'
+          : scenes ? 'Everything that is not a fight: chases, slicing, investigations, tense talks, hazards and fear. Each scene keeps its checks, trackers, the people in it and your notes.'
           : 'Everything you run a session from. Enemies\' wounds, strain, conditions and Critical Injuries are yours alone to see.'}</p></div>
       ${subTabs()}
-      ${build ? builderHtml() : tableHtml()}`;
+      ${build ? builderHtml() : scenes ? scenesHtml() : tableHtml()}`;
   }
   // The combat list's buttons. True when it was one of them.
   function combatAct(b, root) {
@@ -963,7 +1146,7 @@ const GM = (() => {
     const n = (k, one, many) => `${d[k].length} ${d[k].length === 1 ? one : many}`;
     return `
       <div class="gm-note gm-desk">${deskId ? `Prep for <b>${esc(name)}</b>` : 'No campaign is open, so this is the prep kept apart from every campaign\'s.'}
-        <small>${[n('encounters', 'encounter', 'encounters'), n('jobs', 'job', 'jobs'), d.notes ? 'session notes' : 'no session notes'].join(' &middot; ')}, and ${n('npcs', 'dossier', 'dossiers')} shared by all your campaigns.</small></div>
+        <small>${[n('encounters', 'encounter', 'encounters'), n('scenes', 'scene', 'scenes'), n('jobs', 'job', 'jobs'), d.notes ? 'session notes' : 'no session notes'].join(' &middot; ')}, and ${n('npcs', 'dossier', 'dossiers')} shared by all your campaigns.</small></div>
       <div class="settings-section-label">Sync</div>
       <p class="cloud-note">Your prep lives on this device and, while you are signed in, in your account too, so it follows you to your other devices. It goes up by itself a moment after each change. Sync now does it at once, and brings in anything newer from your other devices.</p>
       <div class="gm-bar">
@@ -1071,7 +1254,7 @@ const GM = (() => {
     const d = get(), a = b.dataset.gmAct, id = b.dataset.id;
     const val = k => { const el = root.querySelector(`[data-gm-in="${k}"]`); return el ? el.value : ''; };
     const enc = curEnc();
-    if (a === 'sub') { _view = b.dataset.sub === 'encounters' ? 'encounters' : 'table'; hooks.redraw(); return; }
+    if (a === 'sub') { _view = viewOf(b.dataset.sub); _scNote = ''; hooks.redraw(); return; }
     if (a === 'pc-sheet') { if (hooks.sheet) hooks.sheet(b.dataset.uid); return; }
     const rec = id ? d.npcs.find(r => r.id === id) : null;
     if (a === 'dos-sub') { _dos = LIST_KEYS.includes(b.dataset.sub) ? b.dataset.sub : 'adv'; _dosQ = ''; _moved = null; hooks.redraw(); return; }
@@ -1179,6 +1362,7 @@ const GM = (() => {
   const STORY_FIELDS = { 'npc-role': 60, 'npc-species': 40, 'npc-where': 80, 'npc-tie': 60, 'npc-wants': 300, 'npc-offers': 300, 'npc-persona': 400 };
   // Typed fields save as they change, without a redraw (so focus stays put).
   function field(el, live) {
+    if (sceneField(el, live)) return;
     const d = get(), f = el.dataset.gmField, id = el.dataset.id, enc = curEnc();
     const npc = d.npcs.find(r => r.id === id), foe = enc && enc.foes.find(x => x.id === id);
     if (f === 'npc-name' && npc) npc.name = str(el.value, 60);
@@ -1199,7 +1383,12 @@ const GM = (() => {
     root._gmWired = true;
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-gm-act]');
-      if (b && !combatAct(b, root)) act(b, root);
+      if (b && !sceneAct(b, root) && !combatAct(b, root)) act(b, root);
+    });
+    // A tracker's steps and limit take effect once their box is left.
+    root.addEventListener('change', e => {
+      const el = e.target.closest('[data-gm-field="sc-trk-steps"], [data-gm-field="sc-trk-max"]');
+      if (el) field(el, false);
     });
     root.addEventListener('input', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName !== 'SELECT') field(el, true); });
     // Enter in a damage or condition box presses its button.
@@ -1270,7 +1459,7 @@ const GM = (() => {
 
   function init(h) { hooks = h || {}; }
   return { init, render, find, get, save, parts, useDesk, desk: () => (get(), deskId), exportFile, readFile, importFile, renderData, syncShown, foeView, tidy, buildEncounter, openEncounter,
-    showView(v) { _view = v === 'encounters' ? 'encounters' : 'table'; },
+    showView(v) { _view = viewOf(v); },
     // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
     dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),
     showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights,
