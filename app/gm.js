@@ -386,6 +386,33 @@ const GM = (() => {
   let _dosQ = '';
   // The last one moved to another list, said once on the list it left.
   let _moved = null;
+  // The card whose "Send to Contacts" picker is open: {id, uids, note}.
+  let _send = null;
+  // Who at the live table plays a character: those a card can be sent to.
+  const seatedPcs = () => {
+    const T = hooks.table && hooks.table();
+    return T ? T.members.filter(m => m.charId && m.uid !== T.me) : [];
+  };
+  // What the player's contact note says to start with: only what the party
+  // would know (role, where, what they offer), never the GM's private notes.
+  const contactNote = rec => [[rec.role, rec.species].filter(Boolean).join(', '), rec.where ? 'Found at ' + rec.where.replace(/^(at|in)\s+/i, '').replace(/^The\b/, 'the') : '',
+    rec.list !== 'adv' && rec.offers ? 'Offers: ' + rec.offers : ''].filter(Boolean).map(s => s.replace(/[.\s]+$/, '') + '.').join(' ').slice(0, 300);
+  function sendHtml(rec) {
+    const pcs = seatedPcs(), id = esc(rec.id);
+    return `
+            <div class="gm-send">
+              <div class="gm-send-title">Send ${esc(npcName(rec))} to Contacts</div>
+              <div class="gm-send-who" role="group" aria-label="Who gets this contact">${pcs.map(m => `
+                <label class="gm-send-pc"><input type="checkbox" data-gm-send-uid="${esc(m.uid)}"${_send.uids.includes(m.uid) ? ' checked' : ''}> ${esc(m.charName || m.name || 'A player')}</label>`).join('')}</div>
+              <label class="gm-story-f wide"><span>The note they get</span>
+                <textarea class="veh-notes" data-gm-send-note rows="2" maxlength="300" placeholder="Who they are to the party">${esc(_send.note)}</textarea></label>
+              <div class="gm-acts">
+                <button type="button" class="btn btn-primary btn-sm" data-gm-act="npc-send-go" data-id="${id}">Send</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-send-x" data-id="${id}">Cancel</button>
+                <span class="gm-note-inline">It reaches them like an award. Your own notes stay here.</span>
+              </div>
+            </div>`;
+  }
   // Whether it can fight: an adversary always can; an ally or NPC once it
   // has a stat block.
   const fights = rec => rec.list === 'adv' || !rec.list || !!rec.stats || !!rec.itemKey;
@@ -461,9 +488,11 @@ const GM = (() => {
               ${LISTS.map(([k, label]) => `<button type="button" class="btn btn-sm ${k === list ? 'btn-primary' : 'btn-secondary'}" data-gm-act="npc-move" data-id="${id}" data-to="${k}"${k === list ? ' aria-pressed="true" disabled' : ''}>${label}</button>`).join('')}
             </div>
             <div class="gm-acts">
+              ${hooks.award && seatedPcs().length ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-send" data-id="${id}"${_send && _send.id === rec.id ? ' aria-expanded="true"' : ''} title="Add them to a player's Contacts list">Send to Contacts</button>` : ''}
               <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-copy" data-id="${id}">Duplicate</button>
               <button type="button" class="btn btn-secondary btn-sm" data-gm-act="npc-del" data-id="${id}">Delete</button>
             </div>
+            ${_send && _send.id === rec.id && hooks.award && seatedPcs().length ? sendHtml(rec) : ''}
           </div>
         </div>`;
   }
@@ -1357,6 +1386,29 @@ const GM = (() => {
     } else if (a === 'npc-face-del') {
       if (!rec) return;
       rec.face = '';
+    } else if (a === 'npc-send') {
+      if (!rec) return;
+      if (_send && _send.id === id) { _send = null; hooks.redraw(); return; }
+      const pcs = seatedPcs(), tie = (rec.tie || '').trim().toLowerCase();
+      const tied = pcs.filter(m => tie && (m.charName || '').trim().toLowerCase() === tie).map(m => m.uid);
+      _send = { id, uids: tied.length ? tied : pcs.length === 1 ? [pcs[0].uid] : [], note: contactNote(rec) };
+      hooks.redraw();
+      return;
+    } else if (a === 'npc-send-x') {
+      _send = null; hooks.redraw();
+      return;
+    } else if (a === 'npc-send-go') {
+      if (!rec || !_send || _send.id !== id) return;
+      const pcs = seatedPcs(), uids = _send.uids.filter(u => pcs.some(m => m.uid === u));
+      if (!uids.length) { hooks.notice('Tick who gets this contact.'); return; }
+      const name = npcName(rec), who = pcs.filter(m => uids.includes(m.uid)).map(m => m.charName || m.name || 'a player');
+      b.disabled = true;
+      Promise.resolve(hooks.award(uids, [{ cat: 'contact', name, text: _send.note, qty: 1 }])).then(() => {
+        _send = null;
+        hooks.notice(`${name} is on the way to ${who.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Their app adds ${name} to Contacts as soon as it picks up the award.`);
+        hooks.redraw();
+      }).catch(err => { b.disabled = false; hooks.notice((err && err.message) || String(err)); });
+      return;
     } else if (a === 'npc-copy') {
       const src = d.npcs.find(r => r.id === id);
       if (!src) return;
@@ -1443,6 +1495,18 @@ const GM = (() => {
       if (el) field(el, false);
     });
     root.addEventListener('input', e => { const el = e.target.closest('[data-gm-field]'); if (el && el.tagName !== 'SELECT') field(el, true); });
+    // The "Send to Contacts" picker keeps its choices through a redraw.
+    const sendPick = e => {
+      if (!_send) return;
+      const el = e.target;
+      if (el.matches('[data-gm-send-note]')) _send.note = el.value.slice(0, 300);
+      else if (el.matches('[data-gm-send-uid]')) {
+        const u = el.dataset.gmSendUid;
+        _send.uids = _send.uids.filter(x => x !== u).concat(el.checked ? [u] : []);
+      }
+    };
+    root.addEventListener('input', sendPick);
+    root.addEventListener('change', sendPick);
     // Enter in a damage or condition box presses its button.
     root.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || !e.target.closest) return;

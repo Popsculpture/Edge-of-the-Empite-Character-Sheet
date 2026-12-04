@@ -79,3 +79,14 @@ test('the rules keep the item list short, and only the GM sends one', async () =
   await assert.rejects(cloud.as('ann').sendAward(id, a({ items: [] })), no);
   await cloud.as('gm').sendAward(id, a({ items: [{ cat: 'story', name: 'x' }] }));
 });
+
+test('a contact from the Dossiers travels as an award item, with its note and nothing else', async () => {
+  assert.deepEqual(Cloud.tidyAwardItems([{ cat: 'contact', name: '  Vosk   Tarren ', text: ' Fixer. Found at the cantina. ', qty: 7, secret: 'works for the Hutts' }, { cat: 'contact', name: '' }]),
+    [{ cat: 'contact', name: 'Vosk Tarren', text: 'Fixer. Found at the cantina.', qty: 1 }]);
+  const { gm, ann } = await table();
+  assert.equal(await gm.seat.award(['ann'], 0, 0, '', [{ cat: 'contact', name: 'Vosk Tarren', text: 'Fixer.', qty: 1 }]), 1);
+  await tick();
+  assert.equal(ann.got.length, 1);
+  assert.deepEqual(ann.got[0].items, [{ cat: 'contact', name: 'Vosk Tarren', text: 'Fixer.', qty: 1 }]);
+  assert.deepEqual([ann.got[0].xp, ann.got[0].credits], [0, 0]);
+});

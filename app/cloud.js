@@ -306,7 +306,8 @@ const Cloud = (() => {
   const MESSAGES = 100;           // how many HoloNet messages a device keeps to hand
   // Items in an award: Market items by key ({cat: 'weapon' | 'armor' | 'gear',
   // key, name, qty}), or story items the GM types in ({cat: 'story', name,
-  // text, qty}). Anything else is left out. Also run by the player's app on
+  // text, qty}), or a person for the player's Contacts ({cat: 'contact',
+  // name, text}). Anything else is left out. Also run by the player's app on
   // what arrives, since the rules can only count the list.
   const AWARD_ITEMS = 10;
   function tidyAwardItems(list) {
@@ -316,6 +317,7 @@ const Cloud = (() => {
       const qty = Math.max(1, Math.min(99, Math.round(+it.qty) || 1));
       const name = String(it.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       if (it.cat === 'story') { if (name) out.push({ cat: 'story', name, text: String(it.text || '').trim().slice(0, 300), qty }); }
+      else if (it.cat === 'contact') { if (name) out.push({ cat: 'contact', name: name.slice(0, 60), text: String(it.text || '').trim().slice(0, 300), qty: 1 }); }
       else if (['weapon', 'armor', 'gear'].includes(it.cat) && it.key && /^[\w.-]{1,40}$/.test(String(it.key))) out.push({ cat: it.cat, key: String(it.key), name: name || String(it.key), qty });
     }
     return out;

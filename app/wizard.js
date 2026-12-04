@@ -9066,7 +9066,16 @@ const Wizard = (() => {
   // a saved one): free, on the play layer, with a ledger line. A story item
   // becomes a piece of gear of its own; a Market item this version of the
   // app does not know arrives as a story item by the same name.
+  // Someone the GM sent for the Contacts list. A contact of the same name
+  // gains the note rather than a twin.
+  function bookAwardContact(st, it) {
+    if (!Array.isArray(st.contacts)) st.contacts = [];
+    const same = st.contacts.find(c => (c.name || '').trim().toLowerCase() === it.name.toLowerCase());
+    if (!same) { st.contacts.push({ id: genId(), name: it.name, note: it.text || '' }); return; }
+    if (it.text && !(same.note || '').includes(it.text)) same.note = same.note ? same.note + '\n' + it.text : it.text;
+  }
   function bookAwardItem(st, it, label, note) {
+    if (it.cat === 'contact') { bookAwardContact(st, it); return false; }
     let cat = it.cat, key = it.key, name = it.name;
     const known = cat !== 'story' && Engine.getItem(cat, key);
     if (!known) {
@@ -9127,8 +9136,15 @@ const Wizard = (() => {
       Sound.play(xp ? 'heal' : 'credits');
       Cloud.syncNow();
     }
-    const what = [xp && `${xp} XP`, cr && crWords(cr), items.length && awItemWords(items)].filter(Boolean).join(' and ');
-    const where = [xp || cr ? `It is in the ledger${xp && cr ? 's' : ''}.` : '', items.length ? `${items.length === 1 && items[0].qty === 1 ? 'The item is' : 'The items are'} in ${a.charId === state.id ? 'your' : 'their'} gear.` : ''].filter(Boolean).join(' ');
+    const gear = items.filter(it => it.cat !== 'contact'), people = items.filter(it => it.cat === 'contact');
+    const yours = a.charId === state.id ? 'your' : 'their';
+    const peopleWhere = people.length ? `You'll find ${people.length === 1 ? 'them' : 'them all'} under Contacts on ${yours} Profile tab.` : '';
+    if (!xp && !cr && !gear.length) {
+      askNotice(`${String(a.from || 'The GM')} gave ${who} ${people.length === 1 ? 'a new contact' : 'new contacts'}: ${people.map(p => p.name).join(', ')}.${note ? `\n\n"${note}"` : ''}\n\n${peopleWhere}`);
+      return;
+    }
+    const what = [xp && `${xp} XP`, cr && crWords(cr), gear.length && awItemWords(gear), people.length && awItemWords(people)].filter(Boolean).join(' and ');
+    const where = [xp || cr ? `It is in the ledger${xp && cr ? 's' : ''}.` : '', gear.length ? `${gear.length === 1 && gear[0].qty === 1 ? 'The item is' : 'The items are'} in ${yours} gear.` : '', peopleWhere].filter(Boolean).join(' ');
     askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\n${where}`);
   }
 
@@ -9299,7 +9315,7 @@ const Wizard = (() => {
           </div>`}
         </details>`;
   }
-  const awItemWords = list => (list || []).map(it => `${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}`).join(', ');
+  const awItemWords = list => (list || []).map(it => it.cat === 'contact' ? `${it.name} (contact)` : `${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}`).join(', ');
   // Awards a player has not collected yet (they are away, or their device
   // is not holding that character).
   function tableWaitingHtml(v, only) {
@@ -10750,6 +10766,8 @@ const Wizard = (() => {
       // dice tray, where the GM picks who rolls (app/gmcalls.js).
       call: check => { if (typeof GMCalls !== 'undefined') GMCalls.openForm(check); },
       dropCall: id => Cloud.table.dropCall(id),
+      // Someone from the Dossiers, sent to players' Contacts as an award.
+      award: (uids, items) => Cloud.table.award(uids, 0, 0, '', items),
     });
     if (typeof GMCalls !== 'undefined') GMCalls.init({
       table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },

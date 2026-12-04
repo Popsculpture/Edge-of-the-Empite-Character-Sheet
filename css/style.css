@@ -7035,6 +7035,12 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 .gm-move { align-items: center; margin: 8px 0; }
 .gm-move > span, .gm-note-inline { color: var(--muted); font-size: 0.78rem; }
 .gm-note-inline { align-self: center; }
+.gm-send { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; padding: 10px; border: 1px solid var(--accent-border); background: var(--surface2, rgba(255,255,255,0.04)); }
+.gm-send-title { color: var(--accent); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.gm-send-who { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.gm-send-pc { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--text); cursor: pointer; }
+.gm-send .veh-notes { width: 100%; }
+.gm-send .gm-acts { margin: 0; }
 .gm-tool-note { color: var(--muted); font-size: 0.8rem; margin: 4px 0 0; }
 .gm-name-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .gm-name { background: var(--surface2, rgba(255,255,255,0.04)); border: 1px solid var(--border); color: var(--text); padding: 5px 10px; cursor: pointer; font: inherit; font-size: 0.86rem; }
