@@ -899,8 +899,8 @@ const Cloud = (() => {
       async readIndex() { const s = await mine.get(); return s.exists ? s.data() : {}; },
       async readChar(id) { const s = await chars.doc(id).get(); return s.exists ? s.data() : null; },
       // The GM's prep (app/gm.js): one document, the whole of it as text.
-      async readGm() { const s = await mine.collection('gm').doc('main').get(); return s.exists ? s.data() : null; },
-      async writeGm(rev, json) { await mine.collection('gm').doc('main').set({ rev, data: json, updated: FV.serverTimestamp() }); },
+      async readGm(doc) { const s = await mine.collection('gm').doc(doc || 'main').get(); return s.exists ? s.data() : null; },
+      async writeGm(doc, rev, json) { await mine.collection('gm').doc(doc || 'main').set({ rev, data: json, updated: FV.serverTimestamp() }); },
       async writeChar(id, meta, json, prune) {
         const b = db.batch();
         b.set(chars.doc(id), Object.assign({}, meta, { data: json, updated: FV.serverTimestamp() }));
@@ -1161,28 +1161,66 @@ const Cloud = (() => {
     begin({ uid: u.uid, name: u.displayName || '', email: u.email || '' }, firebaseBackend(db, u.uid));
   }
   // ── The GM's prep ─────────────────────────────────────────────────────
-  // One copy per person, stamped when it changes. Whichever of this
-  // device's and the cloud's is newer replaces the other; local.set keeps
-  // the copy it replaces once, in case the wrong one won.
-  //   local   get() -> {rev, json};  set(json, rev)
+  // In parts, a document each (users/{uid}/gm/{doc}): 'lib', the library
+  // every campaign shares, and 'desk_<campaign>' ('desk_none' for prep with
+  // no campaign). Per part, whichever of this device's and the cloud's copy
+  // is newer replaces the other; local.set keeps the copy it replaces once,
+  // in case the wrong one won. 'main' is the single document of before:
+  // read once, by a device with nothing of its own, while nobody has
+  // written a library yet.
+  //   local   doc, get() -> {rev, json}, set(json, rev), and for the
+  //           library adopt(json, rev): split the old single document
   async function syncGmOnce(backend, local) {
-    const mine = local.get(), theirs = await backend.readGm();
+    const doc = local.doc || 'main';
+    const mine = local.get(), theirs = await backend.readGm(doc);
     const mr = +mine.rev || 0, tr = (theirs && +theirs.rev) || 0;
+    if (!theirs && !mr && local.adopt) {
+      const old = await backend.readGm('main');
+      if (old && typeof old.data === 'string') { local.adopt(old.data, +old.rev || 0); return 'adopted'; }
+    }
     if (tr > mr && theirs && typeof theirs.data === 'string') { local.set(theirs.data, tr); return 'took'; }
-    if (mr > tr) { await backend.writeGm(mr, mine.json); return 'sent'; }
+    if (mr > tr) { await backend.writeGm(doc, mr, mine.json); return 'sent'; }
     return 'same';
   }
-  let gmBackend = null, gmTimer = 0, gmBusy = false;
+  let gmBackend = null, gmTimer = 0, gmBusy = null, gmAgain = false;
+  const gmState = { at: 0, err: '' };
+  const gmTell = () => { if (hooks && hooks.gm && hooks.gm.status) { try { hooks.gm.status(); } catch (e) {} } };
+  // Every part, one after another. Gives a promise of whether it all went.
   function syncGm() {
-    if (!gmBackend || !hooks || !hooks.gm || gmBusy) return;
-    gmBusy = true;
-    syncGmOnce(gmBackend, hooks.gm).catch(() => {}).then(() => { gmBusy = false; });
+    if (!gmBackend || !hooks || !hooks.gm) return Promise.resolve(false);
+    if (gmBusy) { gmAgain = true; return gmBusy; }
+    const b = gmBackend;
+    gmBusy = (async () => {
+      try {
+        const list = hooks.gm.parts ? hooks.gm.parts() : [hooks.gm];
+        for (const p of list) {
+          if (gmBackend !== b) return false;
+          // A library just split from the old document is sent at once.
+          if (await syncGmOnce(b, p) === 'adopted') await syncGmOnce(b, p);
+        }
+        gmState.at = Date.now(); gmState.err = '';
+        return true;
+      } catch (err) {
+        gmState.err = (fair(err) && fair(err).message) || String(err);
+        return false;
+      }
+    })().then(ok => {
+      gmBusy = null;
+      gmTell();
+      if (gmAgain) { gmAgain = false; syncGm(); }
+      return ok;
+    });
+    gmTell();
+    return gmBusy;
   }
   function gmChanged() {
     if (!gmBackend) return;
     clearTimeout(gmTimer);
     gmTimer = setTimeout(syncGm, 1500);
   }
+  // How the GM's prep stands with the cloud: on (signed in), busy, the last
+  // time every part was in step, and what went wrong, if anything.
+  const gmStatus = () => ({ on: !!gmBackend, busy: !!gmBusy, at: gmState.at, err: gmState.err });
 
   // The campaigns in this person's index ({id: {name, role}}), old 8-letter
   // tables left out.
@@ -1225,6 +1263,7 @@ const Cloud = (() => {
     user = who;
     clearTimeout(gmTimer);
     gmBackend = who ? backend : null;
+    gmState.at = 0; gmState.err = '';
     if (!who) { setStatus('out'); tableChanged(); return; }
     syncGm();
     seat = createTable({
@@ -1434,7 +1473,7 @@ const Cloud = (() => {
     return true;
   }
 
-  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce,
+  return { start, warm, status, onStatus, signInGoogle, sendLink, signOut, changed, removed, syncNow, table, pretend, gmChanged, syncGm, syncGmOnce, gmStatus,
            createEngine, createTable, isCampaign, newToken, MAX_CHARS, SHIP_LIVE, COMP_LIVE };
 })();
 

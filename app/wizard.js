@@ -8748,7 +8748,11 @@ const Wizard = (() => {
   function setGmPick(id) {
     const u = typeof Cloud !== 'undefined' && Cloud.status().user;
     try { localStorage.setItem(GM_PICK_KEY, JSON.stringify({ uid: u ? u.uid : '', id: id || '' })); } catch (e) {}
+    gmDesk();
   }
+  // The GM's prep follows the campaign Game Master mode runs: each has a
+  // desk of its own, and '' is the desk for prep with no campaign.
+  function gmDesk() { if (typeof GM !== 'undefined') GM.useDesk(gmPick()); }
   function wantCampaign() { return getPlayMode() === 'gm' ? gmPick() : (state.campaign || ''); }
   // Take every character on this device out of a campaign.
   function unplayLocally(id) {
@@ -9463,6 +9467,7 @@ const Wizard = (() => {
       // Game Master mode picks the first of the GM's campaigns once the list arrives.
       if (!v.table && getPlayMode() === 'gm') Cloud.table.follow();
       if (_tb.sheet && (!v.table || v.table.role !== 'gm')) closeTableSheet();
+      gmDesk();
       drawTable();
       const now = v.table ? v.table.id + v.table.role : '';
       const strip = $('#step-content [data-party-strip]');
@@ -9812,7 +9817,8 @@ const Wizard = (() => {
                   shares: tableShares, merge: tableMerge, apply: tableApply, ask: tableAsk,
                   want: wantCampaign, gone: campaignGone,
                   conflict: cloudConflict, note: askNotice, askEmail: cloudAskEmail,
-                  gm: { get: () => GM.exportForSync(), set: (json, rev) => GM.takeFromSync(json, rev) } });
+                  gm: { parts: () => GM.parts(), status: () => GM.syncShown() } });
+    Cloud.onStatus(gmDesk);
   }
 
   // ── Character roster (multiple saved characters) ───────────────────────────
@@ -10199,10 +10205,10 @@ const Wizard = (() => {
   // Campaign and Logistics are the campaign panel, in the page. Table,
   // Dossiers and Jobs are drawn by app/gm.js and app/gmjobs.js; HoloNet by
   // app/holonet.js.
-  function gmPanelPage(where, title, intro) {
+  function gmPanelPage(where, title, intro, tabs) {
     const c = $('#step-content');
     c.innerHTML = `
-      <div class="step-header"><h2>${title}</h2><p>${intro}</p></div>
+      <div class="step-header"><h2>${title}</h2><p>${intro}</p></div>${tabs || ''}
       <div id="gm-table-host" class="tb-page" data-where="${where}"></div>`;
     const host = $('#gm-table-host');
     // What the last page said (an award sent, a rename) stays on that page.
@@ -10212,8 +10218,38 @@ const Wizard = (() => {
     drawTable();
     Cloud.warm();
   }
+  // The Campaign tab's subtabs. A sheet being read is always on the first.
+  let _campSub = 'campaign';
+  const CAMP_SUBS = [['campaign', 'Campaign'], ['data', 'Data']];
+  function campSubTabs() {
+    return `<div class="equip-tabs gm-subtabs" role="tablist" aria-label="Campaign views" data-camp-subs>${CAMP_SUBS.map(([k, name]) =>
+      `<button type="button" role="tab" class="equip-tab${_campSub === k ? ' active' : ''}" aria-selected="${_campSub === k}" data-camp-sub="${k}">${name}</button>`).join('')}</div>`;
+  }
+  function wireCampSubs() {
+    const bar = $('#step-content [data-camp-subs]');
+    if (bar) bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-camp-sub]');
+      if (!b || b.dataset.campSub === _campSub) return;
+      _campSub = b.dataset.campSub;
+      if (_campSub !== 'campaign') closeTableSheet();
+      render();
+    });
+  }
   function renderGmCampaign() {
-    gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link you send your players, the roster, and anyone you keep out.');
+    if (_tb.sheet) _campSub = 'campaign';
+    if (_campSub === 'data') {
+      const c = $('#step-content');
+      c.innerHTML = `
+        <div class="step-header"><h2>Campaign</h2>
+          <p>Where this campaign's prep is kept: in step with your account, and as a file you can keep or move.</p></div>
+        ${campSubTabs()}
+        <div id="gm-data-host"></div>`;
+      wireCampSubs();
+      GM.renderData($('#gm-data-host'));
+      return;
+    }
+    gmPanelPage('page', 'Campaign', 'Your campaign and who is in it: its name, the invite link you send your players, the roster, and anyone you keep out.', campSubTabs());
+    wireCampSubs();
   }
   function renderGmLogistics() {
     gmPanelPage('payouts', 'Logistics', 'What you hand out. Send XP and credits to the whole group or to the players you choose.');
@@ -10245,6 +10281,13 @@ const Wizard = (() => {
       ask: askConfirm, notice: askNotice, genId,
       table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
       tools: (v, keys) => tableToolsHtml(v, keys),
+      // Whose prep: the campaign run here, and (for the one-time split of the
+      // old single store) the one picked last, whoever was signed in.
+      desk: () => gmPick(),
+      firstDesk: () => { try { const p = JSON.parse(localStorage.getItem(GM_PICK_KEY)); return (p && p.id) || ''; } catch (e) { return ''; } },
+      deskName: id => { const c = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.campaigns().find(x => x.id === id) : null; return c ? c.name : ''; },
+      syncStatus: () => (typeof Cloud !== 'undefined' && Cloud.gmStatus ? Cloud.gmStatus() : null),
+      syncNow: () => (typeof Cloud !== 'undefined' && Cloud.syncGm ? Cloud.syncGm() : Promise.resolve(false)),
       // A player's sheet, from the Table's party strip: it opens on Campaign.
       sheet: uid => {
         if (!uid || typeof Cloud === 'undefined' || !Cloud.table) return;

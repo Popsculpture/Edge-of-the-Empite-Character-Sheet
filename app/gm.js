@@ -1,10 +1,20 @@
 'use strict';
 // Game Master mode: the GM's own prep, kept apart from any character.
 //
-//   the store    one object on this device (localStorage sw_gm_v1), stamped
-//                with rev when it really changes, and synced through
-//                cloud.js when signed in (newest wins; the copy that lost is
-//                kept once in sw_gm_backup).
+//   the store    in two parts, each kept on this device and stamped with
+//                rev when it really changes:
+//                  the library   what every campaign shares: npcs
+//                                (localStorage sw_gm_lib)
+//                  a desk        one campaign's own: encounters, notes, the
+//                                job log (sw_gm_desk_<campaign>, or
+//                                sw_gm_desk_none for prep with no campaign)
+//                The desk in use follows the campaign Game Master mode runs
+//                (useDesk). In memory the two are one object, as before the
+//                split; save() writes back only the part that changed. Each
+//                part syncs through cloud.js when signed in (newest wins;
+//                the copy that lost is kept once in sw_gm_backup).
+//                sw_gm_v1 is the single store of before: split once, into
+//                the library and the desk of the campaign then picked.
 //   the library  npcs: adversaries with stat blocks. Each is shaped like a
 //                companion record ({id, name, itemKey, kind, stats, kit,
 //                stockOff, notes}), so sheet.js draws and edits it with the
@@ -26,15 +36,23 @@
 //   table()   the table view when this device is its GM, else null
 //   tools(v, keys)   the shared Destiny / initiative / session tools
 //   sheet(uid)       open one player's sheet (on the Campaign tab)
+//   desk()           the campaign whose desk to use ('' for none)
+//   deskName(id)     that campaign's name, if known
 const GM = (() => {
-  const KEY = 'sw_gm_v1', BACKUP = 'sw_gm_backup';
+  const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
+  const deskKey = id => 'sw_gm_desk_' + (id || 'none');
+  const deskDoc = id => 'desk_' + (id || 'none');
+  const LIB_FIELDS = ['npcs'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft'];
   let data = null, hooks = {};
+  // Which desk is in memory, and each part's stamp and what was last kept.
+  let deskId = null;
+  const part = { lib: { rev: 0, json: '' }, desk: { rev: 0, json: '' } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clone = v => JSON.parse(JSON.stringify(v));
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { rev: 0, npcs: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
+  function blank() { return { npcs: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null }; }
   function tidyRec(r) {
     if (!r || typeof r !== 'object' || !r.id) return null;
     return {
@@ -48,7 +66,6 @@ const GM = (() => {
   function tidy(d) {
     const out = blank();
     if (!d || typeof d !== 'object') return out;
-    out.rev = +d.rev || 0;
     out.npcs = (Array.isArray(d.npcs) ? d.npcs : []).map(tidyRec).filter(Boolean).slice(0, 300);
     out.encounters = (Array.isArray(d.encounters) ? d.encounters : []).filter(e => e && e.id).slice(0, 60).map(e => ({
       id: str(e.id, 40), name: str(e.name, 60), notes: str(e.notes, 4000),
@@ -76,25 +93,141 @@ const GM = (() => {
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
-  function write() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
-  function get() { if (!data) data = tidy(read(KEY)); return data; }
-  // A real change: stamp it, keep it, and let the cloud know.
-  function save() {
-    get().rev = Date.now();
-    write();
-    if (hooks.changed) hooks.changed();
+  function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  const pick = (d, fields) => { const o = {}; fields.forEach(k => { o[k] = d[k]; }); return o; };
+  const isBlank = d => !(d.npcs || []).length && !(d.encounters || []).length && !d.notes && !(d.jobs || []).length;
+  // The single store of before, split once: its library becomes the
+  // library and the rest the desk of the campaign then picked. Each keeps
+  // the old stamp, so two devices that held the same copy agree.
+  function split() {
+    if (localStorage.getItem(SPLIT)) return;
+    const old = read(OLD);
+    if (old && typeof old === 'object') {
+      const d = tidy(old), rev = +old.rev || 0, to = hooks.firstDesk ? hooks.firstDesk() || '' : '';
+      if (!read(LIB)) keep(LIB, Object.assign({ rev }, pick(d, LIB_FIELDS)));
+      if (!read(deskKey(to))) keep(deskKey(to), Object.assign({ rev }, pick(d, DESK_FIELDS)));
+    }
+    try { localStorage.setItem(SPLIT, '1'); } catch (e) {}
   }
-  // For cloud.js: this device's copy, and taking a newer one from elsewhere.
-  function exportForSync() { const d = get(); return { rev: d.rev || 0, json: JSON.stringify(d) }; }
-  function takeFromSync(json, rev) {
+  // Read one part from the device into memory, and note what it was.
+  function loadPart(which, saved) {
+    const d = tidy(saved || {});
+    const fields = which === 'lib' ? LIB_FIELDS : DESK_FIELDS;
+    fields.forEach(k => { data[k] = d[k]; });
+    part[which] = { rev: (saved && +saved.rev) || 0, json: JSON.stringify(pick(data, fields)) };
+  }
+  function get() {
+    if (data) return data;
+    split();
+    data = tidy({});
+    if (deskId === null) deskId = (hooks.desk && hooks.desk()) || '';
+    loadPart('lib', read(LIB));
+    loadPart('desk', read(deskKey(deskId)));
+    return data;
+  }
+  // Use another campaign's desk (its id, or '' for none): the one in use is
+  // already kept, so this only reads. The cloud is asked for that desk.
+  function useDesk(id) {
+    id = id || '';
+    if (data && deskId === id) return false;
+    if (!data) { deskId = id; get(); }
+    else { deskId = id; loadPart('desk', read(deskKey(id))); }
+    if (hooks.changed) hooks.changed();
+    if (hooks.redraw) hooks.redraw();
+    return true;
+  }
+  // Stamp and keep each part that really changed (with the stamp given,
+  // or now).
+  function writeParts(at) {
+    const d = get(), now = Date.now();
+    let changed = false;
+    [['lib', LIB_FIELDS, LIB], ['desk', DESK_FIELDS, deskKey(deskId)]].forEach(([which, fields, key]) => {
+      const json = JSON.stringify(pick(d, fields));
+      if (json === part[which].json) return;
+      const rev = at || Math.max(now, part[which].rev + 1);
+      part[which] = { rev, json };
+      keep(key, Object.assign({ rev }, JSON.parse(json)));
+      changed = true;
+    });
+    return changed;
+  }
+  // A change: keep it, and let the cloud know.
+  function save() {
+    if (writeParts() && hooks.changed) hooks.changed();
+  }
+  // For cloud.js: the parts to sync, each with its own document. A part
+  // taken from the cloud replaces this device's copy (kept once in BACKUP);
+  // a desk taken while another is in use goes only to the device.
+  function take(which, id, json, rev) {
     let theirs = null;
     try { theirs = JSON.parse(json); } catch (e) { return; }
-    const mine = get();
-    if (mine.npcs.length || mine.encounters.length || mine.notes || (mine.jobs || []).length) { try { localStorage.setItem(BACKUP, JSON.stringify(mine)); } catch (e) {} }
-    data = tidy(theirs);
-    data.rev = +rev || data.rev;
-    write();
+    if (!theirs || typeof theirs !== 'object') return;
+    const key = which === 'lib' ? LIB : deskKey(id);
+    const fields = which === 'lib' ? LIB_FIELDS : DESK_FIELDS;
+    const mine = read(key);
+    if (mine && !isBlank(tidy(mine))) keep(BACKUP, { key, at: Date.now(), data: mine });
+    const d = tidy(theirs);
+    keep(key, Object.assign({ rev: +rev || 0 }, pick(d, fields)));
+    if (which === 'lib' || id === deskId) {
+      loadPart(which, read(key));
+      if (hooks.redraw) hooks.redraw();
+    }
+  }
+  function parts() {
+    get();
+    const id = deskId;
+    return [
+      { doc: 'lib', get: () => ({ rev: part.lib.rev, json: part.lib.json }), set: (json, rev) => take('lib', '', json, rev), adopt },
+      { doc: deskDoc(id),
+        get: () => (id === deskId ? { rev: part.desk.rev, json: part.desk.json } : (s => ({ rev: (s && +s.rev) || 0, json: JSON.stringify(pick(tidy(s || {}), DESK_FIELDS)) }))(read(deskKey(id)))),
+        set: (json, rev) => take('desk', id, json, rev) },
+    ];
+  }
+  // The cloud has only the single store of before (a device that has not
+  // split yet wrote it): split that, into parts this device has nothing in.
+  function adopt(json, rev) {
+    let old = null;
+    try { old = JSON.parse(json); } catch (e) { return; }
+    const d = tidy(old), r = +rev || 0;
+    get();
+    if (!part.lib.rev && isBlank(pick(data, LIB_FIELDS))) { LIB_FIELDS.forEach(k => { data[k] = d[k]; }); part.lib.json = ''; }
+    if (!part.desk.rev && isBlank(pick(data, DESK_FIELDS))) { DESK_FIELDS.forEach(k => { data[k] = d[k]; }); part.desk.json = ''; }
+    // Keep the old stamp, so other devices that split the same copy agree.
+    writeParts(r || 0);
     if (hooks.redraw) hooks.redraw();
+  }
+
+  // ── A campaign's prep as a file ──
+  const FILE_KIND = 'swrpg-gm-campaign';
+  function exportFile() {
+    const d = get();
+    return { kind: FILE_KIND, v: 1, at: new Date().toISOString(),
+      campaign: { id: deskId, name: (hooks.deskName && hooks.deskName(deskId)) || '' },
+      desk: clone(pick(d, DESK_FIELDS)), library: clone(pick(d, LIB_FIELDS)) };
+  }
+  // What a file would do: null when it is not one of these.
+  function readFile(obj) {
+    if (!obj || typeof obj !== 'object' || obj.kind !== FILE_KIND || !obj.desk) return null;
+    const desk = tidy(obj.desk), lib = tidy(obj.library || {}), have = new Set(get().npcs.map(r => r.id));
+    const fresh = lib.npcs.filter(r => !have.has(r.id));
+    return { desk, fresh, name: str(obj.campaign && obj.campaign.name, 60),
+      counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, npcs: lib.npcs.length, fresh: fresh.length } };
+  }
+  // Replace this desk with the file's, and add the file's library entries
+  // that are not already in this one. Gives how many were added.
+  function importFile(obj) {
+    const f = readFile(obj);
+    if (!f) return -1;
+    const d = get();
+    // What it replaces is kept once, as a copy that lost a sync is.
+    if (!isBlank(pick(d, DESK_FIELDS))) keep(BACKUP, { key: deskKey(deskId), at: Date.now(), data: Object.assign({ rev: part.desk.rev }, pick(d, DESK_FIELDS)) });
+    DESK_FIELDS.forEach(k => { d[k] = f.desk[k]; });
+    const room = Math.max(0, 300 - d.npcs.length), add = f.fresh.slice(0, room);
+    d.npcs = d.npcs.concat(add);
+    _view = 'table'; _undo = []; _note = '';
+    save();
+    if (hooks.redraw) hooks.redraw();
+    return add.length;
   }
 
   // ── Records ────────────────────────────────────────────────────────────
@@ -507,6 +640,7 @@ const GM = (() => {
     if (enc && it && followRound(enc, it)) save();
     const none = what => `<div class="gm-note">Open a campaign on the Campaign tab to ${what}.</div>`;
     return `
+      ${deskId ? '' : '<div class="gm-note">No campaign is open, so the notes, encounters and jobs here are kept apart from every campaign\'s. Each campaign has its own.</div>'}
       ${T ? partyHtml(T) : ''}
       ${T ? hooks.tools(T, ['session']) : none('roll the group\'s Obligation or Duty check against your players\' characters')}
       <div class="settings-section-label">Session notes</div>
@@ -639,6 +773,91 @@ const GM = (() => {
     _view = 'table';
     save();
     return true;
+  }
+
+  // ── Data: the Campaign tab's subtab ────────────────────────────────────
+  const clock = at => new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  function syncLine() {
+    const st = hooks.syncStatus ? hooks.syncStatus() : null;
+    if (!st || !st.on) return '<span class="gm-sync-off">Not signed in: your prep is on this device only. Sign in under Settings to keep it in your account.</span>';
+    if (st.busy) return '<span class="gm-sync-busy">Syncing&hellip;</span>';
+    if (st.err) return `<span class="gm-sync-err">Couldn't sync: ${esc(st.err)}</span>`;
+    return st.at ? `<span class="gm-sync-ok">In step with your account, as of ${esc(clock(st.at))}.</span>` : '<span>Not synced yet on this visit.</span>';
+  }
+  function dataHtml() {
+    const d = get(), name = deskId ? (hooks.deskName && hooks.deskName(deskId)) || 'This campaign' : '';
+    const st = hooks.syncStatus ? hooks.syncStatus() : null;
+    const n = (k, one, many) => `${d[k].length} ${d[k].length === 1 ? one : many}`;
+    return `
+      <div class="gm-note gm-desk">${deskId ? `Prep for <b>${esc(name)}</b>` : 'No campaign is open, so this is the prep kept apart from every campaign\'s.'}
+        <small>${[n('encounters', 'encounter', 'encounters'), n('jobs', 'job', 'jobs'), d.notes ? 'session notes' : 'no session notes'].join(' &middot; ')}, and ${n('npcs', 'dossier', 'dossiers')} shared by all your campaigns.</small></div>
+      <div class="settings-section-label">Sync</div>
+      <p class="cloud-note">Your prep lives on this device and, while you are signed in, in your account too, so it follows you to your other devices. It goes up by itself a moment after each change. Sync now does it at once, and brings in anything newer from your other devices.</p>
+      <div class="gm-bar">
+        <button type="button" class="btn btn-primary btn-sm" data-gm-data="sync"${st && st.on && !st.busy ? '' : ' disabled'}>Sync now</button>
+        <span class="gm-sync" data-gm-sync role="status">${syncLine()}</span>
+      </div>
+      <div class="settings-section-label">Backup and restore</div>
+      <p class="cloud-note">An export is this campaign's prep as one file: its session notes, encounters (with the fight on the Table) and job log, plus the dossiers every campaign shares. Keep it as a copy, or use it to move the prep to a device that is not signed in to your account.</p>
+      <p class="cloud-note">Importing a file replaces this campaign's notes, encounters and job log with the file's, and adds the file's dossiers you do not already have. Nothing is taken out of your dossiers.</p>
+      <div class="gm-bar">
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-data="export">Export campaign data</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-gm-data="import">Import campaign data</button>
+      </div>`;
+  }
+  const slug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  function dataAct(b) {
+    const a = b.dataset.gmData;
+    if (a === 'sync') {
+      if (!hooks.syncNow) return;
+      hooks.syncNow();
+      syncShown();
+    } else if (a === 'export') {
+      const file = exportFile();
+      const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), link = document.createElement('a');
+      link.href = url;
+      const day = new Date(), ymd = [day.getFullYear(), day.getMonth() + 1, day.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+      link.download = `${slug(file.campaign.name) || (deskId ? 'campaign' : 'no-campaign')}_gm_${ymd}.json`;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } else if (a === 'import') {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = '.json,application/json';
+      input.addEventListener('change', () => {
+        const f = input.files && input.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          let obj = null;
+          try { obj = JSON.parse(reader.result); } catch (e) { obj = null; }
+          const info = readFile(obj);
+          if (!info) { hooks.notice('That file is not a campaign export from this app.'); return; }
+          const c = info.counts, here = deskId ? `${(hooks.deskName && hooks.deskName(deskId)) || 'this campaign'}'s` : 'the no-campaign';
+          const what = [`${c.encounters} ${c.encounters === 1 ? 'encounter' : 'encounters'}`, `${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'}`, c.notes ? 'session notes' : 'no session notes'].join(', ');
+          hooks.ask(`Replace ${here} notes, encounters and job log with the file's${info.name ? ` (from "${info.name}")` : ''}: ${what}? ${c.fresh ? `${c.fresh} of its ${c.npcs} dossiers are new to you and are added.` : 'Its dossiers are all in yours already.'}`, () => {
+            const added = importFile(obj);
+            hooks.notice(`Imported.${added > 0 ? ` ${added} ${added === 1 ? 'dossier' : 'dossiers'} added.` : ''}${added < c.fresh ? ' Your dossiers are full (300), so some were left out.' : ''}`);
+          });
+        };
+        reader.readAsText(f);
+      });
+      input.click();
+    }
+  }
+  // The sync line follows the cloud while the Data view is open.
+  function syncShown() {
+    const el = typeof document !== 'undefined' && document.querySelector('[data-gm-sync]');
+    if (!el) return;
+    el.innerHTML = syncLine();
+    const btn = document.querySelector('[data-gm-data="sync"]'), st = hooks.syncStatus ? hooks.syncStatus() : null;
+    if (btn) btn.disabled = !(st && st.on && !st.busy);
+  }
+  function renderData(root) {
+    root.innerHTML = dataHtml();
+    if (root._gmDataWired) return;
+    root._gmDataWired = true;
+    root.addEventListener('click', e => { const b = e.target.closest('[data-gm-data]'); if (b) dataAct(b); });
   }
 
   // ── Buttons and fields ─────────────────────────────────────────────────
@@ -783,7 +1002,7 @@ const GM = (() => {
   }
 
   function init(h) { hooks = h || {}; }
-  return { init, render, find, get, save, exportForSync, takeFromSync, foeView, tidy, buildEncounter, openEncounter,
+  return { init, render, find, get, save, parts, useDesk, desk: () => (get(), deskId), exportFile, readFile, importFile, renderData, syncShown, foeView, tidy, buildEncounter, openEncounter,
     showView(v) { _view = v === 'encounters' ? 'encounters' : 'table'; },
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();

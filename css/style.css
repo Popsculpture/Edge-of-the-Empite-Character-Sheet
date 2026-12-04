@@ -7335,3 +7335,8 @@ html.vp-mobile .crew-inner, .vp-mobile .crew-inner { margin: 0; width: 100vw; ma
 .gm-fight-notes { margin: 8px 0; white-space: pre-wrap; }
 .hn-page .hn-page-inner { display: flex; flex-direction: column; max-width: 760px; height: min(620px, 68vh); min-height: 360px; }
 html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
+.gm-desk b { color: var(--text); }
+.gm-desk small { display: block; margin-top: 4px; }
+.gm-sync { font-size: 0.8rem; color: var(--muted); }
+.gm-sync-ok { color: #4bd5a0; }
+.gm-sync-err { color: #d6493a; }
