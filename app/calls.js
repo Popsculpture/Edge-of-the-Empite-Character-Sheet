@@ -37,6 +37,47 @@ const Calls = (() => {
       .sort((a, b) => (a.at || 0) - (b.at || 0));
   }
 
+  // ── The GM's log ──
+  // Each roll that comes back is kept on the campaign's desk (app/gm.js,
+  // 'rolls'), newest last; the call itself is then cleared from the cloud.
+  // A roll from a scene's check names it in src ('scene:<scene>:<check>'),
+  // and shows under that check.
+  const LOG_MAX = 80;
+  const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+  const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(+v) || 0));
+  function tidyEntry(e) {
+    if (!e || typeof e !== 'object' || !e.id || !e.result || typeof e.result !== 'object') return null;
+    const r = e.result, dice = {};
+    DICE_ORDER.forEach(([k]) => { const n = int((r.dice || {})[k], 0, 30); if (n) dice[k] = n; });
+    return {
+      id: s(e.id, 40), src: s(e.src, 80), group: s(e.group, 40), who: s(e.who, 80), uid: s(e.uid, 128),
+      skill: s(e.skill, 40), difficulty: int(e.difficulty, 0, 5), text: s(e.text, 200),
+      result: { s: int(r.s, -99, 99), a: int(r.a, -99, 99), tr: int(r.tr, 0, 30), de: int(r.de, 0, 30), lt: int(r.lt, 0, 30), dk: int(r.dk, 0, 30), dice, label: s(r.label, 80) },
+      at: int(e.at, 0, 1e14), rolledAt: int(e.rolledAt, 0, 1e14),
+    };
+  }
+  function tidyLog(list) {
+    const seen = new Set(), out = [];
+    (Array.isArray(list) ? list : []).forEach(e => { const t = tidyEntry(e); if (t && !seen.has(t.id)) { seen.add(t.id); out.push(t); } });
+    return out.slice(-LOG_MAX);
+  }
+  // A rolled call, as the log keeps it.
+  function entryOf(c) {
+    return tidyEntry({ id: c.id, src: c.src, group: c.group, who: c.charName, uid: c.to, skill: c.skill, difficulty: c.difficulty,
+      text: c.text, result: c.result, at: c.at, rolledAt: c.rolledAt });
+  }
+  // Add the rolled calls the log does not have yet. Gives back the ids of
+  // every rolled call now in the log (to clear from the cloud).
+  function logRolled(log, calls) {
+    const have = new Set(log.map(e => e.id)), kept = [];
+    (calls || []).filter(c => c && c.status === 'rolled' && c.result).forEach(c => {
+      if (!have.has(c.id)) { const e = entryOf(c); if (!e) return; log.push(e); have.add(c.id); }
+      kept.push(c.id);
+    });
+    if (log.length > LOG_MAX) log.splice(0, log.length - LOG_MAX);
+    return kept;
+  }
+
   // ── The player's side, in the browser ──
   // hooks: view() (Cloud.table.view), playing() (in Play mode),
   // charId() (the character on this device), seed(skill) (its dice for a
@@ -85,7 +126,7 @@ const Calls = (() => {
   }
   function init(h) { hooks = h; update(); }
 
-  const api = { DIFFS, title, summary, diceLine, waiting, init, update, open };
+  const api = { DIFFS, LOG_MAX, title, summary, diceLine, waiting, tidyLog, entryOf, logRolled, init, update, open };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   return api;
 })();

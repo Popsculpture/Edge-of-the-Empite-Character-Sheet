@@ -48,7 +48,7 @@ const GM = (() => {
   const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
   const deskKey = id => 'sw_gm_desk_' + (id || 'none');
   const deskDoc = id => 'desk_' + (id || 'none');
-  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene'];
+  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene', 'rolls'];
   let data = null, hooks = {};
   // Which desk is in memory, and each part's stamp and what was last kept.
   let deskId = null;
@@ -58,7 +58,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '' }; }
+  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '', rolls: [] }; }
   const LIST_KEYS = ['adv', 'ally', 'npc'];
   // A portrait: a small picture, nothing else.
   const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -114,6 +114,8 @@ const GM = (() => {
     // Scenes (app/scenes.js knows their shape), and the one open.
     out.scenes = typeof Scenes !== 'undefined' ? Scenes.tidy(d.scenes) : (Array.isArray(d.scenes) ? d.scenes : []);
     out.scene = out.scenes.some(s => s.id === d.scene) ? d.scene : (out.scenes[0] ? out.scenes[0].id : '');
+    // Rolls the players sent back for checks the GM called for (app/calls.js).
+    out.rolls = typeof Calls !== 'undefined' ? Calls.tidyLog(d.rolls) : (Array.isArray(d.rolls) ? d.rolls : []);
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
@@ -787,20 +789,38 @@ const GM = (() => {
           <label class="sc-edit-steps"><span>Most</span><input class="contact-input sc-max" type="number" min="0" max="999" inputmode="numeric" data-gm-field="sc-trk-max" ${id} value="${t.max || ''}" placeholder="None" aria-label="The most it can reach (blank for no limit)"></label>
         </div>`;
   }
-  // Who this check was called for, and how each roll came out.
+  // Who this check was called for, and how each roll came out: calls still
+  // waiting (from the table), then the rolls logged on the desk.
   function callsHtml(sc, x, T) {
     const src = `scene:${sc.id}:${x.id}`;
-    const list = ((T && T.calls) || []).filter(c => c.src === src);
-    if (!list.length) return '';
-    return `<ul class="sc-calls">${list.map(c => {
-      const done = c.status === 'rolled' && c.result;
-      const r = done ? c.result : null;
-      const cls = r ? (r.s > 0 ? ' ok' : ' bad') : '';
-      return `<li class="sc-call-row${cls}"><b>${esc(c.charName || 'A player')}</b>
-          <span class="sc-call-out">${r ? esc(Calls.summary(r)) : '<i>Waiting for the roll</i>'}</span>
-          ${r && Calls.diceLine(r.dice) ? `<small>${esc(Calls.diceLine(r.dice))}</small>` : ''}
-          <button type="button" class="sc-x" data-gm-act="sc-call-drop" data-call="${esc(c.id)}" aria-label="${done ? 'Clear this roll' : 'Take this call back'}" title="${done ? 'Clear' : 'Take it back'}">&times;</button></li>`;
-    }).join('')}</ul>`;
+    const waiting = ((T && T.calls) || []).filter(c => c.src === src && c.status === 'waiting');
+    const rolled = get().rolls.filter(e => e.src === src);
+    if (!waiting.length && !rolled.length) return '';
+    return `<ul class="sc-calls">${waiting.map(c => `<li class="sc-call-row"><b>${esc(c.charName || 'A player')}</b>
+          <span class="sc-call-out"><i>Waiting for the roll</i></span>
+          <button type="button" class="sc-x" data-gm-act="sc-call-drop" data-call="${esc(c.id)}" aria-label="Take this call back" title="Take it back">&times;</button></li>`).join('')}${
+      rolled.map(e => rollRowHtml(e, 'sc-roll-drop')).join('')}</ul>`;
+  }
+  // One logged roll: who, how it came out, the dice.
+  function rollRowHtml(e, act) {
+    const r = e.result;
+    return `<li class="sc-call-row ${r.s > 0 ? 'ok' : 'bad'}"><b>${esc(e.who || 'A player')}</b>
+          <span class="sc-call-out">${esc(Calls.summary(r))}</span>
+          ${Calls.diceLine(r.dice) ? `<small>${esc(Calls.diceLine(r.dice))}</small>` : ''}
+          <button type="button" class="sc-x" data-gm-act="${act}" data-id="${esc(e.id)}" aria-label="Remove this roll from the log" title="Remove">&times;</button></li>`;
+  }
+  // Rolls that came back (Cloud: rolled calls): kept on the desk. Gives
+  // back the ids now logged, for the cloud to clear.
+  function logRolls(calls) {
+    const d = get(), before = d.rolls.length;
+    const ids = Calls.logRolled(d.rolls, calls);
+    if (d.rolls.length !== before || ids.length) save();
+    return ids;
+  }
+  function dropRoll(id) {
+    const d = get(), n = d.rolls.length;
+    d.rolls = d.rolls.filter(e => e.id !== id);
+    if (d.rolls.length !== n) save();
   }
   function checkHtml(x, T, sc) {
     const id = `data-id="${esc(x.id)}"`;
@@ -814,7 +834,7 @@ const GM = (() => {
             `<option value="${i}"${i === x.diff ? ' selected' : ''}>${n}</option>`).join('')}</select>
           <input class="contact-input sc-text" data-gm-field="sc-chk-text" ${id} value="${esc(x.text)}" maxlength="200" placeholder="What success buys" aria-label="What success buys">
           <span class="sc-check-acts">
-            ${T ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-call" ${id} title="Every player's dice tray opens with this check loaded">Call for it</button>` : ''}
+            ${T ? `<button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-call" ${id} title="Fill in Call for it in your dice tray; then pick who rolls">Call for it</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-del" ${id} aria-label="Remove this check">&times;</button>
           </span>
           ${T && sc ? callsHtml(sc, x, T) : ''}
@@ -851,7 +871,7 @@ const GM = (() => {
           <button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-trk-add">Add</button></span>
       </div>` : ''}
       <div class="settings-section-label">Checks<span class="sell-count">${sc.checks.length}</span></div>
-      <p class="cloud-note">Roll puts the difficulty in the dice tray, for you to add the character's dice to.${T ? ' Call for it opens every player\'s dice tray with the check loaded from their own sheet; their rolls come back here.' : ''}</p>
+      <p class="cloud-note">Roll puts the difficulty in the dice tray, for you to add the character's dice to.${T ? ' Call for it fills in your dice tray\'s Call for it: pick a player or the whole party, and their tray opens with the check loaded from their own sheet. Their rolls come back here.' : ''}</p>
       <datalist id="sc-skills">${(typeof SW !== 'undefined' && SW.skills ? SW.skills : []).map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
       <div class="sc-checks">${sc.checks.map(x => checkHtml(x, T, sc)).join('') || '<div class="cart-empty">No checks yet.</div>'}</div>
       ${sc.checks.length < Scenes.LIMITS.checks ? '<div class="gm-bar"><button type="button" class="btn btn-secondary btn-sm" data-gm-act="sc-chk-add">Add a check</button></div>' : ''}
@@ -910,13 +930,13 @@ const GM = (() => {
       const x = sc.checks.find(y => y.id === id);
       if (!x || !hooks.call) return true;
       if (!x.skill) { hooks.notice('Give the check a skill first.'); return true; }
-      const check = { skill: x.skill, difficulty: x.diff, text: x.text, src: `scene:${sc.id}:${x.id}` };
-      hooks.call(check).then(n => { _scNote = `Called for ${Calls.title(check)}: ${n} player${n === 1 ? '' : 's'} to roll.`; hooks.redraw(); },
-        err => hooks.notice((err && err.message) || String(err)));
+      hooks.call({ skill: x.skill, difficulty: x.diff, text: x.text, src: `scene:${sc.id}:${x.id}` });
       return true;
     } else if (a === 'sc-call-drop') {
       if (hooks.dropCall) hooks.dropCall(b.dataset.call).catch(err => hooks.notice((err && err.message) || String(err)));
       return true;
+    } else if (a === 'sc-roll-drop') {
+      dropRoll(id);
     } else if (a === 'sc-npc-add') {
       const r = d.npcs.find(x => x.id === val('sc-npc'));
       if (!r || sc.npcs.includes(r.id) || sc.npcs.length >= Scenes.LIMITS.npcs) return true;
@@ -1483,7 +1503,7 @@ const GM = (() => {
     showView(v) { _view = viewOf(v); },
     // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
     dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),
-    showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights,
+    showDossiers(list) { if (LIST_KEYS.includes(list)) _dos = list; }, newNpc, addNpc, setFace, fights, logRolls, dropRoll, rolls: () => get().rolls,
     isDown, applyHit, critFoe, dropMinion, tickRound, followRound, remember, relabel, undo };
 })();
 

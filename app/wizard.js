@@ -1949,6 +1949,8 @@ const Wizard = (() => {
     document.body.classList.toggle('gm-mode', inGm);
     // Creation has its own page shape (the bench: see renderRail, renderDraft).
     document.body.classList.toggle('create-mode', !inPlay && !inGm);
+    // Game Master mode's floating dice button comes and goes with the mode.
+    if (typeof GMCalls !== 'undefined') GMCalls.update();
     document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference', 'equip', 'vehicle', 'review'].includes(STEPS[state.step].id));
     if (inPlay || inGm) setBenchOpen(null);
     syncAutoTheme();
@@ -9812,6 +9814,7 @@ const Wizard = (() => {
       });
       Cloud.table.onChange(Calls.update);
     }
+    if (typeof GMCalls !== 'undefined') Cloud.table.onChange(GMCalls.update);
     document.addEventListener('change', e => {
       const f = e.target.closest && e.target.closest('[data-duty-val]');
       if (!f) return;
@@ -10696,13 +10699,26 @@ const Wizard = (() => {
         } catch (err) { askNotice((err && err.message) || String(err)); }
       },
       goto: id => { const ix = STEPS.findIndex(s => s.id === id); if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); } },
-      // A scene's check, called for: every player with a character here
-      // gets it in their dice tray (app/calls.js).
-      call: check => {
-        const v = Cloud.table.view();
-        return Cloud.table.callCheck(check, (v.members || []).filter(m => m.charId).map(m => m.uid));
-      },
+      // A scene's check, called for: it fills in Call for it in the GM's
+      // dice tray, where the GM picks who rolls (app/gmcalls.js).
+      call: check => { if (typeof GMCalls !== 'undefined') GMCalls.openForm(check); },
       dropCall: id => Cloud.table.dropCall(id),
+    });
+    if (typeof GMCalls !== 'undefined') GMCalls.init({
+      table: () => { const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null; return tv && tv.table && tv.table.role === 'gm' ? tv : null; },
+      call: (check, uids) => Cloud.table.callCheck(check, uids),
+      drop: id => Cloud.table.dropCall(id),
+      // Rolls are kept on the desk of the campaign they came from.
+      log: calls => { const tv = Cloud.table.view(); return tv.table && GM.desk() === tv.table.id ? GM.logRolls(calls) : []; },
+      rolls: () => GM.rolls(),
+      dropRoll: id => GM.dropRoll(id),
+      show: () => document.body.classList.add('dc-anywhere'),
+      hide: () => document.body.classList.remove('dc-anywhere'),
+      icon: Sheet.DICE_ICON,
+      redraw: () => {
+        const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
+        if (getPlayMode() === 'gm' && !typing) { const y = window.scrollY; render(); window.scrollTo(0, y); }
+      },
     });
     if (typeof GMShops !== 'undefined') GMShops.init({
       lib: () => GM.get(), save: () => GM.save(),

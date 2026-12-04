@@ -137,6 +137,24 @@ test('the player app names the check, sums up the roll, and finds what waits for
   assert.deepEqual(Calls.waiting(Object.assign({}, view, { table: { role: 'gm' } }), 'c1'), []);
 });
 
+test('the GM keeps each roll that comes back once, and says which calls to clear', () => {
+  const Calls = require('../app/calls.js');
+  const rolled = (id, extra) => Object.assign({ id, to: 'ann', charName: 'Mannix', skill: 'Cool', difficulty: 2, text: 'Hold your nerve', src: 'scene:s1:k1',
+    group: 'g1', at: 1, rolledAt: 2, status: 'rolled', result: { s: 1, a: 0, tr: 0, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'Cool check' } }, extra);
+  const log = [];
+  assert.deepEqual(Calls.logRolled(log, [rolled('a'), { id: 'w', status: 'waiting' }, rolled('b', { src: '' })]), ['a', 'b']);
+  assert.equal(log.length, 2);
+  assert.deepEqual(log[0], { id: 'a', src: 'scene:s1:k1', group: 'g1', who: 'Mannix', uid: 'ann', skill: 'Cool', difficulty: 2, text: 'Hold your nerve',
+    result: { s: 1, a: 0, tr: 0, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'Cool check' }, at: 1, rolledAt: 2 });
+  assert.deepEqual(Calls.logRolled(log, [rolled('a')]), ['a'], 'one already kept is still to be cleared');
+  assert.equal(log.length, 2, 'but not kept twice');
+  const many = Array.from({ length: 90 }, (_, i) => rolled('r' + i));
+  Calls.logRolled(log, many);
+  assert.equal(log.length, Calls.LOG_MAX);
+  assert.equal(log[log.length - 1].id, 'r89', 'the newest are kept');
+  assert.deepEqual(Calls.tidyLog([log[0], log[0], { id: 'x' }, null]).length, 1, 'tidying drops repeats and entries with no roll');
+});
+
 test('a roll is tidied to whole numbers in range and known dice', () => {
   assert.deepEqual(Cloud.tidyCallRoll({ s: 2.4, a: -300, tr: '1', dice: { ability: 2, wild: 4, force: 0 }, label: '  A   check ' }),
     { s: 2, a: -99, tr: 1, de: 0, lt: 0, dk: 0, dice: { ability: 2 }, label: 'A check' });

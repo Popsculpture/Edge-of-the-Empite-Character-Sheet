@@ -1535,7 +1535,9 @@ const Dice = (() => {
 
   return { lastCraft: () => lastCraft, init, setPoolFromUpgrade, addDie, clearPool, open: flash, close, isOpen, quickRoll,
     setOptions, setOpt, effective: effPool, hitDamage, hitQualities, critPlan, setForceProvider,
-    holdCall, setPending, heldCall, dropCall };
+    holdCall, setPending, heldCall, dropCall,
+    // What the tray holds now: for the GM's Call for it (app/gmcalls.js).
+    context: () => ({ skill: ctxSkill, difficulty: pool.difficulty, note: gearNote, label: labelText }) };
 })();
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', Dice.init);

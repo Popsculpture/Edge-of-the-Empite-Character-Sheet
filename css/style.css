@@ -1970,6 +1970,25 @@ body.on-craft #app { padding-bottom: 200px; }
 .dc-call-open { border-color: var(--accent); color: var(--accent); }
 .dc-call-send { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .dc-call-err { color: var(--danger, #e66); font-size: 0.74rem; }
+/* The GM's Call for it, in the tray (app/gmcalls.js). */
+.dcg-toggle { display: none; }
+body.gm-mode .dcg-toggle { display: inline-flex; }
+.dcg-toggle.on { border-color: var(--accent); color: var(--accent); }
+.dcg { margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--accent-border, var(--border)); border-radius: 6px; font-size: 0.8rem; }
+.dcg[hidden], body:not(.gm-mode) .dcg, .dc-console.min .dcg { display: none; }
+.dcg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.dcg-head b { color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7rem; }
+.dcg-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.dcg-form .dcg-skill { flex: 0 1 190px; min-width: 0; }
+.dcg-form .dcg-diff { flex: 0 0 auto; }
+.dcg-form .dcg-text { flex: 1 1 220px; min-width: 0; }
+.dcg-from { color: var(--muted); font-size: 0.72rem; margin-top: 4px; }
+.dcg-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.dcg-lab { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.dcg-empty { color: var(--muted); font-style: italic; }
+.dcg-note { color: var(--accent); font-size: 0.75rem; min-height: 1em; margin-top: 4px; }
+.dcg-sub { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 6px 0 3px; }
+.dcg-lists .sc-calls { margin: 0; }
 .dc-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 /* Top and right padding leave room for the minus badge, which pokes out past
    each chip's corner and would otherwise be clipped by the scrolling pool. */
@@ -5422,6 +5441,10 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 }
 .ch-dock.left .ch-head-n { right: auto; left: -4px; }
 .ch-dock:not(.open) .ch-head-n:not(.ch-head-all), .ch-dock.open .ch-head-all { display: none; }
+/* Game Master mode's floating dice button (app/gmcalls.js). */
+.gm-dice-head > i { display: grid; place-items: center; }
+.gm-dice-head > i svg { width: 30px; height: 30px; color: var(--text); }
+body.home-open .gm-dice-dock { display: none; }
 .ch-drop {
   position: fixed; left: 50%; bottom: 110px; z-index: 1255; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%;
   display: grid; place-items: center; background: rgba(10, 14, 21, 0.85); border: 2px solid var(--border);
