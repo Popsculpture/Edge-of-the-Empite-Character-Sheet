@@ -43,7 +43,7 @@ test('an old character keeps its crystal and gets the rest set', () => {
 
 test('anything unknown falls back', () => {
   const s = S.normalise({ crystal: 'plaid', crystal2: 7, saber: { hilt: 'vintage-99', fx: 'disco', size: 'xl', beam: 4, pattern: 9 } });
-  assert.equal(s.crystal, '');
+  assert.equal(s.crystal, 'blue');
   assert.equal(s.crystal2, 'white');
   assert.deepEqual({ ...s.saber }, { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333, pattern: 0 });
 });

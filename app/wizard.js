@@ -675,7 +675,7 @@ const Wizard = (() => {
       places:             [], // the character's own map places: [{id, name, kind: 'planet'|'station', grid: 'R-16', region}]
       starLogs:           [], // notes pinned to the galaxy map: [{id, kind, title, note, x, y, t}]
       jobs:               [], // the Job Board tab: [{id, title, client, pay, status, note, t, paidT}]
-      crystal:            '', // kyber crystal, primary colour: most of the blade, and the app's accent ('' = the skin's accent)
+      crystal:            'blue', // kyber crystal, primary colour: most of the blade (sabers.js)
       crystal2:           'white', // kyber crystal, secondary colour: the blade's core
       saber:              { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 }, // the lightsaber switches (sabers.js)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}

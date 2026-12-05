@@ -51,11 +51,11 @@ const Sabers = (() => {
   const hiltOf = id => HILTS.find(h => h.id === id) || HILTS.find(h => h.id === DEFAULT_HILT) || HILTS[0];
 
   // The character's lightsaber, with anything missing or unknown set right.
-  // Primary '' follows the skin's accent colour.
+  // An unknown or missing primary is blue (Kenobi’s Valor).
   function look(state) {
     const s = state || {}, sb = s.saber && typeof s.saber === 'object' ? s.saber : {};
     return {
-      p: KEYS.includes(s.crystal) ? s.crystal : '',
+      p: KEYS.includes(s.crystal) ? s.crystal : 'blue',
       s: KEYS.includes(s.crystal2) ? s.crystal2 : 'white',
       hilt: hiltOf(sb.hilt).id,
       fx: EFFECTS.some(e => e[0] === sb.fx) ? sb.fx : 'steady',
@@ -72,7 +72,7 @@ const Sabers = (() => {
     s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, pattern: l.pattern };
     return s;
   }
-  function label(k) { const c = crystal(k); return c ? `${c[3]}, ${c[1].toLowerCase()}` : 'Match the skin'; }
+  function label(k) { const c = crystal(k); return `${c[3]}, ${c[1].toLowerCase()}`; }
 
   // ── Effects that need a nudge from script ──────────────────────────────
   // Unstable re-seeds its noise a few times a second; Flowing slides its
@@ -141,7 +141,7 @@ const Sabers = (() => {
     if (typeof document === 'undefined') return;
     const l = look(state), root = document.documentElement, st = root.style;
     defs();
-    st.setProperty('--kp', l.p ? crystal(l.p)[2] : 'var(--accent)');
+    st.setProperty('--kp', crystal(l.p)[2]);
     st.setProperty('--ks', crystal(l.s)[2]);
     root.classList.toggle('kp-black', l.p === 'black');
     root.classList.toggle('ks-black', l.s === 'black');
@@ -223,7 +223,6 @@ const Sabers = (() => {
   function swatch(role, key, cur) {
     const c = crystal(key), on = cur === key;
     const name = role === 'p' ? 'Primary' : 'Secondary';
-    if (!c) return `<button type="button" class="crystal skin${on ? ' on' : ''}" data-sb-p="" style="--c:var(--accent)" aria-pressed="${on}" aria-label="${name}: match the skin" title="Match the skin"><i></i></button>`;
     return `<button type="button" class="crystal${key === 'black' ? ' black' : ''}${on ? ' on' : ''}" data-sb-${role}="${key}" style="--c:${c[2]}" aria-pressed="${on}" aria-label="${name}: ${esc(label(key))}" title="${esc(label(key))}"><i></i></button>`;
   }
   // ── The character's own kyber crystal (Settings > Lightsaber) ─────────
@@ -412,7 +411,7 @@ const Sabers = (() => {
     };
     requestAnimationFrame(frame);
   }
-  const crystalNote = l => `<span><b>${esc(l.p ? crystal(l.p)[3] : 'The skin’s colour')}</b>${l.p ? ` &middot; ${crystal(l.p)[1].toLowerCase()}` : ''}, the blade</span>` +
+  const crystalNote = l => `<span><b>${esc(crystal(l.p)[3])}</b> &middot; ${crystal(l.p)[1].toLowerCase()}, the blade</span>` +
     `<span><b>${esc(crystal(l.s)[3])}</b> &middot; ${crystal(l.s)[1].toLowerCase()}, the core</span>`;
   const beamPx = l => {
     const px = Math.max(1.5, SIZES.find(z => z[0] === l.size)[2] * l.beam);
@@ -440,14 +439,14 @@ const Sabers = (() => {
           </div>
           <div class="sb-crystals">
             <span class="sb-lbl">Primary<small>Most of the blade</small></span>
-            <div class="crystal-row">${swatch('p', '', l.p)}${KEYS.map(k => swatch('p', k, l.p)).join('')}</div>
+            <div class="crystal-row">${KEYS.map(k => swatch('p', k, l.p)).join('')}</div>
             <span class="sb-lbl">Secondary<small>The core</small></span>
             <div class="crystal-row">${KEYS.map(k => swatch('s', k, l.s)).join('')}</div>
           </div>
           <div class="sb-pairs">${PAIRS.map(([name, p, s]) =>
             `<button type="button" class="btn btn-secondary btn-sm sb-pair${l.p === p && l.s === s ? ' on' : ''}" data-sb-pair="${p}/${s}" aria-pressed="${l.p === p && l.s === s}" title="${crystal(p)[1]} with a ${crystal(s)[1].toLowerCase()} core">` +
             `<b><i style="--c:${crystal(p)[2]}"></i><i style="--c:${crystal(s)[2]}"></i></b>${name}</button>`).join('')}</div>
-          <div class="view-toggle-note">The crystal colours the blade only. Match the skin gives the blade the skin’s own colour.</div>
+          <div class="view-toggle-note">The crystal colours the blade only, never the app.</div>
           <div class="settings-section-label">Blade</div>
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Effect</span><span class="fx-row-note" id="sb-fx-note">${esc(EFFECTS.find(e => e[0] === l.fx)[2])}</span></div></div>
           ${seg('fx', EFFECTS, l.fx)}
@@ -515,7 +514,7 @@ const Sabers = (() => {
   // A short line naming the crystal pair (lightsaber weapon cards).
   function crystalLine(state) {
     const l = look(state);
-    return `${esc(l.p ? crystal(l.p)[3] : 'Match the skin')} &middot; core ${esc(crystal(l.s)[3])}`;
+    return `${esc(crystal(l.p)[3])} &middot; core ${esc(crystal(l.s)[3])}`;
   }
 
   return { HILTS, CRYSTALS, KEYS, PAIRS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
