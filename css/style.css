@@ -4618,7 +4618,9 @@ html.vp-xnarrow {
      fringe    worn amber terminal: deep cuts, monospace, CRT scanlines
      rebel     clean orange and white: soft corners, orange top rule, hazard tab
      imperial  hard grey and red: everything square, double frame, grid
-     jedi      calm holocron: rounded, serif, gold hairline, blue glow */
+     jedi      calm holocron: rounded, serif, gold hairline, blue glow
+   The Edge of the Empire skin (eote) has a section of its own at the end of
+   the file. */
 @media screen {
 
   /* The Fringe ------------------------------------------------------------ */
@@ -8148,3 +8150,519 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 .camp-rule-in b { font: 700 0.86rem var(--font-display, inherit); color: var(--text); }
 .camp-rule-in span { font-size: 0.8rem; color: var(--text); line-height: 1.4; }
 .camp-rule-in small { font-size: 0.7rem; color: var(--muted); }
+
+/* ── Edge of the Empire skin ────────────────────────────────────────────────
+   A working spacer's dossier (THEMES.skinEote in wizard.js sets
+   data-skin="eote"): worn steel plates bolted at the corners, sand cargo
+   labels on the section titles, instrument readouts for the numbers, and
+   controls that look like physical keys. Its palette has four accents with a
+   job each:
+     amber  the app accent: the next action, highlights, focus (--accent)
+     rust   selected tabs, label notches, the edge strip on every panel
+     teal   links, rule links and things that are switched on
+     red    damage and trouble (--danger)
+   Wear stays on the page behind the panels; text always sits on a clean
+   surface. Holograms and lightsaber switches keep their own looks. It sits
+   last in the file so it wins over the base rules it re-tunes. */
+@media screen {
+  html[data-skin="eote"] {
+    --eo-rust: #B65F3D; --eo-teal: #69AAA3; --eo-teal-text: #80BDB6; --eo-sand: #B8A383;
+    --eo-ivory: #E9E1CF; --eo-amber: #E5AF55; --eo-red: #D66B60;
+    --eo-well: #1E2122;      /* the dark recess behind readouts and fields */
+    --danger: #EC9084;       /* Alert Red, lifted to read as small text on steel */
+    --success: var(--eo-teal-text);
+    --panel-cut: 0px; --card-cut: 7px;
+    --panel-radius: 3px; --card-radius: 0; --ctl-radius: 3px; --radius: 3px;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+    --font-readout: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
+    scrollbar-color: #68716E #252829;
+  }
+  html[data-skin="eote"] ::selection { background: var(--eo-amber); color: #1d1f20; }
+
+  /* The page: dockyard charcoal with fine grit, a faint brushed grain and a
+     dusty glow from above. The starfield shows only faintly through the haze. */
+  html[data-skin="eote"] body {
+    background-image:
+      radial-gradient(ellipse at 50% -12%, rgba(229, 175, 85, 0.075), transparent 58%),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.35)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .91 0 0 0 0 .86 0 0 0 0 .76 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, rgba(233, 225, 207, 0.012) 0 1px, transparent 1px 4px);
+    background-attachment: fixed;
+  }
+  html[data-skin="eote"] body::before { opacity: 0.16; }
+
+  /* The top bar: a darker steel cowling over a strip of hazard paint. */
+  html[data-skin="eote"] #site-header { background: linear-gradient(180deg, #1c1f20, #2c3132); border-bottom-color: #1a1c1d; }
+  html[data-skin="eote"] #progress-track {
+    background: linear-gradient(180deg, #343a3b, #2c3132);
+    border-bottom: 0;
+    box-shadow: 0 1px 0 #1a1c1d, 0 4px 0 -1px transparent;
+    position: relative;
+  }
+  html[data-skin="eote"] #progress-track::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; pointer-events: none;
+    background: repeating-linear-gradient(-45deg, rgba(229, 175, 85, 0.55) 0 6px, rgba(30, 33, 34, 0.9) 6px 12px);
+    opacity: 0.55;
+  }
+  html[data-skin="eote"] .site-title { letter-spacing: 0.08em; text-transform: uppercase; }
+  html[data-skin="eote"] .site-specs { color: var(--eo-sand); letter-spacing: 0.06em; }
+
+  /* Main tabs: riveted plates; the open one gets a rust bar and lights up. */
+  html[data-skin="eote"] .progress-step {
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; color: var(--muted);
+    border-bottom: 3px solid transparent; border-right: 1px solid rgba(0, 0, 0, 0.35);
+    box-shadow: inset -1px 0 0 rgba(233, 225, 207, 0.04);
+    background-image: radial-gradient(circle, #7b8380 0 1px, rgba(0, 0, 0, 0.5) 1.6px, transparent 2.2px), radial-gradient(circle, #7b8380 0 1px, rgba(0, 0, 0, 0.5) 1.6px, transparent 2.2px);
+    background-size: 6px 6px; background-repeat: no-repeat; background-position: 4px 4px, calc(100% - 4px) 4px;
+  }
+  html[data-skin="eote"] .progress-step:last-child { border-right: 0; box-shadow: none; }
+  html[data-skin="eote"] .progress-step.active {
+    color: var(--eo-ivory); border-bottom-color: var(--eo-rust);
+    background-color: rgba(182, 95, 61, 0.14);
+  }
+  html[data-skin="eote"] .progress-step.clickable:hover { color: var(--eo-ivory); border-bottom-color: #68716E; }
+  html[data-skin="eote"] .progress-step.active.clickable:hover { border-bottom-color: var(--eo-rust); }
+
+  /* Page headings: stencilled caps over a cargo-paint rule. */
+  html[data-skin="eote"] .step-header { padding-bottom: 10px; border-bottom: 1px solid #4b5251; position: relative; }
+  html[data-skin="eote"] .step-header::after {
+    content: ''; position: absolute; left: 0; bottom: -3px; width: 96px; height: 5px; pointer-events: none;
+    background: repeating-linear-gradient(-45deg, var(--eo-amber) 0 5px, transparent 5px 10px);
+  }
+  html[data-skin="eote"] .step-header h2 { font-size: 1.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--eo-ivory); line-height: 1.1; }
+  html[data-skin="eote"] .step-header p { color: var(--eo-sand); }
+  html[data-skin="eote"] :is(h3, h4) { letter-spacing: 0.04em; }
+
+  /* Panels: steel plates with a rivet in each corner, a rust strip down the
+     left edge, a worn highlight along the top and a shadow under the bottom. */
+  html[data-skin="eote"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    border-color: #555d5b; border-left: 3px solid var(--eo-rust);
+    background-image: linear-gradient(180deg, rgba(233, 225, 207, 0.035), transparent 70px);
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.3);
+  }
+  /* The rivets ride on the corner-line pseudo-element, which this skin's
+     square panels do not need. */
+  html[data-skin="eote"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
+    --rivet: radial-gradient(circle, #9aa19e 0 1px, #545b59 1.5px, rgba(0, 0, 0, 0.55) 2.3px, transparent 2.9px);
+    inset: 4px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    background: var(--rivet) left top / 7px 7px no-repeat, var(--rivet) right top / 7px 7px no-repeat,
+                var(--rivet) left bottom / 7px 7px no-repeat, var(--rivet) right bottom / 7px 7px no-repeat;
+  }
+
+  /* Cards: stamped plates with one chamfered corner. */
+  html[data-skin="eote"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.06);
+  }
+
+  /* Section titles: a cargo label. A sand tag stamped with the section's
+     number (counted down the page), the title in condensed caps on a faint
+     sand strip, and a rule to the panel's edge. */
+  html[data-skin="eote"] body, html[data-skin="eote"] #step-content { counter-reset: eo-sec; }
+  html[data-skin="eote"] .sheet-panel-title {
+    counter-increment: eo-sec;
+    font-size: 0.9rem; font-weight: 700; letter-spacing: 0.14em; color: var(--eo-ivory);
+    padding: 4px 8px 6px 4px; border-bottom: 1px solid #5d6563;
+    background: linear-gradient(90deg, rgba(184, 163, 131, 0.16), rgba(184, 163, 131, 0.05) 55%, transparent);
+  }
+  html[data-skin="eote"] .sheet-panel-title::before {
+    content: counter(eo-sec, decimal-leading-zero);
+    display: inline-block; box-sizing: border-box; width: 30px; height: auto; margin-right: 9px; padding: 1px 0 0 4px;
+    vertical-align: 1px; text-align: center; line-height: 1.35;
+    font: 400 0.7rem/1.35 var(--font-readout); letter-spacing: 0.04em; color: #252829;
+    background: var(--eo-sand); box-shadow: inset 3px 0 0 var(--eo-rust);
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  }
+  html[data-skin="eote"] .sheet-panel-title[data-aure]::after { padding-left: 39px; color: var(--eo-sand); opacity: 0.45; }
+  html[data-skin="eote"] .cart-section-title { color: var(--muted); letter-spacing: 0.14em; font-size: 0.74rem; }
+  html[data-skin="eote"] .cart-section-title[data-aure]::after { color: var(--eo-sand); opacity: 0.4; }
+  html[data-skin="eote"] .settings-section-label { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.16em; border-left: 3px solid var(--eo-rust); padding-left: 7px; }
+
+  /* Readouts: numbers in a recessed instrument window, in fixed-width
+     digits with a faint glow. */
+  html[data-skin="eote"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
+    display: inline-block; padding: 3px 9px 2px; border-radius: 2px;
+    font-family: var(--font-readout); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+    background: var(--eo-well); border: 1px solid #141617;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(233, 225, 207, 0.07);
+    text-shadow: 0 0 8px color-mix(in srgb, currentColor 45%, transparent);
+  }
+  html[data-skin="eote"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
+  html[data-skin="eote"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
+  html[data-skin="eote"] :is(.header-xp, .header-credits) strong { font-family: var(--font-readout); font-weight: 400; font-variant-numeric: tabular-nums; }
+  html[data-skin="eote"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.14em; }
+  html[data-skin="eote"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.7rem; font-weight: 600; }
+  html[data-skin="eote"] .derived-strip-label { background: #2b2f30; }
+
+  /* Controls: physical keys. Raised with a bevel, pressed in when held;
+     the primary key is painted amber. */
+  html[data-skin="eote"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
+    background: linear-gradient(180deg, #4a5152, #3a4041); border-color: #1b1e1f; color: var(--eo-ivory);
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.28), 0 1px 0 rgba(0, 0, 0, 0.5);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  html[data-skin="eote"] .btn { font-weight: 600; }
+  html[data-skin="eote"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: linear-gradient(180deg, #535b5c, #41484a); border-color: #1b1e1f; color: var(--eo-ivory); }
+  html[data-skin="eote"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0);
+  }
+  html[data-skin="eote"] :is(.btn-primary, .dc-roll) {
+    background: linear-gradient(180deg, #f0c273, #e5af55 55%, #c99240); border-color: #6e4f22; color: #1d1f20;
+    box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.5), inset 0 -2px 0 rgba(90, 60, 20, 0.35), 0 1px 0 rgba(0, 0, 0, 0.5);
+  }
+  html[data-skin="eote"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: linear-gradient(180deg, #f5cc85, #ebb862 55%, #d09a48); border-color: #6e4f22; color: #1d1f20; filter: none; }
+  html[data-skin="eote"] .btn-settings:hover { color: var(--eo-amber); }
+
+  /* Subtabs: riveted plates; the open one sits forward with a rust bar. */
+  html[data-skin="eote"] .equip-tab {
+    background-color: #343a3b; border-color: #1f2223; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.08), inset 0 -3px 0 transparent;
+    background-image: radial-gradient(circle, #7b8380 0 1px, rgba(0, 0, 0, 0.5) 1.6px, transparent 2.2px), radial-gradient(circle, #7b8380 0 1px, rgba(0, 0, 0, 0.5) 1.6px, transparent 2.2px);
+    background-size: 6px 6px; background-repeat: no-repeat; background-position: 4px 50%, calc(100% - 4px) 50%;
+  }
+  html[data-skin="eote"] .equip-tab:hover { color: var(--eo-ivory); border-color: #68716E; }
+  html[data-skin="eote"] .equip-tab.active {
+    background-color: #454c4d; border-color: #68716E; color: var(--eo-ivory);
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.12), inset 0 -3px 0 var(--eo-rust);
+  }
+  html[data-skin="eote"] .equip-tab-count { font-family: var(--font-readout); font-weight: 400; background: var(--eo-well); color: var(--eo-sand); }
+  html[data-skin="eote"] .equip-tab.active .equip-tab-count { background: var(--eo-amber); color: #1d1f20; }
+
+  /* Two- and three-way switches: rocker keys. The one that is on is pressed
+     in, with an amber lamp along its top. */
+  html[data-skin="eote"] .view-toggle { border-color: #1b1e1f; background: #1b1e1f; box-shadow: 0 1px 0 rgba(233, 225, 207, 0.06); }
+  html[data-skin="eote"] .view-mode-btn {
+    background: linear-gradient(180deg, #4a5152, #3a4041); color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(233, 225, 207, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  }
+  html[data-skin="eote"] .view-mode-btn + .view-mode-btn { border-left-color: #1b1e1f; }
+  html[data-skin="eote"] .view-mode-btn:hover { color: var(--eo-ivory); }
+  html[data-skin="eote"] .view-mode-btn.active {
+    background: #2b2f30; color: var(--eo-amber);
+    box-shadow: inset 0 3px 0 var(--eo-amber), inset 0 4px 6px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Fields: recessed screens. */
+  html[data-skin="eote"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: var(--eo-well); border-color: #151718; color: var(--eo-ivory);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(233, 225, 207, 0.06);
+  }
+  html[data-skin="eote"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--eo-amber); outline: none; }
+  html[data-skin="eote"] :is(input, textarea)::placeholder { color: #8d8676; }
+
+  /* Links and rule links are teal: they carry information. */
+  html[data-skin="eote"] a { color: var(--eo-teal-text); }
+  html[data-skin="eote"] .tip-link:hover { color: var(--eo-teal-text); text-decoration-color: var(--eo-teal-text); }
+  html[data-skin="eote"] .rule-link { border-color: rgba(105, 170, 163, 0.6); color: var(--eo-teal-text); border-radius: 3px; }
+  html[data-skin="eote"] .rule-link:hover { background: rgba(105, 170, 163, 0.14); }
+
+  /* Ledger buttons in the credits and XP bar. */
+  html[data-skin="eote"] :is(.header-xp, .header-credits) { background: #2c3132; }
+  html[data-skin="eote"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--eo-teal-text); }
+
+  /* Phone navigation: the open tab is marked in rust. */
+  html[data-skin="eote"] .mnav-tile.active { border-color: var(--eo-rust); box-shadow: inset 3px 0 0 var(--eo-rust); }
+  html[data-skin="eote"] .mnav-tile.active .mnav-name { color: var(--eo-ivory); }
+
+  /* Settings > Theme: the chosen skin is marked in rust too. */
+  html[data-skin="eote"] .theme-swatch.ts-active { border-color: var(--eo-rust); }
+  html[data-skin="eote"] .theme-swatch.ts-active .theme-swatch-title { color: var(--eo-ivory); }
+
+  /* Trouble in the palette's red: the over-the-threshold readouts, alerts
+     and the dark side's destiny count. The Restricted badge takes dark text,
+     which reads better on this lighter red than white. */
+  html[data-skin="eote"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
+  html[data-skin="eote"] .r-badge { color: #1d1f20; }
+
+  /* Pop-ups and the details sheet carry the panel's rust edge. */
+  html[data-skin="eote"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: #555d5b; border-top: 3px solid var(--eo-rust); }
+}
+
+/* ── Age of Rebellion skin ──────────────────────────────────────────────────
+   A Rebel field operations dossier (THEMES.skinAor in wizard.js sets
+   data-skin="aor"): a briefing room in a battered hangar. Chart grids and a
+   plotted route behind the panels, stencilled headings, an OPS callsign tag
+   on every section, status lamps, and flight-deck switches for controls.
+   Mostly charcoal and slate, ivory text, and accents with one job each:
+     orange  the app accent: actions, the selected tab or switch (--accent)
+     blue    links, navigation, focus and information lamps
+     amber   caution and anything pending
+     red     damage and threats (--danger); only red lamps pulse
+     olive   small supporting marks: the inspection stripe, equipment labels
+   Wear stays on the page and the panel edges; text always sits on a clean
+   surface. Holograms and lightsaber switches keep their own looks. It sits
+   last in the file so it wins over the base rules it re-tunes. */
+@property --ar-pulse { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@media screen {
+  html[data-skin="aor"] {
+    --ar-char: #222A30; --ar-slate: #35434D; --ar-hull: #74838B; --ar-olive: #7E8867; --ar-olive-text: #A1AA87;
+    --ar-ivory: #E8E5D8; --ar-orange: #EF9450; --ar-blue: #79BDD5; --ar-amber: #E4C16A; --ar-red: #DF7770;
+    --ar-well: #1A2126;      /* the dark recess behind readouts and fields */
+    --ar-deck: #1B2227;      /* the top bar */
+    --danger: #F09A93;       /* Alert Red, lifted to read as small text on slate */
+    --success: var(--ar-blue);
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 2px; --card-radius: 2px; --ctl-radius: 2px; --radius: 2px;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+    --font-stencil: 'Saira Stencil One', 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-readout: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
+    scrollbar-color: #74838B #222A30;
+  }
+  html[data-skin="aor"] ::selection { background: var(--ar-orange); color: var(--ar-deck); }
+
+  /* The page: a briefing-table chart. A fine blue grid with heavier lines
+     every fifth square, a plotted route with waypoints in the top corner,
+     hangar grit, and warm work-light from above. The starfield shows only
+     faintly through it. */
+  html[data-skin="aor"] body {
+    background-image:
+      radial-gradient(ellipse at 50% -14%, rgba(239, 148, 80, 0.07), transparent 55%),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.32)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='420' viewBox='0 0 560 420'%3E%3Cg fill='%23E8E5D8' fill-opacity='.35'%3E%3Ccircle cx='92' cy='64' r='1.2'/%3E%3Ccircle cx='238' cy='40' r='.9'/%3E%3Ccircle cx='352' cy='96' r='1.4'/%3E%3Ccircle cx='520' cy='226' r='1'/%3E%3Ccircle cx='132' cy='212' r='.9'/%3E%3Ccircle cx='404' cy='330' r='1.2'/%3E%3Ccircle cx='262' cy='392' r='.9'/%3E%3Ccircle cx='540' cy='30' r='1'/%3E%3C/g%3E%3Cg fill='none' stroke='%2379BDD5' stroke-opacity='.3'%3E%3Cpath d='M40 360 L180 300 L300 322 L420 172 L468 96' stroke-dasharray='8 6' stroke-width='1.4'/%3E%3Ccircle cx='468' cy='92' r='30' stroke-dasharray='3 5'/%3E%3Ccircle cx='468' cy='92' r='12'/%3E%3Ccircle cx='180' cy='300' r='6'/%3E%3Ccircle cx='300' cy='322' r='6'/%3E%3Ccircle cx='420' cy='172' r='6'/%3E%3C/g%3E%3Cg fill='%2379BDD5' fill-opacity='.55'%3E%3Ccircle cx='40' cy='360' r='3'/%3E%3Ccircle cx='180' cy='300' r='2'/%3E%3Ccircle cx='300' cy='322' r='2'/%3E%3Ccircle cx='420' cy='172' r='2'/%3E%3C/g%3E%3Cpath d='M468 84 l8 14 h-16z' fill='none' stroke='%23EF9450' stroke-opacity='.6' stroke-width='1.3'/%3E%3Cg font-family='monospace' font-size='9' letter-spacing='1' fill='%2379BDD5' fill-opacity='.4'%3E%3Ctext x='48' y='378'%3ESTART%3C/text%3E%3Ctext x='164' y='324'%3EWP 1%3C/text%3E%3Ctext x='290' y='346'%3EWP 2%3C/text%3E%3Ctext x='432' y='180'%3EWP 3%3C/text%3E%3Ctext x='504' y='96'%3ETARGET%3C/text%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .91 0 0 0 0 .9 0 0 0 0 .85 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      linear-gradient(rgba(121, 189, 213, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(121, 189, 213, 0.07) 1px, transparent 1px),
+      linear-gradient(rgba(121, 189, 213, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(121, 189, 213, 0.03) 1px, transparent 1px);
+    background-size: auto, auto, 400px 300px, 180px 180px, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-position: 0 0, 0 0, right 3% top 110px, 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat;
+    background-attachment: fixed;
+  }
+  /* On a phone the route would run behind the page heading: keep the grid,
+     drop the route. */
+  html.vp-mobile[data-skin="aor"] body { background-size: auto, auto, 0 0, 180px 180px, 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+  html[data-skin="aor"] body::before { opacity: 0.14; }
+
+  /* The top bar: a dark deck with a squadron stripe along its edge. */
+  html[data-skin="aor"] #site-header { background: var(--ar-deck); border-bottom-color: #12181c; }
+  html[data-skin="aor"] #progress-track { background: linear-gradient(180deg, #26313a, #222A30); border-bottom: 0; position: relative; }
+  html[data-skin="aor"] #progress-track::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -5px; height: 5px; pointer-events: none;
+    background:
+      linear-gradient(var(--ar-orange), var(--ar-orange)) 0 0 / 100% 2px no-repeat,
+      linear-gradient(rgba(232, 229, 216, 0.55), rgba(232, 229, 216, 0.55)) 0 3px / 100% 1px no-repeat,
+      linear-gradient(#12181c, #12181c) 0 4px / 100% 1px no-repeat;
+    opacity: 0.85;
+  }
+  html[data-skin="aor"] .site-title { letter-spacing: 0.1em; text-transform: uppercase; }
+  html[data-skin="aor"] .site-specs { color: var(--muted); letter-spacing: 0.08em; }
+
+  /* Main tabs: stencilled caps; the open one gets an orange bar and a lit
+     orange lamp. Finished tabs are marked in blue. */
+  html[data-skin="aor"] .progress-step {
+    font-size: 0.8rem; font-weight: 600; letter-spacing: 0.14em; color: var(--muted);
+    border-bottom: 3px solid transparent; border-right: 1px solid rgba(0, 0, 0, 0.3);
+  }
+  html[data-skin="aor"] .progress-step:last-child { border-right: 0; }
+  html[data-skin="aor"] .progress-step.active { color: var(--ar-ivory); border-bottom-color: var(--ar-orange); background-color: rgba(239, 148, 80, 0.1); }
+  html[data-skin="aor"] .progress-step.active::before {
+    content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: 1px; border-radius: 50%;
+    background: var(--ar-orange); box-shadow: 0 0 6px 1px rgba(239, 148, 80, 0.7);
+  }
+  html[data-skin="aor"] .progress-step.clickable:hover { color: var(--ar-ivory); border-bottom-color: var(--ar-hull); }
+  html[data-skin="aor"] .progress-step.active.clickable:hover { border-bottom-color: var(--ar-orange); }
+
+  /* Page headings: a stencilled title under a small olive equipment label,
+     over a hull-grey rule with the squadron stripe at its start. */
+  html[data-skin="aor"] .step-header { padding-bottom: 10px; border-bottom: 1px solid #4a5963; position: relative; }
+  html[data-skin="aor"] .step-header::before {
+    content: 'Field briefing'; display: block; margin-bottom: 4px;
+    font: 600 0.68rem/1 var(--font-display); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ar-olive-text);
+  }
+  html[data-skin="aor"] .step-header::after {
+    content: ''; position: absolute; left: 0; bottom: -2px; width: 66px; height: 3px; pointer-events: none;
+    background: linear-gradient(90deg, var(--ar-orange) 0 36px, transparent 36px 41px, var(--ar-ivory) 41px 51px, transparent 51px 56px, var(--ar-olive) 56px 66px);
+  }
+  html[data-skin="aor"] .step-header h2 {
+    font-family: var(--font-stencil); font-size: 1.8rem; font-weight: 400; line-height: 1.1;
+    text-transform: uppercase; letter-spacing: 0.06em; color: var(--ar-ivory);
+  }
+  html[data-skin="aor"] .step-header p { color: var(--muted); }
+  html[data-skin="aor"] :is(h3, h4) { letter-spacing: 0.04em; }
+
+  /* Panels: clear slate plates. An olive inspection stripe down the left
+     edge, tactical frame brackets in the right-hand corners, a highlight
+     along the top and paint worn thin along the bottom edge. */
+  html[data-skin="aor"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    border-color: rgba(116, 131, 139, 0.6); border-left: 3px solid var(--ar-olive);
+    background-image:
+      linear-gradient(180deg, rgba(232, 229, 216, 0.035), transparent 60px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='6'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.35 1.6' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .13 0 0 0 0 .15 0 0 0 1.6 -.75'/%3E%3C/filter%3E%3Crect width='240' height='6' filter='url(%23w)'/%3E%3C/svg%3E");
+    background-position: 0 0, 0 100%; background-size: auto, 240px 6px; background-repeat: no-repeat, repeat-x;
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.08), 0 2px 0 rgba(0, 0, 0, 0.28);
+  }
+  /* The skill trainer has no fill of its own; give it one so the chart
+     behind the page never shows through its text. */
+  html[data-skin="aor"] .sk-train { background-color: var(--surface); }
+  /* The brackets ride on the corner-line pseudo-element, which this skin's
+     square panels do not need. */
+  html[data-skin="aor"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
+    --br: rgba(116, 131, 139, 0.85);
+    inset: 4px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    background:
+      linear-gradient(var(--br), var(--br)) right top / 11px 1.5px no-repeat,
+      linear-gradient(var(--br), var(--br)) right top / 1.5px 11px no-repeat,
+      linear-gradient(var(--br), var(--br)) right bottom / 11px 1.5px no-repeat,
+      linear-gradient(var(--br), var(--br)) right bottom / 1.5px 11px no-repeat;
+  }
+
+  /* Cards: thinner slate plates with a top highlight. */
+  html[data-skin="aor"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.06);
+  }
+
+  /* Section titles: a callsign tag. A dark tag stencilled OPS and the
+     section's number (counted down the page), with an olive notch at its
+     left end and a status lamp at its right: blue for information, amber
+     when something needs attention, red (pulsing) when there is damage. */
+  html[data-skin="aor"] body, html[data-skin="aor"] #step-content { counter-reset: ar-sec; }
+  html[data-skin="aor"] .sheet-panel-title {
+    counter-increment: ar-sec;
+    --ar-lamp: var(--ar-blue);
+    font-size: 0.92rem; font-weight: 700; letter-spacing: 0.14em; color: var(--ar-ivory);
+    padding: 4px 8px 6px 0; border-bottom: 1px solid #52616b;
+  }
+  html[data-skin="aor"] .sheet-panel-title::before {
+    content: 'OPS-' counter(ar-sec, decimal-leading-zero);
+    display: inline-block; box-sizing: border-box; width: 66px; height: auto; margin-right: 10px; padding: 2px 15px 1px 8px;
+    vertical-align: 1px; text-align: left; white-space: nowrap;
+    font: 400 0.7rem/1.35 var(--font-stencil); letter-spacing: 0.08em; color: var(--ar-ivory);
+    background:
+      radial-gradient(circle at calc(100% - 7px) 50%, color-mix(in srgb, var(--ar-lamp) var(--ar-pulse), var(--ar-well)) 0 2.6px,
+        color-mix(in srgb, var(--ar-lamp) calc(var(--ar-pulse) * 0.35), transparent) 3.4px, transparent 5.5px),
+      var(--ar-well);
+    box-shadow: inset 3px 0 0 var(--ar-olive), inset 0 0 0 1px rgba(116, 131, 139, 0.35);
+    clip-path: none;
+  }
+  html[data-skin="aor"] :is(.enc-panel.over, .imp-slots.over) .sheet-panel-title { --ar-lamp: var(--ar-amber); }
+  html[data-skin="aor"] .crit-panel.has-crits .sheet-panel-title { --ar-lamp: var(--ar-red); }
+  html[data-skin="aor"] .crit-panel.has-crits .sheet-panel-title::before { animation: ar-lamp-pulse 1.6s ease-in-out infinite; }
+  @keyframes ar-lamp-pulse { 0%, 100% { --ar-pulse: 100%; } 50% { --ar-pulse: 35%; } }
+  html[data-skin="aor"] .sheet-panel-title[data-aure]::after { padding-left: 76px; color: var(--ar-blue); opacity: 0.4; }
+  html[data-skin="aor"] .cart-section-title { color: var(--muted); letter-spacing: 0.14em; font-size: 0.76rem; }
+  html[data-skin="aor"] .cart-section-title[data-aure]::after { color: var(--ar-blue); opacity: 0.35; }
+  html[data-skin="aor"] .settings-section-label { color: var(--muted); font-size: 0.8rem; letter-spacing: 0.16em; border-left: 3px solid var(--ar-olive); padding-left: 7px; }
+
+  /* Readouts: numbers on a tactical display, in fixed-width digits in a
+     recessed window with a faint blue scan line. */
+  html[data-skin="aor"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
+    display: inline-block; padding: 3px 9px 2px; border-radius: 2px;
+    font-family: var(--font-readout); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+    background: repeating-linear-gradient(0deg, rgba(121, 189, 213, 0.05) 0 1px, transparent 1px 3px), var(--ar-well);
+    border: 1px solid #11171b;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(232, 229, 216, 0.07);
+    text-shadow: 0 0 8px color-mix(in srgb, currentColor 40%, transparent);
+  }
+  html[data-skin="aor"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
+  html[data-skin="aor"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
+  html[data-skin="aor"] :is(.header-xp, .header-credits) strong { font-family: var(--font-readout); font-weight: 400; font-variant-numeric: tabular-nums; }
+  html[data-skin="aor"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.14em; }
+  html[data-skin="aor"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.72rem; font-weight: 600; }
+  html[data-skin="aor"] .derived-strip-label { background: #2b363e; }
+  /* A readout past its threshold glows red and pulses, like an alarm lamp. */
+  html[data-skin="aor"] .derived-cell-val.over { border-color: rgba(223, 119, 112, 0.6); animation: ar-alarm 1.6s ease-in-out infinite; }
+  @keyframes ar-alarm {
+    0%, 100% { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 0 7px 1px rgba(223, 119, 112, 0.55); }
+    50%      { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 0 0 0 rgba(223, 119, 112, 0); }
+  }
+
+  /* Controls: flight-deck switches. Raised slate keys that press in when
+     held; the main action is painted flight-suit orange. */
+  html[data-skin="aor"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
+    background: linear-gradient(180deg, #43525d, #36444e); border-color: #151b1f; color: var(--ar-ivory);
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.15), inset 0 -2px 0 rgba(0, 0, 0, 0.26), 0 1px 0 rgba(0, 0, 0, 0.45);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  html[data-skin="aor"] .btn { font-weight: 600; }
+  html[data-skin="aor"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: linear-gradient(180deg, #4c5c68, #3d4c57); border-color: #151b1f; color: var(--ar-ivory); }
+  html[data-skin="aor"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0);
+  }
+  html[data-skin="aor"] :is(.btn-primary, .dc-roll) {
+    background: linear-gradient(180deg, #f6a96f, #ef9450 55%, #d77c3b); border-color: #6b3d1c; color: var(--ar-deck);
+    box-shadow: inset 0 1px 0 rgba(255, 236, 220, 0.45), inset 0 -2px 0 rgba(100, 50, 15, 0.32), 0 1px 0 rgba(0, 0, 0, 0.45);
+  }
+  html[data-skin="aor"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: linear-gradient(180deg, #f8b47f, #f29f60 55%, #dd8646); border-color: #6b3d1c; color: var(--ar-deck); filter: none; }
+  html[data-skin="aor"] .btn-settings:hover { color: var(--ar-orange); }
+  html[data-skin="aor"] :is(.btn, .view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--ar-blue); outline-offset: 2px; }
+
+  /* Subtabs: slate plates; the open one sits forward with an orange bar. */
+  html[data-skin="aor"] .equip-tab {
+    background-color: #2f3b44; border-color: #182025; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.07), inset 0 -3px 0 transparent;
+  }
+  html[data-skin="aor"] .equip-tab:hover { color: var(--ar-ivory); border-color: var(--ar-hull); }
+  html[data-skin="aor"] .equip-tab.active {
+    background-color: #3f4e59; border-color: var(--ar-hull); color: var(--ar-ivory);
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.12), inset 0 -3px 0 var(--ar-orange);
+  }
+  html[data-skin="aor"] .equip-tab-count { font-family: var(--font-readout); font-weight: 400; background: var(--ar-well); color: var(--muted); }
+  html[data-skin="aor"] .equip-tab.active .equip-tab-count { background: var(--ar-orange); color: var(--ar-deck); }
+
+  /* Two- and three-way switches: rocker switches. The one that is on is
+     pressed in, with an orange lamp along its top. */
+  html[data-skin="aor"] .view-toggle { border-color: #151b1f; background: #151b1f; box-shadow: 0 1px 0 rgba(232, 229, 216, 0.06); }
+  html[data-skin="aor"] .view-mode-btn {
+    background: linear-gradient(180deg, #43525d, #36444e); color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(232, 229, 216, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.24);
+  }
+  html[data-skin="aor"] .view-mode-btn + .view-mode-btn { border-left-color: #151b1f; }
+  html[data-skin="aor"] .view-mode-btn:hover { color: var(--ar-ivory); }
+  html[data-skin="aor"] .view-mode-btn.active {
+    background: #222c33; color: var(--ar-orange);
+    box-shadow: inset 0 3px 0 var(--ar-orange), inset 0 4px 6px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Fields: recessed display screens; focus lights them blue. */
+  html[data-skin="aor"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: var(--ar-well); border-color: #11171b; color: var(--ar-ivory);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(232, 229, 216, 0.06);
+  }
+  html[data-skin="aor"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--ar-blue); outline: none; }
+  html[data-skin="aor"] :is(input, textarea)::placeholder { color: #85919a; }
+
+  /* Links and rule links are blue: they carry information. */
+  html[data-skin="aor"] a { color: var(--ar-blue); }
+  html[data-skin="aor"] .tip-link:hover { color: var(--ar-blue); text-decoration-color: var(--ar-blue); }
+  html[data-skin="aor"] .rule-link { border-color: rgba(121, 189, 213, 0.6); color: var(--ar-blue); border-radius: 2px; }
+  html[data-skin="aor"] .rule-link:hover { background: rgba(121, 189, 213, 0.14); }
+
+  /* Ledger buttons in the credits and XP bar. */
+  html[data-skin="aor"] :is(.header-xp, .header-credits) { background: #26313a; }
+  html[data-skin="aor"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--ar-blue); }
+
+  /* Phone navigation and Settings > Theme: the open one is marked in orange. */
+  html[data-skin="aor"] .mnav-tile.active { border-color: var(--ar-orange); box-shadow: inset 3px 0 0 var(--ar-orange); }
+  html[data-skin="aor"] .mnav-tile.active .mnav-name { color: var(--ar-ivory); }
+  html[data-skin="aor"] .theme-swatch.ts-active { border-color: var(--ar-orange); }
+  html[data-skin="aor"] .theme-swatch.ts-active .theme-swatch-title { color: var(--ar-ivory); }
+
+  /* Trouble in the palette's red: the over-the-threshold readouts, alerts
+     and the dark side's destiny count. The Restricted badge takes dark text,
+     which reads better on this lighter red than white. */
+  html[data-skin="aor"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
+  html[data-skin="aor"] .r-badge { color: var(--ar-deck); }
+
+  /* Pop-ups and the details sheet carry a blue information rule. */
+  html[data-skin="aor"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: rgba(116, 131, 139, 0.6); border-top: 3px solid var(--ar-blue); }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html[data-skin="aor"] .crit-panel.has-crits .sheet-panel-title::before,
+  html[data-skin="aor"] .derived-cell-val.over { animation: none; }
+}

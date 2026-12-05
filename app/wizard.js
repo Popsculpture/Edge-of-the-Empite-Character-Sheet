@@ -20,11 +20,21 @@ const Wizard = (() => {
     skinFringe: { skin:'fringe',   title:'The Fringe',      sub:'Worn amber terminal',    bg:'#0a0805', surface:'#14100a', surface2:'#1d170d', border:'#5a4520', text:'#ecd29a', muted:'#a08552', accent:'#ffb300', accentBg:'rgba(255,179,0,0.09)',  accentBorder:'rgba(255,179,0,0.45)'  },
     skinRebel:  { skin:'rebel',    title:'Rebel Alliance',  sub:'Clean orange and white', bg:'#0d1014', surface:'#161b22', surface2:'#1f262f', border:'#55606c', text:'#f4f1ea', muted:'#9aa7b5', accent:'#ff7f1e', accentBg:'rgba(255,127,30,0.10)', accentBorder:'rgba(255,127,30,0.5)'  },
     skinJedi:   { skin:'jedi',     title:'Jedi Order',      sub:'Calm holocron blue',     bg:'#070a14', surface:'#0e1424', surface2:'#151d33', border:'#2f4270', text:'#e8e6dc', muted:'#8795b8', accent:'#d9b25a', accentBg:'rgba(217,178,90,0.10)', accentBorder:'rgba(217,178,90,0.45)' },
+    // The Edge of the Empire skin: a spacer's dossier of worn steel, cargo
+    // labels and instrument readouts (style.css "Edge of the Empire skin").
+    // Muted is a shade lighter than the palette's Dusty Sand so small labels
+    // stay readable on the steel panels.
+    skinEote:   { skin:'eote',     title:'Edge of the Empire', sub:'Spacer’s dossier', bg:'#252829', surface:'#393F40', surface2:'#2E3334', border:'#68716E', text:'#E9E1CF', muted:'#C2AE8E', accent:'#E5AF55', accentBg:'rgba(229,175,85,0.10)', accentBorder:'rgba(229,175,85,0.5)' },
+    // The Age of Rebellion skin: a Rebel field operations dossier of chart
+    // grids, callsign tags and status lamps (style.css "Age of Rebellion
+    // skin"). Muted is a lighter grey than the palette's Hull Gray, which
+    // stays for borders, so small labels read on the slate panels.
+    skinAor:    { skin:'aor',      title:'Age of Rebellion', sub:'Field operations dossier', bg:'#222A30', surface:'#35434D', surface2:'#2B363E', border:'#74838B', text:'#E8E5D8', muted:'#A9B3B8', accent:'#EF9450', accentBg:'rgba(239,148,80,0.10)', accentBorder:'rgba(239,148,80,0.5)' },
     skinEmpire: { skin:'imperial', title:'Galactic Empire', sub:'Hard grey and red',      bg:'#08090a', surface:'#131518', surface2:'#1b1e22', border:'#5a606a', text:'#dfe2e6', muted:'#848b95', accent:'#ff4747', accentBg:'rgba(255,71,71,0.10)',  accentBorder:'rgba(255,71,71,0.5)'   },
   };
   // "Match the game" (the saved preference 'auto') picks the skin that suits
   // the open character's game line.
-  const GAME_SKIN = { eote: 'skinFringe', aor: 'skinRebel', fad: 'skinJedi' };
+  const GAME_SKIN = { eote: 'skinEote', aor: 'skinAor', fad: 'skinJedi' };
 
   // The saved preference is a theme key or 'auto'; resolveTheme says which
   // theme that means right now.
@@ -32,7 +42,7 @@ const Wizard = (() => {
   function resolveTheme(pref) {
     if (pref !== 'auto') return THEMES[pref] ? pref : 'crawl';
     const game = (typeof state !== 'undefined' && state && state.game) || '';
-    return GAME_SKIN[game] || 'skinFringe';
+    return GAME_SKIN[game] || 'skinEote';
   }
   let _appliedTheme = null;
   function applyTheme(pref) {
@@ -467,7 +477,7 @@ const Wizard = (() => {
             ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
             ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
           </div>
-          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks The Fringe for Edge of the Empire, Rebel Alliance for Age of Rebellion and Jedi Order for Force and Destiny.</div>
+          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks the Edge of the Empire skin for Edge of the Empire, the Age of Rebellion skin for Age of Rebellion and Jedi Order for Force and Destiny.</div>
           <div class="settings-section-label">Color theme</div>
           <div class="theme-swatches">
             ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
