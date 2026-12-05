@@ -5261,6 +5261,18 @@ html[data-skin="imperial"] .saber-dot { border-radius: 50% !important; }
    Sabers.paneHtml() in sabers.js. */
 .sb-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 0 10px; }
 .sb-crystals { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 14px; }
+/* Your kyber crystal: the picked pair, marbled in one shard, glowing with
+   the blade's colour (the core's, for a black crystal). */
+.sb-mine {
+  display: flex; align-items: center; gap: 16px; margin: 2px 0 14px; padding: 8px 14px 8px 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+}
+.sb-mine .kyber { flex: none; width: 104px; height: 104px; --glow: var(--kp); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 45%, transparent)); }
+html.kp-black .sb-mine .kyber { --glow: var(--ks); }
+html.kp-black.ks-black .sb-mine .kyber { --glow: #c8d0de; }
+.sb-mine-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sb-mine-lines { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--muted); }
+.sb-mine-lines b { color: var(--text); font-weight: 600; }
 .sb-crystals .crystal-row { margin: 0; }
 @media (max-width: 560px) {
   .sb-crystals { grid-template-columns: 1fr; gap: 4px; }

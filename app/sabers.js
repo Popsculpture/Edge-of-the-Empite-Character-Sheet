@@ -61,6 +61,7 @@ const Sabers = (() => {
       fx: EFFECTS.some(e => e[0] === sb.fx) ? sb.fx : 'steady',
       size: SIZES.some(z => z[0] === sb.size) ? sb.size : 'm',
       beam: sb.beam >= BEAM_MIN && sb.beam <= BEAM_MAX ? +sb.beam : BEAM,
+      pattern: Number.isInteger(sb.pattern) && sb.pattern >= 0 && sb.pattern < PATTERNS.length ? sb.pattern : 0,
     };
   }
   // Puts the stored values right on the state itself (load and cloud pulls).
@@ -68,7 +69,7 @@ const Sabers = (() => {
     const l = look(s);
     s.crystal = l.p;
     s.crystal2 = l.s;
-    s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam };
+    s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, pattern: l.pattern };
     return s;
   }
   function label(k) { const c = crystal(k); return c ? `${c[3]}, ${c[1].toLowerCase()}` : 'Match the skin'; }
@@ -223,7 +224,103 @@ const Sabers = (() => {
     if (!c) return `<button type="button" class="crystal skin${on ? ' on' : ''}" data-sb-p="" style="--c:var(--accent)" aria-pressed="${on}" aria-label="${name}: match the skin" title="Match the skin"><i></i></button>`;
     return `<button type="button" class="crystal${key === 'black' ? ' black' : ''}${on ? ' on' : ''}" data-sb-${role}="${key}" style="--c:${c[2]}" aria-pressed="${on}" aria-label="${name}: ${esc(label(key))}" title="${esc(label(key))}"><i></i></button>`;
   }
-  const crystalNote = l => `Primary <b>${esc(l.p ? crystal(l.p)[3] : 'the skin’s colour')}</b>${l.p ? ` (${crystal(l.p)[1].toLowerCase()})` : ''} &middot; Core <b>${esc(crystal(l.s)[3])}</b> (${crystal(l.s)[1].toLowerCase()})`;
+  // ── The character's own kyber crystal (Settings > Lightsaber) ─────────
+  // The owner's crystal drawing (data/kyber.js), the primary colour toward
+  // the tip and the core colour toward the broken base, the two marbled into
+  // each other along a ragged seam like poured resin; each face lit or shaded
+  // over the colour, and the ink on top. Coloured by --kp and --ks, so it
+  // changes with the picks. Drawn once on the page (its ids are fixed).
+  // Five ways the two colours marble through it, in the drawing's units
+  // (0-4905): the core colour's main part (seam), more of it reaching in
+  // (wisps), and a streak of the primary caught back in it. seed: the noise
+  // that roughens their edges. A new pick of colours swirls into another.
+  const PATTERNS = [
+    { // Settled low, tongues licking up.
+      seam: 'M0 3000C600 2700 1000 3200 1500 2900C1800 2700 1750 2300 2000 2000C2150 2350 2050 2700 2300 2850C2600 3000 2800 2600 3100 2650C3500 2700 3700 2300 4100 2200C4050 2550 4400 2700 4905 2700L4905 4905L0 4905Z',
+      wisps: 'M2700 2200C2850 1900 3100 1850 3350 1600C3250 1900 3000 2050 2800 2350Z M1100 2500C1150 2250 1150 2000 1350 1750C1380 2050 1300 2300 1280 2600Z',
+      streak: 'M400 3800C1000 3550 1700 3900 2400 3650C2800 3520 3200 3600 3600 3450C3300 3700 2900 3750 2500 3850C1800 4050 1100 3800 400 3950Z',
+      seed: 4 },
+    { // A slanted pour, down to the left.
+      seam: 'M0 2300C700 2400 1200 2100 1800 2600C2300 3000 2700 2700 3300 3300C3800 3800 4300 3500 4905 4000L4905 4905L0 4905Z',
+      wisps: 'M1500 2450C1700 2100 2100 1900 2300 1500C2350 1900 2050 2200 1900 2650Z M3000 3050C3300 2800 3700 2850 4000 2500C3900 2900 3500 3050 3250 3300Z',
+      streak: 'M300 3300C900 3150 1500 3500 2100 3400C2500 3330 2800 3500 3100 3700C2700 3650 2400 3550 2100 3600C1500 3700 900 3500 300 3500Z',
+      seed: 9 },
+    { // One big plume rising through the middle.
+      seam: 'M0 3400C800 3200 1300 3600 2000 3300C2400 3100 2200 2600 2500 2100C2800 1600 3300 1500 3500 1100C3600 1600 3200 1900 3000 2400C2800 2900 3000 3200 3500 3200C4000 3200 4400 3000 4905 3100L4905 4905L0 4905Z',
+      wisps: 'M3400 2600C3700 2300 4000 2300 4300 1900C4250 2300 3900 2500 3600 2800Z M1200 3300C1250 3000 1500 2850 1600 2500C1700 2850 1500 3050 1450 3350Z',
+      streak: 'M800 4100C1400 3900 2100 4250 2800 4000C2300 4250 1500 4250 800 4250Z',
+      seed: 17 },
+    { // Layered, as if poured in two goes.
+      seam: 'M0 3300C700 3100 1300 3450 2000 3200C2700 2950 3300 3300 4000 3050C4400 2900 4700 3000 4905 2950L4905 4905L0 4905Z',
+      wisps: 'M0 1900C800 1700 1500 2050 2300 1850C3000 1650 3700 1950 4905 1700L4905 1980C3700 2230 3000 1950 2300 2150C1500 2350 800 2020 0 2220Z',
+      streak: 'M300 3900C1000 3750 1800 4050 2600 3850C3200 3700 3700 3800 4300 3650C3700 3950 3200 3950 2600 4050C1800 4250 1000 4000 300 4100Z',
+      seed: 23 },
+    { // Split down the side, the core up the right.
+      seam: 'M3400 0C3200 700 3600 1300 3300 2000C3000 2700 2600 3200 2100 3700C1700 4100 1000 4200 0 4300L0 4905L4905 4905L4905 0Z',
+      wisps: 'M3250 2300C2800 2100 2400 2300 2000 2000C2400 2500 2800 2550 3150 2650Z M2000 3750C1600 3550 1300 3750 900 3550C1300 3950 1600 4000 1900 4050Z',
+      streak: 'M3900 1500C4100 2000 3900 2600 4200 3200C4300 2600 4300 2000 4050 1450Z',
+      seed: 31 },
+  ];
+  function kyberSvg(state) {
+    const K = typeof window !== 'undefined' && window.SW_KYBER;
+    if (!K) return '';
+    const id = 'sb-kyber', pat = PATTERNS[look(state).pattern];
+    return `<svg class="kyber" viewBox="${K.viewBox}" role="img" aria-label="Your kyber crystal">
+      <defs>
+        <clipPath id="${id}-clip"><path d="${K.outline}"/></clipPath>
+        <filter id="${id}-mix" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="2" seed="${pat.seed}" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="400" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur in="d" stdDeviation="70"/>
+        </filter>
+      </defs>
+      <g clip-path="url(#${id}-clip)">
+        <rect width="4905" height="4905" style="fill:var(--kp)"/>
+        <g class="kb-mix">
+          <path class="kb-seam" d="${pat.seam}" style="fill:var(--ks)" filter="url(#${id}-mix)"/>
+          <path class="kb-wisps" d="${pat.wisps}" style="fill:var(--ks)" fill-opacity="0.85" filter="url(#${id}-mix)"/>
+          <path class="kb-streak" d="${pat.streak}" style="fill:var(--kp)" fill-opacity="0.7" filter="url(#${id}-mix)"/>
+        </g>
+        ${K.faces.map(([d, c, o]) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`).join('')}
+      </g>
+      <path d="${K.ink}" fill="#0d1118" fill-rule="evenodd"/>
+    </svg>`;
+  }
+  // A new pick of colours: the colour inside spins once and churns, and
+  // settles into pattern n halfway through. Still for reduced motion.
+  let swirlRun = 0;
+  function swirlTo(n) {
+    const svg = typeof document !== 'undefined' && document.querySelector('.sb-mine .kyber');
+    if (!svg) return;
+    const pat = PATTERNS[n], q = c => svg.querySelector(c);
+    const mix = q('.kb-mix'), turb = q('feTurbulence'), disp = q('feDisplacementMap'), blur = q('feGaussianBlur');
+    const settle = () => {
+      q('.kb-seam').setAttribute('d', pat.seam);
+      q('.kb-wisps').setAttribute('d', pat.wisps);
+      q('.kb-streak').setAttribute('d', pat.streak);
+      turb.setAttribute('seed', pat.seed);
+    };
+    const run = ++swirlRun;
+    if (still() || typeof requestAnimationFrame !== 'function') { settle(); return; }
+    const T = 1200, t0 = performance.now(), turn = Math.random() < 0.5 ? -360 : 360;
+    let swapped = false;
+    const frame = now => {
+      if (run !== swirlRun) return;
+      const t = Math.min(1, (now - t0) / T);
+      const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const k = Math.sin(Math.PI * t);
+      mix.setAttribute('transform', `rotate(${(turn * ease).toFixed(1)} 2452 2452)`);
+      disp.setAttribute('scale', (400 + 1500 * k).toFixed(0));
+      blur.setAttribute('stdDeviation', (70 + 120 * k).toFixed(0));
+      if (!swapped && t >= 0.5) { settle(); swapped = true; }
+      else if (!swapped || t < 0.85) turb.setAttribute('seed', String(pat.seed + 1 + Math.floor(t * 14)));
+      if (t < 1) requestAnimationFrame(frame);
+      else { mix.removeAttribute('transform'); disp.setAttribute('scale', '400'); blur.setAttribute('stdDeviation', '70'); turb.setAttribute('seed', pat.seed); }
+    };
+    requestAnimationFrame(frame);
+  }
+  const crystalNote = l => `<span><b>${esc(l.p ? crystal(l.p)[3] : 'The skin’s colour')}</b>${l.p ? ` &middot; ${crystal(l.p)[1].toLowerCase()}` : ''}, the blade</span>` +
+    `<span><b>${esc(crystal(l.s)[3])}</b> &middot; ${crystal(l.s)[1].toLowerCase()}, the core</span>`;
   const beamPx = l => {
     const px = Math.max(1.5, SIZES.find(z => z[0] === l.size)[2] * l.beam);
     return `${px.toFixed(1).replace(/\.0$/, '')} px${Math.abs(l.beam - BEAM) < 0.002 ? ' (default)' : ''}`;
@@ -244,13 +341,16 @@ const Sabers = (() => {
             ${switchHtml(state, { on: true, label: 'Preview', attrs: 'data-sb-preview', cls: 'saber-keep' })}
           </div>
           <div class="settings-section-label">Kyber crystal</div>
+          <div class="sb-mine">
+            ${kyberSvg(state)}
+            <div class="sb-mine-text"><span class="fx-row-name">Your kyber crystal</span><span class="sb-mine-lines" id="sb-crystal-note">${crystalNote(l)}</span></div>
+          </div>
           <div class="sb-crystals">
             <span class="sb-lbl">Primary<small>Most of the blade</small></span>
             <div class="crystal-row">${swatch('p', '', l.p)}${KEYS.map(k => swatch('p', k, l.p)).join('')}</div>
             <span class="sb-lbl">Secondary<small>The core</small></span>
             <div class="crystal-row">${KEYS.map(k => swatch('s', k, l.s)).join('')}</div>
           </div>
-          <div class="view-toggle-note" id="sb-crystal-note">${crystalNote(l)}</div>
           <div class="sb-pairs">${PAIRS.map(([name, p, s]) =>
             `<button type="button" class="btn btn-secondary btn-sm sb-pair${l.p === p && l.s === s ? ' on' : ''}" data-sb-pair="${p}/${s}" aria-pressed="${l.p === p && l.s === s}" title="${crystal(p)[1]} with a ${crystal(s)[1].toLowerCase()} core">` +
             `<b><i style="--c:${crystal(p)[2]}"></i><i style="--c:${crystal(s)[2]}"></i></b>${name}</button>`).join('')}</div>
@@ -274,6 +374,7 @@ const Sabers = (() => {
     const hilt = t.closest('[data-sb-hilt]'), fx = t.closest('[data-sb-fx]'), size = t.closest('[data-sb-size]');
     if (!p && !s && !pair && !hilt && !fx && !size) return false;
     normalise(state);
+    const was = `${state.crystal}/${state.crystal2}`;
     if (p) state.crystal = p.dataset.sbP;
     if (s) state.crystal2 = s.dataset.sbS;
     if (pair) [state.crystal, state.crystal2] = pair.dataset.sbPair.split('/');
@@ -281,8 +382,15 @@ const Sabers = (() => {
     if (fx) state.saber.fx = fx.dataset.sbFx;
     if (size) state.saber.size = size.dataset.sbSize;
     normalise(state);
+    const recoloured = `${state.crystal}/${state.crystal2}` !== was;
+    if (recoloured) {
+      let n;
+      do n = Math.floor(Math.random() * PATTERNS.length); while (n === state.saber.pattern);
+      state.saber.pattern = n;
+    }
     save();
     sync(t.closest('[data-set-pane]') || document, state);
+    if (recoloured) swirlTo(state.saber.pattern);
     return hilt ? 'hilt' : (p || s || pair) ? 'crystal' : 'blade';
   }
   function onInput(e, state, save) {

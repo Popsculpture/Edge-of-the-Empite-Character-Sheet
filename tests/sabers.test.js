@@ -38,14 +38,14 @@ test('an old character keeps its crystal and gets the rest set', () => {
   const s = S.normalise({ crystal: 'green' });
   assert.equal(s.crystal, 'green');
   assert.equal(s.crystal2, 'white');
-  assert.deepEqual({ ...s.saber }, { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 });
+  assert.deepEqual({ ...s.saber }, { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333, pattern: 0 });
 });
 
 test('anything unknown falls back', () => {
-  const s = S.normalise({ crystal: 'plaid', crystal2: 7, saber: { hilt: 'vintage-99', fx: 'disco', size: 'xl', beam: 4 } });
+  const s = S.normalise({ crystal: 'plaid', crystal2: 7, saber: { hilt: 'vintage-99', fx: 'disco', size: 'xl', beam: 4, pattern: 9 } });
   assert.equal(s.crystal, '');
   assert.equal(s.crystal2, 'white');
-  assert.deepEqual({ ...s.saber }, { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 });
+  assert.deepEqual({ ...s.saber }, { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333, pattern: 0 });
 });
 
 test('a switch is a labelled button with no On/Off word or off outline', () => {
@@ -54,6 +54,34 @@ test('a switch is a labelled button with no On/Off word or off outline', () => {
   assert.match(on, /data-fx="holo"/);
   assert.doesNotMatch(on, /saber-state|saber-track/);
   assert.match(S.switchHtml({}, { on: false, label: 'x' }), /aria-checked="false"/);
+});
+
+test('the kyber crystal drawing has its outline, faces and ink', () => {
+  const ctx = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'kyber.js'), 'utf8'), ctx);
+  const K = ctx.window.SW_KYBER;
+  assert.equal(K.viewBox, '0 0 4905 4905');
+  assert.match(K.outline, /^M[\d.]+,[\d.]+c/);
+  assert.equal(K.faces.length, 12);
+  for (const [d, c, o] of K.faces) assert.ok(d.startsWith('M') && /^#(fff|000)$/.test(c) && o > 0 && o < 1);
+  assert.ok(K.ink.startsWith(K.outline));
+});
+
+test('a new pick of colours settles into a different pattern, saved', () => {
+  const state = { crystal: 'blue', crystal2: 'white', saber: { pattern: 2 } };
+  const btn = { dataset: { sbPair: 'red/black' } };
+  // A bare Settings pane: nothing in it to mark.
+  const pane = { querySelectorAll: () => [], querySelector: () => null };
+  const e = { target: { closest: sel => sel === '[data-sb-pair]' ? btn : sel === '[data-set-pane]' ? pane : null } };
+  let saved = 0;
+  for (let i = 0; i < 20; i++) {
+    const before = state.saber.pattern;
+    btn.dataset.sbPair = i % 2 ? 'blue/white' : 'red/black';
+    assert.equal(S.onClick(e, state, () => saved++), 'crystal');
+    assert.notEqual(state.saber.pattern, before);
+    assert.ok(state.saber.pattern >= 0 && state.saber.pattern < 5);
+  }
+  assert.equal(saved, 20);
 });
 
 test('every crystal has a colour and a name, and every pair is real', () => {
