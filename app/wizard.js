@@ -221,7 +221,15 @@ const Wizard = (() => {
       // centres the title alone. Elsewhere the wrapper changes nothing.
       const link = h2.querySelector(':scope > .rule-link');
       h2.insertAdjacentHTML('beforeend', `<span class="hdr-tools"><button type="button" class="hdr-chev" aria-expanded="${on}" aria-controls="${p.id}" aria-label="What this tab is for" title="What this tab is for">&#9662;</button></span>`);
-      if (link) h2.lastElementChild.prepend(link);
+      if (link) {
+        h2.lastElementChild.prepend(link);
+        // A second copy of the rules link opens the description. Only the
+        // Nar Shaddaa skin shows it, in place of the one beside the title, so
+        // its sign carries nothing but its words until it is opened.
+        const copy = link.cloneNode(true);
+        copy.classList.add('hdr-rule');
+        p.prepend(copy);
+      }
     });
   }
   function flipHeader(h) {
@@ -237,11 +245,18 @@ const Wizard = (() => {
     dressHeaders();
     new MutationObserver(dressHeaders).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('click', e => {
-      const h2 = e.target.closest && e.target.closest('.step-header > h2');
-      if (!h2 || !h2.querySelector('.hdr-chev')) return;
-      // The rules link in a title keeps its own job.
-      if (e.target.closest('a, button:not(.hdr-chev), input, select')) return;
-      flipHeader(h2.parentElement);
+      // The title opens and closes a header. In the Nar Shaddaa skin the
+      // whole sign does, and its chevron is not drawn.
+      const nar = document.documentElement.dataset.skin === 'nar';
+      const hit = e.target.closest && e.target.closest(nar ? '.step-header' : '.step-header > h2');
+      const h = hit && (nar ? hit : hit.parentElement);
+      if (!h || !h.querySelector('.hdr-chev')) return;
+      // A rules link, or a link in the description, keeps its own job.
+      if (e.target.closest('a, button:not(.hdr-chev), input, select, textarea, label')) return;
+      // Dragging across the description to copy it is not a tap.
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && h.contains(sel.anchorNode)) return;
+      flipHeader(h);
     });
   }
 

@@ -277,6 +277,8 @@ body.swiping-tabs { overflow-x: hidden; }
 .step-header:not(.hdr-open) > h2 ~ p { display: none; }
 .step-header > h2:has(.hdr-chev) { cursor: pointer; }
 .hdr-tools { display: contents; }
+/* The rules link's copy inside the description: for skins that ask for it. */
+.step-header p .hdr-rule { display: none; }
 .hdr-chev {
   background: transparent; border: none; border-radius: 4px; cursor: pointer;
   color: var(--muted); font: 400 1.05rem/1 system-ui, sans-serif; letter-spacing: 0; text-shadow: none;
@@ -9201,21 +9203,20 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   }
   html[data-skin="nar"]:not([data-neon="sparse"]) :is(.step-header h2, .home-head h1) { animation: ns-sign-on 1.1s linear 1 both; }
   html[data-skin="nar"] .step-header h2 .rule-link { text-shadow: none; font-family: var(--font-display); }
-  html[data-skin="nar"] .step-header h2 .hdr-chev { color: var(--ns-cyan); margin-left: 0; }
-  /* The sign's words sit dead centre: the title is the middle column, and its
-     controls (rules link, fold chevron) stand off to its right without
-     pulling it sideways. */
-  html[data-skin="nar"] .step-header h2:has(.hdr-tools) { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; }
-  html[data-skin="nar"] .step-header h2:has(.hdr-tools)::before { content: ''; }
-  html[data-skin="nar"] .step-header h2 .hdr-tools { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
-  html[data-skin="nar"] .step-header h2 .hdr-tools .rule-link { margin-left: 0; }
-  /* A phone's sign is too narrow for a column each side: a long title wraps,
-     and its controls follow the last word, the lot centred together. */
-  html.vp-mobile[data-skin="nar"] .step-header h2:has(.hdr-tools) { display: block; }
-  html.vp-mobile[data-skin="nar"] .step-header h2:has(.hdr-tools)::before { content: none; }
-  html.vp-mobile[data-skin="nar"] .step-header h2 .hdr-tools { vertical-align: middle; margin-left: 8px; }
+  /* The sign carries its words alone, dead centre, and the whole sign is the
+     switch: a tap anywhere on it opens or closes the description. The fold
+     chevron is not drawn (it stays for the keyboard and screen readers), and
+     the rules link moves to the start of the description, so a closed sign
+     shows neither. */
+  html[data-skin="nar"] .step-header:has(.hdr-chev) { cursor: pointer; }
+  html[data-skin="nar"] .step-header h2 .hdr-tools {
+    display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html[data-skin="nar"] .step-header h2 .hdr-tools .rule-link { display: none; }
+  html[data-skin="nar"] .step-header:has(.hdr-chev:focus-visible) { outline: 2px solid var(--ns-gold); outline-offset: 3px; }
+  html[data-skin="nar"] .step-header p .hdr-rule { display: inline-grid; margin: 0 8px 0 0; vertical-align: -0.25em; }
   html[data-skin="nar"] :is(.step-header, .home-head) p { position: relative; color: #E3D6F2; margin: 8px auto 0; max-width: 92ch; }
-  html[data-skin="nar"] .map-head h2 { align-items: center; }
+  html[data-skin="nar"] .map-head h2 { align-items: center; justify-content: center; }
   html[data-skin="nar"] :is(h3, h4) { letter-spacing: 0.04em; }
   @keyframes ns-sign-on {
     0%, 6%   { opacity: 0.15; text-shadow: none; }
