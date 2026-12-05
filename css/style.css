@@ -9360,7 +9360,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     --fo-command: 'Michroma', 'Segoe UI', system-ui, sans-serif;
     --fo-mono: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
     --fo-mark: url("../icons/fo-emblem.svg");
-    --fo-mark-white: url("../icons/fo-emblem-white.svg");
     --fo-ghost: url("../icons/fo-emblem-ghost.svg");
     scrollbar-color: #48515C #101216;
   }
@@ -9620,7 +9619,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors { position: relative; }
   .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors::after {
     content: ''; position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none;
-    background: url("../icons/fo-emblem-white.svg") center / contain no-repeat;
+    background: url("../icons/fo-emblem.svg") center / contain no-repeat;
   }
 }
 /* Printing in this skin: a white sheet, Command Black text, graphite
