@@ -5267,9 +5267,60 @@ html[data-skin="imperial"] .saber-dot { border-radius: 50% !important; }
   display: flex; align-items: center; gap: 16px; margin: 2px 0 14px; padding: 8px 14px 8px 6px;
   background: var(--surface2); border: 1px solid var(--border);
 }
-.sb-mine .kyber { flex: none; width: 104px; height: 104px; --glow: var(--kp); filter: drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 45%, transparent)); }
+.sb-mine .kyber { flex: none; width: 132px; height: 132px; margin: -6px -4px; overflow: visible; --glow: var(--kp); }
 html.kp-black .sb-mine .kyber { --glow: var(--ks); }
 html.kp-black.ks-black .sb-mine .kyber { --glow: #c8d0de; }
+/* The ink: the clean drawing, or a damaged one (Sputter: cracked; Unstable:
+   deep fissures, reached through crackOpen() in sabers.js). */
+.kyber .kb-ink > * { fill: #0d1118; fill-rule: evenodd; opacity: 0; transition: opacity 0.35s; }
+.kyber .kb-clean { opacity: 1; fill: none; stroke: #0d1118; stroke-linecap: round; stroke-linejoin: round; }
+html[data-blade-fx="sputter"] .kyber .kb-clean, html[data-blade-fx="unstable"] .kyber .kb-clean { opacity: 0; }
+html[data-blade-fx="sputter"] .kyber .kb-cracked, html[data-blade-fx="unstable"] .kyber .kb-fissures { opacity: 1; }
+.kyber .kb-dim { fill: #04060a; opacity: 0; transition: opacity 0.35s; }
+/* The aura, in the glow colour. Steady: a soft, still glow. */
+.kyber .kb-aura > * { fill: var(--glow); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.kyber .kb-glow { opacity: 0.7; }
+.kyber .kb-glow-wide { opacity: 0.4; }
+/* Shimmer: brighter and wider, flickering fast. */
+@keyframes kb-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+@keyframes kb-shimmer-wide { 0%, 100% { opacity: 0.7; transform: scale(1.04); } 50% { opacity: 0.95; transform: scale(1.08); } }
+html[data-blade-fx="shimmer"] .kyber .kb-glow { fill: color-mix(in srgb, var(--glow) 70%, #fff); }
+html[data-blade-fx="shimmer"] .kyber .kb-glow { animation: kb-shimmer 0.14s steps(2) infinite; }
+html[data-blade-fx="shimmer"] .kyber .kb-glow-wide { animation: kb-shimmer-wide 0.21s steps(2) infinite; }
+/* Slow pulse: the glow swells and settles, slowly. */
+@keyframes kb-pulse { 0%, 100% { opacity: 0.12; transform: scale(0.97); } 50% { opacity: 0.8; transform: scale(1.09); } }
+@keyframes kb-pulse-in { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.8; } }
+html[data-blade-fx="pulse"] .kyber .kb-glow-wide { animation: kb-pulse 5.6s ease-in-out infinite; }
+html[data-blade-fx="pulse"] .kyber .kb-glow { animation: kb-pulse-in 5.6s ease-in-out infinite; }
+/* Unstable: arcs crackle and splinter off the edge (their noise re-seeds a
+   few times a second, as the blade's does), and the glow twitches. */
+.kyber .kb-arcs { fill: none; stroke: color-mix(in srgb, var(--glow) 45%, #fff); stroke-width: 130; stroke-dasharray: 3200 2600 1400 3800; transform: scale(1.03); }
+.kyber .kb-arcs2 { stroke-width: 90; stroke-dasharray: 1800 5200 2400 2900; transform: scale(1.07); }
+@keyframes kb-hop { 0% { stroke-dashoffset: 0; } 25% { stroke-dashoffset: 4100; } 50% { stroke-dashoffset: 1700; } 75% { stroke-dashoffset: 7300; } }
+@keyframes kb-hop2 { 0% { stroke-dashoffset: 5200; } 33% { stroke-dashoffset: 900; } 66% { stroke-dashoffset: 8800; } }
+@keyframes kb-twitch { 0%, 100% { opacity: 0.55; } 20% { opacity: 0.9; } 35% { opacity: 0.4; } 60% { opacity: 0.75; } 80% { opacity: 0.35; } }
+html[data-blade-fx="unstable"] .kyber .kb-arcs { opacity: 0.95; animation: kb-hop 0.7s steps(1) infinite; }
+html[data-blade-fx="unstable"] .kyber .kb-arcs2 { animation: kb-hop2 0.45s steps(1) infinite; }
+html[data-blade-fx="unstable"] .kyber .kb-flare { opacity: 0.5; transform: scale(1.04); }
+html[data-blade-fx="unstable"] .kyber .kb-glow { animation: kb-twitch 0.7s steps(1) infinite; }
+.kyber.kb-cracking .kb-arcs { opacity: 1; stroke-width: 220; }
+.kyber.kb-cracking .kb-flare { opacity: 0.85; }
+.kyber.kb-cracking .kb-glow-wide { opacity: 0.8; }
+/* Flowing: flame licks up round the clean crystal (its noise rises; see
+   runFx in sabers.js). */
+html[data-blade-fx="flow"] .kyber .kb-flame { opacity: 0.9; transform: scale(1.06); }
+html[data-blade-fx="flow"] .kyber .kb-glow { opacity: 0.7; }
+@keyframes kb-roar { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.72; } }
+html[data-blade-fx="flow"] .kyber .kb-flame { animation: kb-roar 0.23s steps(2) infinite; }
+/* Sputter: cracked, its colour dimmed, the aura cutting out now and then
+   (and the colour dimming further with it). */
+@keyframes kb-sputter-dim { 0%, 78%, 100% { opacity: 0.42; } 79% { opacity: 0.66; } 80.5% { opacity: 0.45; } 82% { opacity: 0.64; } 84% { opacity: 0.42; } 91% { opacity: 0.52; } 92% { opacity: 0.42; } }
+html[data-blade-fx="sputter"] .kyber .kb-dim { opacity: 0.42; animation: kb-sputter-dim 3.2s linear infinite; }
+html[data-blade-fx="sputter"] .kyber .kb-aura { animation: sb-sputter 3.2s linear infinite; }
+html[data-blade-fx="sputter"] .kyber .kb-glow { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) {
+  .kyber .kb-aura, .kyber .kb-aura > *, .kyber .kb-dim { animation: none !important; }
+}
 .sb-mine-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sb-mine-lines { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--muted); }
 .sb-mine-lines b { color: var(--text); font-weight: 600; }

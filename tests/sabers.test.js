@@ -56,15 +56,25 @@ test('a switch is a labelled button with no On/Off word or off outline', () => {
   assert.match(S.switchHtml({}, { on: false, label: 'x' }), /aria-checked="false"/);
 });
 
-test('the kyber crystal drawing has its outline, faces and ink', () => {
+test('the kyber crystal drawing has its outline, faces and all four inks', () => {
   const ctx = vm.createContext({ window: {} });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'kyber.js'), 'utf8'), ctx);
   const K = ctx.window.SW_KYBER;
-  assert.equal(K.viewBox, '0 0 4905 4905');
-  assert.match(K.outline, /^M[\d.]+,[\d.]+c/);
-  assert.equal(K.faces.length, 12);
-  for (const [d, c, o] of K.faces) assert.ok(d.startsWith('M') && /^#(fff|000)$/.test(c) && o > 0 && o < 1);
-  assert.ok(K.ink.startsWith(K.outline));
+  assert.equal(K.viewBox, '0 0 20438 20438');
+  assert.match(K.outline, /^M\d+,\d+c.*z$/);
+  assert.match(K.facets, /^M\d+,\d+l/);
+  assert.ok(K.faces.filter(f => f[2] > 0).length >= 10);
+  for (const [d, c, o] of K.faces) assert.ok(/^M\d+,\d+l.*z$/.test(d) && /^#(fff|000)$/.test(c) && o >= 0 && o < 1);
+  for (const k of ['cracked', 'chipped', 'fissures']) assert.match(K[k], /^M\d+,\d+c[-\d,clMz]+$/, k);
+});
+
+test('the crystal carries every effect layer and all four inks', () => {
+  const ctx = vm.createContext({ window: {}, module: {} });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'data', 'kyber.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'sabers.js'), 'utf8') + ';window.S = Sabers;', ctx);
+  const html = ctx.window.S.paneHtml({ crystal: 'red', crystal2: 'black', saber: { fx: 'unstable' } });
+  for (const c of ['kb-glow', 'kb-glow-wide', 'kb-flame', 'kb-arcs', 'kb-flare', 'kb-dim', 'kb-clean', 'kb-cracked', 'kb-chipped', 'kb-fissures', 'kb-drift', 'sb-unstable-noise', 'kb-spread'])
+    assert.ok(html.includes(c), c);
 });
 
 test('a new pick of colours settles into a different pattern, saved', () => {

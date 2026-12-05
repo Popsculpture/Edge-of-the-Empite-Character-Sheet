@@ -95,6 +95,8 @@ const Sabers = (() => {
         if (document.hidden) return;
         x = (x + 1.4) % 40;
         document.querySelectorAll('.sb-plasma-drift').forEach(o => o.setAttribute('dx', x.toFixed(1)));
+        // The crystal's flame rises: its noise slides up one 4000-unit tile per lap.
+        document.querySelectorAll('.kb-drift').forEach(o => o.setAttribute('dy', (-x * 100).toFixed(0)));
       }, 33);
     }
   }
@@ -261,30 +263,121 @@ const Sabers = (() => {
       streak: 'M3900 1500C4100 2000 3900 2600 4200 3200C4300 2600 4300 2000 4050 1450Z',
       seed: 31 },
   ];
+  // The drawing is 20438 units square; the patterns are drawn in 4905, so
+  // they are scaled up to fit. A margin round it leaves room for the aura.
+  // The blade effect reaches the crystal too (style.css, "Your kyber
+  // crystal"): an aura that glows, shimmers, pulses, crackles with arcs or
+  // flows like flame, or sputters. Unstable cracks it open to deep fissures
+  // (crackOpen below) and Sputter shows it cracked with its colour dimmed.
+  // The ink: the clean drawing, or one of the owner's three damaged ones.
+  const KB = 20438, KM = 3000, KS = (KB / 4905).toFixed(5);
   function kyberSvg(state) {
     const K = typeof window !== 'undefined' && window.SW_KYBER;
     if (!K) return '';
     const id = 'sb-kyber', pat = PATTERNS[look(state).pattern];
-    return `<svg class="kyber" viewBox="${K.viewBox}" role="img" aria-label="Your kyber crystal">
+    const region = `filterUnits="userSpaceOnUse" x="${-KM}" y="${-KM}" width="${KB + 2 * KM}" height="${KB + 2 * KM}"`;
+    return `<svg class="kyber" viewBox="${-KM} ${-KM} ${KB + 2 * KM} ${KB + 2 * KM}" overflow="visible" role="img" aria-label="Your kyber crystal">
       <defs>
         <clipPath id="${id}-clip"><path d="${K.outline}"/></clipPath>
         <filter id="${id}-mix" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.0016" numOctaves="2" seed="${pat.seed}" result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="400" xChannelSelector="R" yChannelSelector="G" result="d"/>
-          <feGaussianBlur in="d" stdDeviation="70"/>
+          <feTurbulence class="kb-mix-n" type="fractalNoise" baseFrequency="0.0016" numOctaves="2" seed="${pat.seed}" result="n"/>
+          <feDisplacementMap class="kb-mix-d" in="SourceGraphic" in2="n" scale="400" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur class="kb-mix-b" in="d" stdDeviation="70"/>
         </filter>
+        <filter id="${id}-soft" ${region}><feGaussianBlur stdDeviation="520"/></filter>
+        <filter id="${id}-wide" ${region}><feGaussianBlur stdDeviation="1300"/></filter>
+        <filter id="${id}-arc" ${region} color-interpolation-filters="sRGB">
+          <feTurbulence class="sb-unstable-noise" type="fractalNoise" baseFrequency="0.0011" numOctaves="2" seed="1" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3200" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur in="d" stdDeviation="220" result="g"/>
+          <feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="d"/></feMerge>
+        </filter>
+        <filter id="${id}-flame" ${region} color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0007 0.0015" numOctaves="2" seed="4" stitchTiles="stitch" x="0" y="0" width="${KB}" height="4000" result="t"/>
+          <feTile in="t" result="a"/>
+          <feOffset class="kb-drift" in="a" dy="0" x="0" y="0" width="${KB}" height="4000" result="b"/>
+          <feTile in="b" result="m"/>
+          <feDisplacementMap in="SourceGraphic" in2="m" scale="3400" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur in="d" stdDeviation="380"/>
+        </filter>
+        <radialGradient id="${id}-spread"><stop offset="0.7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <mask id="${id}-crack" maskUnits="userSpaceOnUse" x="0" y="0" width="${KB}" height="${KB}">
+          <circle class="kb-spread" cx="10200" cy="9800" r="0" fill="url(#${id}-spread)"/>
+        </mask>
       </defs>
+      <g class="kb-aura">
+        <path class="kb-glow-wide" d="${K.outline}" filter="url(#${id}-wide)"/>
+        <path class="kb-glow" d="${K.outline}" filter="url(#${id}-soft)"/>
+        <path class="kb-flame" d="${K.outline}" filter="url(#${id}-flame)"/>
+        <path class="kb-flare" d="${K.outline}" filter="url(#${id}-arc)"/>
+        <path class="kb-arcs" d="${K.outline}" filter="url(#${id}-arc)"/>
+        <path class="kb-arcs kb-arcs2" d="${K.outline}" filter="url(#${id}-arc)"/>
+      </g>
       <g clip-path="url(#${id}-clip)">
-        <rect width="4905" height="4905" style="fill:var(--kp)"/>
-        <g class="kb-mix">
+        <rect width="${KB}" height="${KB}" style="fill:var(--kp)"/>
+        <g transform="scale(${KS})"><g class="kb-mix">
           <path class="kb-seam" d="${pat.seam}" style="fill:var(--ks)" filter="url(#${id}-mix)"/>
           <path class="kb-wisps" d="${pat.wisps}" style="fill:var(--ks)" fill-opacity="0.85" filter="url(#${id}-mix)"/>
           <path class="kb-streak" d="${pat.streak}" style="fill:var(--kp)" fill-opacity="0.7" filter="url(#${id}-mix)"/>
-        </g>
-        ${K.faces.map(([d, c, o]) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`).join('')}
+        </g></g>
+        <rect class="kb-dim" width="${KB}" height="${KB}"/>
+        ${K.faces.filter(f => f[2] > 0).map(([d, c, o]) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`).join('')}
       </g>
-      <path d="${K.ink}" fill="#0d1118" fill-rule="evenodd"/>
+      <g class="kb-ink">
+        <g class="kb-clean"><path d="${K.facets}" stroke-width="95"/><path d="${K.outline}" stroke-width="272"/></g>
+        <path class="kb-cracked" d="${K.cracked}"/>
+        <path class="kb-chipped" d="${K.chipped}"/>
+        <path class="kb-fissures" d="${K.fissures}"/>
+      </g>
     </svg>`;
+  }
+  // Unstable picked: the clean crystal cracks open. Cracks spread out from
+  // one point, deepen into chips, then into the deep fissures, while the
+  // aura flares with arcs (.kb-cracking). After it, style.css keeps the
+  // fissures for as long as Unstable stays. Still for reduced motion.
+  let crackRun = 0;
+  function crackOpen() {
+    const svg = typeof document !== 'undefined' && document.querySelector('.sb-mine .kyber');
+    if (!svg || still() || typeof requestAnimationFrame !== 'function') return;
+    const q = c => svg.querySelector(c), spread = q('.kb-spread');
+    const ink = { clean: q('.kb-clean'), cracked: q('.kb-cracked'), chipped: q('.kb-chipped'), fissures: q('.kb-fissures') };
+    const set = (k, o) => { ink[k].style.transition = 'none'; ink[k].style.opacity = String(o); };
+    const run = ++crackRun, T = 1700, t0 = performance.now();
+    // Where the first crack starts: somewhere in the middle of the face.
+    spread.setAttribute('cx', String(8500 + Math.round(Math.random() * 3400)));
+    spread.setAttribute('cy', String(7500 + Math.round(Math.random() * 5000)));
+    ink.cracked.setAttribute('mask', 'url(#sb-kyber-crack)');
+    svg.classList.add('kb-cracking');
+    const ramp = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+    const frame = now => {
+      if (run !== crackRun) return;
+      const t = Math.min(1, (now - t0) / T);
+      // 0-45%: the cracks spread; 40-70%: they chip; 65-95%: they open up.
+      spread.setAttribute('r', String(Math.round(15000 * Math.pow(ramp(t, 0, 0.45), 0.7))));
+      const chip = ramp(t, 0.4, 0.7), deep = ramp(t, 0.65, 0.95);
+      // Each stage fades in over the one before, which stays solid beneath
+      // it until it is covered, so the outline never thins.
+      set('clean', 1 - ramp(t, 0.3, 0.45));
+      set('cracked', chip < 1 ? 1 : 0);
+      set('chipped', deep < 1 ? chip : 0);
+      set('fissures', deep);
+      if (t < 1) { requestAnimationFrame(frame); return; }
+      ink.cracked.removeAttribute('mask');
+      spread.setAttribute('r', '0');
+      Object.values(ink).forEach(el => { el.style.removeProperty('opacity'); el.style.removeProperty('transition'); });
+      svg.classList.remove('kb-cracking');
+    };
+    requestAnimationFrame(frame);
+  }
+  // Another effect picked part way through: drop the cracking where it is
+  // and let style.css fade to the crystal that effect shows.
+  function stopCrack() {
+    crackRun++;
+    const svg = typeof document !== 'undefined' && document.querySelector('.sb-mine .kyber');
+    if (!svg) return;
+    svg.classList.remove('kb-cracking');
+    const c = svg.querySelector('.kb-cracked'); if (c) c.removeAttribute('mask');
+    svg.querySelectorAll('.kb-ink > *').forEach(el => { el.style.removeProperty('opacity'); el.style.removeProperty('transition'); });
   }
   // A new pick of colours: the colour inside spins once and churns, and
   // settles into pattern n halfway through. Still for reduced motion.
@@ -293,7 +386,7 @@ const Sabers = (() => {
     const svg = typeof document !== 'undefined' && document.querySelector('.sb-mine .kyber');
     if (!svg) return;
     const pat = PATTERNS[n], q = c => svg.querySelector(c);
-    const mix = q('.kb-mix'), turb = q('feTurbulence'), disp = q('feDisplacementMap'), blur = q('feGaussianBlur');
+    const mix = q('.kb-mix'), turb = q('.kb-mix-n'), disp = q('.kb-mix-d'), blur = q('.kb-mix-b');
     const settle = () => {
       q('.kb-seam').setAttribute('d', pat.seam);
       q('.kb-wisps').setAttribute('d', pat.wisps);
@@ -374,7 +467,7 @@ const Sabers = (() => {
     const hilt = t.closest('[data-sb-hilt]'), fx = t.closest('[data-sb-fx]'), size = t.closest('[data-sb-size]');
     if (!p && !s && !pair && !hilt && !fx && !size) return false;
     normalise(state);
-    const was = `${state.crystal}/${state.crystal2}`;
+    const was = `${state.crystal}/${state.crystal2}`, wasFx = state.saber.fx;
     if (p) state.crystal = p.dataset.sbP;
     if (s) state.crystal2 = s.dataset.sbS;
     if (pair) [state.crystal, state.crystal2] = pair.dataset.sbPair.split('/');
@@ -391,6 +484,7 @@ const Sabers = (() => {
     save();
     sync(t.closest('[data-set-pane]') || document, state);
     if (recoloured) swirlTo(state.saber.pattern);
+    if (state.saber.fx !== wasFx) { if (state.saber.fx === 'unstable') crackOpen(); else stopCrack(); }
     return hilt ? 'hilt' : (p || s || pair) ? 'crystal' : 'blade';
   }
   function onInput(e, state, save) {
