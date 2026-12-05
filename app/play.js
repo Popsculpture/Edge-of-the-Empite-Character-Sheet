@@ -50,10 +50,11 @@ const Play = (() => {
         ? 'Worn. Its soak and defense apply, and it counts 3 less toward encumbrance'
         : 'In hand or worn, ready to use. It counts toward encumbrance') : ''}</div>`;
   }
-  function hudToggle(row) {
+  // On HUD, as one of the character's lightsaber switches (sabers.js).
+  function hudToggle(row, state) {
     const on = row.line.show !== false;
-    return `<label class="pg-hud${on ? ' on' : ''}" title="Show this item on your HUD and character sheet">
-      <input type="checkbox" data-pg-act="show" data-cat="${row.cat}" data-key="${esc(row.key)}"${on ? ' checked' : ''}><i aria-hidden="true"></i><span>On HUD</span></label>`;
+    return `<span class="pg-hud${on ? ' on' : ''}" title="Show this item on your HUD and character sheet"><span aria-hidden="true">On HUD</span>${Sabers.switchHtml(state, {
+      on, label: `On HUD: ${row.item.name}`, attrs: `data-pg-act="show" data-cat="${row.cat}" data-key="${esc(row.key)}"` })}</span>`;
   }
 
   function itemStats(cat, it) {
@@ -115,7 +116,7 @@ const Play = (() => {
         </div>
         <div class="pg-row-ctl${(cat === 'weapon' || cat === 'armor') && (it.hp || 0) > 0 ? ' has-hp' : ''}">
           ${placeSwitch(row)}
-          ${hudToggle(row)}
+          ${hudToggle(row, ctx.state)}
           ${(cat === 'weapon' || cat === 'armor') && (it.hp || 0) > 0 ? `
             <button class="btn btn-secondary btn-sm" data-pg-act="attach" data-cat="${cat}" data-key="${esc(key)}"
               title="Fit and modify attachments">HP ${Engine.hardPointsFree(it)}/${it.hp}</button>` : ''}
@@ -621,6 +622,16 @@ const Play = (() => {
       const { pgAct, cat, key } = el.dataset;
       if (pgAct === 'sell') api.sell(cat, key);
       else if (pgAct === 'attach') api.openAttach(cat, key);
+      else if (pgAct === 'show' && el.classList.contains('saber')) {
+        // The blade ignites or retracts first; the page redraws once it has.
+        if (el.dataset.busy) return;
+        const on = el.getAttribute('aria-checked') !== 'true';
+        el.dataset.busy = '1';
+        Sabers.setOn(el, on);
+        el.parentElement.classList.toggle('on', on);
+        if (typeof Sound !== 'undefined') Sound.play(Sabers.flipSound(on));
+        setTimeout(() => api.toggleFlag(cat, key, pgAct), 260);
+      }
       else api.toggleFlag(cat, key, pgAct);
     });
     root.addEventListener('change', e => {

@@ -2759,7 +2759,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .pg-legend-item b.pg-legend-carried::before { background: var(--text); }
 .pg-legend-item b.pg-legend-stowed::before { background: none; border: 1.5px solid var(--muted); }
 .pg-legend-item b.pg-legend-hud::before { border-radius: 2px; background: var(--success); }
-.pg-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+.pg-panels { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .pg-panels > .cart-section, .play-inv > .cart-section { margin-bottom: 0; }
 .pg-sec-head { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .pg-sec-title {
@@ -2799,27 +2799,13 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .pg-place-btn:hover { color: var(--text); }
 .pg-place-btn.on { background: var(--accent-bg); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-border); cursor: default; }
 .pg-place-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pg-hud {
-  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
-  font-size: 0.72rem; color: var(--muted); white-space: nowrap; cursor: pointer;
-}
-.pg-hud input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.pg-hud i {
-  position: relative; flex: none; width: 28px; height: 16px; border-radius: 8px;
-  background: var(--surface2); border: 1px solid var(--border);
-}
-.pg-hud i::after {
-  content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%;
-  background: var(--muted); transition: transform 0.15s;
-}
+/* On HUD: a lightsaber switch (Sabers.switchHtml) with its label. */
+.pg-hud { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
 .pg-hud.on { color: var(--text); }
-.pg-hud.on i { background: var(--accent-bg); border-color: var(--accent-border); }
-.pg-hud.on i::after { transform: translateX(12px); background: var(--accent); }
-.pg-hud input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes pg-moved { from { background: var(--accent-bg); } to { background: transparent; } }
 .pg-moved { animation: pg-moved 1.6s ease-out; }
 .pg-sec-got { animation: pg-moved 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .pg-moved, .pg-sec-got { animation: none; } .pg-hud i::after, .pg-fold-chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-moved, .pg-sec-got { animation: none; } .pg-fold-chev { transition: none; } }
 
 /* Loadouts. */
 .lo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -5008,66 +4994,302 @@ html[data-wipe="clock-back"]::view-transition-new(root) {
   html[data-wipe]::view-transition-new(root) { animation: none; }
 }
 
-/* ── Lightsaber switches (Settings > Effects) ────────────────────────────
-   saberSwitch() in wizard.js. A hilt with a grip, an emitter and an
-   activation stud; the blade is a white core with a glow in the theme's
-   accent colour that extends when the switch is on and retracts when off. */
+/* ── Lightsaber switches ──────────────────────────────────────────────────
+   Sabers.switchHtml() in sabers.js. One of the owner's hilt drawings and a
+   blade that ignites when the switch is on and retracts when it is off. The
+   kyber crystal's two colours are --kp (most of the blade) and --ks (the
+   core); kp-black / ks-black on <html> mark a black crystal, and
+   data-blade-fx the effect. --saber-w is how long a hilt is drawn and --beam
+   the blade's thickness as a share of it. All are set by Sabers.apply(). */
+:root { --kp: var(--accent); --ks: #ffffff; --saber-w: 60px; --beam: 0.133333; --word: var(--kp); }
+/* A black crystal has no light of its own, so the core colour stands in for
+   it wherever the blade would light something up. */
+html.kp-black { --word: var(--ks); }
+html.kp-black.ks-black { --word: #c8d0de; }
+/* How far the blade has breathed out: 0 is the steady look; Slow pulse moves
+   it a little under that and well over it. Only the edge glow follows it. */
+@property --br { syntax: '<number>'; inherits: true; initial-value: 0; }
 .saber {
-  --saber: var(--accent);
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  background: none; border: 0; padding: 6px 2px; margin: 0; cursor: pointer;
-  border-radius: 6px;
+  --w: var(--saber-w);
+  --total: calc(var(--w) * 1.95);
+  --thick: max(1.5px, calc(var(--w) * var(--beam)));
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px;
+  background: none; border: 0; padding: 4px 6px 4px 2px; margin: 0; cursor: pointer;
+  border-radius: 4px; -webkit-tap-highlight-color: transparent; color: inherit;
 }
-.saber:focus-visible { outline: 2px solid var(--saber); outline-offset: 2px; }
-.saber-state {
-  width: 24px; text-align: right; font: 700 0.66rem/1 var(--font-display, inherit);
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+.saber:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Settings > Display > I fuckin' love Lightsabers! switched off: every
+   lightsaber switch is drawn as a small plain sliding switch instead (all but
+   the Lightsaber tab's preview, .saber-keep), with a space's room either side. */
+html.plain-switches .saber:not(.saber-keep) .saber-art { display: none; }
+html.plain-switches .saber:not(.saber-keep) {
+  position: relative; width: 20px; height: 11px; min-height: 0; padding: 0; margin: 0 0.4em;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--surface2);
+  transition: background 0.15s, border-color 0.15s;
 }
-.saber[aria-checked="true"] .saber-state { color: var(--saber); }
+html.plain-switches .saber:not(.saber-keep)::after {
+  content: ''; position: absolute; top: 1px; left: 1px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); transition: transform 0.15s, background 0.15s;
+}
+html.plain-switches .saber:not(.saber-keep)[aria-checked="true"] { background: var(--accent-bg); border-color: var(--accent); }
+html.plain-switches .saber:not(.saber-keep)[aria-checked="true"]::after { transform: translateX(9px); background: var(--accent); }
+html[data-skin="imperial"].plain-switches .saber:not(.saber-keep), html[data-skin="imperial"].plain-switches .saber:not(.saber-keep)::after { border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) { html.plain-switches .saber:not(.saber-keep), html.plain-switches .saber:not(.saber-keep)::after { transition: none; } }
+/* --s scales a hilt down evenly (1 = full length); the blade fills the rest. */
+.saber-art { position: relative; display: block; flex: none; width: var(--total); height: calc(var(--w) * var(--ratio) * var(--s, 1)); }
 .saber-hilt {
-  position: relative; flex: none; width: 40px; height: 12px; border-radius: 2px;
-  background: linear-gradient(180deg, #eef1f5 0%, #a9b1ba 42%, #5b626b 58%, #c9cfd6 100%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+  position: absolute; left: 0; top: 0; width: calc(var(--w) * var(--s, 1)); height: 100%; z-index: 2; pointer-events: none;
+  filter: saturate(0.5) brightness(0.72); transition: filter 0.18s;
 }
-.saber-hilt::before {   /* the grip */
-  content: ''; position: absolute; left: 4px; top: 1px; bottom: 1px; width: 17px;
-  background: repeating-linear-gradient(90deg, #1a1c20 0 2px, #3a3f46 2px 4px);
-  border-radius: 1px;
+.saber-hilt img, .saber-hilt svg { display: block; width: 100%; height: 100%; user-select: none; }
+.saber[aria-checked="true"] .saber-hilt { filter: none; }
+.saber-hilt .o, .sb-hilt-pic .o { stroke: #121419; stroke-width: 1.3; stroke-linejoin: round; }
+.saber-hilt .o1, .sb-hilt-pic .o1 { stroke: #121419; stroke-width: 1.1; }
+/* Crystal windows on the drawn hilts light up when the blade is on. */
+.saber-hilt .lit, .sb-hilt-pic .lit { opacity: 0; transition: opacity 0.18s; }
+.saber[aria-checked="true"] .saber-hilt .lit { opacity: 0.42; }
+/* The activation button, drawn round whatever the squash. */
+.saber-dot {
+  position: absolute; left: calc(var(--dx) * 100%); top: calc(var(--dy) * 100%);
+  width: calc(var(--w) * var(--ratio) * var(--s, 1) * var(--dd)); aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--dc);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35); transition: box-shadow 0.18s, filter 0.18s;
 }
-.saber-hilt::after {    /* the emitter */
-  content: ''; position: absolute; right: -2px; top: -2px; width: 7px; height: 16px; border-radius: 2px;
-  background: linear-gradient(180deg, #d5dae0, #6c737c 55%, #2c3036);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+.saber[aria-checked="true"] .saber-dot { filter: brightness(1.5) saturate(1.2); box-shadow: 0 0 calc(var(--w) * 0.05) var(--dc), inset 0 -1px 0 rgba(0, 0, 0, 0.25); }
+.saber-hilt .slot, .saber-hilt .vent { transition: fill 0.18s; }
+/* Emitter vents on the drawn hilts glow in the crystal's colour. */
+.saber[aria-checked="true"] .saber-hilt .vent { fill: var(--word); }
+.saber[aria-checked="true"] .saber-hilt .slot { fill: #f2f6ff; stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.6; }
+/* The blade is two layers: .saber-blade ignites and retracts, .saber-beam is
+   what it looks like, so an effect never fights the ignition. */
+.saber-blade {
+  position: absolute; z-index: 1; left: calc(var(--w) * var(--s, 1) * var(--ax) - 2px); right: 0;
+  top: calc(var(--ay) * 100%); height: var(--thick); border-radius: 0 999px 999px 0;
+  transform: translateY(-50%);
 }
-.saber-stud {           /* the activation stud */
-  position: absolute; left: 25px; top: 3px; width: 5px; height: 5px; border-radius: 50%;
-  background: #7a1d22; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+.saber-blade {
+  transform: translateY(-50%) scaleX(0); transform-origin: left center; opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.05s 0.2s;   /* retract */
 }
-.saber[aria-checked="true"] .saber-stud { background: #ff4a52; box-shadow: 0 0 4px #ff4a52; }
-.saber-blade {   /* the blade's track: always full length, so every hilt lines up */
-  position: relative; display: block; width: 70px; height: 6px; margin-left: -2px;
+.saber[aria-checked="true"] .saber-blade {
+  transform: translateY(-50%) scaleX(1); opacity: 1;
+  transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.03s;       /* ignite */
 }
-.saber-blade::before {   /* the blade itself */
-  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 5px 5px 0;
-  background: #fff; box-shadow: none;
-  transition: width 0.2s cubic-bezier(.6, 0, .9, .4), box-shadow 0.2s;
+.saber-beam {
+  --dir: to bottom;
+  --flame: var(--kp);    /* Flowing's flame */
+  position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(var(--dir), var(--kp), var(--ks) 30%, var(--ks) 70%, var(--kp));
+  box-shadow: 0 0 calc(var(--thick) * (1.1 + var(--br) * 0.7)) calc(var(--thick) * (0.15 + var(--br) * 0.3)) var(--kp),
+              0 0 calc(var(--thick) * (3.2 + var(--br) * 2.8)) calc(var(--thick) * (0.7 + var(--br) * 0.7)) color-mix(in srgb, var(--kp) calc(55% + var(--br) * 25%), transparent);
 }
-.saber[aria-checked="true"] .saber-blade::before {
-  width: 100%;
-  box-shadow: 0 0 2px #fff, 0 0 5px var(--saber), 0 0 10px var(--saber), 0 0 18px var(--saber);
-  transition: width 0.3s cubic-bezier(.15, .9, .25, 1), box-shadow 0.3s;
-  animation: saber-hum 2.4s ease-in-out 0.3s infinite;
+/* A black core: the blade looks hollow down the middle. */
+html.ks-black .saber-beam { background: linear-gradient(var(--dir), var(--kp), #050608 34%, #050608 66%, var(--kp)); }
+/* A black blade: dark smoke round the outside, a pale rim, and the core
+   colour burning down the middle. */
+html.kp-black .saber-beam {
+  --flame: #06070a;
+  background: linear-gradient(var(--dir), #2a2e38, #07080a 20%, var(--ks) 40%, var(--ks) 60%, #07080a 80%, #2a2e38);
+  box-shadow: inset 0 0 0 1px rgba(175, 185, 205, 0.5),
+              0 0 calc(var(--thick) * (0.9 + var(--br) * 0.5)) calc(var(--thick) * (0.35 + var(--br) * 0.3)) rgba(0, 0, 0, 0.9),
+              0 0 calc(var(--thick) * (3.4 + var(--br) * 2.8)) calc(var(--thick) * (0.6 + var(--br) * 0.7)) color-mix(in srgb, var(--ks) calc(35% + var(--br) * 25%), transparent);
 }
-.saber:hover .saber-hilt { filter: brightness(1.12); }
-@keyframes saber-hum {
-  50% { box-shadow: 0 0 2px #fff, 0 0 4px var(--saber), 0 0 8px var(--saber), 0 0 14px var(--saber); }
+/* Black on black: a void with only its rim to show where it is. */
+html.kp-black.ks-black .saber-beam {
+  background: linear-gradient(var(--dir), #1c1f26, #020203 24%, #020203 76%, #1c1f26);
+  box-shadow: inset 0 0 0 1px rgba(175, 185, 205, 0.55),
+              0 0 calc(var(--thick) * (1 + var(--br) * 0.5)) calc(var(--thick) * (0.4 + var(--br) * 0.3)) rgba(0, 0, 0, 0.92),
+              0 0 calc(var(--thick) * (3 + var(--br) * 2.6)) calc(var(--thick) * (0.5 + var(--br) * 0.6)) color-mix(in srgb, rgb(140, 150, 185) calc(30% + var(--br) * 22%), transparent);
 }
-/* The Empire squares off every corner; a blade and its stud stay rounded. */
-html[data-skin="imperial"] .saber-blade::before { border-radius: 0 5px 5px 0 !important; }
-html[data-skin="imperial"] .saber-stud { border-radius: 50% !important; }
+/* Some hilts have a spike down the middle: the blade covers it. */
+.saber-over .saber-blade { z-index: 3; }
+/* The special blade: flat, with glowing edges and an angled tip. Its body is
+   the primary colour and its edges the core colour. */
+.saber-dark .saber-blade { height: calc(var(--thick) * 1.45); }
+.saber-dark .saber-blade, .saber-dark .saber-beam { border-radius: 0; }
+.saber-dark .saber-beam, html.kp-black .saber-dark .saber-beam { background: none; box-shadow: none; }
+.saber-dark .saber-beam svg {
+  display: block; width: 100%; height: 100%; overflow: visible;
+  filter: drop-shadow(0 0 1px var(--ks)) drop-shadow(0 0 calc(var(--thick) * (0.9 + var(--br) * 1.1)) color-mix(in srgb, var(--ks) calc(55% + var(--br) * 25%), transparent));
+}
+.db-body { fill: var(--kp); stroke: var(--ks); }
+.db-crack { stroke: color-mix(in srgb, var(--ks) 40%, transparent); }
+html.kp-black .db-body { fill: #07080a; }
+html.ks-black .db-body { stroke: #050608; }
+html.ks-black .db-crack { stroke: rgba(0, 0, 0, 0.5); }
+html.ks-black .saber-dark .saber-beam svg {
+  filter: drop-shadow(0 0 1px rgba(175, 185, 205, 0.75)) drop-shadow(0 0 calc(var(--thick) * (0.9 + var(--br) * 1.1)) color-mix(in srgb, var(--kp) calc(55% + var(--br) * 25%), transparent));
+}
+html.kp-black.ks-black .db-body { fill: #020203; stroke: #2c3039; }
+html.kp-black.ks-black .db-crack { stroke: rgba(165, 175, 205, 0.22); }
+html.kp-black.ks-black .saber-dark .saber-beam svg {
+  filter: drop-shadow(0 0 1px rgba(175, 185, 205, 0.7)) drop-shadow(0 0 calc(var(--thick) * (1.2 + var(--br) * 1)) rgba(0, 0, 0, 0.9));
+}
+/* A crossguard's two short side blades, up and down from the quillons; their
+   size and outline come from the hilt's drawing (--xw, --xl, --xu, --xd), and
+   --cy1 / --cy2 are where their bases sit. */
+.saber-xb {
+  position: absolute; z-index: 1; width: calc(var(--thick) * var(--xw)); height: calc(var(--thick) * var(--xl));
+  left: calc(var(--w) * var(--s, 1) * var(--cx) - var(--thick) * var(--xw) / 2);
+  transform: scaleY(0); opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.05s 0.16s;
+}
+.saber-xb.up { bottom: calc(100% - var(--cy1) * 100%); transform-origin: bottom; }
+.saber-xb.down { top: calc(var(--cy2) * 100%); transform-origin: top; }
+/* Side and pommel blades are clipped to their outline, which would trim a
+   glow, so the holder glows instead: a pale rim (black blades only), a tight
+   glow and a wide one, all breathing with --br. --spike-fx is an effect's. */
+.saber-xb, .saber-bb {
+  --glow: var(--kp); --rim: transparent;
+  --glow2: color-mix(in srgb, var(--glow) calc(60% + var(--br) * 25%), transparent);
+  filter: var(--spike-fx, ) drop-shadow(0 0 0.5px var(--rim)) drop-shadow(0 0 0.5px var(--rim))
+          drop-shadow(0 0 calc(var(--thick) * (0.35 + var(--br) * 0.2)) var(--glow))
+          drop-shadow(0 0 calc(var(--thick) * (0.9 + var(--br) * 0.6)) var(--glow))
+          drop-shadow(0 0 calc(var(--thick) * (2.2 + var(--br) * 1.6)) var(--glow2));
+}
+html.kp-black .saber-xb, html.kp-black .saber-bb { --glow: color-mix(in srgb, var(--ks) 45%, transparent); --rim: rgba(175, 185, 205, 0.75); }
+html.kp-black.ks-black .saber-xb, html.kp-black.ks-black .saber-bb { --glow: color-mix(in srgb, rgb(140, 150, 185) 40%, transparent); }
+.saber-xb .saber-beam, .saber-bb .saber-beam { box-shadow: none !important; border-radius: 0; }
+/* Their colours follow the main blade's, the core narrowed to a line so the
+   point still reads in the crystal colour. */
+.saber .saber-xb .saber-beam, .saber .saber-bb .saber-beam { background: linear-gradient(var(--dir), var(--kp), var(--ks) 50%, var(--kp)); }
+html.ks-black .saber .saber-xb .saber-beam, html.ks-black .saber .saber-bb .saber-beam { background: linear-gradient(var(--dir), var(--kp), #050608 50%, var(--kp)); }
+html.kp-black .saber .saber-xb .saber-beam, html.kp-black .saber .saber-bb .saber-beam { background: linear-gradient(var(--dir), #2a2e38, #07080a 22%, var(--ks) 50%, #07080a 78%, #2a2e38); }
+html.kp-black.ks-black .saber .saber-xb .saber-beam, html.kp-black.ks-black .saber .saber-bb .saber-beam { background: linear-gradient(var(--dir), #1c1f26, #020203 30%, #020203 70%, #1c1f26); }
+/* Flowing's flame for them: a torch flame, the outline a little larger and
+   softened, flickering longer and shorter toward the point. */
+.saber-fl { display: none; position: absolute; inset: calc(var(--thick) * -0.14); pointer-events: none; filter: blur(calc(var(--thick) * 0.07)); --flame: var(--kp); }
+html.kp-black .saber-fl { --flame: #06070a; }
+.saber-fl i { position: absolute; inset: 0; background: var(--flame); opacity: 0.8; }
+.saber-xb.up .saber-fl { transform-origin: 50% 100%; }
+.saber-xb.down .saber-fl { transform-origin: 50% 0; }
+.saber-bb .saber-fl { transform-origin: 100% 50%; }
+.saber-xb.up .saber-fl i { clip-path: var(--xu); }
+.saber-xb.down .saber-fl i { clip-path: var(--xd); }
+.saber-bb .saber-fl i { clip-path: var(--bc); }
+@keyframes torch-v { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.06, 1.16); } 55% { transform: scale(0.97, 1.03); } 80% { transform: scale(1.04, 1.22); } }
+@keyframes torch-h { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.16, 1.06); } 55% { transform: scale(1.03, 0.97); } 80% { transform: scale(1.22, 1.04); } }
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-xb .saber-fl { display: block; animation: torch-v 0.42s ease-in-out calc(var(--d, 0) * -0.42s) infinite, sb-roar 0.23s steps(2) infinite; }
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-xb.down .saber-fl { animation-delay: calc(var(--d, 0) * -0.42s - 0.17s), 0s; }
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-bb .saber-fl { display: block; animation: torch-h 0.42s ease-in-out calc(var(--d, 0) * -0.42s) infinite, sb-roar 0.23s steps(2) infinite; }
+.saber-xb .saber-beam { --dir: to right; }
+.saber-xb.up .saber-beam { clip-path: var(--xu); }
+.saber-xb.down .saber-beam { clip-path: var(--xd); }
+/* A short blade out of the pommel, pointing back (--bw long, --bh tall, --bc
+   its outline, its base at --bx). The hilt moves right by however far it
+   sticks out, and the main blade gives up the same length. */
+.saber-back .saber-art {
+  --bo: max(0px, calc(var(--thick) * var(--bw) - var(--w) * var(--s, 1) * var(--bx)));
+  margin-left: var(--bo); width: calc(var(--total) - var(--bo));
+}
+.saber-bb {
+  position: absolute; z-index: 1; top: calc(var(--ay) * 100%); height: calc(var(--thick) * var(--bh));
+  right: calc(100% - var(--w) * var(--s, 1) * var(--bx)); width: calc(var(--thick) * var(--bw));
+  transform: translateY(-50%) scaleX(0); transform-origin: right center; opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.05s 0.16s;
+}
+.saber-bb .saber-beam { clip-path: var(--bc); }
+.saber[aria-checked="true"] .saber-bb {
+  transform: translateY(-50%) scaleX(1); opacity: 1;
+  transition: transform 0.14s 0.06s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.03s 0.06s;
+}
+.saber[aria-checked="true"] .saber-xb {
+  transform: scaleY(1); opacity: 1;
+  transition: transform 0.14s 0.06s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.03s 0.06s;
+}
+/* Blade effects: one at a time, on every lit blade. */
+@keyframes sb-hum { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+html[data-blade-fx="shimmer"] .saber[aria-checked="true"] .saber-beam { animation: sb-hum 0.14s steps(2) calc(var(--d, 0) * -0.14s) infinite; }
+@keyframes sb-pulse { 0%, 100% { --br: -0.4; } 50% { --br: 0.55; } }
+html[data-blade-fx="pulse"] .saber[aria-checked="true"] .saber-beam,
+html[data-blade-fx="pulse"] .saber[aria-checked="true"] .saber-xb,
+html[data-blade-fx="pulse"] .saber[aria-checked="true"] .saber-bb { animation: sb-pulse 5.6s ease-in-out calc(var(--d, 0) * -5.6s) infinite; }
+@keyframes sb-jitter {
+  0% { transform: none; } 11% { transform: translateY(-7%) scaleY(1.22); } 19% { transform: translateY(6%) scaleY(0.84); }
+  34% { transform: none; } 47% { transform: translateY(9%) scaleY(1.15); } 55% { transform: scaleY(0.9); }
+  72% { transform: translateY(-5%) scaleY(1.28); } 80% { transform: none; } 91% { transform: translateY(4%) scaleY(0.88); }
+}
+html[data-blade-fx="unstable"] .saber[aria-checked="true"] .saber-beam { filter: url(#sb-unstable); animation: sb-jitter 0.7s steps(1) calc(var(--d, 0) * -0.7s) infinite; }
+html[data-blade-fx="unstable"] .saber[aria-checked="true"] .saber-xb, html[data-blade-fx="unstable"] .saber[aria-checked="true"] .saber-bb { --spike-fx: url(#sb-unstable-spike); }
+html[data-blade-fx="unstable"] .saber[aria-checked="true"] .saber-xb .saber-beam, html[data-blade-fx="unstable"] .saber[aria-checked="true"] .saber-bb .saber-beam { filter: none; animation: none; }
+/* Flowing: a plasma torch. The core stays put; behind it a flame layer is
+   torn into tongues by noise that slides toward the tip. */
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-blade .saber-beam {
+  box-shadow: 0 0 calc(var(--thick) * 0.8) calc(var(--thick) * 0.1) var(--kp),
+              0 0 calc(var(--thick) * 2.6) calc(var(--thick) * 0.5) color-mix(in srgb, var(--kp) 45%, transparent);
+}
+html.kp-black[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-blade .saber-beam {
+  box-shadow: inset 0 0 0 1px rgba(175, 185, 205, 0.5), 0 0 calc(var(--thick) * 2.6) calc(var(--thick) * 0.5) color-mix(in srgb, var(--ks) 30%, transparent);
+}
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .saber-blade .saber-beam::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: calc(var(--thick) * -0.4); bottom: calc(var(--thick) * -0.4); left: 0; right: calc(var(--thick) * -0.35);
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(to bottom, transparent 4%, color-mix(in srgb, var(--flame) 70%, transparent) 30%, var(--flame) 45%,
+              var(--flame) 55%, color-mix(in srgb, var(--flame) 70%, transparent) 70%, transparent 96%);
+  filter: url(#sb-plasma);
+  animation: sb-roar 0.23s steps(2) infinite;
+}
+@keyframes sb-roar { 0%, 100% { opacity: 1; } 50% { opacity: 0.82; } }
+/* The flat blade's flame is drawn inside its own picture, shaped to the
+   angled tip, so the square flame layer stays off. */
+html[data-blade-fx="flow"] .saber-dark[aria-checked="true"] .saber-blade .saber-beam::before { content: none; }
+html[data-blade-fx="flow"] .saber.saber-dark[aria-checked="true"] .saber-blade .saber-beam { box-shadow: none; }
+.db-flame { display: none; fill: var(--flame); filter: url(#sb-plasma-flat); }
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .db-flame { display: inline; animation: sb-roar 0.23s steps(2) infinite; }
+html[data-blade-fx="flow"] .saber[aria-checked="true"] .db-body { fill-opacity: 0.3; }
+@keyframes sb-sputter {
+  0%, 78%, 100% { opacity: 1; } 79% { opacity: 0.12; } 80.5% { opacity: 0.9; } 82% { opacity: 0.2; }
+  84% { opacity: 1; } 91% { opacity: 0.55; } 92% { opacity: 1; }
+}
+html[data-blade-fx="sputter"] .saber[aria-checked="true"] .saber-beam { animation: sb-sputter 3.2s linear calc(var(--d, 0) * -3.2s) infinite; }
+.saber:hover .saber-hilt { filter: saturate(0.8) brightness(0.92); }
+.saber[aria-checked="true"]:hover .saber-hilt { filter: brightness(1.08); }
+/* The Empire squares off every corner; blades, buttons and crystals stay round. */
+html[data-skin="imperial"] .saber-blade, html[data-skin="imperial"] .saber-beam,
+html[data-skin="imperial"] .saber-beam::before { border-radius: 0 999px 999px 0 !important; }
+html[data-skin="imperial"] .saber-dark .saber-blade, html[data-skin="imperial"] .saber-dark .saber-beam,
+html[data-skin="imperial"] .saber-xb *, html[data-skin="imperial"] .saber-bb * { border-radius: 0 !important; }
+html[data-skin="imperial"] .saber-dot { border-radius: 50% !important; }
 @media (prefers-reduced-motion: reduce) {
-  .saber-blade::before, .saber[aria-checked="true"] .saber-blade::before { transition: none; animation: none; }
+  .saber-blade, .saber[aria-checked="true"] .saber-blade, .saber-xb, .saber[aria-checked="true"] .saber-xb, .saber-bb, .saber[aria-checked="true"] .saber-bb,
+  .saber-hilt, .saber-dot { transition: none; }
+  .saber-beam, .saber-beam::before, .saber-xb, .saber-bb, .saber-fl, .db-flame { animation: none !important; }
 }
+
+/* ── Settings > Lightsaber ────────────────────────────────────────────────
+   Sabers.paneHtml() in sabers.js. */
+.sb-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 0 10px; }
+.sb-crystals { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 14px; }
+.sb-crystals .crystal-row { margin: 0; }
+@media (max-width: 560px) {
+  .sb-crystals { grid-template-columns: 1fr; gap: 4px; }
+  .sb-crystals .crystal-row { margin-bottom: 8px; }
+}
+.sb-lbl { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sb-lbl small { display: block; text-transform: none; letter-spacing: 0; font-size: 0.68rem; }
+.crystal.black i { box-shadow: none; background: linear-gradient(135deg, #8a93a6 0%, #0a0b0e 40%, #0a0b0e 70%, #3a3f4a 100%); }
+.crystal.black.on { border-color: #c8d0de; box-shadow: 0 0 8px rgba(200, 208, 222, 0.6), inset 0 0 6px rgba(200, 208, 222, 0.5); }
+.sb-pairs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.sb-pair { display: inline-flex; align-items: center; gap: 6px; }
+.sb-pair.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.sb-pair b { display: inline-flex; }
+.sb-pair b i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(200, 210, 230, 0.4); }
+.sb-pair b i + i { margin-left: -3px; }
+.sb-seg { flex-wrap: wrap; margin-bottom: 12px; }
+.sb-beam { width: 160px; accent-color: var(--accent); }
+.sb-group-name { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 10px 0 6px; }
+.sb-hilts { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.sb-hilt {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 64px;
+  padding: 8px 6px 4px; background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; color: var(--muted);
+}
+.sb-hilt:hover { border-color: var(--accent-border); color: var(--text); }
+.sb-hilt.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+.sb-hilt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sb-hilt-pic { display: block; width: calc(72px * var(--s, 1)); height: calc(72px * var(--ratio) * var(--s, 1)); max-height: 40px; align-self: center; }
+.sb-hilt-pic svg, .sb-hilt-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sb-hilt-num { font: 600 0.68rem/1 var(--font-display, inherit); letter-spacing: 0.06em; }
 
 /* ── Holo portrait ─────────────────────────────────────────────────────────
    holoPortrait() in sheet.js (the Profile) and syncTopPortrait() in
@@ -5464,9 +5686,8 @@ html.vp-mobile .hudl-move { width: 30px; }
 .moral-zone { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
 
 /* ── Kyber crystals ───────────────────────────────────────────────────────
-   --crystal is the character's lightsaber colour (wizard.js applyCrystal);
-   unset, blades and switches use the skin's accent. */
-.saber { --saber: var(--crystal, var(--accent)); }
+   The swatches in Settings > Lightsaber (sabers.js). The crystal's colours
+   are --kp and --ks (see "Lightsaber switches"). */
 .crystal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
 .crystal-lbl { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .crystal {
@@ -5484,18 +5705,27 @@ html.vp-mobile .hudl-move { width: 30px; }
 .crystal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fx-row-crystal { flex-wrap: wrap; }
 .fx-row-crystal .crystal-row { margin: 6px 0 0; }
-.wpn-blade {
-  --blade: var(--crystal, var(--accent));
+.wpn-blade {   /* a lightsaber weapon card's blade, in the character's crystal colours */
   position: relative; display: block; height: 4px; margin: 8px 6px 4px 30px; border-radius: 0 3px 3px 0;
-  background: #fff; box-shadow: 0 0 2px #fff, 0 0 5px var(--blade), 0 0 10px var(--blade), 0 0 16px var(--blade);
-  animation: saber-hum 2.4s ease-in-out infinite;
+  background: linear-gradient(to bottom, var(--kp), var(--ks) 30%, var(--ks) 70%, var(--kp));
+  box-shadow: 0 0 3px var(--kp), 0 0 8px var(--kp), 0 0 14px color-mix(in srgb, var(--kp) 55%, transparent);
+  animation: wpn-hum 2.4s ease-in-out infinite;
 }
+html.ks-black .wpn-blade { background: linear-gradient(to bottom, var(--kp), #050608 34%, #050608 66%, var(--kp)); }
+html.kp-black .wpn-blade {
+  background: linear-gradient(to bottom, #2a2e38, #07080a 20%, var(--ks) 40%, var(--ks) 60%, #07080a 80%, #2a2e38);
+  box-shadow: inset 0 0 0 1px rgba(175, 185, 205, 0.5), 0 0 6px rgba(0, 0, 0, 0.9), 0 0 12px color-mix(in srgb, var(--ks) 40%, transparent);
+}
+html.kp-black.ks-black .wpn-blade { background: linear-gradient(to bottom, #1c1f26, #020203 24%, #020203 76%, #1c1f26); }
 .wpn-blade::before {   /* the hilt */
   content: ''; position: absolute; right: 100%; top: -3px; width: 24px; height: 10px; border-radius: 2px;
   background: repeating-linear-gradient(90deg, #8a8f99 0 3px, #3b3e45 3px 5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
-.wpn-blade { --saber: var(--blade); }
+@keyframes wpn-hum { 50% { filter: brightness(1.15); } }
 @media (prefers-reduced-motion: reduce) { .wpn-blade { animation: none; } }
+/* Which crystal it holds, and a way to the Lightsaber tab to change it. */
+.wpn-crystal { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 10px; font-size: 0.8rem; }
+.wpn-crystal b { color: var(--word); font-weight: 600; }
 
 /* ── Galaxy map journal (Profile) ─────────────────────────────────────── */
 .journal-summary { font-size: 0.82rem; color: var(--muted); }

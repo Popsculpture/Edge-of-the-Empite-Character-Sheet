@@ -73,8 +73,11 @@ const Wizard = (() => {
   //   holo   the hologram treatment, which is the whole of css/hologram.css (default on)
   //   sound  sound effects, see app/sound.js (default off)
   //   dice   the floating dice button, see app/gmcalls.js (default on)
+  //   sabers every on/off switch drawn as the character's lightsaber; off
+  //          gives plain switches (html.plain-switches; default on)
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
+    sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches' },
     hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
     sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser', offByDefault: true },
@@ -97,19 +100,16 @@ const Wizard = (() => {
     localStorage.setItem(FX[name].key, on ? 'on' : 'off');
     applyFx();
   }
-  // An Effects switch, drawn as a lightsaber: the blade ignites when it is on
-  // and retracts when it is off, in the theme's accent colour (see
-  // "Lightsaber switches" in style.css). A real switch to screen readers.
+  // An Effects switch: the character's lightsaber (sabers.js), whose blade
+  // ignites when it is on and retracts when it is off. A real switch to
+  // screen readers.
   function saberSwitch(name, label, on) {
-    return `<button type="button" class="saber" role="switch" aria-checked="${on}" aria-label="${label}" data-fx="${name}">
-      <span class="saber-state" aria-hidden="true">${on ? 'On' : 'Off'}</span>
-      <span class="saber-hilt" aria-hidden="true"><i class="saber-stud"></i></span>
-      <span class="saber-blade" aria-hidden="true"></span>
-    </button>`;
+    return Sabers.switchHtml(state, { on, label, attrs: `data-fx="${name}"` });
   }
   function applyFx() {
     const sheet = document.getElementById('fx-holo-css');
     if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
+    document.documentElement.classList.toggle('plain-switches', !fxOn('sabers'));
   }
 
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
@@ -386,7 +386,7 @@ const Wizard = (() => {
     const viewMode = getViewMode();
     const playMode = _home ? 'home' : getPlayMode();
     // Settings comes in tabs; the last one open opens again.
-    const SET_TABS = [['account', 'Account'], ['display', 'Display'], ['theme', 'Theme'], ['sound', 'Sound & Droids']];
+    const SET_TABS = [['account', 'Account'], ['display', 'Display'], ['saber', 'Lightsaber'], ['theme', 'Theme'], ['sound', 'Sound & Droids']];
     let setTab = localStorage.getItem(SET_TAB_KEY);
     if (!SET_TABS.some(([k]) => k === setTab)) setTab = 'account';
     // One effect's switch. A row that only works with another switch on (needs)
@@ -443,6 +443,7 @@ const Wizard = (() => {
           </div>
           ${fxRow('dice')}
           <div class="settings-section-label">Effects</div>
+          ${fxRow('sabers')}
           ${fxRow('hyper')}
           ${fxRow('holo')}
           ${fxRow('scope')}
@@ -456,12 +457,11 @@ const Wizard = (() => {
           </div>
         </section>
 
+        <section class="set-pane" data-set-pane="saber"${setTab === 'saber' ? '' : ' hidden'}>
+          ${Sabers.paneHtml(state)}
+        </section>
+
         <section class="set-pane" data-set-pane="theme"${setTab === 'theme' ? '' : ' hidden'}>
-          <div class="settings-section-label">Kyber crystal</div>
-          <div class="fx-row fx-row-crystal">
-            <div class="fx-row-text"><span class="fx-row-note">This character's lightsaber colour, for the switches in Settings and for lightsaber weapons</span></div>
-            ${Sheet.crystalPicker(state, false)}
-          </div>
           <div class="settings-section-label">Faction skin</div>
           <div class="theme-swatches">
             ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
@@ -510,8 +510,18 @@ const Wizard = (() => {
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
       }
-      const cy = e.target.closest('[data-crystal]');
-      if (cy) { setCrystal(cy.dataset.crystal); return; }
+      // The Lightsaber tab (sabers.js changes the character; this saves it).
+      const sb = Sabers.onClick(e, state, saveState);
+      if (sb) {
+        if (sb === 'preview') {
+          const pv = e.target.closest('[data-sb-preview]');
+          Sound.play(Sabers.flipSound(!!pv && pv.getAttribute('aria-checked') === 'true', true));
+        } else {
+          applyCrystal();
+          Sound.play(sb === 'crystal' ? 'ignite' : 'toggle');
+        }
+        return;
+      }
       const dw = e.target.closest('[data-droid-who]');
       if (dw) {
         const k = dw.dataset.droidWho, crew = droidCrew();
@@ -535,16 +545,14 @@ const Wizard = (() => {
         const on = !fxOn(fx.dataset.fx);
         // The sound switch can only be heard igniting once it is on, and
         // retracting while it still is.
-        if (!on) Sound.play('retract');
+        if (!on) Sound.play(Sabers.flipSound(false));
         setFx(fx.dataset.fx, on);
-        if (on) Sound.play('ignite');
+        if (on) Sound.play(Sabers.flipSound(true));
         if (fx.dataset.fx === 'hum' || fx.dataset.fx === 'sound') Sound.hum(fxOn('hum'));
         if (fx.dataset.fx === 'droid' && on) { _droidAt = 0; setTimeout(() => droidSay('hello'), 700); }
         if ((fx.dataset.fx === 'droid' || fx.dataset.fx === 'tips') && !on) clearTipHeads();
         if (fx.dataset.fx === 'dice' && typeof GMCalls !== 'undefined') GMCalls.update();
         fx.setAttribute('aria-checked', String(on));
-        const st = fx.querySelector('.saber-state');
-        if (st) st.textContent = on ? 'On' : 'Off';
         modal.querySelectorAll(`[data-fx-needs="${fx.dataset.fx}"]`).forEach(el => el.classList.toggle('fx-off', !on));
         return;
       }
@@ -580,6 +588,8 @@ const Wizard = (() => {
     modal.classList.remove('hidden');
     modal._settingsHandler = handler;
     modal.addEventListener('click', handler);
+    const beam = modal.querySelector('#sb-beam');
+    if (beam) beam.addEventListener('input', e => { if (Sabers.onInput(e, state, saveState)) applyCrystal(); });
     // Picking a character from the list switches to it (see rosterSwitch).
     const pick = modal.querySelector('#roster-select');
     if (pick) pick.addEventListener('change', () => rosterSwitch(pick.value, modal, close));
@@ -665,7 +675,9 @@ const Wizard = (() => {
       places:             [], // the character's own map places: [{id, name, kind: 'planet'|'station', grid: 'R-16', region}]
       starLogs:           [], // notes pinned to the galaxy map: [{id, kind, title, note, x, y, t}]
       jobs:               [], // the Job Board tab: [{id, title, client, pay, status, note, t, paidT}]
-      crystal:            '', // kyber crystal colour ('' = the skin's accent)
+      crystal:            '', // kyber crystal, primary colour: most of the blade, and the app's accent ('' = the skin's accent)
+      crystal2:           'white', // kyber crystal, secondary colour: the blade's core
+      saber:              { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 }, // the lightsaber switches (sabers.js)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
       campaign:           '', // the campaign this character plays in (its id), or ''
@@ -753,7 +765,7 @@ const Wizard = (() => {
         title: typeof l.title === 'string' ? l.title.slice(0, 40) : '', note: typeof l.note === 'string' ? l.note.slice(0, 400) : '',
         x: Math.max(0, Math.min(210, +l.x)), y: Math.max(0, Math.min(210, +l.y)), t: +l.t || 0 }))
       .slice(0, 150);
-    if (!CRYSTAL_KEYS.includes(s.crystal)) s.crystal = '';
+    Sabers.normalise(s);
     if (!s.sess || typeof s.sess !== 'object' || Array.isArray(s.sess)) s.sess = {};
     if (!s.sessMod || typeof s.sessMod !== 'object' || Array.isArray(s.sessMod)) s.sessMod = {};
     if (typeof s.campaign !== 'string' || s.campaign.length > 64) s.campaign = '';
@@ -10838,11 +10850,7 @@ const Wizard = (() => {
       <div class="fx-row camp-rule">
         <span class="fx-row-text"><span class="fx-row-name">${esc(x.name)}</span>
           <span class="fx-row-note">${esc(x.about)}${x.source ? `<i class="camp-rule-src">${esc(x.source)}</i>` : ''}</span></span>
-        <button type="button" class="saber" role="switch" aria-checked="${on}" aria-label="${esc(x.name)}" data-camp-rule="${esc(x.key)}">
-          <span class="saber-state" aria-hidden="true">${on ? 'On' : 'Off'}</span>
-          <span class="saber-hilt" aria-hidden="true"><i class="saber-stud"></i></span>
-          <span class="saber-blade" aria-hidden="true"></span>
-        </button>
+        ${Sabers.switchHtml(state, { on, label: x.name, attrs: `data-camp-rule="${esc(x.key)}"` })}
       </div>`;
     return `
       <div class="settings-section-label">Features</div>
@@ -10861,9 +10869,7 @@ const Wizard = (() => {
     if (!v.table || v.table.role !== 'gm') return;
     const on = b.getAttribute('aria-checked') !== 'true';
     b.setAttribute('aria-checked', String(on));
-    const st = b.querySelector('.saber-state');
-    if (st) st.textContent = on ? 'On' : 'Off';
-    Sound.play(on ? 'ignite' : 'retract');
+    Sound.play(Sabers.flipSound(on));
     Cloud.table.setRules(CampRules.flip(v.shared.state.rules, b.dataset.campRule, on))
       .catch(err => { askNotice((err && err.message) || String(err)); drawCampRules(); });
   }
@@ -11946,9 +11952,8 @@ const Wizard = (() => {
       // Session checks (Obligation, Duty, Morality) on the HUD.
       const sz = e.target.closest('[data-sess]');
       if (sz) { sessAct(sz); return; }
-      // A kyber crystal on a lightsaber card.
-      const cyz = e.target.closest('[data-crystal]');
-      if (cyz) { setCrystal(cyz.dataset.crystal); return; }
+      // A lightsaber card's crystal: changed on the Lightsaber tab in Settings.
+      if (e.target.closest('[data-open-saber]')) { localStorage.setItem(SET_TAB_KEY, 'saber'); openThemePanel(); return; }
       // The Aurebesh decoder (Holocron).
       const ak = e.target.closest('[data-aure-key]');
       if (ak) {
@@ -12167,26 +12172,11 @@ const Wizard = (() => {
     });
   }
 
-  // ── Kyber crystal ─────────────────────────────────────────────────────
-  // The character's lightsaber colour (state.crystal) is put on the page as
-  // --crystal, which lightsaber blades and the Settings switches read.
-  const CRYSTAL_KEYS = ['', 'blue', 'green', 'purple', 'yellow', 'orange', 'white', 'red', 'pink'];
+  // ── Kyber crystal and lightsaber ──────────────────────────────────────
+  // The character's crystal, hilt and blade effect go on the page for every
+  // lightsaber switch (Sabers.apply). The crystal colours blades only.
   function applyCrystal() {
-    const row = Sheet.CRYSTALS.find(c => c[0] === state.crystal);
-    const root = document.documentElement.style;
-    if (state.crystal && row) root.setProperty('--crystal', row[2]); else root.removeProperty('--crystal');
-  }
-  function setCrystal(k) {
-    if (!CRYSTAL_KEYS.includes(k)) return;
-    state.crystal = k;
-    saveState();
-    applyCrystal();
-    document.querySelectorAll('[data-crystal]').forEach(b => {
-      const on = b.dataset.crystal === k;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    Sound.play('ignite');
+    Sabers.apply(state);
   }
 
   // ── Session checks (HUD) ──────────────────────────────────────────────

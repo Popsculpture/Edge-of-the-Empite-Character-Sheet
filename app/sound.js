@@ -1,7 +1,7 @@
 'use strict';
 
 // Sound effects, made on the spot with the Web Audio API: tones, sweeps and
-// filtered noise, no recordings. Off until the player turns on Settings >
+// filtered noise, plus a few recordings for the lightsabers (sounds/). Off until the player turns on Settings >
 // Effects > Sound (remembered per device as sw_fx_sound).
 //
 // Browsers only let a page start audio after the user has touched it, so the
@@ -30,6 +30,7 @@ const Sound = (() => {
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      loadSamples();
     }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
@@ -38,6 +39,38 @@ const Sound = (() => {
   const unlock = () => { touched = true; if (enabled()) engine(); syncHum(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev =>
     window.addEventListener(ev, unlock, { capture: true, passive: true }));
+
+  // Recordings: [file, volume, seconds of silence to skip]. They load once the
+  // audio engine starts; until one has, its made-up stand-in plays instead.
+  const SAMPLES = {
+    on:   ['sounds/saber-on.wav',   0.9,  0],
+    off:  ['sounds/saber-off.wav',  0.65, 0.14],
+    hit:  ['sounds/saber-hit.wav',  1,    0],
+    miss: ['sounds/saber-miss.wav', 0.3,  0],
+  };
+  const bufs = {};
+  let samplesAsked = false;
+  function loadSamples() {
+    if (samplesAsked || typeof fetch !== 'function') return;
+    samplesAsked = true;
+    Object.keys(SAMPLES).forEach(k => fetch(SAMPLES[k][0])
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))
+      .then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))
+      .then(buf => { bufs[k] = buf; })
+      .catch(() => {}));
+  }
+  // Play a recording `at` seconds from now; false if it has not loaded.
+  function sample(k, at = 0) {
+    const buf = bufs[k];
+    if (!buf) return false;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf;
+    g.gain.value = SAMPLES[k][1];
+    src.connect(g);
+    g.connect(out);
+    src.start(ctx.currentTime + 0.01 + at, SAMPLES[k][2]);
+    return true;
+  }
 
   // A tone from f to f2 (Hz) starting `at` seconds from now.
   function tone({ type = 'sine', f, f2, at = 0, dur = 0.1, vol = 0.1, attack = 0.005, filter }) {
@@ -194,14 +227,17 @@ const Sound = (() => {
       noise({ f: 900, f2: 3200, q: 0.9, dur: 0.5, vol: 0.28, attack: 0.12 });
       tone({ type: 'triangle', f: 520, f2: 780, at: 0.05, dur: 0.3, vol: 0.03 });
     },
-    // A lightsaber switch ignites: a rising buzz settling into a hum.
+    // A lightsaber switch ignites (the recording, or a rising buzz settling
+    // into a hum).
     ignite() {
+      if (sample('on')) return;
       tone({ type: 'sawtooth', f: 55, f2: 118, dur: 0.5, vol: 0.12, attack: 0.02, filter: { type: 'lowpass', f: 650 } });
       noise({ f: 280, f2: 950, q: 2, dur: 0.32, vol: 0.14, attack: 0.02 });
       tone({ f: 112, at: 0.18, dur: 0.6, vol: 0.09, attack: 0.08 });
     },
-    // ...and retracts: the buzz falling away.
+    // ...and retracts (the recording, or the buzz falling away).
     retract() {
+      if (sample('off')) return;
       tone({ type: 'sawtooth', f: 120, f2: 44, dur: 0.38, vol: 0.11, filter: { type: 'lowpass', f: 520 } });
       noise({ f: 900, f2: 240, q: 2, dur: 0.3, vol: 0.12 });
     },
@@ -250,11 +286,13 @@ const Sound = (() => {
     // The kind comes from the weapon (sheet.js weaponSfx).
     //   blaster  a pistol's quick falling bolt     rifle   longer and lower
     //   cannon   a ship's guns, two heavy bolts    ion     a warbling sizzle
-    //   slug     a slugthrower's crack             saber   a humming swing
+    //   slug     a slugthrower's crack             saber   a strike, or a swish on a miss
     //   blade    a swish and a ring of metal       punch   a dull thud
     //   boom     a launch, then the blast          launch  a thunk and a whoosh
-    weapon({ kind = 'blaster', delay = 0 } = {}) {
+    // hit: whether the attack landed (false for a miss).
+    weapon({ kind = 'blaster', delay = 0, hit } = {}) {
       const d = Math.max(0, delay);
+      if (kind === 'saber' && sample(hit === false ? 'miss' : 'hit', d)) return;
       const bolt = (f, f2, dur, vol, at = 0) => {
         tone({ type: 'sawtooth', f, f2, at: d + at, dur, vol, attack: 0.003, filter: { type: 'lowpass', f: Math.max(1200, f * 1.6) } });
         tone({ type: 'square', f: f * 0.5, f2: f2 * 0.5, at: d + at, dur: dur * 0.8, vol: vol * 0.35, attack: 0.003, filter: { type: 'lowpass', f: 1400 } });

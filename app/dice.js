@@ -872,7 +872,8 @@ const Dice = (() => {
       // An attack: the weapon sounds as the last die lands.
       if (ctxType === 'combat' && ctxSfx) {
         const land = Math.min(Math.max(total - 1, 0), MAX_STAGGERED) * DIE_STAGGER_MS + DIE_TUMBLE_MS;
-        Sound.play('weapon', { kind: ctxSfx, delay: Math.max(0, land / 1000 - 0.05) });
+        const hit = tally.s + tally.tr - tally.f - tally.de > 0;
+        Sound.play('weapon', { kind: ctxSfx, delay: Math.max(0, land / 1000 - 0.05), hit });
       }
     }
     renderResults(tally, perDie);

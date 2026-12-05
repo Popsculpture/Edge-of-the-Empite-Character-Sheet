@@ -922,27 +922,6 @@ const Sheet = (() => {
         : 'Triggered: every character\'s strain threshold drops by 1, and by 2 for the one whose range was rolled. Doubles (11, 22 and so on) double both.'}</div>`);
   }
 
-  // ── Kyber crystals ─────────────────────────────────────────────────────
-  // The character's lightsaber colour: it lights the blades on lightsaber
-  // weapon cards and the lightsaber switches in Settings (wizard.js sets
-  // --crystal on the page). '' follows the faction skin's accent.
-  const CRYSTALS = [
-    ['',       'Match the skin', 'var(--accent)'],
-    ['blue',   'Blue',   '#3f9cff'],
-    ['green',  'Green',  '#3ee06e'],
-    ['purple', 'Purple', '#b065ff'],
-    ['yellow', 'Yellow', '#ffd23f'],
-    ['orange', 'Orange', '#ff8c2a'],
-    ['white',  'White',  '#eef3ff'],
-    ['red',    'Red',    '#ff3030'],
-    ['pink',   'Pink',   '#ff1dce'],
-  ];
-  function crystalPicker(state, labelled) {
-    const cur = state.crystal || '';
-    return `<div class="crystal-row">${labelled ? '<span class="crystal-lbl">Kyber crystal</span>' : ''}${CRYSTALS.map(([k, n, c]) =>
-      `<button type="button" class="crystal${cur === k ? ' on' : ''}${k ? '' : ' skin'}" data-crystal="${k}" style="--c:${c}" aria-pressed="${cur === k}" aria-label="${n}" title="${n}"><i></i></button>`).join('')}</div>`;
-  }
-
   // ── Galaxy map journal (Profile, Play mode) ───────────────────────────
   // Every world the group jumps to, in order, with a line on what happened
   // there, plotted on a galaxy map with the route between them.
@@ -3398,7 +3377,7 @@ const Sheet = (() => {
           ${saber ? '<span class="wpn-blade" aria-hidden="true"></span>' : ''}
           <div class="card-summary wpn-summary">${esc(w.skill || '—')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '—'} &middot; ${esc(w.range || '—')}${(w.qualities || []).length ? `<div class="wpn-quals">${quals}</div>` : ''}</div>
           <div class="card-detail">
-            ${saber ? crystalPicker(state, true) : ''}
+            ${saber ? `<div class="wpn-crystal"><span class="crystal-lbl">Kyber crystal</span><b>${Sabers.crystalLine(state)}</b><button type="button" class="btn btn-secondary btn-sm" data-open-saber>Change</button></div>` : ''}
             <div class="wpn-grid">
               <div class="wpn-field"><label>Skill</label><div class="wpn-val">${esc(w.skill || '—')}</div></div>
               <div class="wpn-field"><label>Damage</label><div class="wpn-val">${dmg(w)}</div></div>
@@ -3998,7 +3977,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, CRYSTALS, crystalPicker, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
