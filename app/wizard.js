@@ -423,7 +423,7 @@ const Wizard = (() => {
     const viewMode = getViewMode();
     const playMode = _home ? 'home' : getPlayMode();
     // Settings comes in tabs; the last one open opens again.
-    const SET_TABS = [['account', 'Account'], ['display', 'Display'], ['saber', 'Lightsaber'], ['theme', 'Theme'], ['sound', 'Sound & Droids']];
+    const SET_TABS = [['account', 'Account'], ['display', 'Display'], ['theme', 'Theme'], ['sound', 'Sound & Droids'], ['saber', 'Lightsaber']];
     let setTab = localStorage.getItem(SET_TAB_KEY);
     if (!SET_TABS.some(([k]) => k === setTab)) setTab = 'account';
     // One effect's switch. A row that only works with another switch on (needs)

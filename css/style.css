@@ -9342,8 +9342,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    Crimson never carries small text: highlights read in white, and red marks
    what is chosen or commanded. Panels are smooth graphite plates with
    registration ticks at their corners and a module number stamped at the
-   foot; page headings carry a clearance line and the insignia (an original
-   shape: a blade between swept wings inside an octagon). Motion is short and
+   foot; page headings carry a clearance line and the First Order
+   emblem (icons/fo-emblem*.svg, from the owner's own drawing). Motion is short and
    exact. Holograms and lightsaber switches keep their own looks. Printing
    gets a white sheet with crimson rules (see the end of this section). */
 @media screen {
@@ -9359,9 +9359,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
     --fo-command: 'Michroma', 'Segoe UI', system-ui, sans-serif;
     --fo-mono: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
-    --fo-mark: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3'/%3E%3Cg%20fill='%23C92C3A'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E");
-    --fo-mark-white: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3.5'/%3E%3Cg%20fill='%23F0F2F4'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E");
-    --fo-ghost: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-16%20-16%2096%2096'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23F0F2F4'%20stroke-opacity='.1'%20stroke-width='0.5'/%3E%3Cg%20fill='%23F0F2F4'%20fill-opacity='.035'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3Cg%20stroke='%23F0F2F4'%20stroke-opacity='.07'%20stroke-width='.25'%20fill='none'%3E%3Ccircle%20cx='32'%20cy='32'%20r='38'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='40'%20stroke-dasharray='.6%201.8'/%3E%3Cpath%20d='M32%20-14V-4M32%2068V78M-14%2032H-4M68%2032H78'/%3E%3C/g%3E%3C/svg%3E");
+    --fo-mark: url("../icons/fo-emblem.svg");
+    --fo-mark-white: url("../icons/fo-emblem-white.svg");
+    --fo-ghost: url("../icons/fo-emblem-ghost.svg");
     scrollbar-color: #48515C #101216;
   }
   html[data-skin="firstorder"] ::selection { background: var(--fo-crimson); color: var(--fo-white); }
@@ -9620,7 +9620,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors { position: relative; }
   .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors::after {
     content: ''; position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3.5'/%3E%3Cg%20fill='%23F0F2F4'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+    background: url("../icons/fo-emblem-white.svg") center / contain no-repeat;
   }
 }
 /* Printing in this skin: a white sheet, Command Black text, graphite
