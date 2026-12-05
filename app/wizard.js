@@ -676,7 +676,7 @@ const Wizard = (() => {
       starLogs:           [], // notes pinned to the galaxy map: [{id, kind, title, note, x, y, t}]
       jobs:               [], // the Job Board tab: [{id, title, client, pay, status, note, t, paidT}]
       crystal:            'blue', // kyber crystal, primary colour: most of the blade (sabers.js)
-      crystal2:           'white', // kyber crystal, secondary colour: the blade's core
+      crystal2:           'white', // kyber crystal, secondary colour: the blade's core ('clear' = a Krayt dragon pearl: one colour)
       saber:              { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 }, // the lightsaber switches (sabers.js)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}

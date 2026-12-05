@@ -5083,6 +5083,15 @@ html[data-skin="imperial"].plain-switches .saber:not(.saber-keep), html[data-ski
   box-shadow: 0 0 calc(var(--thick) * (1.1 + var(--br) * 0.7)) calc(var(--thick) * (0.15 + var(--br) * 0.3)) var(--kp),
               0 0 calc(var(--thick) * (3.2 + var(--br) * 2.8)) calc(var(--thick) * (0.7 + var(--br) * 0.7)) color-mix(in srgb, var(--kp) calc(55% + var(--br) * 25%), transparent);
 }
+/* A Krayt dragon pearl core: pearl white, with a soft sheen of pinks,
+   lilacs and aquas drifting along it. */
+@keyframes sb-nacre { from { background-position: 0 0; } to { background-position: -200% 0; } }
+html.ks-clear .saber-blade .saber-beam::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 28%; bottom: 28%; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(to right, #fff, #ffe0f0 12%, #fff 25%, #e2e2ff 37%, #fff 50%, #d9f6f4 62%, #fff 75%, #fbf0d6 87%, #fff);
+  background-size: 200% 100%; opacity: 0.85; animation: sb-nacre 3.5s linear infinite;
+}
+html.ks-clear .saber-dark .saber-blade .saber-beam::after { content: none; }
 /* A black core: the blade looks hollow down the middle. */
 html.ks-black .saber-beam { background: linear-gradient(var(--dir), var(--kp), #050608 34%, #050608 66%, var(--kp)); }
 /* A black blade: dark smoke round the outside, a pale rim, and the core
@@ -5254,7 +5263,7 @@ html[data-skin="imperial"] .saber-dot { border-radius: 50% !important; }
 @media (prefers-reduced-motion: reduce) {
   .saber-blade, .saber[aria-checked="true"] .saber-blade, .saber-xb, .saber[aria-checked="true"] .saber-xb, .saber-bb, .saber[aria-checked="true"] .saber-bb,
   .saber-hilt, .saber-dot { transition: none; }
-  .saber-beam, .saber-beam::before, .saber-xb, .saber-bb, .saber-fl, .db-flame { animation: none !important; }
+  .saber-beam, .saber-beam::before, .saber-beam::after, .saber-xb, .saber-bb, .saber-fl, .db-flame { animation: none !important; }
 }
 
 /* ── Settings > Lightsaber ────────────────────────────────────────────────
@@ -5276,6 +5285,12 @@ html.kp-black.ks-black .sb-mine .kyber { --glow: #c8d0de; }
 .kyber .kb-clean { opacity: 1; fill: none; stroke: #0d1118; stroke-linecap: round; stroke-linejoin: round; }
 html[data-blade-fx="sputter"] .kyber .kb-clean, html[data-blade-fx="unstable"] .kyber .kb-clean { opacity: 0; }
 html[data-blade-fx="sputter"] .kyber .kb-cracked, html[data-blade-fx="unstable"] .kyber .kb-fissures { opacity: 1; }
+/* A pearl core: the crystal turns translucent, all one colour, its ink left
+   solid. (The aura is masked off inside the outline, so nothing glows
+   through it.) */
+html.ks-clear .kyber .kb-colour { opacity: 0.42; }
+html.ks-clear .kyber .kb-faces { opacity: 0.5; }
+html.ks-clear .kyber .kb-seam, html.ks-clear .kyber .kb-wisps { fill: var(--kp) !important; }
 .kyber .kb-dim { fill: #04060a; opacity: 0; transition: opacity 0.35s; }
 /* The aura, in the glow colour. Steady: a soft, still glow. */
 .kyber .kb-aura > * { fill: var(--glow); opacity: 0; transform-box: fill-box; transform-origin: center; }
@@ -5324,7 +5339,7 @@ html[data-blade-fx="sputter"] .kyber .kb-glow { opacity: 0.4; }
 .sb-mine-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sb-mine-lines { display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; color: var(--muted); }
 .sb-mine-lines b { color: var(--text); font-weight: 600; }
-.sb-crystals .crystal-row { margin: 0; }
+.sb-crystals .crystal-row { margin: 0; gap: 4px; }
 @media (max-width: 560px) {
   .sb-crystals { grid-template-columns: 1fr; gap: 4px; }
   .sb-crystals .crystal-row { margin-bottom: 8px; }
@@ -5333,12 +5348,10 @@ html[data-blade-fx="sputter"] .kyber .kb-glow { opacity: 0.4; }
 .sb-lbl small { display: block; text-transform: none; letter-spacing: 0; font-size: 0.68rem; }
 .crystal.black i { box-shadow: none; background: linear-gradient(135deg, #8a93a6 0%, #0a0b0e 40%, #0a0b0e 70%, #3a3f4a 100%); }
 .crystal.black.on { border-color: #c8d0de; box-shadow: 0 0 8px rgba(200, 208, 222, 0.6), inset 0 0 6px rgba(200, 208, 222, 0.5); }
-.sb-pairs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
-.sb-pair { display: inline-flex; align-items: center; gap: 6px; }
-.sb-pair.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
-.sb-pair b { display: inline-flex; }
-.sb-pair b i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(200, 210, 230, 0.4); }
-.sb-pair b i + i { margin-left: -3px; }
+/* The Krayt dragon pearl (Secondary only): clear glass with a ghostly rim. */
+.crystal.pearl svg { width: 24px; height: 24px; display: block; filter: drop-shadow(0 0 3px rgba(210, 230, 255, 0.35)); }
+.crystal.pearl:hover svg { filter: drop-shadow(0 0 4px rgba(225, 240, 255, 0.6)); }
+.crystal.pearl.on { border-color: rgba(220, 236, 255, 0.85); box-shadow: 0 0 8px rgba(210, 230, 255, 0.5), inset 0 0 6px rgba(210, 230, 255, 0.4); }
 .sb-seg { flex-wrap: wrap; margin-bottom: 12px; }
 .sb-beam { width: 160px; accent-color: var(--accent); }
 .sb-group-name { font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 10px 0 6px; }

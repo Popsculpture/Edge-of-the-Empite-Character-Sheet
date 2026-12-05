@@ -31,9 +31,9 @@ const Sabers = (() => {
     ['aqua',   'Aquamarine', '#66f1c2', 'Marek’s Sacrifice'],
   ];
   const KEYS = CRYSTALS.map(c => c[0]);
-  // Pairs to try in one tap: [name, primary, secondary].
-  const PAIRS = [['Classic', 'blue', 'white'], ['Hollow core', 'red', 'black'], ['Night edge', 'black', 'white'],
-    ['Ember', 'orange', 'yellow'], ['Toxic', 'green', 'purple'], ['Void', 'black', 'black']];
+  // The core can be a Krayt dragon pearl instead: a pearl-white core with a
+  // sheen that drifts along it, and the crystal turns translucent.
+  const PEARL = ['clear', 'Pearl white', '#f6f2fa', 'Krayt Dragon Pearl'];
   const EFFECTS = [
     ['steady',   'Steady',     'A still blade.'],
     ['shimmer',  'Shimmer',    'A fast, faint flicker.'],
@@ -56,7 +56,7 @@ const Sabers = (() => {
     const s = state || {}, sb = s.saber && typeof s.saber === 'object' ? s.saber : {};
     return {
       p: KEYS.includes(s.crystal) ? s.crystal : 'blue',
-      s: KEYS.includes(s.crystal2) ? s.crystal2 : 'white',
+      s: KEYS.includes(s.crystal2) || s.crystal2 === PEARL[0] ? s.crystal2 : 'white',
       hilt: hiltOf(sb.hilt).id,
       fx: EFFECTS.some(e => e[0] === sb.fx) ? sb.fx : 'steady',
       size: SIZES.some(z => z[0] === sb.size) ? sb.size : 'm',
@@ -142,9 +142,10 @@ const Sabers = (() => {
     const l = look(state), root = document.documentElement, st = root.style;
     defs();
     st.setProperty('--kp', crystal(l.p)[2]);
-    st.setProperty('--ks', crystal(l.s)[2]);
+    st.setProperty('--ks', l.s === PEARL[0] ? PEARL[2] : crystal(l.s)[2]);
     root.classList.toggle('kp-black', l.p === 'black');
     root.classList.toggle('ks-black', l.s === 'black');
+    root.classList.toggle('ks-clear', l.s === PEARL[0]);
     root.dataset.bladeFx = l.fx;
     st.setProperty('--saber-w', SIZES.find(z => z[0] === l.size)[2] + 'px');
     st.setProperty('--beam', String(l.beam));
@@ -225,6 +226,24 @@ const Sabers = (() => {
     const name = role === 'p' ? 'Primary' : 'Secondary';
     return `<button type="button" class="crystal${key === 'black' ? ' black' : ''}${on ? ' on' : ''}" data-sb-${role}="${key}" style="--c:${c[2]}" aria-pressed="${on}" aria-label="${name}: ${esc(label(key))}" title="${esc(label(key))}"><i></i></button>`;
   }
+  // The Krayt dragon pearl, last in the Secondary row: a pearl, its sheen
+  // slowly turning through soft pinks, lilacs, aquas and golds.
+  function pearlSwatch(cur) {
+    const on = cur === PEARL[0], t = `${PEARL[3]}: a pearl-white core`;
+    const turn = still() ? '' : '<animateTransform attributeName="gradientTransform" type="rotate" values="0 0.5 0.5;360 0.5 0.5" dur="7s" repeatCount="indefinite"/>';
+    return `<button type="button" class="crystal pearl${on ? ' on' : ''}" data-sb-s="${PEARL[0]}" aria-pressed="${on}" aria-label="Secondary: ${t}" title="${t}">` +
+      `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><defs>` +
+      `<radialGradient id="sb-pearl-body" cx="40%" cy="36%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset="0.45" stop-color="#f7f3f8"/><stop offset="0.8" stop-color="#e6deec"/><stop offset="1" stop-color="#c8bdd9"/></radialGradient>` +
+      `<linearGradient id="sb-pearl-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffcfe8"/><stop offset="0.25" stop-color="#d8d0ff"/>` +
+      `<stop offset="0.5" stop-color="#c4f0f2"/><stop offset="0.75" stop-color="#e6f7cc"/><stop offset="1" stop-color="#ffdcc4"/>${turn}</linearGradient>` +
+      `<radialGradient id="sb-pearl-shade" cx="38%" cy="34%" r="68%"><stop offset="0.68" stop-color="#3a2f52" stop-opacity="0"/><stop offset="1" stop-color="#3a2f52" stop-opacity="0.38"/></radialGradient></defs>` +
+      `<circle cx="20" cy="20" r="15" fill="url(#sb-pearl-body)"/>` +
+      `<circle cx="20" cy="20" r="15" fill="url(#sb-pearl-sheen)" fill-opacity="0.6" style="mix-blend-mode:multiply"/>` +
+      `<circle cx="20" cy="20" r="15" fill="url(#sb-pearl-shade)"/>` +
+      `<ellipse cx="14.5" cy="13.5" rx="5" ry="2.8" transform="rotate(-32 14.5 13.5)" fill="#fff" fill-opacity="0.9"/>` +
+      `<circle cx="26.5" cy="27.5" r="1.6" fill="#fff" fill-opacity="0.55"/>` +
+      `<circle cx="20" cy="20" r="14.6" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="0.7"/></svg></button>`;
+  }
   // ── The character's own kyber crystal (Settings > Lightsaber) ─────────
   // The owner's crystal drawing (data/kyber.js), the primary colour toward
   // the tip and the core colour toward the broken base, the two marbled into
@@ -300,11 +319,14 @@ const Sabers = (() => {
           <feGaussianBlur in="d" stdDeviation="380"/>
         </filter>
         <radialGradient id="${id}-spread"><stop offset="0.7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <mask id="${id}-out" maskUnits="userSpaceOnUse" x="${-KM}" y="${-KM}" width="${KB + 2 * KM}" height="${KB + 2 * KM}">
+          <rect x="${-KM}" y="${-KM}" width="${KB + 2 * KM}" height="${KB + 2 * KM}" fill="#fff"/><path d="${K.outline}" fill="#000"/>
+        </mask>
         <mask id="${id}-crack" maskUnits="userSpaceOnUse" x="0" y="0" width="${KB}" height="${KB}">
           <circle class="kb-spread" cx="10200" cy="9800" r="0" fill="url(#${id}-spread)"/>
         </mask>
       </defs>
-      <g class="kb-aura">
+      <g class="kb-aura" mask="url(#${id}-out)">
         <path class="kb-glow-wide" d="${K.outline}" filter="url(#${id}-wide)"/>
         <path class="kb-glow" d="${K.outline}" filter="url(#${id}-soft)"/>
         <path class="kb-flame" d="${K.outline}" filter="url(#${id}-flame)"/>
@@ -313,14 +335,14 @@ const Sabers = (() => {
         <path class="kb-arcs kb-arcs2" d="${K.outline}" filter="url(#${id}-arc)"/>
       </g>
       <g clip-path="url(#${id}-clip)">
-        <rect width="${KB}" height="${KB}" style="fill:var(--kp)"/>
+        <g class="kb-colour"><rect width="${KB}" height="${KB}" style="fill:var(--kp)"/>
         <g transform="scale(${KS})"><g class="kb-mix">
           <path class="kb-seam" d="${pat.seam}" style="fill:var(--ks)" filter="url(#${id}-mix)"/>
           <path class="kb-wisps" d="${pat.wisps}" style="fill:var(--ks)" fill-opacity="0.85" filter="url(#${id}-mix)"/>
           <path class="kb-streak" d="${pat.streak}" style="fill:var(--kp)" fill-opacity="0.7" filter="url(#${id}-mix)"/>
-        </g></g>
+        </g></g></g>
         <rect class="kb-dim" width="${KB}" height="${KB}"/>
-        ${K.faces.filter(f => f[2] > 0).map(([d, c, o]) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`).join('')}
+        <g class="kb-faces">${K.faces.filter(f => f[2] > 0).map(([d, c, o]) => `<path d="${d}" fill="${c}" fill-opacity="${o}"/>`).join('')}</g>
       </g>
       <g class="kb-ink">
         <g class="kb-clean"><path d="${K.facets}" stroke-width="95"/><path d="${K.outline}" stroke-width="272"/></g>
@@ -412,7 +434,8 @@ const Sabers = (() => {
     requestAnimationFrame(frame);
   }
   const crystalNote = l => `<span><b>${esc(crystal(l.p)[3])}</b> &middot; ${crystal(l.p)[1].toLowerCase()}, the blade</span>` +
-    `<span><b>${esc(crystal(l.s)[3])}</b> &middot; ${crystal(l.s)[1].toLowerCase()}, the core</span>`;
+    (l.s === PEARL[0] ? `<span><b>${PEARL[3]}</b> &middot; pearl white, the core</span>`
+      : `<span><b>${esc(crystal(l.s)[3])}</b> &middot; ${crystal(l.s)[1].toLowerCase()}, the core</span>`);
   const beamPx = l => {
     const px = Math.max(1.5, SIZES.find(z => z[0] === l.size)[2] * l.beam);
     return `${px.toFixed(1).replace(/\.0$/, '')} px${Math.abs(l.beam - BEAM) < 0.002 ? ' (default)' : ''}`;
@@ -441,12 +464,8 @@ const Sabers = (() => {
             <span class="sb-lbl">Primary<small>Most of the blade</small></span>
             <div class="crystal-row">${KEYS.map(k => swatch('p', k, l.p)).join('')}</div>
             <span class="sb-lbl">Secondary<small>The core</small></span>
-            <div class="crystal-row">${KEYS.map(k => swatch('s', k, l.s)).join('')}</div>
+            <div class="crystal-row">${KEYS.map(k => swatch('s', k, l.s)).join('')}${pearlSwatch(l.s)}</div>
           </div>
-          <div class="sb-pairs">${PAIRS.map(([name, p, s]) =>
-            `<button type="button" class="btn btn-secondary btn-sm sb-pair${l.p === p && l.s === s ? ' on' : ''}" data-sb-pair="${p}/${s}" aria-pressed="${l.p === p && l.s === s}" title="${crystal(p)[1]} with a ${crystal(s)[1].toLowerCase()} core">` +
-            `<b><i style="--c:${crystal(p)[2]}"></i><i style="--c:${crystal(s)[2]}"></i></b>${name}</button>`).join('')}</div>
-          <div class="view-toggle-note">The crystal colours the blade only, never the app.</div>
           <div class="settings-section-label">Blade</div>
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Effect</span><span class="fx-row-note" id="sb-fx-note">${esc(EFFECTS.find(e => e[0] === l.fx)[2])}</span></div></div>
           ${seg('fx', EFFECTS, l.fx)}
@@ -462,14 +481,13 @@ const Sabers = (() => {
     const t = e.target;
     const pv = t.closest('[data-sb-preview]');
     if (pv) { setOn(pv, pv.getAttribute('aria-checked') !== 'true'); return 'preview'; }
-    const p = t.closest('[data-sb-p]'), s = t.closest('[data-sb-s]'), pair = t.closest('[data-sb-pair]');
+    const p = t.closest('[data-sb-p]'), s = t.closest('[data-sb-s]');
     const hilt = t.closest('[data-sb-hilt]'), fx = t.closest('[data-sb-fx]'), size = t.closest('[data-sb-size]');
-    if (!p && !s && !pair && !hilt && !fx && !size) return false;
+    if (!p && !s && !hilt && !fx && !size) return false;
     normalise(state);
     const was = `${state.crystal}/${state.crystal2}`, wasFx = state.saber.fx;
     if (p) state.crystal = p.dataset.sbP;
     if (s) state.crystal2 = s.dataset.sbS;
-    if (pair) [state.crystal, state.crystal2] = pair.dataset.sbPair.split('/');
     if (hilt) state.saber.hilt = hilt.dataset.sbHilt;
     if (fx) state.saber.fx = fx.dataset.sbFx;
     if (size) state.saber.size = size.dataset.sbSize;
@@ -484,7 +502,7 @@ const Sabers = (() => {
     sync(t.closest('[data-set-pane]') || document, state);
     if (recoloured) swirlTo(state.saber.pattern);
     if (state.saber.fx !== wasFx) { if (state.saber.fx === 'unstable') crackOpen(); else stopCrack(); }
-    return hilt ? 'hilt' : (p || s || pair) ? 'crystal' : 'blade';
+    return hilt ? 'hilt' : (p || s) ? 'crystal' : 'blade';
   }
   function onInput(e, state, save) {
     if (e.target.id !== 'sb-beam') return false;
@@ -501,7 +519,6 @@ const Sabers = (() => {
     const mark = (sel, on) => pane.querySelectorAll(sel).forEach(b => { const v = on(b); b.classList.toggle(b.classList.contains('view-mode-btn') ? 'active' : 'on', v); b.setAttribute('aria-pressed', String(v)); });
     mark('[data-sb-p]', b => b.dataset.sbP === l.p);
     mark('[data-sb-s]', b => b.dataset.sbS === l.s);
-    mark('[data-sb-pair]', b => b.dataset.sbPair === `${l.p}/${l.s}`);
     mark('[data-sb-hilt]', b => b.dataset.sbHilt === l.hilt);
     mark('[data-sb-fx]', b => b.dataset.sbFx === l.fx);
     mark('[data-sb-size]', b => b.dataset.sbSize === l.size);
@@ -514,9 +531,9 @@ const Sabers = (() => {
   // A short line naming the crystal pair (lightsaber weapon cards).
   function crystalLine(state) {
     const l = look(state);
-    return `${esc(crystal(l.p)[3])} &middot; core ${esc(crystal(l.s)[3])}`;
+    return `${esc(crystal(l.p)[3])} &middot; core ${esc(l.s === PEARL[0] ? PEARL[3] : crystal(l.s)[3])}`;
   }
 
-  return { HILTS, CRYSTALS, KEYS, PAIRS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
+  return { HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
 })();
 if (typeof module !== 'undefined') module.exports = Sabers;

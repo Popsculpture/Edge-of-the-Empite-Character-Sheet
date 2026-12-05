@@ -79,14 +79,14 @@ test('the crystal carries every effect layer and all four inks', () => {
 
 test('a new pick of colours settles into a different pattern, saved', () => {
   const state = { crystal: 'blue', crystal2: 'white', saber: { pattern: 2 } };
-  const btn = { dataset: { sbPair: 'red/black' } };
+  const btn = { dataset: { sbP: 'red' } };
   // A bare Settings pane: nothing in it to mark.
   const pane = { querySelectorAll: () => [], querySelector: () => null };
-  const e = { target: { closest: sel => sel === '[data-sb-pair]' ? btn : sel === '[data-set-pane]' ? pane : null } };
+  const e = { target: { closest: sel => sel === '[data-sb-p]' ? btn : sel === '[data-set-pane]' ? pane : null } };
   let saved = 0;
   for (let i = 0; i < 20; i++) {
     const before = state.saber.pattern;
-    btn.dataset.sbPair = i % 2 ? 'blue/white' : 'red/black';
+    btn.dataset.sbP = i % 2 ? 'blue' : 'red';
     assert.equal(S.onClick(e, state, () => saved++), 'crystal');
     assert.notEqual(state.saber.pattern, before);
     assert.ok(state.saber.pattern >= 0 && state.saber.pattern < 5);
@@ -94,11 +94,17 @@ test('a new pick of colours settles into a different pattern, saved', () => {
   assert.equal(saved, 20);
 });
 
-test('every crystal has a colour and a name, and every pair is real', () => {
+test('a Krayt dragon pearl core is kept, and only as the core', () => {
+  assert.equal(S.normalise({ crystal: 'red', crystal2: 'clear' }).crystal2, 'clear');
+  assert.equal(S.normalise({ crystal: 'clear' }).crystal, 'blue');
+  assert.match(S.paneHtml({ crystal: 'red', crystal2: 'clear' }), /pearl white, the core/);
+  assert.match(S.crystalLine({ crystal: 'red', crystal2: 'clear' }), /core Krayt Dragon Pearl/);
+});
+
+test('every crystal has a colour and a name', () => {
   assert.equal(S.CRYSTALS.length, 12);
   for (const [k, colour, hex, name] of S.CRYSTALS) {
     assert.match(hex, /^#[0-9a-f]{6}$/, k);
     assert.ok(colour && name, k);
   }
-  for (const [, p, s] of S.PAIRS) assert.ok(S.KEYS.includes(p) && S.KEYS.includes(s));
 });
