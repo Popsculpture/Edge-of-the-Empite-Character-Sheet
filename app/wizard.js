@@ -113,6 +113,8 @@ const Wizard = (() => {
   //   dice   the floating dice button, see app/gmcalls.js (default on)
   //   sabers every on/off switch drawn as the character's lightsaber; off
   //          gives plain switches (html.plain-switches; default on)
+  //   rain   the rain over the Nar Shaddaa skin's skyline; off sets
+  //          html.no-rain (default on; reduced motion stops it anyway)
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
     sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches' },
@@ -124,6 +126,7 @@ const Wizard = (() => {
     tips:  { key: 'sw_fx_droid_tips', label: 'Droid tips',   note: 'Rules tips from the droids, with Droid chatter on. Each tip folds into a droid head on the screen edge: tap it to read again, drag it to the X to dismiss' },
     hum:   { key: 'sw_fx_hum',   label: 'Background hum',    note: 'A low starship hum while the app is open (with Sound on)', offByDefault: true },
     scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
+    rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline' },
     dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you' },
   };
   function fxOn(name) {
@@ -148,6 +151,7 @@ const Wizard = (() => {
     const sheet = document.getElementById('fx-holo-css');
     if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
     document.documentElement.classList.toggle('plain-switches', !fxOn('sabers'));
+    document.documentElement.classList.toggle('no-rain', !fxOn('rain'));
   }
 
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
@@ -428,9 +432,11 @@ const Wizard = (() => {
     let setTab = localStorage.getItem(SET_TAB_KEY);
     if (!SET_TABS.some(([k]) => k === setTab)) setTab = 'account';
     // One effect's switch. A row that only works with another switch on (needs)
-    // sits under it, and dims while that one is off.
-    const fxRow = (name, needs) => { const f = FX[name]; return `
-          <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}>
+    // sits under it, and dims while that one is off. attrs: more attributes.
+    // The Nar Shaddaa rows (Neon glow, Rain) show only while that skin is on.
+    const narRows = THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden';
+    const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
+          <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
             <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
             ${name === 'boot' ? '<button type="button" class="btn btn-secondary btn-sm fx-preview" data-settings-act="boot-preview">Preview</button>' : ''}
             ${saberSwitch(name, f.label, fxOn(name))}
@@ -480,12 +486,13 @@ const Wizard = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
           </div>
           ${fxRow('dice')}
-          <div class="fx-row" data-neon-row${THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden'}>
-            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy brings the rain and the flickering tubes; Sparse keeps the signs lit but still</span></div>
+          <div class="fx-row" data-nar-row${narRows}>
+            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy adds the flickering tubes and the breathing sky; Sparse keeps the signs lit but still</span></div>
             <div class="view-toggle" data-neon-group>${NEON_LEVELS.map(l =>
               `<button class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}
             </div>
           </div>
+          ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="settings-section-label">Effects</div>
           ${fxRow('sabers')}
           ${fxRow('hyper')}
@@ -553,8 +560,8 @@ const Wizard = (() => {
         applyTheme(sw.dataset.theme);
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
-        const nr = modal.querySelector('[data-neon-row]');
-        if (nr) nr.hidden = THEMES[resolveTheme(sw.dataset.theme)].skin !== 'nar';
+        const nar = THEMES[resolveTheme(sw.dataset.theme)].skin === 'nar';
+        modal.querySelectorAll('[data-nar-row]').forEach(el => { el.hidden = !nar; });
       }
       const nb = e.target.closest('[data-neon-level]');
       if (nb) {

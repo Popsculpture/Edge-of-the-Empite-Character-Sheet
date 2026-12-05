@@ -2937,7 +2937,6 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 }
 
 /* Play Fleet: management bar wrapped around the shared sheet stat card */
-.play-fleet { max-width: 980px; }
 .pf-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -3105,7 +3104,6 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 }
 
 /* ── Crafting ───────────────────────────────────────────────────────── */
-.craft-body { max-width: 960px; }
 .craft-intro { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
 .craft-list {
   background: var(--surface);
@@ -3135,7 +3133,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .craft-src { font-size: 0.7rem; color: var(--muted); margin-top: 10px; font-style: italic; }
 
 /* A build with its materials bought, waiting on the construction check */
-.craft-projects { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; max-width: 960px; }
+.craft-projects { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .craft-project {
   background: var(--surface);
   border: 1px solid var(--accent-border, var(--border));
@@ -3194,7 +3192,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
   padding: 0 4px; margin-left: 4px; white-space: nowrap;
 }
 .craft-lesson {
-  font-size: 0.8rem; margin-bottom: 12px; max-width: 960px;
+  font-size: 0.8rem; margin-bottom: 12px;
   border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--surface);
 }
 .craft-check.eased { color: #6fcf8f; }
@@ -7499,7 +7497,7 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .cstat-kit > summary::before { transition: none; } }
 
 /* ── Game Master mode (app/gm.js, wizard.js renderGmTable) ───────────────── */
-.tb-page-inner, .tb-page-inner.wide { width: auto; max-width: 760px; }
+.tb-page-inner, .tb-page-inner.wide { width: auto; max-width: none; }
 .tb-page-title { font: 700 1.05rem var(--font-display, inherit); color: var(--accent); margin: 0 0 10px; }
 .tb-page .tb-sheet-head { position: static; }
 /* Play mode's Crew > Campaigns: the pop-up's sections, with room between them. */
@@ -8104,7 +8102,7 @@ html.vp-mobile .gm-subtabs .equip-tab { padding: 8px 12px; white-space: nowrap; 
 .gm-enc-head { align-items: center; }
 .gm-enc-head .gm-enc-name { flex: 1 1 220px; min-width: 0; margin: 0; }
 .gm-fight-notes { margin: 8px 0; white-space: pre-wrap; }
-.hn-page .hn-page-inner { display: flex; flex-direction: column; max-width: 760px; height: min(620px, 68vh); min-height: 360px; }
+.hn-page .hn-page-inner { display: flex; flex-direction: column; max-width: none; height: min(620px, 68vh); min-height: 360px; }
 html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 .gm-desk b { color: var(--text); }
 .gm-desk small { display: block; margin-top: 4px; }
@@ -8963,9 +8961,10 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    news (--success), and red-orange trouble (--danger).
    Text always sits on a dark panel or field. How much glows and moves is
    Settings > Display > Neon glow (data-neon on <html>): heavy (the default)
-   has the rain, the breathing sky and the flickers; medium keeps smaller
-   glows and slower bulbs; sparse keeps the colours and the lit signs but
-   nothing moves. Reduced motion stops everything. Holograms and lightsaber
+   has the breathing sky and the flickers; medium keeps smaller glows and
+   slower bulbs; sparse keeps the colours and the lit signs but nothing
+   moves. The rain has a switch of its own (Settings > Display > Rain; off
+   sets html.no-rain). Reduced motion stops everything. Holograms and lightsaber
    switches keep their own looks. It sits after the other game-line skins so
    it wins over the base rules it re-tunes. */
 .fx-row[hidden] { display: none; }
@@ -9000,17 +8999,21 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     background-image:
       radial-gradient(ellipse 55% 38% at 12% 100%, rgba(255, 79, 176, 0.24), transparent 70%),
       radial-gradient(ellipse 45% 34% at 88% 100%, rgba(46, 242, 255, 0.16), transparent 70%),
-      linear-gradient(90deg, transparent calc(50% - 620px), rgba(18, 10, 31, 0.7) calc(50% - 560px), rgba(18, 10, 31, 0.7) calc(50% + 560px), transparent calc(50% + 620px)),
+      var(--ns-scrim),
       var(--ns-skyline),
       linear-gradient(180deg, #0A0614 0%, #170A2B 40%, #33103F 78%, #4A1342 100%);
-    background-size: auto, auto, 100% 480px, 1400px 460px, auto;
-    background-position: 0 0, 0 0, center bottom, center bottom, 0 0;
+    background-size: auto, auto, auto, 1400px 460px, auto;
+    background-position: 0 0, 0 0, 0 0, center bottom, 0 0;
     background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
     background-attachment: fixed;
   }
-  /* Page text never sits on a lit window: the skyline dims behind the
-     content column (all of a phone's width) and stays bright beside it. */
-  html.vp-mobile[data-skin="nar"] body { background-size: auto, auto, 100% 300px, 840px 276px, auto; }
+  /* Page text never sits on a lit window: a soft pool of night (--ns-scrim)
+     dims the skyline behind the content column and fades out upward and to
+     the sides, so the towers stay bright beside the page and there is no
+     edge. On a phone it covers the whole width. */
+  html[data-skin="nar"] { --ns-scrim: radial-gradient(ellipse 900px 560px at 50% 100%, rgba(18, 10, 31, 0.72) 0 55%, rgba(18, 10, 31, 0.35) 78%, transparent 100%); }
+  html.vp-mobile[data-skin="nar"] { --ns-scrim: radial-gradient(ellipse 130% 360px at 50% 100%, rgba(18, 10, 31, 0.72) 0 60%, transparent 100%); }
+  html.vp-mobile[data-skin="nar"] body { background-size: auto, auto, auto, 840px 276px, auto; }
   html[data-skin="nar"] body::before { opacity: 0.3; }
   html[data-skin="nar"]::before, html[data-skin="nar"]::after {
     content: ''; position: fixed; z-index: -1; pointer-events: none;
@@ -9027,6 +9030,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     background: var(--ns-rain) 0 0 / 180px 180px;
     animation: ns-rain 0.6s linear infinite;
   }
+  html.no-rain[data-skin="nar"]::after { display: none; }
   @keyframes ns-breathe { from { opacity: 0.35; } to { opacity: 1; } }
   @keyframes ns-rain { to { transform: translate(-39.6px, 180px); } }
 
@@ -9296,8 +9300,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     box-shadow: 0 0 4px var(--ns-pink), 0 0 18px rgba(255, 79, 176, 0.5), 0 12px 30px rgba(0, 0, 0, 0.6);
   }
 
-  /* Medium neon: smaller glows, slower bulbs, no rain or flicker. */
-  html[data-skin="nar"][data-neon="medium"]::after { display: none; }
+  /* Medium neon: smaller glows, slower bulbs, no flicker. */
   html[data-skin="nar"][data-neon="medium"]::before { animation-duration: 16s; }
   html[data-skin="nar"][data-neon="medium"] .step-header::before { animation-duration: 2.4s; }
   html[data-skin="nar"][data-neon="medium"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
@@ -9308,7 +9311,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 
   /* Sparse neon: the colours and the lit signs stay; the glow goes off the
      panels and buttons, and nothing moves. */
-  html[data-skin="nar"][data-neon="sparse"]::after { display: none; }
   html[data-skin="nar"][data-neon="sparse"]::before { animation: none; opacity: 0.6; }
   html[data-skin="nar"][data-neon="sparse"] .step-header::before { animation: none; }
   html[data-skin="nar"][data-neon="sparse"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
