@@ -8666,3 +8666,313 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="aor"] .crit-panel.has-crits .sheet-panel-title::before,
   html[data-skin="aor"] .derived-cell-val.over { animation: none; }
 }
+
+/* ── Force and Destiny skin ─────────────────────────────────────────────────
+   A seeker's archive (THEMES.skinFad in wizard.js sets data-skin="fad"): an
+   old archive at dusk, quietly lit by a holocron. Calm and symmetrical, with
+   holocron geometry in the frames and small, rare points of living light.
+   Mostly midnight and slate, ivory and sandstone for words, and accents with
+   one job each:
+     gold    the app accent: actions, the open tab, key details (--accent)
+     blue    links, navigation, focus and the light inside the holocron
+     sage    healing and things going well (--success)
+     violet  the Force only: Force rating, Force powers, the Force die
+     crimson damage and warnings (--danger)
+   Panels are holocron faces: all four corners cut, a bronze edge and a fine
+   gold line inside the top and bottom. Section titles are centred
+   inscriptions between two rules. Text always sits on a clean surface; the
+   stone grain and the drawing of a holocron stay on the page behind the
+   panels. Holograms and lightsaber switches keep their own looks. It sits
+   last in the file so it wins over the base rules it re-tunes. */
+@media screen {
+  html[data-skin="fad"] {
+    --fd-midnight: #202735; --fd-slate: #323D4D; --fd-stone: #7D8791; --fd-sand: #B8A68B; --fd-ivory: #EDE7D9;
+    --fd-gold: #D2B16F; --fd-blue: #83C9DF; --fd-sage: #9BC4AA; --fd-violet: #B6A0D5; --fd-crimson: #D97980;
+    --fd-bronze: rgba(184, 166, 139, 0.5);   /* aged bronze: panel and button edges */
+    --fd-well: #1A202B;                      /* the dark recess behind numbers and fields */
+    --fd-cloth: #2B3442;                     /* subtabs and switches */
+    --danger: #EC9DA3;                       /* Omen Crimson, lifted to read as small text on slate */
+    --success: var(--fd-sage);
+    --panel-cut: 10px; --card-cut: 0px;
+    --panel-radius: 0; --card-radius: 4px; --ctl-radius: 2px; --radius: 2px;
+    --font-display: 'Cinzel', Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+    --fd-holo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23B8A68B' stroke-opacity='.16' stroke-width='1.2'%3E%3Cpolygon points='200,80 303.9,140 303.9,260 200,320 96.1,260 96.1,140'/%3E%3Cpath d='M200 200L303.9 140M200 200L96.1 140M200 200L200 320'/%3E%3Cpolygon points='200,102.8 264.4,140 200,177.2 135.6,140'/%3E%3Cpolygon points='284.2,174.2 284.2,248.6 219.7,285.8 219.7,211.4'/%3E%3Cpolygon points='115.8,174.2 180.3,211.4 180.3,285.8 115.8,248.6'/%3E%3Ccircle cx='200' cy='200' r='150' stroke-dasharray='2 7'/%3E%3Cpath d='M368.0 200.0L378.0 200.0M367.4 214.6L372.3 215.1M365.4 229.2L370.4 230.0M362.3 243.5L367.1 244.8M357.9 257.5L362.6 259.2M352.3 271.0L356.8 273.1M345.5 284.0L354.2 289.0M337.6 296.4L341.7 299.2M328.7 308.0L332.5 311.2M318.8 318.8L322.3 322.3M308.0 328.7L311.2 332.5M296.4 337.6L299.2 341.7M284.0 345.5L289.0 354.2M271.0 352.3L273.1 356.8M257.5 357.9L259.2 362.6M243.5 362.3L244.8 367.1M229.2 365.4L230.0 370.4M214.6 367.4L215.1 372.3M200.0 368.0L200.0 378.0M185.4 367.4L184.9 372.3M170.8 365.4L170.0 370.4M156.5 362.3L155.2 367.1M142.5 357.9L140.8 362.6M129.0 352.3L126.9 356.8M116.0 345.5L111.0 354.2M103.6 337.6L100.8 341.7M92.0 328.7L88.8 332.5M81.2 318.8L77.7 322.3M71.3 308.0L67.5 311.2M62.4 296.4L58.3 299.2M54.5 284.0L45.8 289.0M47.7 271.0L43.2 273.1M42.1 257.5L37.4 259.2M37.7 243.5L32.9 244.8M34.6 229.2L29.6 230.0M32.6 214.6L27.7 215.1M32.0 200.0L22.0 200.0M32.6 185.4L27.7 184.9M34.6 170.8L29.6 170.0M37.7 156.5L32.9 155.2M42.1 142.5L37.4 140.8M47.7 129.0L43.2 126.9M54.5 116.0L45.8 111.0M62.4 103.6L58.3 100.8M71.3 92.0L67.5 88.8M81.2 81.2L77.7 77.7M92.0 71.3L88.8 67.5M103.6 62.4L100.8 58.3M116.0 54.5L111.0 45.8M129.0 47.7L126.9 43.2M142.5 42.1L140.8 37.4M156.5 37.7L155.2 32.9M170.8 34.6L170.0 29.6M185.4 32.6L184.9 27.7M200.0 32.0L200.0 22.0M214.6 32.6L215.1 27.7M229.2 34.6L230.0 29.6M243.5 37.7L244.8 32.9M257.5 42.1L259.2 37.4M271.0 47.7L273.1 43.2M284.0 54.5L289.0 45.8M296.4 62.4L299.2 58.3M308.0 71.3L311.2 67.5M318.8 81.2L322.3 77.7M328.7 92.0L332.5 88.8M337.6 103.6L341.7 100.8M345.5 116.0L354.2 111.0M352.3 129.0L356.8 126.9M357.9 142.5L362.6 140.8M362.3 156.5L367.1 155.2M365.4 170.8L370.4 170.0M367.4 185.4L372.3 184.9' stroke-opacity='.16'/%3E%3C/g%3E%3Cg fill='%2383C9DF' fill-opacity='.28'%3E%3Ccircle cx='200' cy='140' r='3'/%3E%3Ccircle cx='251.9' cy='230' r='3'/%3E%3Ccircle cx='148.1' cy='230' r='3'/%3E%3C/g%3E%3Ccircle cx='200' cy='200' r='4' fill='%23D2B16F' fill-opacity='.4'/%3E%3C/svg%3E");
+    --fd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .72 0 0 0 0 .65 0 0 0 0 .55 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='28' viewBox='0 0 160 28'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.8'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.8'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M4 14H58' stroke='url(%23l)'/%3E%3Cpath d='M102 14H156' stroke='url(%23r)'/%3E%3Ccircle cx='62' cy='14' r='1.4' fill='%23D2B16F'/%3E%3Ccircle cx='98' cy='14' r='1.4' fill='%23D2B16F'/%3E%3Ccircle cx='80' cy='14' r='13' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23D2B16F' stroke-width='1.1'%3E%3Cpolygon points='80,2 90.4,8 90.4,20 80,26 69.6,20 69.6,8'/%3E%3Cpath d='M80 14L90.4 8M80 14L69.6 8M80 14V26'/%3E%3C/g%3E%3Ccircle cx='80' cy='14' r='1.8' fill='%2383C9DF'/%3E%3C/svg%3E");
+    --fd-orn-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.85'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 7H30' stroke='url(%23f)'/%3E%3Ccircle cx='37' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M37 3.2L40.8 7L37 10.8L33.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
+    --fd-orn-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.85'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14 7H44' stroke='url(%23f)'/%3E%3Ccircle cx='7' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M7 3.2L10.8 7L7 10.8L3.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
+    --fd-dia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='7' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M7 3.2L10.8 7L7 10.8L3.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
+    scrollbar-color: #7D8791 #202735;
+  }
+  html[data-skin="fad"] ::selection { background: var(--fd-gold); color: var(--fd-midnight); }
+
+  /* The page: an archive at dusk. Holocron light pooling from above, a faint
+     gold warmth under it, weathered stone grain, shadow gathering at the
+     edges, and the line drawing of a holocron in the lower corner. The
+     starfield shows only faintly. */
+  html[data-skin="fad"] body {
+    background-image:
+      radial-gradient(ellipse 70% 45% at 50% -8%, rgba(131, 201, 223, 0.10), transparent 70%),
+      radial-gradient(ellipse 45% 28% at 50% -4%, rgba(210, 177, 111, 0.06), transparent 70%),
+      radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(8, 10, 16, 0.45)),
+      var(--fd-holo),
+      var(--fd-grain);
+    background-size: auto, auto, auto, 440px 440px, 200px 200px;
+    background-position: 0 0, 0 0, 0 0, right -70px bottom -70px, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-attachment: fixed;
+  }
+  /* On a phone the holocron would sit behind the panels: keep the grain. */
+  html.vp-mobile[data-skin="fad"] body { background-size: auto, auto, auto, 0 0, 200px 200px; }
+  html[data-skin="fad"] body::before { opacity: 0.12; }
+
+  /* The top bar: deeper midnight, closed by a gold hairline that fades out
+     at both ends. */
+  html[data-skin="fad"] #site-header { background: linear-gradient(180deg, #181D28, #1E2431); border-bottom-color: #141923; }
+  html[data-skin="fad"] #progress-track { background: #1E2431; border-bottom: 0; position: relative; }
+  html[data-skin="fad"] #progress-track::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(210, 177, 111, 0.55) 20%, rgba(210, 177, 111, 0.55) 80%, transparent);
+  }
+  html[data-skin="fad"] .site-title { letter-spacing: 0.12em; }
+  html[data-skin="fad"] .site-specs { color: var(--muted); letter-spacing: 0.06em; }
+
+  /* Main tabs: carved capitals. The open one is lit gold from below, with a
+     small glowing diamond before its name. */
+  html[data-skin="fad"] .progress-step {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  /* Cinzel runs wide: below laptop width the names close up a little so
+     neighbouring tabs never touch. */
+  @media (max-width: 1000px) {
+    html[data-skin="fad"] .progress-step { font-size: 0.64rem; letter-spacing: 0.03em; }
+    html[data-skin="fad"] .progress-step.active::before { width: 4px; height: 4px; margin-right: 5px; }
+  }
+  html[data-skin="fad"] .progress-step.active {
+    color: var(--fd-gold); border-bottom-color: var(--fd-gold);
+    background-image: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(210, 177, 111, 0.16), transparent);
+    text-shadow: 0 0 10px rgba(210, 177, 111, 0.45);
+  }
+  html[data-skin="fad"] .progress-step.active::before {
+    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 8px; vertical-align: 2px;
+    background: var(--fd-gold); transform: rotate(45deg); box-shadow: 0 0 6px 1px rgba(210, 177, 111, 0.6);
+  }
+  html[data-skin="fad"] .progress-step.clickable:hover { color: var(--fd-ivory); border-bottom-color: var(--fd-stone); }
+  html[data-skin="fad"] .progress-step.active.clickable:hover { color: var(--fd-gold); border-bottom-color: var(--fd-gold); }
+
+  /* Page headings: centred under a small holocron crest, over a gold rule
+     that fades out to both sides with a diamond at its middle. */
+  html[data-skin="fad"] .step-header { position: relative; text-align: center; padding-bottom: 16px; margin-bottom: 26px; }
+  html[data-skin="fad"] .step-header::before {
+    content: ''; display: block; height: 28px; margin: 0 auto 8px;
+    background: var(--fd-crest) center / 160px 28px no-repeat;
+  }
+  html[data-skin="fad"] .step-header::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 9px; pointer-events: none;
+    background:
+      var(--fd-dia) center / 9px 9px no-repeat,
+      linear-gradient(90deg, transparent, rgba(210, 177, 111, 0.5) 22%, rgba(210, 177, 111, 0.5) 78%, transparent) center / 100% 1px no-repeat;
+  }
+  html[data-skin="fad"] .step-header h2 { font-size: 1.8rem; font-weight: 600; letter-spacing: 0.08em; line-height: 1.15; color: var(--fd-ivory); }
+  html[data-skin="fad"] .map-head h2 { justify-content: center; }
+  html[data-skin="fad"] .step-header p { color: var(--fd-sand); max-width: 64ch; margin: 8px auto 0; }
+  html[data-skin="fad"] :is(h3, h4) { letter-spacing: 0.04em; }
+
+  /* Panels: holocron faces. All four corners are cut alike; a 1px bronze
+     line redraws the edge across each cut, and a fine gold line runs just
+     inside the top and bottom edges. */
+  html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
+                       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+    border-color: var(--fd-bronze);
+    background-image:
+      radial-gradient(ellipse 70% 110px at 50% 0, rgba(131, 201, 223, 0.045), transparent),
+      linear-gradient(180deg, rgba(237, 231, 217, 0.025), transparent 90px);
+  }
+  /* The skill trainer has no fill of its own; give it one so the page
+     behind never shows through its text. */
+  html[data-skin="fad"] .sk-train { background-color: var(--surface); }
+  /* The corner lines and the inner gold lines ride on the corner-line
+     pseudo-element, which spans the whole panel here. */
+  html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
+    --fd-edge: rgba(184, 166, 139, 0.7);
+    --fd-inner: rgba(210, 177, 111, 0.26);
+    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    background:
+      linear-gradient(135deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left top / var(--cut) var(--cut) no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right top / var(--cut) var(--cut) no-repeat,
+      linear-gradient(45deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left bottom / var(--cut) var(--cut) no-repeat,
+      linear-gradient(135deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right bottom / var(--cut) var(--cut) no-repeat,
+      linear-gradient(90deg, transparent, var(--fd-inner) 18%, var(--fd-inner) 82%, transparent) center top 5px / calc(100% - 2 * var(--cut) - 12px) 1px no-repeat,
+      linear-gradient(90deg, transparent, var(--fd-inner) 18%, var(--fd-inner) 82%, transparent) center bottom 5px / calc(100% - 2 * var(--cut) - 12px) 1px no-repeat;
+  }
+  /* The bottom-right corner is drawn above with the other three. */
+  html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { border-bottom-color: transparent; }
+
+  /* Cards: softly rounded slate with a faint top highlight. */
+  html[data-skin="fad"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
+    box-shadow: inset 0 1px 0 rgba(237, 231, 217, 0.06);
+  }
+
+  /* Section titles: inscriptions. Most are centred between two gold rules,
+     each ending in a small glowing holocron diamond, with the Aurebesh line
+     centred beneath. Titles that are rows with a button or chevron at the
+     far end stay to the left, led by one diamond, over a fading rule. */
+  html[data-skin="fad"] .sheet-panel-title {
+    font-size: 0.86rem; font-weight: 600; letter-spacing: 0.16em; line-height: 1.5; color: var(--fd-sand);
+    border-bottom: 0; padding-bottom: 7px;
+    background: linear-gradient(90deg, rgba(184, 166, 139, 0.45), rgba(184, 166, 139, 0.12) 70%, transparent) left bottom / 100% 1px no-repeat;
+  }
+  html[data-skin="fad"] .sheet-panel-title::before {
+    width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; clip-path: none;
+    background: var(--fd-dia) center / 14px 14px no-repeat;
+  }
+  html[data-skin="fad"] .sheet-panel-title[data-aure]::after { padding-left: 22px; color: var(--fd-sand); opacity: 0.4; }
+  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
+    width: fit-content; max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto;
+    padding: 0 54px 6px; text-align: center;
+    background:
+      var(--fd-orn-l) left top calc(0.75em - 7px) / 44px 14px no-repeat,
+      var(--fd-orn-r) right top calc(0.75em - 7px) / 44px 14px no-repeat;
+  }
+  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *)::before { content: none; }
+  /* The Aurebesh line takes the title's width and never widens it. */
+  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *)[data-aure]::after {
+    width: 0; min-width: 100%; padding-left: 0; text-align: center;
+  }
+  html.vp-mobile[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
+    padding: 0 40px 6px;
+    background-size: 33px 10.5px, 33px 10.5px;
+    background-position: left top calc(0.75em - 5.25px), right top calc(0.75em - 5.25px);
+  }
+  html[data-skin="fad"] .cart-section-title { color: var(--fd-sand); letter-spacing: 0.14em; font-size: 0.76rem; }
+  html[data-skin="fad"] .cart-section-title[data-aure]::after { color: var(--fd-sand); opacity: 0.4; }
+  html[data-skin="fad"] .settings-section-label { color: var(--fd-sand); font-size: 0.8rem; letter-spacing: 0.16em; }
+
+  /* Numbers: engraved numerals, each set into a small recessed stone window
+     with a bronze edge. */
+  html[data-skin="fad"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
+    display: inline-block; padding: 3px 10px 2px; border-radius: 2px;
+    font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums tabular-nums;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.12), transparent 60%), var(--fd-well);
+    border: 1px solid rgba(184, 166, 139, 0.42);
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(237, 231, 217, 0.05);
+  }
+  html[data-skin="fad"] .derived-cell-val.force-pool { display: inline-flex; }
+  html[data-skin="fad"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
+  html[data-skin="fad"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
+  html[data-skin="fad"] :is(.header-xp, .header-credits) strong { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+  html[data-skin="fad"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.12em; }
+  html[data-skin="fad"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.7rem; font-weight: 600; }
+  html[data-skin="fad"] .derived-strip-label { background: #2A3341; }
+
+  /* The Force, made briefly visible: violet only where the Force is. The
+     Force rating, Force power cards and a soft violet light around the
+     Force die (the die itself keeps its own colours). */
+  html[data-skin="fad"] .derived-cell-val.force-pool { color: var(--fd-violet); border-color: rgba(182, 160, 213, 0.55); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 10px -2px rgba(182, 160, 213, 0.45); }
+  html[data-skin="fad"] :is(.fp-card, .fp-up) { box-shadow: inset 3px 0 0 rgba(182, 160, 213, 0.5), inset 0 1px 0 rgba(237, 231, 217, 0.06); }
+  html[data-skin="fad"] .fp-card.owned { border-color: var(--fd-violet); }
+  /* The Force Rating at the head of the Force Powers page. */
+  html[data-skin="fad"] .tt-sum:has(+ .fp-howto) > .tt-sum-cell:first-child .tt-sum-val { color: var(--fd-violet); }
+  html[data-skin="fad"] .dc-chip[data-dc-die="force"] { filter: drop-shadow(0 0 4px rgba(182, 160, 213, 0.65)); }
+  html[data-skin="fad"] .dc-chip[data-dc-die="force"]:hover { filter: brightness(1.12) drop-shadow(0 0 4px rgba(182, 160, 213, 0.65)); }
+
+  /* Controls: bronze-edged tablets with small cut corners. The main action
+     is relic gold, lit from within. */
+  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
+    --fd-cc: 4px;
+    background: linear-gradient(180deg, #3A4658, #313B4A); border-color: rgba(184, 166, 139, 0.55); color: var(--fd-ivory);
+    box-shadow: inset 0 1px 0 rgba(237, 231, 217, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+    clip-path: polygon(var(--fd-cc) 0, calc(100% - var(--fd-cc)) 0, 100% var(--fd-cc), 100% calc(100% - var(--fd-cc)),
+                       calc(100% - var(--fd-cc)) 100%, var(--fd-cc) 100%, 0 calc(100% - var(--fd-cc)), 0 var(--fd-cc));
+  }
+  html[data-skin="fad"] .btn { font-weight: 600; letter-spacing: 0.06em; }
+  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
+    background: linear-gradient(180deg, #435063, #384354); border-color: var(--fd-gold); color: #F6F1E6;
+  }
+  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45); }
+  html[data-skin="fad"] :is(.btn-primary, .dc-roll) {
+    background: linear-gradient(180deg, #E4CA92, #D2B16F 55%, #B8964F); border-color: #8A6F38; color: #1C2230;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.6), inset 0 0 14px rgba(255, 240, 200, 0.35), inset 0 -2px 0 rgba(110, 80, 30, 0.3);
+  }
+  html[data-skin="fad"] :is(.btn-primary, .dc-roll):hover:not(:disabled) {
+    background: linear-gradient(180deg, #EBD39F, #DABB7B 55%, #C09F58); border-color: #8A6F38; color: #1C2230; filter: none;
+  }
+  html[data-skin="fad"] .btn-settings:hover { color: var(--fd-gold); }
+  /* A clipped button cannot show an outline; the focus ring sits inside. */
+  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--fd-blue); }
+  html[data-skin="fad"] :is(.view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--fd-blue); outline-offset: 2px; }
+
+  /* Subtabs: woven cloth tabs; the open one is drawn forward on a gold
+     underline. */
+  html[data-skin="fad"] .equip-tab {
+    background-color: var(--fd-cloth); border-color: rgba(125, 135, 145, 0.45); color: var(--muted);
+    background-image:
+      repeating-linear-gradient(45deg, rgba(237, 231, 217, 0.02) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
+    letter-spacing: 0.06em;
+  }
+  html[data-skin="fad"] .equip-tab:hover { color: var(--fd-ivory); border-color: var(--fd-sand); }
+  html[data-skin="fad"] .equip-tab.active {
+    background-color: #3A4658; border-color: rgba(184, 166, 139, 0.6); color: var(--fd-ivory);
+    box-shadow: inset 0 -2px 0 var(--fd-gold), 0 6px 12px -8px rgba(210, 177, 111, 0.7);
+  }
+  html[data-skin="fad"] .equip-tab-count { font-family: var(--font-display); background: var(--fd-well); color: var(--fd-sand); }
+  html[data-skin="fad"] .equip-tab.active .equip-tab-count { background: var(--fd-gold); color: var(--fd-midnight); }
+
+  /* Two- and three-way switches: a cloth strip; the one that is on is lit
+     gold along its foot. */
+  html[data-skin="fad"] .view-toggle { border-color: rgba(184, 166, 139, 0.45); background: var(--fd-well); }
+  html[data-skin="fad"] .view-mode-btn { background: var(--fd-cloth); color: var(--muted); letter-spacing: 0.06em; font-weight: 600; }
+  html[data-skin="fad"] .view-mode-btn + .view-mode-btn { border-left-color: rgba(125, 135, 145, 0.45); }
+  html[data-skin="fad"] .view-mode-btn:hover { color: var(--fd-ivory); }
+  html[data-skin="fad"] .view-mode-btn.active { background: #3A4658; color: var(--fd-gold); box-shadow: inset 0 -2px 0 var(--fd-gold); }
+
+  /* Fields: recessed stone; focus lights them with holocron blue. */
+  html[data-skin="fad"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: var(--fd-well); border-color: rgba(125, 135, 145, 0.6); color: var(--fd-ivory);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+  }
+  html[data-skin="fad"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
+    border-color: var(--fd-blue); outline: none;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(131, 201, 223, 0.35), 0 0 12px rgba(131, 201, 223, 0.22);
+  }
+  html[data-skin="fad"] :is(input, textarea)::placeholder { color: #9098A3; }
+
+  /* Links and rule links are holocron blue: they carry knowledge. */
+  html[data-skin="fad"] a { color: var(--fd-blue); }
+  html[data-skin="fad"] .tip-link:hover { color: var(--fd-blue); text-decoration-color: var(--fd-blue); }
+  html[data-skin="fad"] .rule-link { border-color: rgba(131, 201, 223, 0.55); color: var(--fd-blue); border-radius: 2px; }
+  html[data-skin="fad"] .rule-link:hover { background: rgba(131, 201, 223, 0.13); }
+
+  /* Ledger buttons in the credits and XP bar. */
+  html[data-skin="fad"] :is(.header-xp, .header-credits) { background: #1E2431; }
+  html[data-skin="fad"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--fd-blue); }
+
+  /* Phone navigation and Settings > Theme: the open one is marked in gold. */
+  html[data-skin="fad"] .mnav-tile.active { border-color: var(--fd-gold); box-shadow: inset 3px 0 0 var(--fd-gold); }
+  html[data-skin="fad"] .mnav-tile.active .mnav-name { color: var(--fd-ivory); }
+  html[data-skin="fad"] .theme-swatch.ts-active { border-color: var(--fd-gold); }
+  html[data-skin="fad"] .theme-swatch.ts-active .theme-swatch-title { color: var(--fd-ivory); }
+
+  /* Warnings in crimson: the over-the-threshold readouts, alerts and the
+     dark side's destiny count. The Restricted badge takes dark text, which
+     reads better on this lighter red than white. */
+  html[data-skin="fad"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
+  html[data-skin="fad"] .derived-cell-val.over { border-color: rgba(217, 121, 128, 0.6); }
+  html[data-skin="fad"] .r-badge { color: var(--fd-midnight); }
+
+  /* Pop-ups and the details sheet: a bronze edge under a gold top line. */
+  html[data-skin="fad"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fd-bronze); border-top: 2px solid var(--fd-gold); }
+}

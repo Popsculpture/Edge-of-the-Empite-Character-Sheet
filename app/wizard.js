@@ -30,11 +30,16 @@ const Wizard = (() => {
     // skin"). Muted is a lighter grey than the palette's Hull Gray, which
     // stays for borders, so small labels read on the slate panels.
     skinAor:    { skin:'aor',      title:'Age of Rebellion', sub:'Field operations dossier', bg:'#222A30', surface:'#35434D', surface2:'#2B363E', border:'#74838B', text:'#E8E5D8', muted:'#A9B3B8', accent:'#EF9450', accentBg:'rgba(239,148,80,0.10)', accentBorder:'rgba(239,148,80,0.5)' },
+    // The Force and Destiny skin: a seeker's archive lit by a holocron, with
+    // holocron-face panels and centred inscriptions (style.css "Force and
+    // Destiny skin"). Muted is the palette's Temple Sandstone, which reads as
+    // small text on the slate panels; Weathered Stone stays for borders.
+    skinFad:    { skin:'fad',      title:'Force and Destiny', sub:'Seeker’s archive', bg:'#202735', surface:'#323D4D', surface2:'#2A3341', border:'#7D8791', text:'#EDE7D9', muted:'#B8A68B', accent:'#D2B16F', accentBg:'rgba(210,177,111,0.10)', accentBorder:'rgba(210,177,111,0.5)' },
     skinEmpire: { skin:'imperial', title:'Galactic Empire', sub:'Hard grey and red',      bg:'#08090a', surface:'#131518', surface2:'#1b1e22', border:'#5a606a', text:'#dfe2e6', muted:'#848b95', accent:'#ff4747', accentBg:'rgba(255,71,71,0.10)',  accentBorder:'rgba(255,71,71,0.5)'   },
   };
   // "Match the game" (the saved preference 'auto') picks the skin that suits
   // the open character's game line.
-  const GAME_SKIN = { eote: 'skinEote', aor: 'skinAor', fad: 'skinJedi' };
+  const GAME_SKIN = { eote: 'skinEote', aor: 'skinAor', fad: 'skinFad' };
 
   // The saved preference is a theme key or 'auto'; resolveTheme says which
   // theme that means right now.
@@ -477,7 +482,7 @@ const Wizard = (() => {
             ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
             ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
           </div>
-          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks the Edge of the Empire skin for Edge of the Empire, the Age of Rebellion skin for Age of Rebellion and Jedi Order for Force and Destiny.</div>
+          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks the Edge of the Empire skin for Edge of the Empire, the Age of Rebellion skin for Age of Rebellion and the Force and Destiny skin for Force and Destiny.</div>
           <div class="settings-section-label">Color theme</div>
           <div class="theme-swatches">
             ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
