@@ -35,7 +35,19 @@ const Wizard = (() => {
     // Destiny skin"). Muted is the palette's Temple Sandstone, which reads as
     // small text on the slate panels; Weathered Stone stays for borders.
     skinFad:    { skin:'fad',      title:'Force and Destiny', sub:'Seeker’s archive', bg:'#202735', surface:'#323D4D', surface2:'#2A3341', border:'#7D8791', text:'#EDE7D9', muted:'#B8A68B', accent:'#D2B16F', accentBg:'rgba(210,177,111,0.10)', accentBorder:'rgba(210,177,111,0.5)' },
-    skinEmpire: { skin:'imperial', title:'Galactic Empire', sub:'Hard grey and red',      bg:'#08090a', surface:'#131518', surface2:'#1b1e22', border:'#5a606a', text:'#dfe2e6', muted:'#848b95', accent:'#ff4747', accentBg:'rgba(255,71,71,0.10)',  accentBorder:'rgba(255,71,71,0.5)'   },
+    // The Nar Shaddaa skin: a battered smuggler's datapad lit by the city's
+    // neon, with sign-strip titles, cargo barcodes and patched steel (style.css
+    // "Nar Shaddaa skin"). A setting skin, so Match the Game never picks it.
+    // How brightly its signs glow is a setting of its own (NEON_KEY).
+    skinNar:    { skin:'nar',      title:'Nar Shaddaa', sub:'Smuggler’s datapad', bg:'#1C2026', surface:'#303943', surface2:'#282F37', border:'#5C6670', text:'#E7DFCF', muted:'#B5AE9F', accent:'#E7B267', accentBg:'rgba(231,178,103,0.10)', accentBorder:'rgba(231,178,103,0.5)' },
+    // The First Order skin: an official military command terminal of black
+    // armour plates, stark white light and a few decisive crimson markers
+    // (style.css "First Order skin"). It replaced the older Galactic Empire
+    // skin, whose saved choice now opens this one (getThemePref). Its accent
+    // is Armor White, so every highlight reads cleanly as text; Order Crimson
+    // tints selections (accentBg, accentBorder) and the swatch, and the CSS
+    // keeps it for actions, markers and the insignia.
+    skinFirstOrder: { skin:'firstorder', title:'First Order', sub:'Command terminal', bg:'#101216', surface:'#23272D', surface2:'#1A1D22', border:'#48515C', text:'#F0F2F4', muted:'#AAB3BD', accent:'#F0F2F4', swatchAccent:'#C92C3A', accentBg:'rgba(201,44,58,0.14)', accentBorder:'rgba(201,44,58,0.75)' },
   };
   // "Match the game" (the saved preference 'auto') picks the skin that suits
   // the open character's game line.
@@ -43,12 +55,21 @@ const Wizard = (() => {
 
   // The saved preference is a theme key or 'auto'; resolveTheme says which
   // theme that means right now.
-  function getThemePref() { return localStorage.getItem('sw_theme') || 'crawl'; }
+  function getThemePref() {
+    const v = localStorage.getItem('sw_theme') || 'crawl';
+    return v === 'skinEmpire' ? 'skinFirstOrder' : v;   // the retired Galactic Empire skin
+  }
   function resolveTheme(pref) {
     if (pref !== 'auto') return THEMES[pref] ? pref : 'crawl';
     const game = (typeof state !== 'undefined' && state && state.game) || '';
     return GAME_SKIN[game] || 'skinEote';
   }
+  // Settings > Display > Neon glow: how brightly the Nar Shaddaa skin's signs
+  // glow ('heavy', the default, 'medium' or 'sparse'). It becomes data-neon on
+  // <html>; only that skin's rules read it.
+  const NEON_KEY = 'sw_neon';
+  const NEON_LEVELS = ['heavy', 'medium', 'sparse'];
+  function neonLevel() { const v = localStorage.getItem(NEON_KEY); return NEON_LEVELS.includes(v) ? v : 'heavy'; }
   let _appliedTheme = null;
   function applyTheme(pref) {
     localStorage.setItem('sw_theme', pref);
@@ -65,6 +86,7 @@ const Wizard = (() => {
     const t = THEMES[key] || THEMES.crawl;
     _appliedTheme = key;
     document.documentElement.dataset.skin = t.skin || '';
+    document.documentElement.dataset.neon = neonLevel();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -388,7 +410,7 @@ const Wizard = (() => {
               <div class="theme-swatch-colors">
                 <div style="background:${t.bg};flex:3"></div>
                 <div style="background:${t.surface};flex:2"></div>
-                <div style="background:${t.accent};flex:2"></div>
+                <div style="background:${t.swatchAccent || t.accent};flex:2"></div>
                 <div style="background:${t.text};flex:1"></div>
               </div>
               <div class="theme-swatch-label">
@@ -457,6 +479,12 @@ const Wizard = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
           </div>
           ${fxRow('dice')}
+          <div class="fx-row" data-neon-row${THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden'}>
+            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow. Heavy lights the panel edges too; Sparse keeps only the page sign, the open tab and the lamps lit</span></div>
+            <div class="view-toggle" data-neon-group>${NEON_LEVELS.map(l =>
+              `<button class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}
+            </div>
+          </div>
           <div class="settings-section-label">Effects</div>
           ${fxRow('sabers')}
           ${fxRow('hyper')}
@@ -524,6 +552,16 @@ const Wizard = (() => {
         applyTheme(sw.dataset.theme);
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
+        const nr = modal.querySelector('[data-neon-row]');
+        if (nr) nr.hidden = THEMES[resolveTheme(sw.dataset.theme)].skin !== 'nar';
+      }
+      const nb = e.target.closest('[data-neon-level]');
+      if (nb) {
+        localStorage.setItem(NEON_KEY, nb.dataset.neonLevel);
+        document.documentElement.dataset.neon = neonLevel();
+        modal.querySelectorAll('[data-neon-level]').forEach(el => el.classList.toggle('active', el === nb));
+        Sound.play('toggle');
+        return;
       }
       // The Lightsaber tab (sabers.js changes the character; this saves it).
       const sb = Sabers.onClick(e, state, saveState);

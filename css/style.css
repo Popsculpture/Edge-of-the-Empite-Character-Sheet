@@ -4617,10 +4617,9 @@ html.vp-xnarrow {
    the panel frame, and the page backdrop. Holograms stay blue in every skin.
      fringe    worn amber terminal: deep cuts, monospace, CRT scanlines
      rebel     clean orange and white: soft corners, orange top rule, hazard tab
-     imperial  hard grey and red: everything square, double frame, grid
      jedi      calm holocron: rounded, serif, gold hairline, blue glow
    The Edge of the Empire skin (eote) has a section of its own at the end of
-   the file. */
+   the file, as do the newer full skins after it (aor, fad, firstorder). */
 @media screen {
 
   /* The Fringe ------------------------------------------------------------ */
@@ -4664,26 +4663,6 @@ html.vp-xnarrow {
     background: repeating-linear-gradient(-45deg, var(--accent) 0, var(--accent) 4px, #f4f1ea 4px, #f4f1ea 8px);
   }
   html[data-skin="rebel"] .sheet-panel-title[data-aure]::after { padding-left: 34px; }
-
-  /* Galactic Empire ------------------------------------------------------- */
-  html[data-skin="imperial"] {
-    --panel-cut: 0px; --card-cut: 0px;
-    --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
-  }
-  /* Nothing is rounded: chips, badges, tabs and fields included. */
-  html[data-skin="imperial"] * { border-radius: 0 !important; }
-  html[data-skin="imperial"] body {
-    background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-  /* A heavy top rule and a second frame line just inside the border. */
-  html[data-skin="imperial"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
-    border-top: 2px solid var(--text);
-    box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px rgba(223, 226, 230, 0.15);
-  }
-  html[data-skin="imperial"] .sheet-panel-title { letter-spacing: 0.26em; }
-  html[data-skin="imperial"] .sheet-panel-title::before { width: 9px; height: 9px; clip-path: none; margin-right: 10px; }
-  html[data-skin="imperial"] .sheet-panel-title[data-aure]::after { padding-left: 19px; }
 
   /* Jedi Order ------------------------------------------------------------ */
   html[data-skin="jedi"] {
@@ -4833,7 +4812,6 @@ html.vp-xnarrow {
       100% 100%;
   }
   html[data-skin="fringe"] body::before { opacity: 0.4; }
-  html[data-skin="imperial"] body::before { opacity: 0.45; }
   html[data-skin="rebel"] body::before { opacity: 0.7; }
 
   .hyper-streak {
@@ -5035,7 +5013,6 @@ html.plain-switches .saber:not(.saber-keep)::after {
 }
 html.plain-switches .saber:not(.saber-keep)[aria-checked="true"] { background: var(--accent-bg); border-color: var(--accent); }
 html.plain-switches .saber:not(.saber-keep)[aria-checked="true"]::after { transform: translateX(9px); background: var(--accent); }
-html[data-skin="imperial"].plain-switches .saber:not(.saber-keep), html[data-skin="imperial"].plain-switches .saber:not(.saber-keep)::after { border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { html.plain-switches .saber:not(.saber-keep), html.plain-switches .saber:not(.saber-keep)::after { transition: none; } }
 /* --s scales a hilt down evenly (1 = full length); the blade fills the rest. */
 .saber-art { position: relative; display: block; flex: none; width: var(--total); height: calc(var(--w) * var(--ratio) * var(--s, 1)); }
@@ -5256,12 +5233,6 @@ html[data-blade-fx="flow"] .saber[aria-checked="true"] .db-body { fill-opacity: 
 html[data-blade-fx="sputter"] .saber[aria-checked="true"] .saber-beam { animation: sb-sputter 3.2s linear calc(var(--d, 0) * -3.2s) infinite; }
 .saber:hover .saber-hilt { filter: saturate(0.8) brightness(0.92); }
 .saber[aria-checked="true"]:hover .saber-hilt { filter: brightness(1.08); }
-/* The Empire squares off every corner; blades, buttons and crystals stay round. */
-html[data-skin="imperial"] .saber-blade, html[data-skin="imperial"] .saber-beam,
-html[data-skin="imperial"] .saber-beam::before { border-radius: 0 999px 999px 0 !important; }
-html[data-skin="imperial"] .saber-dark .saber-blade, html[data-skin="imperial"] .saber-dark .saber-beam,
-html[data-skin="imperial"] .saber-xb *, html[data-skin="imperial"] .saber-bb * { border-radius: 0 !important; }
-html[data-skin="imperial"] .saber-dot { border-radius: 50% !important; }
 @media (prefers-reduced-motion: reduce) {
   .saber-blade, .saber[aria-checked="true"] .saber-blade, .saber-xb, .saber[aria-checked="true"] .saber-xb, .saber-bb, .saber[aria-checked="true"] .saber-bb,
   .saber-hilt, .saber-dot { transition: none; }
@@ -6562,8 +6533,8 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
 /* ── Faction skins: the newer screens ─────────────────────────────────────
    Pop-ups, the details sheet and the boxes added after the skins were drawn
    take the same three shape tiers, so a rounded skin (Rebel, Jedi) rounds
-   them too. The Empire squares everything by its own rule; the Fringe keeps
-   its square corners here, since a cut corner would clip a scrolling pop-up. */
+   them too. The Fringe keeps its square corners here, since a cut corner
+   would clip a scrolling pop-up. */
 @media screen {
   /* Tier 1: pop-ups. The details sheet rises from the bottom edge, so only
      its top corners round. */
@@ -6580,12 +6551,10 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
   /* Each skin's panel mark, on the pop-ups too. */
   html[data-skin="fringe"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: var(--accent); }
   html[data-skin="rebel"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: rgba(244, 241, 234, 0.34); border-top: 3px solid var(--accent); }
-  html[data-skin="imperial"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--border); border-top: 2px solid var(--text); }
   html[data-skin="jedi"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: rgba(217, 178, 90, 0.7); }
   /* The Rebel hazard stripe and the Jedi crystal lead the posting, as they lead a panel title. */
   html[data-skin="rebel"] .bounty { border-left-width: 4px; }
   html[data-skin="jedi"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.26em; font-weight: 400; }
-  html[data-skin="imperial"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.3em; }
 }
 
 /* ── The odds (dice.js renderOdds) ───────────────────────────────────────── */
@@ -8975,4 +8944,702 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 
   /* Pop-ups and the details sheet: a bronze edge under a gold top line. */
   html[data-skin="fad"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fd-bronze); border-top: 2px solid var(--fd-gold); }
+}
+
+/* ── Nar Shaddaa skin ───────────────────────────────────────────────────────
+   A battered smuggler's datapad lit by the city around it (THEMES.skinNar in
+   wizard.js sets data-skin="nar"). Charcoal panels, worn metal and practical
+   controls; the nightlife arrives in accents: neon tubes, lit lamps and a
+   glow off the docks. Most surfaces stay dark and plain so the accents land.
+   Each colour has a job:
+     amber   the app accent: actions, selections, the open tab (--accent)
+     teal    links, navigation, focus and information
+     orchid  the city's night: a few signs and reflections, never controls
+     coral   warnings and damage (--danger)
+   Panels cut two corners and carry a neon tube along the top; section titles
+   are sign strips (bold signage caps over a glowing tube) with a faded
+   manifest barcode stamped at the end. Page headings are lit signs over a
+   strip of worn hazard tape. Scratches and faded dock paint stay on the page
+   behind the panels, and a few panels show a weld seam or patch tape at
+   their edge, never under text.
+   How brightly it all glows is Settings > Display > Neon glow (data-neon on
+   <html>): heavy (the default) lights the panel edges too, medium keeps the
+   section tubes and hover glows, sparse leaves only the page sign, the open
+   tab and the lamps lit. The levels only change the --ns-* glow values below.
+   Holograms and lightsaber switches keep their own looks. It sits last in the
+   file so it wins over the base rules it re-tunes. */
+.fx-row[hidden] { display: none; }
+@media screen {
+  html[data-skin="nar"] {
+    --ns-black: #1C2026; --ns-steel: #303943; --ns-ivory: #E7DFCF; --ns-amber: #E7B267;
+    --ns-teal: #70BDB8; --ns-orchid: #C77BAD; --ns-coral: #E47E76;
+    --ns-well: #14171B;      /* the dark recess behind readouts and fields */
+    --ns-metal: #48525C;     /* worn metal: panel and control edges */
+    --danger: #EE968E;       /* Danger Coral, lifted to read as small text on steel */
+    --success: var(--ns-teal);
+    --panel-cut: 9px; --card-cut: 6px;
+    --panel-radius: 0; --card-radius: 0; --ctl-radius: 2px; --radius: 2px;
+    --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+    --ns-sign: 'Big Shoulders Display', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+    /* Glow, heavy (the default). */
+    --ns-edge: rgba(231, 178, 103, 0.85);          /* the tube along each panel's top */
+    --ns-edge-glow: rgba(231, 178, 103, 0.13);     /* its light falling down the panel */
+    --ns-edge-alt: rgba(199, 123, 173, 0.85);      /* the odd panel lit orchid */
+    --ns-edge-alt-glow: rgba(199, 123, 173, 0.13);
+    --ns-diag: rgba(231, 178, 103, 0.85);          /* the cut corner's edge */
+    --ns-tube: rgba(231, 178, 103, 0.95);          /* the tube under section titles */
+    --ns-tube-core: rgba(255, 236, 205, 0.9);
+    --ns-tube-glow: rgba(231, 178, 103, 0.24);
+    --ns-title-glow: 0 0 9px rgba(231, 178, 103, 0.35);
+    --ns-digit-glow: 0 0 8px color-mix(in srgb, currentColor 45%, transparent);
+    --ns-hover: inset 0 0 0 1px rgba(112, 189, 184, 0.75), inset 0 0 12px rgba(112, 189, 184, 0.22);
+    --ns-focus-glow: 0 0 0 1px rgba(112, 189, 184, 0.45), 0 0 12px rgba(112, 189, 184, 0.3);
+    --ns-lit: 0 0 8px rgba(231, 178, 103, 0.6);    /* text of lit things: the open tab, the switch that is on */
+    --ns-strip-glow: 0 0 10px 1px rgba(231, 178, 103, 0.55), 0 0 22px 2px rgba(199, 123, 173, 0.25);
+    --ns-card-hover: inset 0 0 0 1px rgba(199, 123, 173, 0.4), inset 0 0 16px rgba(199, 123, 173, 0.13);
+    --ns-haze-amber: rgba(231, 178, 103, 0.10);
+    --ns-haze-orchid: rgba(199, 123, 173, 0.12);
+    --ns-haze-teal: rgba(112, 189, 184, 0.07);
+    --ns-refl-amber: rgba(231, 178, 103, 0.10);
+    --ns-refl-orchid: rgba(199, 123, 173, 0.10);
+    --ns-mend: linear-gradient(transparent, transparent);  /* a repair mark; set on a few panels */
+    --ns-bar-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3ELOT 7-3F%3C/text%3E%3Cpath d='M34 1h1v12h-1zM37 1h1v12h-1zM39 1h2v12h-2zM42.5 1h1v12h-1zM45.5 1h2v12h-2zM49 1h2v12h-2zM52.5 1h3v12h-3zM56.5 1h1v12h-1zM59.5 1h2v12h-2zM62.5 1h2v12h-2zM66 1h3v12h-3zM71 1h1v12h-1zM73.5 1h3v12h-3zM78.5 1h2v12h-2zM82 1h3v12h-3zM87 1h1v12h-1zM89.5 1h3v12h-3z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
+    --ns-bar-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3EBAY 22-K%3C/text%3E%3Cpath d='M34 1h1v12h-1zM36 1h1.5v12h-1.5zM38.5 1h3v12h-3zM43 1h2v12h-2zM47 1h1v12h-1zM49 1h1.5v12h-1.5zM52 1h1.5v12h-1.5zM54.5 1h3v12h-3zM58.5 1h1v12h-1zM61 1h2v12h-2zM65 1h1.5v12h-1.5zM67.5 1h1.5v12h-1.5zM70 1h1v12h-1zM72.5 1h1v12h-1zM75 1h2v12h-2zM78 1h3v12h-3zM82.5 1h3v12h-3zM87 1h2v12h-2zM90.5 1h1.5v12h-1.5z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
+    --ns-bar-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3EMNF 0419%3C/text%3E%3Cpath d='M34 1h3v12h-3zM38.5 1h2v12h-2zM41.5 1h1.5v12h-1.5zM44.5 1h1v12h-1zM47 1h2v12h-2zM51 1h1v12h-1zM54 1h1v12h-1zM56.5 1h1v12h-1zM58.5 1h3v12h-3zM62.5 1h2v12h-2zM65.5 1h1.5v12h-1.5zM68.5 1h1v12h-1zM71.5 1h3v12h-3zM76.5 1h3v12h-3zM81.5 1h2v12h-2zM84.5 1h1v12h-1zM86.5 1h1v12h-1zM88.5 1h2v12h-2zM91.5 1h2v12h-2z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
+    --ns-scratch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cpath d='M288.8 100l23.8 8.2M375.6 49.7l50 -0.5M267.5 387.3l10.5 13M406.9 237.4l18 2.8M87.8 237.1l24.4 32M299.9 209.2l46.2 -19.9M54.9 288.9l45.8 16.4M361.8 417l-3.7 27.1M104.2 305.6l17.8 6.2M170.1 372.5l36.5 1.9M308.7 140.7l16.8 3.3M130.9 413.9l-8.1 47.4M385.7 83.8l30.6 3.9M234.1 324l15.4 6.3M187.6 69.8l4 33.6M212.8 318l3.4 8.5M125.5 227.5l10.6 18.5M99 277l43.5 -2.7M345.6 384.5l-5 51.9M10.6 320l8.5 48.6M15.5 57.1l11.1 -4.3M4 254.1l13.1 5.4M84.9 283.5l52.4 -11.9M177.5 283l26.4 6.4M25.7 96.7l-0.1 15M388.7 213.7l33.8 -11.6M71.6 32.8l14.9 30.1M201.9 417.4l20.9 -8.1M1.7 2.6l18.7 -1.4M388.1 326.5l46.1 10.8M404.2 336.4l2.9 23.8M170.9 208.7l10.8 39.7M279.3 265.8l2.9 46.8M415.1 184l14.3 50.9M150.3 33.3l15.8 37.4M310 401.2l18.4 4.7M335.4 43.7l-3.7 37M298.8 225.1l10.4 32.3M367 113.6l25.8 4.2M78.8 247.4l21.8 40.3M142 286.8l21 7.2M386.8 0.6l8.5 -2.8M291 377.1l49.5 -14.5M293.9 73.6l4.9 7.2M341 248.5l22.7 5.1M300.2 401.1l9.6 42.7' stroke='%23E7DFCF' stroke-opacity='.07' stroke-width='.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    --ns-dock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Cdefs%3E%3Cmask id='w'%3E%3Crect width='520' height='520' fill='%23fff'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='365.3' cy='381.5' r='7.4'/%3E%3Ccircle cx='52.1' cy='23.6' r='7.5'/%3E%3Ccircle cx='116.9' cy='302.2' r='4.3'/%3E%3Ccircle cx='116' cy='322.4' r='7.7'/%3E%3Ccircle cx='422.7' cy='124.5' r='10.1'/%3E%3Ccircle cx='27.4' cy='359.2' r='5.7'/%3E%3Ccircle cx='411.8' cy='343' r='9.2'/%3E%3Ccircle cx='54.4' cy='478.1' r='6.5'/%3E%3Ccircle cx='427.9' cy='221' r='9.8'/%3E%3Ccircle cx='411.1' cy='378.1' r='10.2'/%3E%3Ccircle cx='446.2' cy='98.9' r='8.5'/%3E%3Ccircle cx='80.4' cy='65.1' r='10.5'/%3E%3Ccircle cx='496.5' cy='29.4' r='2.7'/%3E%3Ccircle cx='136.2' cy='489.2' r='9.8'/%3E%3Ccircle cx='497.4' cy='144.1' r='3.8'/%3E%3Ccircle cx='15.5' cy='244.3' r='7'/%3E%3Ccircle cx='73.6' cy='168' r='6.3'/%3E%3Ccircle cx='117.9' cy='28.6' r='2.4'/%3E%3Ccircle cx='48.6' cy='327.3' r='6.2'/%3E%3Ccircle cx='420.2' cy='378.6' r='6.6'/%3E%3Ccircle cx='364.2' cy='201.8' r='7.5'/%3E%3Ccircle cx='501.9' cy='400.7' r='10.7'/%3E%3Ccircle cx='370' cy='313.8' r='9.2'/%3E%3Ccircle cx='89' cy='34' r='8.5'/%3E%3Ccircle cx='336.3' cy='224.2' r='6.9'/%3E%3Ccircle cx='201.2' cy='257.1' r='3.1'/%3E%3Ccircle cx='34.5' cy='41.2' r='5.2'/%3E%3Ccircle cx='179.2' cy='104.1' r='7.8'/%3E%3Ccircle cx='65.2' cy='27.1' r='2'/%3E%3Ccircle cx='434.6' cy='452.1' r='2.4'/%3E%3Ccircle cx='399.4' cy='165.5' r='5.6'/%3E%3Ccircle cx='472.3' cy='414.3' r='2.1'/%3E%3Ccircle cx='516.5' cy='106.9' r='7.8'/%3E%3Ccircle cx='222.3' cy='17.3' r='3.6'/%3E%3Ccircle cx='392.8' cy='392' r='4.2'/%3E%3Ccircle cx='445.9' cy='423' r='4.9'/%3E%3Ccircle cx='238.8' cy='155.4' r='4.3'/%3E%3Ccircle cx='458.4' cy='452.4' r='8.1'/%3E%3Ccircle cx='259.2' cy='450.7' r='9.4'/%3E%3Ccircle cx='422.8' cy='395.6' r='10.7'/%3E%3Ccircle cx='359.5' cy='148.4' r='8.4'/%3E%3Ccircle cx='168.6' cy='449.3' r='3.5'/%3E%3Ccircle cx='439.6' cy='342.4' r='9.3'/%3E%3Ccircle cx='242.8' cy='413.8' r='9.5'/%3E%3Ccircle cx='22.1' cy='120.5' r='3.8'/%3E%3Ccircle cx='12.1' cy='300.3' r='9.3'/%3E%3Ccircle cx='326.1' cy='443.8' r='9.8'/%3E%3Ccircle cx='423' cy='107.9' r='7.1'/%3E%3Ccircle cx='239.1' cy='200.8' r='6.8'/%3E%3Ccircle cx='390.6' cy='269.2' r='5.5'/%3E%3Ccircle cx='259.8' cy='127.3' r='8.3'/%3E%3Ccircle cx='401.3' cy='154.6' r='4.3'/%3E%3Ccircle cx='319.3' cy='286.9' r='10.4'/%3E%3Ccircle cx='295.5' cy='164.5' r='7.4'/%3E%3Ccircle cx='298.3' cy='330.6' r='7.1'/%3E%3Ccircle cx='84' cy='108.5' r='3.1'/%3E%3Ccircle cx='173.4' cy='329.7' r='9.9'/%3E%3Ccircle cx='334.9' cy='202.4' r='5.1'/%3E%3Ccircle cx='207.1' cy='65.3' r='3.4'/%3E%3Ccircle cx='27.6' cy='247.6' r='5.4'/%3E%3Ccircle cx='47.5' cy='329.8' r='5.6'/%3E%3Ccircle cx='237.9' cy='51.8' r='9.6'/%3E%3Ccircle cx='142.6' cy='157.8' r='3.1'/%3E%3Ccircle cx='105.5' cy='227.4' r='3.8'/%3E%3Ccircle cx='316' cy='300.6' r='8.8'/%3E%3Ccircle cx='408' cy='256' r='9.8'/%3E%3Ccircle cx='355.9' cy='62.7' r='7.6'/%3E%3Ccircle cx='382.9' cy='463.3' r='7.2'/%3E%3Ccircle cx='503' cy='151.1' r='11'/%3E%3Ccircle cx='19.5' cy='53.7' r='4.8'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23w)' fill='none' stroke='%23E7B267' stroke-opacity='.055'%3E%3Ccircle cx='260' cy='260' r='210' stroke-width='16'/%3E%3Ccircle cx='260' cy='260' r='176' stroke-width='3' stroke-dasharray='22 14'/%3E%3C/g%3E%3Cg mask='url(%23w)' fill='%23E7B267' fill-opacity='.05'%3E%3Ctext x='260' y='318' text-anchor='middle' font-family='Impact,'Arial Black',sans-serif' font-size='170' letter-spacing='8'%3E77%3C/text%3E%3Cpath d='M180 380l20 0 30 30-30 30-20 0 30-30zM235 380l20 0 30 30-30 30-20 0 30-30zM290 380l20 0 30 30-30 30-20 0 30-30z'/%3E%3C/g%3E%3C/svg%3E");
+    --ns-weld: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='72' viewBox='0 0 8 72'%3E%3Cg fill='%238A8F92' fill-opacity='.55' stroke='%231C2026' stroke-opacity='.7' stroke-width='.6'%3E%3Cellipse cx='4' cy='3' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='6.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='9.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='12.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='15.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='19' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='22.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='25.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='28.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='31.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='35' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='38.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='41.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='44.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='47.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='51' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='54.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='57.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='60.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='63.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='67' rx='3.2' ry='2.1'/%3E%3C/g%3E%3Cpath d='M4 2v68' stroke='%23C9B48E' stroke-opacity='.25' stroke-width='.8'/%3E%3C/svg%3E");
+    --ns-tape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M1 1.2l2 .8 1.6-.9 1.8.7L8 1h26l1.7.9 1.5-.8 1.8.8L40 1.6v8.8l-1.6.9-1.7-.8-1.6.9L34 11H8l-1.7-.9-1.6.8-1.7-.9L1 10.6z' fill='%238E8A80' fill-opacity='.72'/%3E%3Cpath d='M8 3.5h24M8 7.5h24' stroke='%23E7DFCF' stroke-opacity='.12' stroke-width='.6'/%3E%3C/svg%3E");
+    --ns-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='9' viewBox='0 0 160 9'%3E%3Cg fill='%231C2026' fill-opacity='.8'%3E%3Crect x='0' y='3.1' width='2.6' height='1.1' rx='.6'/%3E%3Crect x='137.7' y='2.9' width='3.6' height='2.2' rx='.6'/%3E%3Crect x='75.6' y='2' width='2.1' height='2.8' rx='.6'/%3E%3Crect x='22.5' y='2.7' width='3.9' height='3.1' rx='.6'/%3E%3Crect x='61.2' y='0.6' width='2.1' height='2.8' rx='.6'/%3E%3Crect x='94.8' y='3.9' width='3.4' height='1.6' rx='.6'/%3E%3Crect x='49.3' y='5.6' width='1.1' height='1.5' rx='.6'/%3E%3Crect x='92.2' y='5' width='1.1' height='2' rx='.6'/%3E%3Crect x='141.9' y='3.7' width='1.5' height='2.5' rx='.6'/%3E%3Crect x='153.4' y='2.2' width='5.5' height='1' rx='.6'/%3E%3Crect x='114.8' y='5.7' width='5.7' height='1.7' rx='.6'/%3E%3Crect x='26.7' y='5.6' width='5.7' height='2.8' rx='.6'/%3E%3Crect x='160' y='5.6' width='3.2' height='1.6' rx='.6'/%3E%3C/g%3E%3C/svg%3E");
+    scrollbar-color: #5C6670 #1C2026;
+  }
+  /* Medium: the panel edges go dark; the section tubes and hover glows stay. */
+  html[data-skin="nar"][data-neon="medium"] {
+    --ns-edge: rgba(231, 178, 103, 0.38); --ns-edge-glow: transparent;
+    --ns-edge-alt: var(--ns-edge); --ns-edge-alt-glow: transparent;
+    --ns-diag: rgba(231, 178, 103, 0.38);
+    --ns-tube-glow: rgba(231, 178, 103, 0.16);
+    --ns-title-glow: none;
+    --ns-digit-glow: 0 0 6px color-mix(in srgb, currentColor 30%, transparent);
+    --ns-card-hover: inset 0 0 0 1px rgba(199, 123, 173, 0.3);
+    --ns-strip-glow: 0 0 8px rgba(231, 178, 103, 0.4);
+    --ns-haze-amber: rgba(231, 178, 103, 0.07); --ns-haze-orchid: rgba(199, 123, 173, 0.08); --ns-haze-teal: rgba(112, 189, 184, 0.05);
+    --ns-refl-amber: rgba(231, 178, 103, 0.06); --ns-refl-orchid: rgba(199, 123, 173, 0.06);
+  }
+  /* Sparse: the signs are switched off but for the page sign, the open tab
+     and the lamps. The tubes show as unlit glass. */
+  html[data-skin="nar"][data-neon="sparse"] {
+    --ns-edge: rgba(231, 223, 207, 0.10); --ns-edge-glow: transparent;
+    --ns-edge-alt: var(--ns-edge); --ns-edge-alt-glow: transparent;
+    --ns-diag: var(--ns-metal);
+    --ns-tube: rgba(231, 178, 103, 0.38); --ns-tube-core: rgba(231, 178, 103, 0.38); --ns-tube-glow: transparent;
+    --ns-title-glow: none;
+    --ns-digit-glow: none;
+    --ns-hover: inset 0 0 0 1px rgba(112, 189, 184, 0.75);
+    --ns-focus-glow: 0 0 0 1px rgba(112, 189, 184, 0.45);
+    --ns-card-hover: none;
+    --ns-strip-glow: none;
+    --ns-haze-amber: rgba(231, 178, 103, 0.045); --ns-haze-orchid: rgba(199, 123, 173, 0.05); --ns-haze-teal: transparent;
+    --ns-refl-amber: transparent; --ns-refl-orchid: transparent;
+  }
+  html[data-skin="nar"] ::selection { background: var(--ns-amber); color: var(--ns-black); }
+
+  /* The page: a dock at night. An orchid sign glows off the top right, dock
+     lights warm the bottom left, and their colours run down the wet deck in
+     two streaks. Faded bay paint lies in the lower corner, under fine
+     scratches; the starfield barely shows through the haze. */
+  html[data-skin="nar"] body {
+    background-image:
+      radial-gradient(ellipse 55% 42% at 100% 0%, var(--ns-haze-orchid), transparent 70%),
+      radial-gradient(ellipse 50% 45% at 0% 100%, var(--ns-haze-amber), transparent 70%),
+      radial-gradient(ellipse 30% 25% at 82% 100%, var(--ns-haze-teal), transparent 70%),
+      radial-gradient(ellipse 2.5% 24% at 14% 100%, var(--ns-refl-amber), transparent),
+      radial-gradient(ellipse 2% 20% at 90% 100%, var(--ns-refl-orchid), transparent),
+      radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.45)),
+      var(--ns-dock),
+      var(--ns-scratch);
+    background-size: auto, auto, auto, auto, auto, auto, 520px 520px, 420px 420px;
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, right -130px bottom -150px, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+    background-attachment: fixed;
+  }
+  /* On a phone the bay paint would sit behind the panels: keep the rest. */
+  html.vp-mobile[data-skin="nar"] body { background-size: auto, auto, auto, auto, auto, auto, 0 0, 420px 420px; }
+  html[data-skin="nar"] body::before { opacity: 0.1; }
+
+  /* The top bar: a dark cowling, closed by a neon tube that runs amber into
+     orchid. */
+  html[data-skin="nar"] #site-header { background: linear-gradient(180deg, #121519, #1A1E24); border-bottom-color: #0F1215; }
+  html[data-skin="nar"] #progress-track { background: #1A1E24; border-bottom: 0; position: relative; }
+  html[data-skin="nar"] #progress-track::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; pointer-events: none; border-radius: 1px;
+    background: linear-gradient(90deg, rgba(231, 178, 103, 0.15), var(--ns-amber) 12%, var(--ns-amber) 62%, var(--ns-orchid) 88%, rgba(199, 123, 173, 0.15));
+    box-shadow: var(--ns-strip-glow);
+  }
+  html[data-skin="nar"][data-neon="sparse"] #progress-track::after { opacity: 0.4; }
+  html[data-skin="nar"] .site-title {
+    font-family: var(--ns-sign); font-weight: 800; font-size: 1.45rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ns-amber); text-shadow: var(--ns-title-glow);
+  }
+  html[data-skin="nar"] .site-specs { color: var(--muted); letter-spacing: 0.06em; }
+
+  /* Main tabs: stencilled caps. The open one is lit: amber text over a
+     glowing bar, with a lamp before its name. Teal on hover, for navigation. */
+  html[data-skin="nar"] .progress-step {
+    font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; color: var(--muted);
+    border-bottom: 2px solid transparent;
+  }
+  html[data-skin="nar"] .progress-step.active {
+    color: var(--ns-amber); border-bottom-color: var(--ns-amber);
+    background-image: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(231, 178, 103, 0.16), transparent);
+    text-shadow: 0 0 8px rgba(231, 178, 103, 0.6);
+  }
+  html[data-skin="nar"] .progress-step.active::before {
+    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 7px; vertical-align: 1px; border-radius: 50%;
+    background: #FFE3B5; box-shadow: 0 0 4px 1px rgba(231, 178, 103, 0.9), 0 0 10px 2px rgba(231, 178, 103, 0.45);
+  }
+  html[data-skin="nar"] .progress-step.clickable:hover { color: var(--ns-teal); border-bottom-color: rgba(112, 189, 184, 0.6); }
+  html[data-skin="nar"] .progress-step.active.clickable:hover { color: var(--ns-amber); border-bottom-color: var(--ns-amber); }
+
+  /* Page headings: a lit sign that flickers on, over a strip of worn hazard
+     tape and a short orchid tube from the club next door. */
+  html[data-skin="nar"] .step-header { position: relative; padding-bottom: 16px; margin-bottom: 26px; }
+  html[data-skin="nar"] .step-header h2 {
+    font-family: var(--ns-sign); font-size: 2.15rem; font-weight: 800; line-height: 1.05;
+    text-transform: uppercase; letter-spacing: 0.06em; color: #F8DCAE;
+    text-shadow: 0 0 1px #FFF1D8, 0 0 8px rgba(231, 178, 103, 0.75), 0 0 22px rgba(231, 178, 103, 0.42), 0 0 44px rgba(231, 178, 103, 0.18);
+  }
+  html[data-skin="nar"]:not([data-neon="sparse"]) .step-header h2 { animation: ns-sign-on 1.1s linear 1 both; }
+  html[data-skin="nar"] .step-header h2 .rule-link { text-shadow: none; font-family: var(--font-display); }
+  html[data-skin="nar"] .step-header::after {
+    content: ''; position: absolute; left: 0; bottom: -1px; width: 150px; height: 9px; pointer-events: none;
+    background: var(--ns-wear) 0 0 / 160px 9px no-repeat,
+                repeating-linear-gradient(-45deg, rgba(231, 178, 103, 0.85) 0 8px, #16191E 8px 16px);
+    opacity: 0.85;
+  }
+  html[data-skin="nar"] .step-header::before {
+    content: ''; position: absolute; left: 162px; bottom: 2px; width: 34px; height: 3px; border-radius: 2px; pointer-events: none;
+    background: var(--ns-orchid); box-shadow: 0 0 6px rgba(199, 123, 173, 0.8), 0 0 14px rgba(199, 123, 173, 0.35);
+  }
+  html[data-skin="nar"][data-neon="sparse"] .step-header::before { box-shadow: none; opacity: 0.55; }
+  html[data-skin="nar"] .step-header p { color: var(--muted); margin-top: 6px; }
+  html[data-skin="nar"] :is(h3, h4) { letter-spacing: 0.04em; }
+  @keyframes ns-sign-on {
+    0%, 6%   { opacity: 0.15; text-shadow: none; }
+    7%, 11%  { opacity: 1; }
+    12%, 19% { opacity: 0.3; text-shadow: none; }
+    20%, 27% { opacity: 1; }
+    28%, 31% { opacity: 0.55; }
+    32%, 100% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) { html[data-skin="nar"] .step-header h2 { animation: none !important; } }
+
+  /* Panels: charcoal steel with the top-left and bottom-right corners cut,
+     a worn metal edge, and a neon tube along the top whose light falls a
+     little way down the panel. The odd panel is lit orchid. */
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    border-color: var(--ns-metal);
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  }
+  /* The skill trainer has no fill of its own; give it one so the page
+     behind never shows through its text. */
+  html[data-skin="nar"] .sk-train { background-color: var(--surface); }
+  /* The tube, the cut corner's edge and any repair ride on the corner-line
+     pseudo-element, which spans the whole panel here. */
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
+    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    background:
+      var(--ns-mend),
+      linear-gradient(135deg, transparent calc(50% - 1px), var(--ns-diag) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left top / var(--cut) var(--cut) no-repeat,
+      linear-gradient(var(--ns-edge), var(--ns-edge)) left var(--cut) top 0 / calc(100% - var(--cut)) 2px no-repeat,
+      linear-gradient(180deg, var(--ns-edge-glow), transparent) left var(--cut) top 2px / calc(100% - var(--cut)) 18px no-repeat;
+  }
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel, .craft-list):nth-child(4n+3) { --ns-edge: var(--ns-edge-alt); --ns-edge-glow: var(--ns-edge-alt-glow); }
+  /* Repairs: a weld seam down the left edge of some panels, a strip of patch
+     tape over the tube of others. Both stay inside the panel's padding. */
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(5n+2) { --ns-mend: var(--ns-weld) left 2px top 44px / 8px 72px no-repeat; }
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(6n+4) { --ns-mend: var(--ns-tape) right 38px top -1px / 40px 12px no-repeat; }
+
+  /* Cards: plain steel with a faint top highlight and one cut corner. In
+     heavy neon a hovered card catches a little orchid light. */
+  html[data-skin="nar"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
+    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.06);
+  }
+  html[data-skin="nar"][data-neon="heavy"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .comp-card, .contact-card,
+      .craft-project, .game-card, .species-card, .career-card, .spec-card, .veh-fleet-card):hover {
+    box-shadow: var(--ns-card-hover);
+  }
+
+  /* Section titles: sign strips. Bold signage caps over a neon tube that
+     fades out across the panel, and a faded manifest barcode stamped at the
+     right end (left off titles that hold a button or chevron there). */
+  html[data-skin="nar"] .sheet-panel-title {
+    font-family: var(--ns-sign); font-size: 1.04rem; font-weight: 700; letter-spacing: 0.09em; line-height: 1.25;
+    color: var(--ns-ivory); text-shadow: var(--ns-title-glow);
+    border-bottom: 0; padding-bottom: 10px;
+    background:
+      linear-gradient(90deg, var(--ns-tube-core), var(--ns-tube-core) 45%, transparent 85%) left bottom 1px / 100% 1px no-repeat,
+      linear-gradient(90deg, var(--ns-tube), var(--ns-tube) 45%, transparent 85%) left bottom / 100% 3px no-repeat,
+      linear-gradient(0deg, var(--ns-tube-glow), transparent) left bottom / 100% 12px no-repeat;
+  }
+  html[data-skin="nar"] .sheet-panel-title::before { content: none; }
+  html[data-skin="nar"] .sheet-panel-title[data-aure]::after { padding-left: 0; color: var(--ns-amber); opacity: 0.32; }
+  html[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
+    padding-right: 104px;
+    background-image: var(--ns-bar), linear-gradient(90deg, var(--ns-tube-core), var(--ns-tube-core) 45%, transparent 85%),
+      linear-gradient(90deg, var(--ns-tube), var(--ns-tube) 45%, transparent 85%), linear-gradient(0deg, var(--ns-tube-glow), transparent);
+    background-position: right top 2px, left bottom 1px, left bottom, left bottom;
+    background-size: 92px 14px, 100% 1px, 100% 3px, 100% 12px;
+    background-repeat: no-repeat;
+  }
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .sk-train) { --ns-bar: var(--ns-bar-a); }
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(3n+2) { --ns-bar: var(--ns-bar-b); }
+  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(3n) { --ns-bar: var(--ns-bar-c); }
+  html.vp-mobile[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
+    padding-right: 74px; background-size: 66px 10px, 100% 1px, 100% 3px, 100% 12px; background-position: right top 4px, left bottom 1px, left bottom, left bottom;
+  }
+  html.vp-xnarrow[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
+      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
+    padding-right: 0; background-size: 0 0, 100% 1px, 100% 3px, 100% 12px;
+  }
+  html[data-skin="nar"] .cart-section-title { color: var(--muted); letter-spacing: 0.14em; font-size: 0.74rem; }
+  html[data-skin="nar"] .cart-section-title[data-aure]::after { color: var(--ns-amber); opacity: 0.3; }
+  html[data-skin="nar"] .settings-section-label { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.16em; border-left: 2px solid var(--ns-amber); padding-left: 8px; }
+
+  /* Readouts: numbers on a lit terminal, in a dark recess. */
+  html[data-skin="nar"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
+    display: inline-block; padding: 3px 9px 2px; border-radius: 2px;
+    font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+    background: var(--ns-well); border: 1px solid #0D0F12;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(231, 223, 207, 0.06);
+    text-shadow: var(--ns-digit-glow);
+  }
+  html[data-skin="nar"] .derived-cell-val.force-pool { display: inline-flex; }
+  html[data-skin="nar"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
+  html[data-skin="nar"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
+  html[data-skin="nar"] :is(.header-xp, .header-credits) strong { font-variant-numeric: tabular-nums; }
+  html[data-skin="nar"] .header-credits strong { color: var(--ns-amber); text-shadow: var(--ns-digit-glow); }
+  html[data-skin="nar"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.12em; }
+  html[data-skin="nar"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.7rem; font-weight: 600; }
+  html[data-skin="nar"] .derived-strip-label { background: #262D35; }
+
+  /* Controls: worn metal keys with the panels' two cut corners. A hovered
+     key lights teal at its edge. The main action is amber, lit along its
+     top like a backlit key. */
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
+    --ns-cc: 5px;
+    background: linear-gradient(180deg, #3D4752, #323B45); border-color: #1A1E23; color: var(--ns-ivory);
+    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.13), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+    clip-path: polygon(var(--ns-cc) 0, 100% 0, 100% calc(100% - var(--ns-cc)), calc(100% - var(--ns-cc)) 100%, 0 100%, 0 var(--ns-cc));
+  }
+  html[data-skin="nar"] .btn { font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
+    background: linear-gradient(180deg, #46515D, #39434E); border-color: var(--ns-teal); color: #F4EEE2;
+    box-shadow: var(--ns-hover);
+  }
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); }
+  html[data-skin="nar"] :is(.btn-primary, .dc-roll) {
+    background: linear-gradient(180deg, #F0C686, #E7B267 55%, #C8944C); border-color: #6F5124; color: var(--ns-black);
+    box-shadow: inset 0 2px 0 #FFE8C2, inset 0 0 12px rgba(255, 236, 200, 0.3), inset 0 -2px 0 rgba(90, 60, 20, 0.35);
+  }
+  html[data-skin="nar"] :is(.btn-primary, .dc-roll):hover:not(:disabled) {
+    background: linear-gradient(180deg, #F5D097, #EDBC76 55%, #D09D55); border-color: #6F5124; color: var(--ns-black); filter: none;
+    box-shadow: inset 0 2px 0 #FFF0D6, inset 0 0 16px rgba(255, 236, 200, 0.45), inset 0 -2px 0 rgba(90, 60, 20, 0.35);
+  }
+  html[data-skin="nar"] .btn-settings:hover { color: var(--ns-teal); }
+  /* A clipped key cannot show an outline; the focus ring sits inside. */
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ns-teal); }
+  html[data-skin="nar"] :is(.view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--ns-teal); outline-offset: 2px; }
+
+  /* Subtabs: cargo tabs with one cut corner. The open one is lit amber
+     along its foot. */
+  html[data-skin="nar"] .equip-tab {
+    background-color: #2A3139; border-color: #1A1E23; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.07);
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  }
+  html[data-skin="nar"] .equip-tab:hover { color: var(--ns-teal); border-color: rgba(112, 189, 184, 0.5); }
+  html[data-skin="nar"] .equip-tab.active {
+    background-color: #38414B; border-color: var(--ns-metal); color: var(--ns-amber); text-shadow: var(--ns-lit);
+    box-shadow: inset 0 -2px 0 var(--ns-amber), inset 0 -10px 10px -8px rgba(231, 178, 103, 0.5);
+  }
+  html[data-skin="nar"] .equip-tab-count { font-weight: 600; background: var(--ns-well); color: var(--muted); }
+  html[data-skin="nar"] .equip-tab.active .equip-tab-count { background: var(--ns-amber); color: var(--ns-black); text-shadow: none; }
+
+  /* Two- and three-way switches: a row of keys on a dark rail. The one that
+     is on is pressed in, its name lit amber over a lamp strip. */
+  html[data-skin="nar"] .view-toggle { border-color: #12151A; background: #12151A; }
+  html[data-skin="nar"] .view-mode-btn {
+    background: linear-gradient(180deg, #3D4752, #323B45); color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.1);
+  }
+  html[data-skin="nar"] .view-mode-btn + .view-mode-btn { border-left-color: #12151A; }
+  html[data-skin="nar"] .view-mode-btn:hover { color: var(--ns-teal); }
+  html[data-skin="nar"] .view-mode-btn.active {
+    background: #1A1E24; color: var(--ns-amber); text-shadow: var(--ns-lit);
+    box-shadow: inset 0 -2px 0 var(--ns-amber), inset 0 3px 6px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Fields: dark terminal wells; focus lights them teal. */
+  html[data-skin="nar"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: var(--ns-well); border-color: #0E1013; color: var(--ns-ivory); caret-color: var(--ns-teal);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(231, 223, 207, 0.05);
+  }
+  html[data-skin="nar"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
+    border-color: var(--ns-teal); outline: none;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), var(--ns-focus-glow);
+  }
+  html[data-skin="nar"] :is(input, textarea)::placeholder { color: #8E8B84; }
+
+  /* Links and rule links are teal: they carry information. */
+  html[data-skin="nar"] a { color: var(--ns-teal); }
+  html[data-skin="nar"] .tip-link:hover { color: var(--ns-teal); text-decoration-color: var(--ns-teal); }
+  html[data-skin="nar"] .rule-link { border-color: rgba(112, 189, 184, 0.55); color: var(--ns-teal); border-radius: 2px; }
+  html[data-skin="nar"] .rule-link:hover { background: rgba(112, 189, 184, 0.14); }
+
+  /* The credits and XP bar. */
+  html[data-skin="nar"] :is(.header-xp, .header-credits) { background: #1A1E24; }
+  html[data-skin="nar"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--ns-teal); }
+
+  /* Phone navigation and Settings > Theme: the open one is marked amber. */
+  html[data-skin="nar"] .mnav-tile.active { border-color: var(--ns-amber); box-shadow: inset 3px 0 0 var(--ns-amber), inset 10px 0 12px -10px rgba(231, 178, 103, 0.55); }
+  html[data-skin="nar"] .mnav-tile.active .mnav-name { color: var(--ns-ivory); }
+  html[data-skin="nar"] .theme-swatch.ts-active { border-color: var(--ns-amber); }
+  html[data-skin="nar"] .theme-swatch.ts-active .theme-swatch-title { color: var(--ns-ivory); }
+
+  /* Trouble in coral: the over-the-threshold readouts, alerts and the dark
+     side's destiny count. The Restricted badge takes dark text, which reads
+     better on this lighter coral than white. */
+  html[data-skin="nar"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
+  html[data-skin="nar"] .derived-cell-val.over { border-color: rgba(228, 126, 118, 0.6); }
+  html[data-skin="nar"] .r-badge { color: var(--ns-black); }
+
+  /* Pop-ups and the details sheet: worn metal under an amber tube. */
+  html[data-skin="nar"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--ns-metal); border-top: 2px solid var(--ns-amber); }
+}
+
+/* ── First Order skin ───────────────────────────────────────────────────────
+   An official military command terminal (THEMES.skinFirstOrder in wizard.js
+   sets data-skin="firstorder"). Everything has an assigned place: a strict
+   grid, identical fitted plates, one alignment, and almost no decoration.
+   Roughly 80% black and graphite, 15% white and grey, 5% red:
+     Command Black  #101216  the page
+     Warship Graphite #23272D panels, cards, fields
+     Gunmetal Gray  #48515C  edges, dividers, things switched off
+     Officer Silver #AAB3BD  secondary text and labels
+     Armor White    #F0F2F4  text, headings, highlights (the app --accent)
+     Order Crimson  #C92C3A  the main action, selected markers, the insignia
+     Alert Scarlet  #FF6B75  warnings only, always with a warning mark
+   Crimson never carries small text: highlights read in white, and red marks
+   what is chosen or commanded. Panels are smooth graphite plates with
+   registration ticks at their corners and a module number stamped at the
+   foot; page headings carry a clearance line and the insignia (an original
+   shape: a blade between swept wings inside an octagon). Motion is short and
+   exact. Holograms and lightsaber switches keep their own looks. Printing
+   gets a white sheet with crimson rules (see the end of this section). */
+@media screen {
+  html[data-skin="firstorder"] {
+    --fo-black: #101216; --fo-graphite: #23272D; --fo-plate: #1A1D22; --fo-gunmetal: #48515C;
+    --fo-silver: #AAB3BD; --fo-white: #F0F2F4; --fo-crimson: #C92C3A; --fo-scarlet: #FF6B75;
+    --fo-well: #0C0E11;                           /* the recess behind fields */
+    --fo-edge: rgba(72, 81, 92, 0.95);            /* plate edges */
+    --fo-tick: rgba(240, 242, 244, 0.62);         /* registration ticks */
+    --danger: var(--fo-scarlet);
+    --success: #9CC8B4;                           /* a cold green: healing, things going well */
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
+    --fo-command: 'Michroma', 'Segoe UI', system-ui, sans-serif;
+    --fo-mono: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
+    --fo-mark: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3'/%3E%3Cg%20fill='%23C92C3A'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E");
+    --fo-mark-white: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3.5'/%3E%3Cg%20fill='%23F0F2F4'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E");
+    --fo-ghost: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-16%20-16%2096%2096'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23F0F2F4'%20stroke-opacity='.1'%20stroke-width='0.5'/%3E%3Cg%20fill='%23F0F2F4'%20fill-opacity='.035'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3Cg%20stroke='%23F0F2F4'%20stroke-opacity='.07'%20stroke-width='.25'%20fill='none'%3E%3Ccircle%20cx='32'%20cy='32'%20r='38'/%3E%3Ccircle%20cx='32'%20cy='32'%20r='40'%20stroke-dasharray='.6%201.8'/%3E%3Cpath%20d='M32%20-14V-4M32%2068V78M-14%2032H-4M68%2032H78'/%3E%3C/g%3E%3C/svg%3E");
+    scrollbar-color: #48515C #101216;
+  }
+  html[data-skin="firstorder"] ::selection { background: var(--fo-crimson); color: var(--fo-white); }
+
+  /* The page: broad black under stark white light from above, ruled by a
+     faint precision grid, with the insignia drawn large and faint at its
+     centre. The starfield is almost gone. */
+  html[data-skin="firstorder"] body {
+    counter-reset: fo-mod;
+    background-image:
+      radial-gradient(ellipse 75% 38% at 50% -6%, rgba(240, 242, 244, 0.085), transparent 70%),
+      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5)),
+      var(--fo-ghost),
+      linear-gradient(rgba(240, 242, 244, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240, 242, 244, 0.035) 1px, transparent 1px),
+      linear-gradient(rgba(240, 242, 244, 0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240, 242, 244, 0.018) 1px, transparent 1px);
+    background-size: auto, auto, min(620px, 72vw) min(620px, 72vw), 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+    background-position: 0 0, 0 0, center 58%, center top, center top, center top, center top;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat;
+    background-attachment: fixed;
+  }
+  /* On a phone the insignia would sit behind the text: keep the grid. */
+  html.vp-mobile[data-skin="firstorder"] body { background-size: auto, auto, 0 0, 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
+  html[data-skin="firstorder"] body::before { opacity: 0.08; }
+
+  /* The top bar: a black command strip, closed by a white hairline with a
+     crimson segment at its exact centre. */
+  html[data-skin="firstorder"] #site-header { background: #0A0B0E; border-bottom-color: #1C2025; }
+  html[data-skin="firstorder"] .site-title { font-family: var(--fo-command); font-weight: 400; font-size: 1rem; letter-spacing: 0.28em; color: var(--fo-white); }
+  html[data-skin="firstorder"] .site-title::before {
+    content: ''; display: inline-block; width: 1.15em; height: 1.15em; margin-right: 0.6em; vertical-align: -0.2em;
+    background: var(--fo-mark) center / contain no-repeat;
+  }
+  html[data-skin="firstorder"] :is(.site-subtitle, .site-specs) { font-family: var(--fo-mono); letter-spacing: 0.16em; color: var(--fo-silver); }
+  html[data-skin="firstorder"] #progress-track { background: #0E1013; border-bottom: 0; position: relative; }
+  html[data-skin="firstorder"] #progress-track::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+    background:
+      linear-gradient(var(--fo-crimson), var(--fo-crimson)) center / 96px 1px no-repeat,
+      linear-gradient(90deg, transparent, rgba(240, 242, 244, 0.32) 12%, rgba(240, 242, 244, 0.32) 88%, transparent);
+  }
+
+  /* Main tabs: small spaced capitals, all alike. The open one is white over
+     a crimson marker bar. */
+  html[data-skin="firstorder"] .progress-step { font-size: 0.6rem; letter-spacing: 0.14em; color: var(--fo-silver); border-bottom: 2px solid transparent; }
+  html[data-skin="firstorder"] .progress-step.active { color: var(--fo-white); border-bottom-color: var(--fo-crimson); background: linear-gradient(0deg, rgba(240, 242, 244, 0.07), transparent); }
+  html[data-skin="firstorder"] .progress-step.clickable:hover { color: var(--fo-white); border-bottom-color: var(--fo-gunmetal); }
+  html[data-skin="firstorder"] .progress-step.active.clickable:hover { border-bottom-color: var(--fo-crimson); }
+
+  /* Page headings: a classification line, the insignia and the title in
+     wide monumental capitals, then a rule that starts in crimson. The
+     classification line is decoration only: screen readers skip it. */
+  html[data-skin="firstorder"] .step-header { margin-bottom: 26px; }
+  html[data-skin="firstorder"] .step-header::before {
+    content: 'CLASSIFIED  //  CLEARANCE 3  //  ACCESS LOGGED' / ''; display: block; margin-bottom: 8px; white-space: pre;
+    font: 400 0.64rem/1 var(--fo-mono); letter-spacing: 0.22em; color: var(--fo-silver); opacity: 0.8;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  html[data-skin="firstorder"] .step-header h2 {
+    font-family: var(--fo-command); font-weight: 400; font-size: 1.5rem; line-height: 1.25;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--fo-white);
+  }
+  html[data-skin="firstorder"] .step-header h2::before {
+    content: ''; display: inline-block; width: 0.95em; height: 0.95em; margin-right: 0.55em; vertical-align: -0.08em;
+    background: var(--fo-mark) center / contain no-repeat;
+  }
+  html[data-skin="firstorder"] .step-header::after {
+    content: ''; display: block; height: 2px; margin-top: 14px;
+    background:
+      linear-gradient(var(--fo-crimson), var(--fo-crimson)) left top / 56px 2px no-repeat,
+      linear-gradient(90deg, rgba(240, 242, 244, 0.4), rgba(240, 242, 244, 0.12) 70%, transparent) left bottom / 100% 1px no-repeat;
+  }
+  html[data-skin="firstorder"] .step-header p { color: var(--fo-silver); max-width: 72ch; margin-top: 8px; }
+  html.vp-mobile[data-skin="firstorder"] .step-header h2 { font-size: 1.12rem; letter-spacing: 0.06em; }
+  html.vp-mobile[data-skin="firstorder"] .step-header::before { font-size: 0.56rem; letter-spacing: 0.14em; }
+  html[data-skin="firstorder"] :is(h1, h3) { letter-spacing: 0.06em; }
+
+  /* Panels: smooth graphite plates, precisely fitted. A light edge along the
+     top, white registration ticks at the four corners, and a module number
+     stamped at the foot, counted down the page. */
+  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    clip-path: none; border-color: var(--fo-edge);
+    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.07), 0 14px 28px -18px rgba(0, 0, 0, 0.9);
+  }
+  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner):not(.alert-panel) {
+    background-image: linear-gradient(180deg, rgba(240, 242, 244, 0.035), transparent 110px);
+  }
+  /* The skill trainer has no fill of its own; give it one. */
+  html[data-skin="firstorder"] .sk-train { background-color: var(--surface); }
+  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec) { counter-increment: fo-mod; }
+  /* The corner ticks ride on the corner-line pseudo-element, here spanning
+     the whole plate. */
+  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after {
+    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    background:
+      linear-gradient(var(--fo-tick), var(--fo-tick)) left top / 9px 1px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) left top / 1px 9px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) right top / 9px 1px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) right top / 1px 9px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) left bottom / 9px 1px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) left bottom / 1px 9px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) right bottom / 9px 1px no-repeat,
+      linear-gradient(var(--fo-tick), var(--fo-tick)) right bottom / 1px 9px no-repeat;
+  }
+  /* The module number, in the plate's bottom padding. */
+  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
+    content: 'MOD-' counter(fo-mod, decimal-leading-zero) / '';
+    left: auto; top: auto; right: 14px; bottom: 4px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
+    font: 400 0.5rem/1 var(--fo-mono); letter-spacing: 0.2em; color: var(--fo-silver); opacity: 0.5;
+  }
+  /* The two stat strips have no padding to stamp a number in. */
+  html[data-skin="firstorder"] :is(.char-strip, .derived-strip) { counter-increment: none; }
+  html[data-skin="firstorder"] :is(.char-strip, .derived-strip)::before { content: none; }
+
+  /* Cards: the same plates, smaller, with the same light top edge. */
+  html[data-skin="firstorder"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
+      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
+    border-color: rgba(72, 81, 92, 0.85);
+    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.05);
+  }
+
+  /* Section titles: wide capitals in Armor White, led by a narrow crimson
+     bar, over a gunmetal rule. */
+  html[data-skin="firstorder"] .sheet-panel-title {
+    font-family: var(--fo-command); font-weight: 400; font-size: 0.64rem; letter-spacing: 0.2em; line-height: 1.6;
+    color: var(--fo-white); border-bottom-color: rgba(72, 81, 92, 0.9); padding-bottom: 9px;
+  }
+  html[data-skin="firstorder"] .sheet-panel-title::before {
+    width: 3px; height: 11px; margin-right: 11px; vertical-align: -1px; clip-path: none; background: var(--fo-crimson);
+  }
+  html[data-skin="firstorder"] .sheet-panel-title[data-aure]::after { padding-left: 14px; color: var(--fo-silver); opacity: 0.32; }
+  html[data-skin="firstorder"] .cart-section-title { font-family: var(--fo-command); font-weight: 400; font-size: 0.62rem; letter-spacing: 0.18em; color: var(--fo-white); }
+  html[data-skin="firstorder"] .cart-section-title[data-aure]::after { color: var(--fo-silver); opacity: 0.32; }
+  html[data-skin="firstorder"] .settings-section-label { font-family: var(--fo-command); font-size: 0.64rem; letter-spacing: 0.2em; color: var(--fo-silver); }
+  html[data-skin="firstorder"] .theme-modal-header h3 { font-family: var(--fo-command); font-weight: 400; font-size: 0.95rem; letter-spacing: 0.22em; text-transform: uppercase; }
+
+  /* Numbers in white; their labels are technical tags in mono. */
+  html[data-skin="firstorder"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) { color: var(--fo-white); font-variant-numeric: tabular-nums; }
+  html[data-skin="firstorder"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) {
+    font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0.16em; color: var(--fo-silver);
+  }
+  html[data-skin="firstorder"] .derived-strip-label { background: var(--fo-plate); }
+  html[data-skin="firstorder"] :is(.header-xp, .header-credits) { background: #121418; border-bottom-color: #1C2025; }
+  html[data-skin="firstorder"] :is(.header-xp, .header-credits) span { font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0.16em; }
+  html[data-skin="firstorder"] :is(.header-xp, .header-credits) strong { font-family: var(--fo-mono); font-weight: 400; color: var(--fo-white); font-size: 1.05rem; }
+
+  /* Controls: square graphite keys with a hairline edge. The main action is
+     solid Order Crimson with white capitals. */
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
+    background: var(--fo-plate); border-color: rgba(170, 179, 189, 0.34); color: var(--fo-white);
+    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.06);
+  }
+  html[data-skin="firstorder"] .btn { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8rem; }
+  html[data-skin="firstorder"] .btn-sm { font-size: 0.72rem; }
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
+    background: #2C3138; border-color: var(--fo-white); color: var(--fo-white);
+  }
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { background: var(--fo-black); box-shadow: none; }
+  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll) {
+    background: var(--fo-crimson); border-color: var(--fo-crimson); color: var(--fo-white);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: #DA3444; border-color: #DA3444; color: #FFFFFF; filter: none; }
+  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):active:not(:disabled) { background: #A9222F; border-color: #A9222F; }
+  html[data-skin="firstorder"] .btn-settings:hover { color: var(--fo-white); }
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn, .view-mode-btn, .equip-tab):focus-visible { outline: 1px solid var(--fo-white); outline-offset: 2px; }
+
+  /* Subtabs: a row of identical keys. The open one stands lit, white on
+     raised graphite, over a crimson marker. */
+  html[data-skin="firstorder"] .equip-tab {
+    background: var(--fo-plate); border-color: rgba(72, 81, 92, 0.9); color: var(--fo-silver);
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  html[data-skin="firstorder"] .equip-tab:hover { color: var(--fo-white); border-color: var(--fo-silver); }
+  html[data-skin="firstorder"] .equip-tab.active {
+    background: #2C3138; border-color: rgba(170, 179, 189, 0.6); color: var(--fo-white);
+    box-shadow: inset 0 -2px 0 var(--fo-crimson);
+  }
+  html[data-skin="firstorder"] .equip-tab-count { font-family: var(--fo-mono); background: var(--fo-well); color: var(--fo-silver); }
+  html[data-skin="firstorder"] .equip-tab.active .equip-tab-count { background: var(--fo-crimson); color: var(--fo-white); }
+
+  /* Two- to four-way switches: a segmented bar. The one that is on is a
+     white plate with a crimson marker at its left edge. */
+  html[data-skin="firstorder"] .view-toggle { border-color: rgba(72, 81, 92, 0.9); background: var(--fo-well); }
+  html[data-skin="firstorder"] .view-mode-btn { background: var(--fo-plate); color: var(--fo-silver); letter-spacing: 0.08em; }
+  html[data-skin="firstorder"] .view-mode-btn + .view-mode-btn { border-left-color: rgba(72, 81, 92, 0.9); }
+  html[data-skin="firstorder"] .view-mode-btn:hover { color: var(--fo-white); }
+  html[data-skin="firstorder"] .view-mode-btn.active { background: var(--fo-white); color: var(--fo-black); box-shadow: inset 3px 0 0 var(--fo-crimson); }
+
+  /* Fields: black recesses; focus draws a white hairline. */
+  html[data-skin="firstorder"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    background-color: var(--fo-well); border-color: var(--fo-gunmetal); color: var(--fo-white);
+  }
+  html[data-skin="firstorder"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
+    border-color: var(--fo-white); outline: none; box-shadow: 0 0 0 1px rgba(240, 242, 244, 0.22);
+  }
+  html[data-skin="firstorder"] :is(input, textarea)::placeholder { color: #87909A; }
+
+  /* Links: white, underlined in crimson. Rule links are silver tags. */
+  html[data-skin="firstorder"] a { color: var(--fo-white); text-decoration-color: var(--fo-crimson); }
+  html[data-skin="firstorder"] .tip-link:hover { color: var(--fo-white); text-decoration-color: var(--fo-crimson); }
+  html[data-skin="firstorder"] .rule-link { border-color: rgba(170, 179, 189, 0.5); color: var(--fo-silver); }
+  html[data-skin="firstorder"] .rule-link:hover { color: var(--fo-white); border-color: var(--fo-white); background: rgba(240, 242, 244, 0.08); }
+
+  /* Phone navigation and Settings > Theme: the open one carries the crimson
+     marker. */
+  html[data-skin="firstorder"] .mnav-tile.active { border-color: var(--fo-silver); box-shadow: inset 3px 0 0 var(--fo-crimson); }
+  html[data-skin="firstorder"] .mnav-tile.active .mnav-name { color: var(--fo-white); }
+  html[data-skin="firstorder"] .theme-swatch.ts-active { border-color: var(--fo-crimson); box-shadow: inset 0 -2px 0 var(--fo-crimson); }
+  html[data-skin="firstorder"] .theme-swatch.ts-active .theme-swatch-title { color: var(--fo-white); }
+
+  /* Warnings: Alert Scarlet, always with a warning mark, so they never read
+     as an ordinary crimson selection. The mark blinks hard on and off. */
+  html[data-skin="firstorder"] :is(.derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b,
+      .header-xp.xp-warn .xp-remain strong, .header-credits.cr-warn .cr-remain strong) { color: var(--fo-scarlet); }
+  html[data-skin="firstorder"] .alert-strain .alert-head { color: #f2b84b; }
+  html[data-skin="firstorder"] :is(.derived-cell-val.over, .ship-dmg-val.over, .header-xp.xp-warn .xp-remain strong, .header-credits.cr-warn .cr-remain strong)::before {
+    content: '\25B2' / ''; display: inline-block; margin-right: 0.3em; font-size: 0.5em; vertical-align: 0.45em;
+    font-family: var(--fo-mono); animation: fo-blink 1.2s steps(1) infinite;
+  }
+  html[data-skin="firstorder"] .alert-icon { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); box-shadow: none; }
+  html[data-skin="firstorder"] .r-badge { background: var(--fo-scarlet); color: var(--fo-black); }
+  @keyframes fo-blink { 0%, 64% { opacity: 1; } 65%, 100% { opacity: 0.15; } }
+
+  /* Pop-ups and the details sheet: a gunmetal frame under a crimson top
+     bar. */
+  html[data-skin="firstorder"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fo-edge); border-top: 2px solid var(--fo-crimson); }
+
+  /* Motion: panels lock into place, short and exact, with no flicker; the
+     scan line is a single thin white pass. */
+  html[data-skin="firstorder"] .ro-in { animation: fo-lock 0.26s cubic-bezier(.2, 0, 0, 1) both; animation-delay: calc(var(--ro-i, 0) * 26ms); }
+  @keyframes fo-lock {
+    0%   { opacity: 0; transform: translateY(6px); }
+    55%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  html[data-skin="firstorder"] .readout-scan {
+    height: 1px; box-shadow: 0 0 8px 1px rgba(240, 242, 244, 0.3);
+    background: linear-gradient(90deg, transparent, rgba(240, 242, 244, 0.85) 15%, rgba(240, 242, 244, 0.85) 85%, transparent);
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html[data-skin="firstorder"] .ro-in,
+  html[data-skin="firstorder"] :is(.derived-cell-val.over, .ship-dmg-val.over, .header-xp.xp-warn .xp-remain strong, .header-credits.cr-warn .cr-remain strong)::before { animation: none; }
+}
+/* The skin's swatch in Settings > Theme carries the insignia, in any skin. */
+@media screen {
+  .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors { position: relative; }
+  .theme-swatch[data-theme="skinFirstOrder"] .theme-swatch-colors::after {
+    content: ''; position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Cpolygon%20points='20,2.5%2044,2.5%2061.5,20%2061.5,44%2044,61.5%2020,61.5%202.5,44%202.5,20'%20fill='none'%20stroke='%23C92C3A'%20stroke-width='3.5'/%3E%3Cg%20fill='%23F0F2F4'%3E%3Cpolygon%20points='32,9%2036.5,21%2036.5,43%2032,55%2027.5,43%2027.5,21'/%3E%3Cpolygon%20points='25,22%2012.5,16%2012.5,22%2025,30'/%3E%3Cpolygon%20points='25,34%2014.5,29.5%2014.5,35.5%2025,42'/%3E%3Cpolygon%20points='39,22%2051.5,16%2051.5,22%2039,30'/%3E%3Cpolygon%20points='39,34%2049.5,29.5%2049.5,35.5%2039,42'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+/* Printing in this skin: a white sheet, Command Black text, graphite
+   headers and narrow crimson rules on the section titles. The colours are
+   set on <html> by wizard.js, so the sheet's own values need !important. */
+@media print {
+  html[data-skin="firstorder"] {
+    --bg: #FFFFFF !important; --surface: #FFFFFF !important; --surface2: #F2F3F5 !important; --border: #AAB3BD !important;
+    --text: #101216 !important; --muted: #48515C !important; --accent: #101216 !important;
+    --accent-bg: rgba(201, 44, 58, 0.08) !important; --accent-border: #C92C3A !important;
+  }
+  html[data-skin="firstorder"] body { background: #FFFFFF; color: #101216; }
+  html[data-skin="firstorder"] :is(h1, h2, h3, h4) { color: #23272D; }
+  html[data-skin="firstorder"] .sheet-panel { border: 1px solid #AAB3BD; }
+  html[data-skin="firstorder"] .sheet-panel-title {
+    color: #23272D; font-weight: 700; letter-spacing: 0.16em;
+    border-bottom: 1px solid #23272D; border-left: 3px solid #C92C3A; padding-left: 7px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  html[data-skin="firstorder"] :is(.char-box, .derived-box) { background: #F2F3F5; border-color: #AAB3BD; }
+  html[data-skin="firstorder"] :is(.char-box-value, .derived-box-value) { color: #101216; }
 }
