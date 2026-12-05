@@ -9640,7 +9640,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   /* Edge of the Empire's swatch carries the owner's emblem in amber. */
   .theme-swatch[data-theme="skinEote"] .theme-swatch-colors { position: relative; }
   .theme-swatch[data-theme="skinEote"] .theme-swatch-colors::after {
-    content: ''; position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none;
+    content: ''; position: absolute; left: 6px; top: 50%; width: 39px; height: 39px; margin-top: -19.5px; pointer-events: none;
     background: url("../icons/eote-emblem.svg") center / contain no-repeat;
   }
 }
