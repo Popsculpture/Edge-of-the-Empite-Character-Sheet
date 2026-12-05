@@ -39,7 +39,7 @@ const Wizard = (() => {
     // in hot pink, cyan, gold and lime, marquee bulbs, sabacc chips and a
     // rain-wet skyline (style.css "Nar Shaddaa skin"). A setting skin, so
     // Match the Game never picks it. How brightly it glows and moves is a
-    // setting of its own (NEON_KEY).
+    // setting of its own (NEON_KEY), and narIntro introduces its settings.
     skinNar:    { skin:'nar',      title:'Nar Shaddaa', sub:'Neon, sabacc and scum', bg:'#120A1F', surface:'#1E1330', surface2:'#170E27', border:'#54407A', text:'#F6EEFF', muted:'#C9BADF', accent:'#FF4FB0', accentBg:'rgba(255,79,176,0.13)', accentBorder:'rgba(255,79,176,0.55)' },
     // The First Order skin: an official military command terminal of black
     // armour plates, stark white light and a few decisive crimson markers
@@ -65,8 +65,9 @@ const Wizard = (() => {
     const game = (typeof state !== 'undefined' && state && state.game) || '';
     return GAME_SKIN[game] || 'skinEote';
   }
-  // Settings > Display > Neon glow: how brightly the Nar Shaddaa skin's signs
-  // glow ('heavy', the default, 'medium' or 'sparse'). It becomes data-neon on
+  // Settings > Display > Neon intensity: how brightly the Nar Shaddaa skin's
+  // signs glow and how much they flicker ('heavy', the default, 'medium' or
+  // 'sparse'). It becomes data-neon on
   // <html>; only that skin's rules read it.
   const NEON_KEY = 'sw_neon';
   const NEON_LEVELS = ['heavy', 'medium', 'sparse'];
@@ -85,10 +86,13 @@ const Wizard = (() => {
   }
   function paintTheme(key) {
     const t = THEMES[key] || THEMES.crawl;
+    // The Nar Shaddaa skin introduces its settings each time it comes on.
+    const wasNar = !!(_appliedTheme && THEMES[_appliedTheme] && THEMES[_appliedTheme].skin === 'nar');
+    if (t.skin === 'nar' && !wasNar) narIntroSoon();
     _appliedTheme = key;
     document.documentElement.dataset.skin = t.skin || '';
     document.documentElement.dataset.neon = neonLevel();
-    NarSky.sync();
+    NarSky.sync(); NarPlates.sync();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -115,9 +119,10 @@ const Wizard = (() => {
   //   sabers every on/off switch drawn as the character's lightsaber; off
   //          gives plain switches (html.plain-switches; default on)
   //   rain   the rain over the Nar Shaddaa skin's skyline; off sets
-  //          html.no-rain (default on; reduced motion stops it anyway)
+  //          html.no-rain (default off; reduced motion stops it anyway)
   //   skyanim the moving Nar Shaddaa skyline; off sets html.no-skyanim, which
-  //          shows the still painting (default on; reduced motion does the same)
+  //          shows the still painting (default off; reduced motion does the
+  //          same; index.html reads the same key before the first paint)
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
     sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches' },
@@ -129,8 +134,8 @@ const Wizard = (() => {
     tips:  { key: 'sw_fx_droid_tips', label: 'Droid tips',   note: 'Rules tips from the droids, with Droid chatter on. Each tip folds into a droid head on the screen edge: tap it to read again, drag it to the X to dismiss' },
     hum:   { key: 'sw_fx_hum',   label: 'Background hum',    note: 'A low starship hum while the app is open (with Sound on)', offByDefault: true },
     scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
-    skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic' },
-    rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline' },
+    skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic', offByDefault: true },
+    rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline', offByDefault: true },
     dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you' },
   };
   function fxOn(name) {
@@ -151,13 +156,161 @@ const Wizard = (() => {
   function saberSwitch(name, label, on) {
     return Sabers.switchHtml(state, { on, label, attrs: `data-fx="${name}"` });
   }
+  // Flips one effect from its switch, with the lightsaber's sound: heard
+  // igniting once it is on, and retracting while it still is.
+  function flipFx(name) {
+    const on = !fxOn(name);
+    if (!on) Sound.play(Sabers.flipSound(false));
+    setFx(name, on);
+    if (on) Sound.play(Sabers.flipSound(true));
+    return on;
+  }
+  // The Nar Shaddaa skin's Neon intensity picker. It is drawn in Settings >
+  // Display and in narIntro; syncNarControls keeps every copy on screen true.
+  const NEON_NAME = 'Neon intensity';
+  const NEON_NOTE = 'How brightly the signs glow and how much they flicker. Heavy is the full show, with flickering tubes and a breathing sky; Sparse keeps the signs lit but still';
+  function neonPickHtml() {
+    return `<div class="view-toggle" data-neon-group role="group" aria-label="${NEON_NAME}">${NEON_LEVELS.map(l =>
+      `<button type="button" class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}" aria-pressed="${neonLevel() === l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}</div>`;
+  }
+  function setNeon(level) {
+    if (!NEON_LEVELS.includes(level)) return;
+    localStorage.setItem(NEON_KEY, level);
+    document.documentElement.dataset.neon = neonLevel();
+    Sound.play('toggle');
+    syncNarControls();
+  }
+  function syncNarControls() {
+    ['skyanim', 'rain'].forEach(name => document.querySelectorAll(`[data-fx="${name}"]`).forEach(el =>
+      el.setAttribute('aria-checked', String(fxOn(name)))));
+    document.querySelectorAll('[data-neon-level]').forEach(el => {
+      const on = el.dataset.neonLevel === neonLevel();
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  // ── Folding tab headers ────────────────────────────────────────────────────
+  // Every tab's header (.step-header: a title, and a paragraph saying what the
+  // tab is for) shows its title alone until it is opened from the title or
+  // its chevron. The headers are written in dozens of places across the app's
+  // files, in every mode, so they are dressed here as they arrive on the page.
+  // Which ones are open is remembered per device, by title.
+  const HDR_KEY = 'sw_hdr_open';
+  let _hdrN = 0;
+  function openHeaders() {
+    try { const a = JSON.parse(localStorage.getItem(HDR_KEY) || '[]'); return new Set(Array.isArray(a) ? a : []); }
+    catch (e) { return new Set(); }
+  }
+  function dressHeaders() {
+    const fresh = document.querySelectorAll('.step-header:not([data-hdr])');
+    if (!fresh.length) return;
+    const open = openHeaders();
+    fresh.forEach(h => {
+      const h2 = h.querySelector(':scope > h2'), p = h.querySelector(':scope > p');
+      h.dataset.hdr = '';
+      if (!h2 || !p) return;   // nothing to fold
+      // The title's own words: its rules link and chevron are not part of it.
+      const id = [...h2.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+      h.dataset.hdr = id;
+      const on = open.has(id);
+      h.classList.toggle('hdr-open', on);
+      if (!p.id) p.id = 'hdr-about-' + (++_hdrN);
+      // The title's controls (its rules link, then the chevron) share one
+      // wrapper, so a skin can set them apart from the words: Nar Shaddaa
+      // centres the title alone. Elsewhere the wrapper changes nothing.
+      const link = h2.querySelector(':scope > .rule-link');
+      h2.insertAdjacentHTML('beforeend', `<span class="hdr-tools"><button type="button" class="hdr-chev" aria-expanded="${on}" aria-controls="${p.id}" aria-label="What this tab is for" title="What this tab is for">&#9662;</button></span>`);
+      if (link) h2.lastElementChild.prepend(link);
+    });
+  }
+  function flipHeader(h) {
+    const on = !h.classList.contains('hdr-open');
+    h.classList.toggle('hdr-open', on);
+    const chev = h.querySelector('.hdr-chev');
+    if (chev) chev.setAttribute('aria-expanded', String(on));
+    const open = openHeaders();
+    if (on) open.add(h.dataset.hdr); else open.delete(h.dataset.hdr);
+    try { localStorage.setItem(HDR_KEY, JSON.stringify([...open])); } catch (e) {}
+  }
+  function initHeaderFolds() {
+    dressHeaders();
+    new MutationObserver(dressHeaders).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', e => {
+      const h2 = e.target.closest && e.target.closest('.step-header > h2');
+      if (!h2 || !h2.querySelector('.hdr-chev')) return;
+      // The rules link in a title keeps its own job.
+      if (e.target.closest('a, button:not(.hdr-chev), input, select')) return;
+      flipHeader(h2.parentElement);
+    });
+  }
+
+  // ── The Nar Shaddaa skin's introduction ────────────────────────────────────
+  // A pop-up each time the skin comes on (app start, or picked in Settings >
+  // Theme): it names the skin's three settings, lets the player set them there
+  // and then, and says where they live. "Don't show this again" is remembered
+  // per device, like the settings themselves.
+  const NAR_INTRO_KEY = 'sw_nar_intro';   // 'off' once the player has ticked the box
+  let _narIntroT = 0;
+  function narIntroSoon() {
+    if (localStorage.getItem(NAR_INTRO_KEY) === 'off') return;
+    clearTimeout(_narIntroT);
+    const go = () => {
+      const root = document.documentElement;
+      if (root.dataset.skin !== 'nar' || document.querySelector('.ns-intro')) return;
+      // Not over the start-up sequence, and not before the app is drawn.
+      if (root.classList.contains('boot') || !document.body || typeof state === 'undefined' || !state) { _narIntroT = setTimeout(go, 400); return; }
+      narIntro();
+    };
+    _narIntroT = setTimeout(go, 350);
+  }
+  function narIntro() {
+    const row = (name, note, control, cls = '') => `
+        <div class="fx-row${cls}">
+          <div class="fx-row-text"><span class="fx-row-name">${name}</span><span class="fx-row-note">${note}</span></div>
+          ${control}
+        </div>`;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wrap = transmission('Welcome to Nar Shaddaa', '', `
+          <label class="ns-intro-skip"><input type="checkbox" data-ns-skip> Don’t show this again</label>
+          <button type="button" class="btn btn-primary btn-sm" data-ask="ok">Done</button>`);
+    wrap.classList.add('ns-intro');
+    wrap.querySelector('.ask-msg').innerHTML = `
+        <p>This skin has three settings of its own. The moving parts start switched off, because they ask more of your device. Set them how you like; the skin changes behind this box as you do.</p>
+        <div class="ns-intro-rows">
+          ${row(FX.skyanim.label, 'Ships cross the skyline, signs flicker and beacons blink. Off leaves the skyline standing still', saberSwitch('skyanim', FX.skyanim.label, fxOn('skyanim')))}
+          ${row(FX.rain.label, 'Rain falls over the skyline', saberSwitch('rain', FX.rain.label, fxOn('rain')))}
+          ${row(NEON_NAME, NEON_NOTE, neonPickHtml(), ' ns-intro-stack')}
+        </div>
+        ${still ? '<p class="ns-intro-note">Your device asks for reduced motion, so the background and the rain stay still whatever is set here.</p>' : ''}
+        <p class="ns-intro-where">To change these later, open <strong>Settings</strong> (the round port button in the top bar) and choose the <strong>Display</strong> tab. These three rows show there while the Nar Shaddaa skin is on.</p>`;
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+    }
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', e => {
+      const fx = e.target.closest('[data-fx]');
+      if (fx) { flipFx(fx.dataset.fx); syncNarControls(); return; }
+      const nb = e.target.closest('[data-neon-level]');
+      if (nb) { setNeon(nb.dataset.neonLevel); return; }
+      if (e.target === wrap || e.target.closest('[data-ask="ok"]')) close();
+    });
+    wrap.addEventListener('change', e => {
+      if (!e.target.matches('[data-ns-skip]')) return;
+      if (e.target.checked) localStorage.setItem(NAR_INTRO_KEY, 'off');
+      else localStorage.removeItem(NAR_INTRO_KEY);
+    });
+    wrap.querySelector('[data-ask="ok"]').focus();
+  }
+
   function applyFx() {
     const sheet = document.getElementById('fx-holo-css');
     if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
     document.documentElement.classList.toggle('plain-switches', !fxOn('sabers'));
     document.documentElement.classList.toggle('no-rain', !fxOn('rain'));
     document.documentElement.classList.toggle('no-skyanim', !fxOn('skyanim'));
-    NarSky.sync();
+    NarSky.sync(); NarPlates.sync();
   }
 
   // ── The moving Nar Shaddaa skyline ─────────────────────────────────────────
@@ -221,6 +374,302 @@ const Wizard = (() => {
       if (document.hidden) { stop(); svg.pauseAnimations(); } else start();
     });
     reduce.addEventListener('change', sync);
+    return { sync };
+  })();
+
+  // Nar Shaddaa's glass. Text that has no panel of its own (a section title,
+  // a note, a legend, a row of filters, a form) would sit straight on the
+  // skyline painting. Each such group gets a pane of smoked glass, drawn in
+  // #ns-plates behind the page (style.css draws it); the painting stays
+  // clear everywhere else. A group is everything loose between two panels or
+  // cards: its text, fields, buttons and small controls.
+  //
+  // A pane is laid out like the panels round it: it runs the width of its
+  // column, its edges line up with theirs, what it holds is set in from its
+  // edge, and there is a gap above and below it. The app's markup is not
+  // rewritten for that. The blocks that make up a group are found after each
+  // change and given spacing classes (ns-in and the rest, in style.css), and
+  // the pane is then measured from them.
+  const NarPlates = (() => {
+    const ROOTS = '#step-content, #home .home-inner';
+    const WHOLE = '.talent-tree-wrap';   // glazed as one piece, lines and all
+    const PAD_X = 16, PAD_Y = 12;        // glass round ink that has no block of its own
+    const ROOM = 10;                     // least gap between a pane and its neighbours
+    const CARD_W = 160, CARD_H = 44;     // a lit box this big is a panel or card, and ends a group
+    const BAR_W = 420, BAR_H = 28;       // so is a long lit bar, such as a closed fold-out,
+    const BAR_SPAN = 0.9;                // or one that runs the width of a narrow page
+    const GAP = 90;                      // a taller empty stretch starts a new group
+    const MIXED = {};                    // owner of a block that holds more than one group, or a card
+    const root = document.documentElement;
+    const range = document.createRange();
+    let layer = null, mo = null, ro = null, raf = 0, wait = 0, settle = 0, last = 0, churn = 0;
+    let marked = new Map();              // block -> its spacing classes
+    const wanted = () => root.dataset.skin === 'nar';
+    const lit = cs => {
+      if (cs.backgroundImage !== 'none') return true;
+      const m = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor);
+      const a = m ? m[1].split(/[,/ ]+/).filter(Boolean) : [];
+      return a.length === 3 || +a[3] >= 0.5;
+    };
+    const edged = cs => parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none' && !/, 0\)$/.test(cs.borderTopColor);
+    const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const meet = (a, b) => a.l < b.r - 1 && b.l < a.r - 1;
+
+    // Ink is anything loose that needs glass behind it. `self` marks ink that
+    // is a block in its own right (a bordered box, a scrolling list).
+    function ink(st, node, self, r, clip) {
+      let l = r.left, t = r.top, x = r.right, b = r.bottom;
+      if (clip) { l = Math.max(l, clip.l); t = Math.max(t, clip.t); x = Math.min(x, clip.r); b = Math.min(b, clip.b); }
+      if (x - l < 2 || b - t < 2) return;
+      let c = st.cur;
+      if (c && t - c.b > GAP) c = null;
+      if (!c) { c = st.cur = { b, items: [] }; st.runs.push(c); }
+      c.b = Math.max(c.b, b);
+      c.items.push({ node, self, l, t, r: x, b });
+    }
+    function walk(node, st, clip) {
+      for (let n = node.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 3) {
+          if (!n.nodeValue.trim()) continue;
+          range.selectNodeContents(n);
+          for (const r of range.getClientRects()) ink(st, n, false, r, clip);
+          continue;
+        }
+        if (n.nodeType !== 1) continue;
+        const cs = getComputedStyle(n);
+        if (cs.display === 'contents') { walk(n, st, clip); continue; }
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'fixed' || cs.opacity === '0') continue;
+        const tag = n.tagName.toUpperCase();
+        if (n.matches(WHOLE)) { ink(st, n, true, n.getBoundingClientRect(), clip); continue; }
+        if (/^(INPUT|SELECT|TEXTAREA|IMG|SVG|CANVAS)$/.test(tag)) { ink(st, n, false, n.getBoundingClientRect(), clip); continue; }
+        if (lit(cs)) {
+          const r = n.getBoundingClientRect();
+          // A dimmed card is see-through, so it keeps glass behind it.
+          if (((r.width >= CARD_W && r.height >= CARD_H) || (r.width >= st.bar && r.height >= BAR_H)) && +cs.opacity > 0.9) { st.cur = null; st.cards.push(n); }
+          else ink(st, n, false, r, clip);
+          continue;
+        }
+        if (tag === 'DETAILS' && !n.open) { const s = n.querySelector(':scope > summary'); if (s) walk(s, st, clip); continue; }
+        const flow = cs.overflowX + cs.overflowY;
+        if (/auto|scroll/.test(flow) && (n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1)) {
+          ink(st, n, true, n.getBoundingClientRect(), clip);   // a scrolling list is glazed whole
+          continue;
+        }
+        if (edged(cs)) ink(st, n, true, n.getBoundingClientRect(), clip);
+        let inner = clip;
+        if (/hidden|clip|auto|scroll/.test(flow)) {
+          const r = box(n);
+          inner = clip ? { l: Math.max(clip.l, r.l), t: Math.max(clip.t, r.t), r: Math.min(clip.r, r.r), b: Math.min(clip.b, r.b) } : r;
+        }
+        walk(n, st, inner);
+      }
+    }
+
+    // The column a block sits in, left edge and right. In ordinary flow that
+    // is the inside of its parent, however narrow the block itself is; in a
+    // grid or a row it is the block's own cell.
+    function column(m) {
+      const p = m.parentElement, cs = getComputedStyle(p), r = m.getBoundingClientRect();
+      const flow = /^(block|flow-root|list-item)$/.test(cs.display) || (cs.display.includes('flex') && cs.flexDirection.startsWith('column'));
+      if (!flow) return [r.left, r.right];
+      const pr = p.getBoundingClientRect();
+      return [Math.min(r.left, pr.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft)),
+              Math.max(r.right, pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight))];
+    }
+
+    // One root's groups. Each group's ink is sorted into blocks: the largest
+    // elements that hold that group's ink and nothing else. Blocks that share
+    // a column make one pane; ink with no block of its own is `loose`.
+    function plan(el) {
+      const st = { runs: [], cards: [], cur: null, bar: Math.min(BAR_W, el.clientWidth * BAR_SPAN) };
+      walk(el, st, null);
+      const owner = new Map();
+      const claim = (n, who) => {
+        for (let a = n; a && a !== el; a = a.parentNode) {
+          const o = owner.get(a);
+          if (o === who || o === MIXED) break;
+          owner.set(a, o === undefined ? who : MIXED);
+          if (o !== undefined) who = MIXED;
+        }
+      };
+      for (const run of st.runs) for (const it of run.items) claim(it.node, run);
+      for (const k of st.cards) claim(k, MIXED);
+      const inline = new Map();
+      const panes = [], loose = [];
+      for (const run of st.runs) {
+        const blocks = new Set(), rest = [];
+        for (const it of run.items) {
+          let m = it.self ? it.node : it.node.parentNode;
+          if (m === el || owner.get(m) !== run) { rest.push(it); continue; }
+          while (m.parentNode !== el && owner.get(m.parentNode) === run) m = m.parentNode;
+          if (!inline.has(m)) inline.set(m, getComputedStyle(m).display === 'inline');
+          if (inline.get(m)) rest.push(it); else blocks.add(m);
+        }
+        let g = null;
+        for (const m of blocks) {
+          const [l, r] = column(m);
+          if (g && Math.abs(g.l - l) < 3 && Math.abs(g.r - r) < 3) g.blocks.push(m);
+          else panes.push(g = { l, r, blocks: [m] });
+        }
+        if (rest.length) loose.push(rest);
+      }
+      return { el, cards: st.cards, panes, loose };
+    }
+    const span = g => {
+      let t = Infinity, b = -Infinity, top = null, end = null;
+      for (const m of g.blocks) { const r = m.getBoundingClientRect(); if (r.top < t) { t = r.top; top = m; } if (r.bottom > b) { b = r.bottom; end = m; } }
+      return { l: g.l, r: g.r, t, b, top, end };
+    };
+
+    // Give the blocks their spacing classes; true if any changed.
+    function mark(want) {
+      let changed = false;
+      for (const [e, had] of marked) {
+        const now = e.isConnected ? want.get(e) : null;
+        for (const c of had) if (!now || !now.has(c)) { e.classList.remove(c); changed = true; }
+        if (!now) marked.delete(e);
+      }
+      for (const [e, now] of want) {
+        const had = marked.get(e);
+        for (const c of now) if (!had || !had.has(c) || !e.classList.contains(c)) { e.classList.add(c); changed = true; }
+        marked.set(e, new Set(now));
+      }
+      return changed;
+    }
+
+    function measure() {
+      const plans = [...document.querySelectorAll(ROOTS)].filter(el => { const r = el.getBoundingClientRect(); return r.width && r.height; }).map(plan);
+      // Past a few rounds of our own spacing changing the answer, stop
+      // changing it until the page itself changes.
+      const settled = churn > 4;
+      const want = new Map();
+      const add = (e, c) => { if (!want.has(e)) want.set(e, new Set()); want.get(e).add(c); };
+      if (settled) for (const [e, had] of marked) want.set(e, had);
+      else for (const p of plans) for (const g of p.panes) {
+        for (const m of g.blocks) add(m, 'ns-in');
+        const s = span(g);
+        add(s.top, 'ns-in-top'); add(s.end, 'ns-in-end');
+        // Room it was given last time stays until it is measured again.
+        if (marked.get(s.top)?.has('ns-gap-top')) add(s.top, 'ns-gap-top');
+        if (marked.get(s.end)?.has('ns-gap-end')) add(s.end, 'ns-gap-end');
+      }
+      let moved = mark(want);
+      // Room above and below: a pane that would sit against a card, or
+      // against another pane, is pushed off it.
+      if (!settled) {
+        for (const p of plans) {
+          const walls = p.cards.map(box), spans = p.panes.map(span);
+          spans.forEach((s, i) => {
+            const others = walls.concat(spans.filter((o, j) => j !== i));
+            let up = Infinity, down = Infinity;
+            for (const o of others) {
+              if (!meet(s, o)) continue;
+              if (o.b <= s.t + 3) up = Math.min(up, s.t - o.b);
+              if (o.t >= s.b - 3) down = Math.min(down, o.t - s.b);
+            }
+            const hasUp = want.get(s.top).has('ns-gap-top'), hasDown = want.get(s.end).has('ns-gap-end');
+            if (hasUp ? up > ROOM * 2 + 1 : up >= ROOM) want.get(s.top).delete('ns-gap-top'); else add(s.top, 'ns-gap-top');
+            if (hasDown ? down > ROOM * 2 + 1 : down >= ROOM) want.get(s.end).delete('ns-gap-end'); else add(s.end, 'ns-gap-end');
+          });
+        }
+        if (mark(want)) moved = true;
+      }
+      if (moved) { churn++; mo?.takeRecords(); }
+      const out = [];
+      for (const p of plans) {
+        const edge = p.el.getBoundingClientRect(), cs = getComputedStyle(p.el);
+        const inL = edge.left + parseFloat(cs.paddingLeft), inR = edge.right - parseFloat(cs.paddingRight);
+        const rects = p.panes.map(span).map(s => ({ l: s.l, t: s.t, r: s.r, b: s.b }));
+        // Ink with no block of its own gets glass cut round it, stopping
+        // short of any card it would run under.
+        const walls = p.cards.map(box);
+        for (const items of p.loose) {
+          const c = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
+          for (const it of items) { c.l = Math.min(c.l, it.l); c.t = Math.min(c.t, it.t); c.r = Math.max(c.r, it.r); c.b = Math.max(c.b, it.b); }
+          const a = { l: Math.max(c.l - PAD_X, inL), r: Math.min(c.r + PAD_X, inR), t: c.t - PAD_Y, b: c.b + PAD_Y };
+          for (const k of walls) {
+            const across = k.l < c.r && c.l < k.r, down = k.t < c.b && c.t < k.b;
+            const up = c.t - k.b, dn = k.t - c.b, lf = c.l - k.r, rt = k.l - c.r;
+            if (across && up >= 0 && up < PAD_Y + ROOM) a.t = Math.max(a.t, k.b + Math.min(ROOM, up / 2));
+            if (across && dn >= 0 && dn < PAD_Y + ROOM) a.b = Math.min(a.b, k.t - Math.min(ROOM, dn / 2));
+            if (down && lf >= 0 && lf < PAD_X + ROOM) a.l = Math.max(a.l, k.r + Math.min(ROOM, lf / 2));
+            if (down && rt >= 0 && rt < PAD_X + ROOM) a.r = Math.min(a.r, k.l - Math.min(ROOM, rt / 2));
+          }
+          rects.push(a);
+        }
+        // Two panes that would overlap become one.
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i], b = rects[j];
+            if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) {
+              a.l = Math.min(a.l, b.l); a.t = Math.min(a.t, b.t); a.r = Math.max(a.r, b.r); a.b = Math.max(a.b, b.b);
+              rects.splice(j, 1); j = i;
+            }
+          }
+        }
+        for (const c of rects) if (c.r - c.l > 8 && c.b - c.t > 8) out.push([c.l + scrollX, c.t + scrollY, c.r - c.l, c.b - c.t].map(Math.round));
+      }
+      return out;
+    }
+    function draw() {
+      cancelAnimationFrame(raf); clearTimeout(wait); raf = wait = 0; last = performance.now();
+      if (!wanted()) return;
+      const rects = measure();
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'ns-plates';
+        layer.setAttribute('aria-hidden', 'true');
+        document.body.append(layer);
+      }
+      // Panes are reused in order, so a page that redraws itself does not
+      // blink; only a pane the page did not have before fades in.
+      const have = layer.children;
+      rects.forEach((r, i) => {
+        const e = have[i] || layer.appendChild(document.createElement('i'));
+        const k = r.join(',');
+        if (e.dataset.k === k) return;
+        e.dataset.k = k;
+        e.className = 'ns-plate ns-plate-' + (i % 4) + (r[3] < 50 ? ' ns-plate-tag' : r[3] >= 130 ? ' ns-plate-big' : '');
+        e.style.cssText = `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px`;
+      });
+      while (have.length > rects.length) layer.lastChild.remove();
+    }
+    // Other changes are measured soon (at most about ten times a second), and
+    // once more when entrance animations and late fonts have settled.
+    function soon() {
+      if (raf || wait) return;
+      wait = setTimeout(() => { wait = 0; raf = requestAnimationFrame(draw); }, Math.max(0, 90 - (performance.now() - last)));
+    }
+    // New content is measured at once, before it is painted, so that it
+    // never shows without its spacing.
+    function queue(recs) {
+      if (Array.isArray(recs) && recs.some(m => m.type === 'childList')) { churn = 0; draw(); }
+      else soon();
+      clearTimeout(settle);
+      settle = setTimeout(soon, 700);
+    }
+    function start() {
+      if (mo) return;
+      mo = new MutationObserver(queue);
+      ro = new ResizeObserver(() => queue());
+      for (const id of ['step-content', 'home']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'open', 'hidden', 'style'] });
+        ro.observe(el);
+      }
+      mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      addEventListener('resize', queue);
+      document.fonts?.ready.then(() => queue());
+    }
+    function stop() {
+      mo?.disconnect(); ro?.disconnect(); mo = ro = null;
+      removeEventListener('resize', queue);
+      clearTimeout(wait); clearTimeout(settle); cancelAnimationFrame(raf); wait = settle = raf = 0;
+      mark(new Map()); marked = new Map(); churn = 0;
+      layer?.remove(); layer = null;
+    }
+    function sync() { if (wanted()) { start(); queue(); } else stop(); }
     return { sync };
   })();
 
@@ -503,7 +952,8 @@ const Wizard = (() => {
     if (!SET_TABS.some(([k]) => k === setTab)) setTab = 'account';
     // One effect's switch. A row that only works with another switch on (needs)
     // sits under it, and dims while that one is off. attrs: more attributes.
-    // The Nar Shaddaa rows (Neon glow, Rain) show only while that skin is on.
+    // The Nar Shaddaa rows (Animated background, Rain, Neon intensity) show
+    // only while that skin is on.
     const narRows = THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden';
     const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
           <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
@@ -559,10 +1009,8 @@ const Wizard = (() => {
           ${fxRow('skyanim', null, ` data-nar-row${narRows}`)}
           ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="fx-row" data-nar-row${narRows}>
-            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy adds the flickering tubes and the breathing sky; Sparse keeps the signs lit but still</span></div>
-            <div class="view-toggle" data-neon-group>${NEON_LEVELS.map(l =>
-              `<button class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}
-            </div>
+            <div class="fx-row-text"><span class="fx-row-name">${NEON_NAME}</span><span class="fx-row-note">${NEON_NOTE}</span></div>
+            ${neonPickHtml()}
           </div>
           <div class="settings-section-label">Effects</div>
           ${fxRow('sabers')}
@@ -635,13 +1083,7 @@ const Wizard = (() => {
         modal.querySelectorAll('[data-nar-row]').forEach(el => { el.hidden = !nar; });
       }
       const nb = e.target.closest('[data-neon-level]');
-      if (nb) {
-        localStorage.setItem(NEON_KEY, nb.dataset.neonLevel);
-        document.documentElement.dataset.neon = neonLevel();
-        modal.querySelectorAll('[data-neon-level]').forEach(el => el.classList.toggle('active', el === nb));
-        Sound.play('toggle');
-        return;
-      }
+      if (nb) { setNeon(nb.dataset.neonLevel); return; }
       // The Lightsaber tab (sabers.js changes the character; this saves it).
       const sb = Sabers.onClick(e, state, saveState);
       if (sb) {
@@ -674,17 +1116,13 @@ const Wizard = (() => {
       }
       const fx = e.target.closest('[data-fx]');
       if (fx) {
-        const on = !fxOn(fx.dataset.fx);
-        // The sound switch can only be heard igniting once it is on, and
-        // retracting while it still is.
-        if (!on) Sound.play(Sabers.flipSound(false));
-        setFx(fx.dataset.fx, on);
-        if (on) Sound.play(Sabers.flipSound(true));
+        const on = flipFx(fx.dataset.fx);
         if (fx.dataset.fx === 'hum' || fx.dataset.fx === 'sound') Sound.hum(fxOn('hum'));
         if (fx.dataset.fx === 'droid' && on) { _droidAt = 0; setTimeout(() => droidSay('hello'), 700); }
         if ((fx.dataset.fx === 'droid' || fx.dataset.fx === 'tips') && !on) clearTipHeads();
         if (fx.dataset.fx === 'dice' && typeof GMCalls !== 'undefined') GMCalls.update();
         fx.setAttribute('aria-checked', String(on));
+        syncNarControls();
         modal.querySelectorAll(`[data-fx-needs="${fx.dataset.fx}"]`).forEach(el => el.classList.toggle('fx-off', !on));
         return;
       }
@@ -1024,20 +1462,16 @@ const Wizard = (() => {
   let _spArchetypes = new Set();
 
   // UI-only state for the Vehicle step (persists across re-renders)
-  let _vehSelected = null;
   const _vehFilter = { q: '', group: '', sil: '', core: false, afford: false };
   const _VEH_CAP = 150;
 
   // UI-only state for the Equipment step (persists across re-renders)
-  let _eqCat  = 'weapon';   // active storefront: weapon | armor | gear
   let _eqMode = false;      // acquisition mode: false = Purchase, true = Acquire Free
-  let _eqSelected = null;   // { cat, key } shown in the detail panel
-  const _eqFilter = {
-    weapon: { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-    armor:  { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-    gear:   { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-  };
-  const _EQ_CAP = 200;      // max rows rendered per storefront (perf guard)
+  // The Creation shop is one list of everything. type is '' (all), a kind
+  // ('weapon'), or a kind and one of its types ('weapon|Energy Weapon').
+  const _eqFilter = { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false };
+  const _EQ_CAP = 200;      // rows drawn at a time; the Creation shop draws more as the list is scrolled
+  let _eqShown = _EQ_CAP;   // how many rows of the Creation shop are drawn right now
 
   // Older saves stored an adventure hook in the "beginnings" field. Beginnings now
   // holds a social background, so move a hook value to Reason for Adventure, keeping
@@ -3297,7 +3731,7 @@ const Wizard = (() => {
       ${catHtml}
       <div class="ref-sub">History</div>
       <div class="lg-hist">${histHtml}</div>
-      ${rows.length ? '<p class="lg-foot">History covers changes made in Play mode. Anything bought while creating the character is in the totals above.</p>' : ''}`;
+      ${rows.length ? '<p class="lg-foot">History covers changes made in Play mode, and anything taken for free while creating the character. What was bought at creation is in the totals above.</p>' : ''}`;
   }
   function openLedger(kind, focusAmount) {
     if (kind !== 'xp' && kind !== 'credits') return;
@@ -6459,10 +6893,10 @@ const Wizard = (() => {
     companion: { label: 'Companions', list: () => (SW.gear || []).filter(g => Engine.COMPANION_TYPES.has(g.type)) },
     ship:      { label: 'Ships',      list: () => SW.vehicles || [] },
   };
-  function storeCtxCat()     { return _storeCtx === 'market' ? _mkCat : _eqCat; }
+  function storeCtxCat()     { return _storeCtx === 'market' ? _mkCat : 'all'; }
   function storePhysCat(cat) { return cat === 'companion' ? 'gear' : cat; }
   function storeDef(cat)     { return _storeCtx === 'market' ? MARKET_STORE[cat] : EQ_STORE[cat]; }
-  function storeFilter(cat)  { return _storeCtx === 'market' ? _mkFilter[cat] : _eqFilter[cat]; }
+  function storeFilter(cat)  { return _storeCtx === 'market' ? _mkFilter[cat] : _eqFilter; }
 
   function eqBag(cat) {
     if (!state.equipment) state.equipment = { weapon: {}, armor: {}, gear: {} };
@@ -6489,6 +6923,60 @@ const Wizard = (() => {
   function itemTypeValues(cat, item) {
     if (cat === 'armor') return item.categories || [];
     return item.type ? [item.type] : [];
+  }
+  // Everything the Creation shop sells, in the order it is shown: by kind
+  // (weapons, armor, gear), then type, then rarity (commonest first), then
+  // unrestricted before restricted, then name. Armor has overlapping tags
+  // rather than one type, so it stays one group.
+  const EQ_KINDS = ['weapon', 'armor', 'gear'];
+  let _eqAll = null, _eqAllSize = -1;
+  function equipEntries() {
+    const size = EQ_KINDS.reduce((n, cat) => n + EQ_STORE[cat].list().length, 0);
+    if (_eqAll && size === _eqAllSize) return _eqAll;
+    const out = [];
+    for (const cat of EQ_KINDS) {
+      for (const it of EQ_STORE[cat].list()) {
+        const type = cat === 'armor' ? '' : (it.type || '');
+        out.push({ cat, it, type, group: EQ_STORE[cat].label + (type ? ' \u00b7 ' + type : '') });
+      }
+    }
+    const rarity = it => typeof it.rarity === 'number' ? it.rarity : 99;
+    out.sort((a, b) => EQ_KINDS.indexOf(a.cat) - EQ_KINDS.indexOf(b.cat)
+      || a.type.localeCompare(b.type)
+      || rarity(a.it) - rarity(b.it)
+      || (a.it.restricted ? 1 : 0) - (b.it.restricted ? 1 : 0)
+      || a.it.name.localeCompare(b.it.name));
+    _eqAllSize = size;
+    return (_eqAll = out);
+  }
+  // The type filter for that list: every kind, and under each its types.
+  function equipTypeOptions(sel) {
+    const opt = (v, label) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(label)}</option>`;
+    return EQ_KINDS.map(cat => {
+      const set = new Set();
+      for (const it of EQ_STORE[cat].list()) for (const t of itemTypeValues(cat, it)) if (t) set.add(t);
+      return `<optgroup label="${EQ_STORE[cat].label}">${opt(cat, 'All ' + EQ_STORE[cat].label.toLowerCase())}${
+        [...set].sort().map(t => opt(cat + '|' + t, t)).join('')}</optgroup>`;
+    }).join('');
+  }
+  function filteredEquip() {
+    const f = _eqFilter;
+    const d = Engine.derive(state);
+    const rem = d ? d.credits_remaining : 0;
+    const q = f.q.trim().toLowerCase();
+    const cut = f.type.indexOf('|');
+    const kind = cut < 0 ? f.type : f.type.slice(0, cut), type = cut < 0 ? '' : f.type.slice(cut + 1);
+    return equipEntries().filter(({ cat, it }) => {
+      if (kind && cat !== kind) return false;
+      if (type && !itemTypeValues(cat, it).includes(type)) return false;
+      if (f.skill && (cat !== 'weapon' || it.skill !== f.skill)) return false;
+      if (q && !it.name.toLowerCase().includes(q)) return false;
+      if (f.rarity !== '' && (typeof it.rarity !== 'number' || it.rarity > +f.rarity)) return false;
+      if (f.core && !it.core) return false;
+      if (f.hideR && it.restricted) return false;
+      if (f.afford) { const p = priceNum(it); if (p !== null && p > rem) return false; }
+      return true;
+    });
   }
   function typeOptionsFor(cat) {
     const set = new Set();
@@ -6519,18 +7007,12 @@ const Wizard = (() => {
       c.innerHTML = '<div class="empty-state">Equipment data failed to load.</div>'; return;
     }
 
-    const tabs = Object.keys(EQ_STORE).map(cat =>
-      `<button class="equip-tab${_eqCat === cat ? ' active' : ''}" data-cat="${cat}">
-        ${EQ_STORE[cat].label}<span class="equip-tab-count">${EQ_STORE[cat].list().length}</span>
-      </button>`).join('');
-
     c.innerHTML = `
       <div class="step-header"><h2>Equipment ${Reference.link('gear')}</h2>
         <p>Spend your starting credits on weapons, armor and gear. Everyone starts with
            <strong>500 credits</strong>, plus any extra taken for more Obligation or Duty. Restricted
-           <span class="r-badge">R</span> items usually need the GM's OK. Switch to
-           <strong>Acquire Free</strong> to add something without paying for it.</p></div>
-      <div class="equip-tabs">${tabs}</div>
+           <span class="r-badge">R</span> items usually need the GM's OK. Something your GM
+           gives you can be added at no cost with <strong>Acquire free</strong>.</p></div>
       <div class="equip-main">
         <div class="equip-shop">
           <div class="equip-toolbar" id="eq-toolbar"></div>
@@ -6538,44 +7020,42 @@ const Wizard = (() => {
           <div class="equip-list" id="eq-list"></div>
         </div>
         <aside class="equip-cart" id="eq-cart"></aside>
-      </div>
-      <div class="equip-detail" id="eq-detail"></div>`;
+      </div>`;
 
+    _eqShown = _EQ_CAP;
     drawToolbar();
     drawList();
     drawCart();
-    drawDetail();
 
-    $('.equip-tabs').addEventListener('click', e => {
-      const t = e.target.closest('[data-cat]');
-      if (!t) return;
-      _eqCat = t.dataset.cat;
-      $('.equip-tabs').querySelectorAll('.equip-tab').forEach(b =>
-        b.classList.toggle('active', b.dataset.cat === _eqCat));
-      drawToolbar(); drawList();
-    });
-
+    // A row opens and closes as a card (the step-content handler does that);
+    // here only its Buy button and the list's own "show more" are handled.
     $('#eq-list').addEventListener('click', e => {
+      if (e.target.closest('.eq-more')) { revealMore(); return; }
       const btn = e.target.closest('[data-add]');
-      if (btn) { addItem(btn.dataset.addCat || _eqCat, btn.dataset.add); return; }
-      const row = e.target.closest('[data-sel-key]');
-      if (row) selectItem(row.dataset.selCat, row.dataset.selKey);
+      if (btn) addItem(btn.dataset.addCat, btn.dataset.add);
     });
-
-    $('#eq-detail').addEventListener('click', e => {
-      const btn = e.target.closest('[data-add]');
-      if (btn) addItem(btn.dataset.addCat || _eqCat, btn.dataset.add);
-    });
+    // Nearing the end of what is drawn brings in the next batch.
+    $('#eq-list').addEventListener('scroll', e => {
+      const el = e.currentTarget;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 800) revealMore();
+    }, { passive: true });
 
     // Tap a weapon-quality chip to pop out its description. Bound once on the
-    // persistent list/detail containers so it survives their inner re-renders;
-    // the capture-phase handler stops the tap before row selection fires.
+    // persistent list container so it survives its inner re-renders; the
+    // capture-phase handler stops the tap before the card opens.
     initTipListeners($('#eq-list'));
-    initTipListeners($('#eq-detail'));
 
     $('#eq-cart').addEventListener('click', e => {
-      const setEl = e.target.closest('[data-set-act]');
-      if (setEl) { handleSetAction(setEl.dataset.setAct, setEl.dataset.setI); return; }
+      if (e.target.closest('[data-tws-flip]')) { Play.hands.flip(); drawCart(); return; }
+      const setEl = e.target.closest('[data-pg-set]');
+      if (setEl) { handleSetAction(setEl.dataset.pgSet, setEl.dataset.setI); return; }
+      const pl = e.target.closest('[data-pg-place]');
+      if (pl) {
+        if (!pl.classList.contains('on')) setCartPlace(pl.dataset.cat, pl.dataset.key, pl.dataset.pgPlace);
+        return;
+      }
+      const hud = e.target.closest('[data-pg-act="show"]');
+      if (hud) { flipCartHud(hud); return; }
       const el = e.target.closest('[data-act]');
       if (!el) return;
       const { act, cat, key } = el.dataset;
@@ -6583,8 +7063,11 @@ const Wizard = (() => {
       else if (act === 'dec')  setQty(cat, key, ownedQty(cat, key) - 1);
       else if (act === 'rm')   setQty(cat, key, 0);
       else if (act === 'free') toggleFree(cat, key);
-      else if (act === 'equip' || act === 'carry' || act === 'show') toggleFlag(cat, key, act);
-      else if (act === 'select') selectItem(cat, key);
+      else if (act === 'select') showInShop(cat, key);
+    });
+    $('#eq-cart').addEventListener('change', e => {
+      const pick = e.target.closest('[data-tws-pick]');
+      if (pick) { Play.hands.set(pick.dataset.twsPick, pick.value); drawCart(); }
     });
   }
 
@@ -6595,47 +7078,62 @@ const Wizard = (() => {
     // without special-casing each one.
     if (_storeCtx === 'market') _eqMode = false;
     const cat = storeCtxCat();
+    const eq = _storeCtx !== 'market';
     const f = storeFilter(cat);
-    const typeOpts = typeOptionsFor(cat).map(t =>
+    const typeOpts = eq ? equipTypeOptions(f.type) : typeOptionsFor(cat).map(t =>
       `<option value="${esc(t)}"${f.type === t ? ' selected' : ''}>${esc(t)}</option>`).join('');
     const rarOpts = ['', 0,1,2,3,4,5,6,7,8,9,10].map(r =>
       `<option value="${r}"${String(f.rarity) === String(r) ? ' selected' : ''}>${r === '' ? 'Any rarity' : '≤ ' + r}</option>`).join('');
 
-    const skillSel = cat === 'weapon'
-      ? `<select id="eq-skill"><option value="">All combat skills</option>${
+    const skillSel = eq || cat === 'weapon'
+      ? `<select id="eq-skill" title="Picking a skill shows only the weapons that use it"><option value="">All combat skills</option>${
           weaponSkillOptions().map(s => `<option value="${esc(s)}"${f.skill === s ? ' selected' : ''}>${esc(s)}</option>`).join('')
         }</select>`
       : '';
 
+    // Three rows: search (and the weapon skill), then type and rarity across
+    // the full width, then the tick boxes on the left with Acquire free on
+    // the right.
     $('#eq-toolbar').innerHTML = `
-      <input type="search" id="eq-q" placeholder="Search ${storeDef(cat).label.toLowerCase()}..." value="${esc(f.q)}">
+      <input type="search" id="eq-q"${skillSel ? '' : ' class="eq-tb-wide"'} placeholder="Search ${eq ? 'weapons, armor and gear' : storeDef(cat).label.toLowerCase()}..." value="${esc(f.q)}">
       ${skillSel}
-      <select id="eq-type"><option value="">All types</option>${typeOpts}</select>
-      <select id="eq-rarity">${rarOpts}</select>
-      <label class="eq-check"><input type="checkbox" id="eq-core"${f.core ? ' checked' : ''}> Core only</label>
-      <label class="eq-check"><input type="checkbox" id="eq-afford"${f.afford ? ' checked' : ''}> Affordable</label>
-      <label class="eq-check"><input type="checkbox" id="eq-hideR"${f.hideR ? ' checked' : ''}> Hide <span class="r-badge">R</span></label>
-      ${_storeCtx === 'market' ? '' : `
-      <div class="eq-mode">
-        <button class="eq-mode-btn${!_eqMode ? ' active' : ''}" id="eq-mode-buy">Purchase</button>
-        <button class="eq-mode-btn${_eqMode ? ' active' : ''}" id="eq-mode-free">Acquire Free</button>
-      </div>`}`;
+      <select id="eq-type" aria-label="Type"><option value="">All types</option>${typeOpts}</select>
+      <select id="eq-rarity" aria-label="Rarity">${rarOpts}</select>
+      <div class="eq-tb-opts">
+        <label class="eq-check"><input type="checkbox" id="eq-core"${f.core ? ' checked' : ''}> Core only</label>
+        <label class="eq-check"><input type="checkbox" id="eq-afford"${f.afford ? ' checked' : ''}> Affordable</label>
+        <label class="eq-check"><input type="checkbox" id="eq-hideR"${f.hideR ? ' checked' : ''}> Hide <span class="r-badge">R</span></label>
+        ${_storeCtx === 'market' ? '' : `
+        <button type="button" class="eq-free" id="eq-free" role="switch" aria-checked="${_eqMode}"
+          title="Add items without spending credits. For what your GM has agreed to give you."><i aria-hidden="true"></i>Acquire free</button>`}
+      </div>`;
 
-    $('#eq-q').addEventListener('input', e => { f.q = e.target.value; drawList(); });
-    if (cat === 'weapon') $('#eq-skill').addEventListener('change', e => { f.skill = e.target.value; drawList(); });
-    $('#eq-type').addEventListener('change', e => { f.type = e.target.value; drawList(); });
-    $('#eq-rarity').addEventListener('change', e => { f.rarity = e.target.value; drawList(); });
-    $('#eq-core').addEventListener('change', e => { f.core = e.target.checked; drawList(); });
-    $('#eq-afford').addEventListener('change', e => { f.afford = e.target.checked; drawList(); });
-    $('#eq-hideR').addEventListener('change', e => { f.hideR = e.target.checked; drawList(); });
-    if ($('#eq-mode-buy')) $('#eq-mode-buy').addEventListener('click', () => { _eqMode = false; syncMode(); });
-    if ($('#eq-mode-free')) $('#eq-mode-free').addEventListener('click', () => { _eqMode = true; syncMode(); });
+    // A changed filter starts the list again from its top.
+    const refilter = () => { _eqShown = _EQ_CAP; drawList(); const l = $('#eq-list'); if (l) l.scrollTop = 0; };
+    $('#eq-q').addEventListener('input', e => { f.q = e.target.value; refilter(); });
+    if ($('#eq-skill')) $('#eq-skill').addEventListener('change', e => { f.skill = e.target.value; refilter(); });
+    $('#eq-type').addEventListener('change', e => { f.type = e.target.value; refilter(); });
+    $('#eq-rarity').addEventListener('change', e => { f.rarity = e.target.value; refilter(); });
+    $('#eq-core').addEventListener('change', e => { f.core = e.target.checked; refilter(); });
+    $('#eq-afford').addEventListener('change', e => { f.afford = e.target.checked; refilter(); });
+    $('#eq-hideR').addEventListener('change', e => { f.hideR = e.target.checked; refilter(); });
+    // Switching it off is one tap. Switching it on asks first: free gear is
+    // the GM's to give.
+    if ($('#eq-free')) $('#eq-free').addEventListener('click', () => {
+      if (_eqMode) { setFreeMode(false); return; }
+      askChoice('Acquire free adds items to your loadout without spending credits.\n\n'
+        + 'It is there for what your GM gives you: a gift, a reward, or gear that comes with your character\'s background. '
+        + 'Make sure your GM has agreed before you switch it on.',
+        [{ label: 'My GM has agreed', primary: true, fn: () => setFreeMode(true) }]);
+    });
   }
 
-  function syncMode() {
-    const buy = $('#eq-mode-buy'), free = $('#eq-mode-free');
-    if (buy)  buy.classList.toggle('active', !_eqMode);
-    if (free) free.classList.toggle('active', _eqMode);
+  function setFreeMode(on) {
+    _eqMode = !!on;
+    if (_eqMode) { noteLedger('Acquire free switched on', 'Character creation'); saveState(); }
+    const sw = $('#eq-free');
+    if (sw) sw.setAttribute('aria-checked', String(_eqMode));
+    if ($('#eq-list')) { drawList(); drawCart(); }
   }
 
   function filteredList(cat) {
@@ -6655,12 +7153,52 @@ const Wizard = (() => {
     });
   }
 
+  // The Creation shop's list: the first batch, then more as it is scrolled.
+  // Each run of one type gets a small heading, since the list is sorted by it.
+  function equipRowsHtml(list, from, to) {
+    let out = '';
+    for (let i = from; i < to; i++) {
+      if (i === 0 || list[i - 1].group !== list[i].group) out += `<div class="eq-group">${esc(list[i].group)}</div>`;
+      out += itemRowHtml(list[i].cat, list[i].it);
+    }
+    return out + (to < list.length ? '<button type="button" class="btn btn-secondary btn-sm eq-more">Show more</button>' : '');
+  }
+  function equipResults(total, shown) {
+    const modeNote = _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
+    $('#eq-results').innerHTML = total
+      ? `Showing <strong>${shown}</strong>${total > shown ? ` of ${total.toLocaleString('en-US')} &middot; scroll down for more` : ''}${modeNote}`
+      : '';
+  }
+  function drawEquipList() {
+    const list = filteredEquip();
+    const shown = Math.min(list.length, Math.max(_EQ_CAP, _eqShown));
+    equipResults(list.length, shown);
+    // A redraw (a purchase, say) leaves the list where the player had it.
+    const el = $('#eq-list'), top = el.scrollTop;
+    el.innerHTML = list.length ? equipRowsHtml(list, 0, shown)
+      : '<div class="empty-state">No items match these filters.</div>';
+    el.scrollTop = top;
+  }
+  function revealMore() {
+    const el = $('#eq-list');
+    if (!el || _storeCtx === 'market') return;
+    const list = filteredEquip();
+    const from = Math.max(_EQ_CAP, _eqShown);
+    if (from >= list.length) return;
+    _eqShown = Math.min(list.length, from + _EQ_CAP);
+    const more = el.querySelector('.eq-more');
+    if (more) more.remove();
+    el.insertAdjacentHTML('beforeend', equipRowsHtml(list, from, _eqShown));
+    equipResults(list.length, _eqShown);
+  }
+
   function drawList() {
+    if (_storeCtx !== 'market') { drawEquipList(); return; }
     const cat = storeCtxCat();
     const list = filteredList(cat);
     const resEl = $('#eq-results');
     const shown = Math.min(list.length, _EQ_CAP);
-    const modeNote = _storeCtx === 'market' ? '' : ` &middot; mode: <strong>${_eqMode ? 'Acquire Free' : 'Purchase'}</strong>`;
+    const modeNote = _storeCtx !== 'market' && _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
     resEl.innerHTML = list.length
       ? `Showing <strong>${shown}</strong>${list.length > _EQ_CAP ? ` of ${list.length} (refine filters to see more)` : ''}${modeNote}`
       : '';
@@ -6668,7 +7206,6 @@ const Wizard = (() => {
     const el = $('#eq-list');
     if (!list.length) { el.innerHTML = '<div class="empty-state">No items match these filters.</div>'; return; }
     el.innerHTML = list.slice(0, _EQ_CAP).map(it => itemRowHtml(cat, it)).join('');
-    applySelHighlight();
   }
 
   function statChip(label, val) {
@@ -6717,16 +7254,15 @@ const Wizard = (() => {
         ${it.type ? `<span class="eq-skill">${esc(it.type)}</span>` : ''}
         ${it.short ? `<div class="eq-short">${esc(glyphify(it.short))}</div>` : ''}`;
     }
-    // In the Market every row is a card: tap it (or its chevron) to open the
-    // item's full stats and description right there in the list. The
-    // creation shop keeps its separate detail panel beside the cart.
-    const mk = _storeCtx === 'market';
-    const tg = mk ? Sheet.cardToggle('mk:' + phys + ':' + it.key, { inner: true }) : null;
+    // Every row is a card: tap it (or its chevron) to open the item's full
+    // stats and description right there in the list. The Market and the
+    // creation shop each remember their own open cards.
+    const tg = Sheet.cardToggle((_storeCtx === 'market' ? 'mk:' : 'eq:') + phys + ':' + it.key, { inner: true });
     return `
-      <div class="eq-row${owned ? ' owned' : ''}${mk ? ' eq-card' + tg.cls : ''}" data-sel-cat="${phys}" data-sel-key="${it.key}"${mk ? tg.attrs : ''}>
+      <div class="eq-row${owned ? ' owned' : ''} eq-card${tg.cls}" data-sel-cat="${phys}" data-sel-key="${it.key}"${tg.attrs}>
         <div class="eq-row-main">
-          <div class="eq-row-head"><span class="eq-name">${esc(it.name)}</span>${rBadge}${ownedBadge}${mk ? tg.chev : ''}</div>
-          <div class="eq-stats${mk ? ' card-summary' : ''}">${stats}</div>
+          <div class="eq-row-head"><span class="eq-name">${esc(it.name)}</span>${rBadge}${ownedBadge}${tg.chev}</div>
+          <div class="eq-stats card-summary">${stats}</div>
         </div>
         <div class="eq-row-buy">${sh ? `
           ${shopPriceHtml(sh.price, priceNum(it))}
@@ -6734,7 +7270,7 @@ const Wizard = (() => {
           <div class="eq-price">${priceNum(it) === null ? '' : Sheet.CREDIT_ICON}${priceLabel(it)}</div>
           <button class="btn btn-primary btn-sm" data-add="${it.key}" data-add-cat="${phys}">${_eqMode ? '+ Free' : '+ Buy'}</button>`}
         </div>
-        ${mk ? Sheet.itemDetail(phys, it, 'row-detail') : ''}
+        ${Sheet.itemDetail(phys, it, 'row-detail')}
       </div>`;
   }
 
@@ -6767,202 +7303,211 @@ const Wizard = (() => {
       s.a === s.b ? q(s.a) >= 2 : (q(s.a) >= 1 && q(s.b) >= 1));
   }
 
+  // The loadout beside the Creation shop is the Gear page in small: the same
+  // places (Equipped, Implants, Carried, Stowed), the same place switch and
+  // On HUD switch, the same two-weapon panel. What it adds is the shopping:
+  // how many, what each line cost, and taking a line off again.
+  let _cartMoved = null;   // the row whose place just changed, pointed out once
   function drawCart() {
     pruneSets();
     const d = Engine.derive(state);
     const el = $('#eq-cart');
-    let sections = '';
-    let restrictedOwned = 0;
+    const rows = [];
+    let restrictedOwned = 0, count = 0;
     for (const cat of ['weapon', 'armor', 'gear']) {
       const bag = eqBag(cat);
-      const keys = Object.keys(bag).filter(k => bag[k] && bag[k].qty);
-      if (!keys.length) continue;
-      const rows = keys.map(key => {
+      for (const key of Object.keys(bag)) {
         const line = bag[key];
-        const it = Engine.getItem(cat, key);
-        if (!it) return '';
+        const it = line && line.qty ? Engine.getItem(cat, key) : null;
+        if (!it) continue;
         if (it.restricted && !line.free) restrictedOwned++;
-        const p = priceNum(it);
-        const lineCost = line.free ? '<span class="cart-free">FREE</span>'
-                                   : (p === null ? '—' : Sheet.CREDIT_ICON + fmtCr(p * line.qty));
-        const carry = line.carry !== false, show = line.show !== false, equip = !!line.equip;
-        const sel = _eqSelected && _eqSelected.cat === cat && _eqSelected.key === key ? ' eq-sel' : '';
-        // Once a line has Play-mode history (a sale, extra copies, or a flag
-        // election), editing it here would unfreeze money that already changed
-        // hands at the table, so the row locks and points at the Play tabs.
-        if (creationLineLocked(cat, key)) {
-          return `
-          <div class="cart-row cart-row-locked${sel}" data-sel-cat="${cat}" data-sel-key="${key}">
-            <div class="cart-row-top">
-              <span class="cart-name" data-act="select" data-cat="${cat}" data-key="${key}">${esc(it.name)}</span>
-              <span class="pf-tag" title="Changed during play (sold, restocked, or re-equipped). Manage it from the Play tabs; its creation cost stays part of this build.">In play</span>
-            </div>
-            <div class="cart-row-ctl">
-              <div class="cart-qty"><span>${line.qty}</span></div>
-              <span class="cart-cost">${lineCost}</span>
+        count += line.qty;
+        // Once a line has Play-mode history (a sale, extra copies, or a move),
+        // editing it here would unfreeze money that already changed hands at
+        // the table, so the row locks, and sits where play has put it.
+        const locked = creationLineLocked(cat, key);
+        const at = (locked && Engine.mergedLine(state, cat, key)) || line;
+        const implant = GearPlan.isImplant(cat, it);
+        rows.push({ id: GearPlan.idOf(cat, key), cat, key, line, item: it, locked, implant,
+          companion: Engine.isCompanionItem(cat, it),
+          place: GearPlan.placeOf(at), installed: implant && !!at.equip });
+      }
+    }
+
+    const cost = r => {
+      const p = priceNum(r.item);
+      return r.line.free ? '<span class="cart-free">FREE</span>'
+        : (p === null ? '—' : Sheet.CREDIT_ICON + fmtCr(p * r.line.qty));
+    };
+    const rowHtml = r => {
+      const { cat, key, line, item: it } = r;
+      const ref = `data-cat="${cat}" data-key="${esc(key)}"`;
+      const title = `<span class="cart-title"><span class="cart-name" data-act="select" ${ref} title="Find it in the shop">${esc(it.name)}</span>${
+        it.restricted ? '<span class="r-badge" title="Restricted: normally needs the GM\'s OK">R</span>' : ''}${
+        r.locked && line.qty > 1 ? `<span class="eq-owned">&times;${line.qty}</span>` : ''}</span>`;
+      if (r.locked) {
+        return `
+          <div class="cart-row cart-row-locked" data-sel-cat="${cat}" data-sel-key="${esc(key)}">
+            <div class="cart-row-top">${title}
+              <span class="pf-tag" title="Changed during play (sold, restocked, or moved). Manage it from the Play tabs; its creation cost stays part of this build.">In play</span>
+              <span class="cart-cost">${cost(r)}</span>
             </div>
           </div>`;
-        }
-        const flags = `
-          ${equippableCat(cat, it)
-            ? (Engine.isCybernetic(it)
-              ? `<label class="cart-flag" title="Installed (fitted to the character; counts toward the implant cap)"><input type="checkbox" data-act="equip" data-cat="${cat}" data-key="${key}"${equip ? ' checked' : ''}><span>I</span></label>`
-              : `<label class="cart-flag" title="Equipped (wielded / worn)"><input type="checkbox" data-act="equip" data-cat="${cat}" data-key="${key}"${equip ? ' checked' : ''}><span>E</span></label>`)
-            : '<span class="cart-flag cart-flag-na">&nbsp;</span>'}
-          <label class="cart-flag" title="Carried (counts toward encumbrance)"><input type="checkbox" data-act="carry" data-cat="${cat}" data-key="${key}"${carry ? ' checked' : ''}><span>C</span></label>
-          <label class="cart-flag" title="Show on character sheet"><input type="checkbox" data-act="show" data-cat="${cat}" data-key="${key}"${show ? ' checked' : ''}><span>S</span></label>`;
-        return `
-          <div class="cart-row${sel}" data-sel-cat="${cat}" data-sel-key="${key}">
-            <div class="cart-row-top">
-              <span class="cart-name" data-act="select" data-cat="${cat}" data-key="${key}">${esc(it.name)}</span>
-              <button class="cart-x" data-act="rm" data-cat="${cat}" data-key="${key}" title="Remove">&times;</button>
+      }
+      return `
+          <div class="cart-row${_cartMoved === r.id ? ' pg-moved' : ''}" data-sel-cat="${cat}" data-sel-key="${esc(key)}">
+            <div class="cart-row-top">${title}
+              ${line.free
+                ? `<label class="cart-freebox cart-cost" title="Given by your GM, so it costs no credits. Untick to pay for it."><input type="checkbox" data-act="free" ${ref} checked><span class="cart-free">FREE</span></label>`
+                : `${_eqMode ? `<label class="cart-freebox" title="Given by your GM, so it costs no credits"><input type="checkbox" data-act="free" ${ref}><span>Free</span></label>` : ''}
+              <span class="cart-cost">${cost(r)}</span>`}
+              <button class="cart-x" data-act="rm" ${ref} title="Take it off the loadout" aria-label="Remove ${esc(it.name)}">&times;</button>
             </div>
             <div class="cart-row-ctl">
               <div class="cart-qty">
-                <button data-act="dec" data-cat="${cat}" data-key="${key}">&minus;</button>
+                <button data-act="dec" ${ref} aria-label="One fewer">&minus;</button>
                 <span>${line.qty}</span>
-                <button data-act="inc" data-cat="${cat}" data-key="${key}">+</button>
+                <button data-act="inc" ${ref} aria-label="One more">+</button>
               </div>
-              <div class="cart-flags">${flags}</div>
-              <label class="cart-freebox" title="Acquire free (no credits)"><input type="checkbox" data-act="free" data-cat="${cat}" data-key="${key}"${line.free ? ' checked' : ''}><span>${Sheet.CREDIT_ICON}0</span></label>
-              <span class="cart-cost">${lineCost}</span>
+              ${r.companion ? '' : Play.placeSwitch(r) + Play.hudToggle(r, state)}
             </div>
           </div>`;
-      }).join('');
-      sections += `<div class="cart-section"><div class="cart-section-title">${EQ_STORE[cat].label}</div>${rows}</div>`;
-    }
+    };
+    const section = (title, list, opts = {}) => {
+      if (!list.length) return '';
+      let out = '', last = '';
+      for (const r of list) {
+        if (!opts.plain && r.cat !== last) { out += `<div class="pg-kind">${Play.KIND[r.cat]}</div>`; last = r.cat; }
+        out += rowHtml(r);
+      }
+      return `<div class="cart-section"><div class="cart-section-title" data-aure="${title}">${title}<span class="pg-sec-n">${list.length}</span></div>${opts.head || ''}${out}</div>`;
+    };
 
-    // Two-weapon sets
-    const wbag = eqBag('weapon');
-    const wKeys = Object.keys(wbag).filter(k => wbag[k] && wbag[k].qty);
-    const sets = weaponSetsArr();
-    // You can pair two weapons if you own 2+ distinct weapons, or 2+ of the same one.
-    const canPair = wKeys.length >= 2 || wKeys.some(k => wbag[k].qty >= 2);
-    if (canPair || sets.length) {
-      const setRows = sets.map((s, i) => {
-        const a = Engine.getWeapon(s.a), b = Engine.getWeapon(s.b);
-        return `<div class="tws-row"><span>${esc(a ? a.name : '?')} <i>+</i> ${esc(b ? b.name : '?')}</span>
-          <button class="cart-x" data-set-act="del" data-set-i="${i}" title="Remove set">&times;</button></div>`;
-      }).join('');
-      const opts = wKeys.map(k => `<option value="${k}">${esc(Engine.getWeapon(k)?.name || k)}</option>`).join('');
-      sections += `
-        <div class="cart-section">
-          <div class="cart-section-title">Two-Weapon Sets</div>
-          ${setRows || '<div class="tws-empty">Pair two weapons to dual-wield (pick the same weapon twice if you own 2+).</div>'}
-          ${canPair ? `<div class="tws-add">
-            <select id="tws-a">${opts}</select><span class="tws-plus">+</span><select id="tws-b">${opts}</select>
-            <button class="btn btn-secondary btn-sm" data-set-act="add">Pair</button>
-          </div>` : ''}
-        </div>`;
-    }
+    const gear = rows.filter(r => !r.companion);
+    const at = place => gear.filter(r => !r.implant && r.place === place);
+    const implants = gear.filter(r => r.implant);
+    const cap = (d && d.cyber_cap) || 0, used = (d && d.cyber_installed) || 0;
+    const pips = Array.from({ length: Math.max(cap, used) }, (_, i) =>
+      `<i class="imp-pip${i < used ? (i < cap ? ' on' : ' bad') : ''}"></i>`).join('');
+    const slots = `<div class="imp-slots${used > cap ? ' over' : ''}">
+        <div class="imp-pips" role="img" aria-label="${used} of ${cap} implant slots used">${pips}</div>
+        <div class="imp-count"><strong>${used} of ${cap}</strong> slots used</div></div>`;
+    const sections = section('Equipped', at('equipped'))
+      + section('Implants', implants, { head: slots })
+      + section('Carried', at('carried'))
+      + section('Stowed', at('stowed'))
+      + section('Companions', rows.filter(r => r.companion), { plain: true })
+      + Play.twoWeaponPanel(state, d, Engine.mergedEquipment(state).weapon, { bare: true });
+    _cartMoved = null;
 
-    const encOver = d && d.encumbrance > d.encumbrance_threshold;
-    const encExcess = encOver ? d.encumbrance - d.encumbrance_threshold : 0;
+    const enc = d ? d.encumbrance : 0, limit = d ? d.encumbrance_threshold : 5;
+    const encOver = enc > limit;
+    const encExcess = encOver ? enc - limit : 0;
     const encBrawn = (d && d.characteristics && d.characteristics.brawn) || 0;
+    const encPct = limit > 0 ? Math.min(100, Math.round(enc / limit * 100)) : (enc ? 100 : 0);
+    const encStatus = encOver ? `Over by ${encExcess}` : enc === limit ? 'At your limit' : `${limit - enc} to spare`;
     el.innerHTML = `
-      <div class="cart-head">Loadout <span class="cart-legend">E=equip &middot; C=carry &middot; S=show</span></div>
+      <div class="cart-head">Loadout${count ? ` <span class="cart-legend">${count} item${count === 1 ? '' : 's'}</span>` : ''}</div>
       ${sections || '<div class="cart-empty">Nothing acquired yet.<br>Add items from the shop to build your loadout.</div>'}
-      <div class="cart-totals">
-        <div class="cart-total-row"><span>Spent</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_spent) : 0}</strong></div>
-        <div class="cart-total-row${d && d.credits_remaining < 0 ? ' cart-neg' : ''}"><span>Remaining</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_remaining) : 0}</strong></div>
-        <div class="cart-total-row${encOver ? ' cart-warn' : ''}"><span>Encumbrance</span><strong>${d ? d.encumbrance : 0} / ${d ? d.encumbrance_threshold : 5}</strong></div>
-        ${d && d.cyber_installed ? `<div class="cart-total-row${d.cyber_installed > d.cyber_cap ? ' cart-warn' : ''}"><span>Implants</span><strong>${d.cyber_installed} / ${d.cyber_cap}</strong></div>` : ''}
-      </div>
-      ${restrictedOwned ? `<div class="cart-note">${restrictedOwned} restricted item${restrictedOwned > 1 ? 's' : ''} purchased &mdash; normally needs GM approval.</div>` : ''}
-      ${encOver ? `<div class="cart-note cart-note-warn">Encumbered: +${encExcess} setback to all Brawn &amp; Agility checks${encExcess >= encBrawn && encBrawn > 0 ? '; you also lose your free maneuver each turn (maneuvers cost 2 strain).' : '.'}</div>` : ''}
-      ${d && d.cyber_installed > d.cyber_cap ? `<div class="cart-note cart-note-warn">Too many implants: ${d.cyber_installed} installed against a cap of ${d.cyber_cap}. A character can only have as many cybernetics installed as their Brawn rating (EotE Core p.173), so uninstall one or check with your GM.</div>` : ''}
-      ${d && d.credits_remaining < 0 ? '<div class="cart-note cart-note-warn">You are over budget. Remove items or mark some as free.</div>' : ''}`;
-  }
-
-  function drawDetail() {
-    const el = $('#eq-detail');
-    if (!el) return;
-    if (!_eqSelected) {
-      el.innerHTML = '<div class="eq-detail-empty">Select an item from the shop or loadout to see its full details.</div>';
-      return;
-    }
-    const { cat, key } = _eqSelected;
-    const it = Engine.getItem(cat, key);
-    if (!it) { el.innerHTML = ''; return; }
-
-    const stats = [];
-    stats.push(['Encumbrance', it.encumbrance ?? '—']);
-    stats.push(['Hard Points', it.hp ?? '—']);
-    stats.push(['Rarity', rarityLabel(it)]);
-    stats.push(['Price', priceLabel(it) + (it.restricted ? ' (R)' : '')]);
-    if (cat === 'weapon') {
-      stats.push(['Skill', it.skill || '—']);
-      stats.push(['Damage', dmgDisplay(it)]);
-      stats.push(['Critical', it.crit ?? '—']);
-      stats.push(['Range', it.range || '—']);
-    }
-    if (cat === 'armor') {
-      stats.push(['Soak', '+' + (it.soak ?? 0)]);
-      stats.push(['Defense', '+' + (it.defense ?? 0)]);
-    }
-    if (it.type) stats.push(['Type', it.type]);
-    if (it.categories && it.categories.length) stats.push(['Categories', it.categories.join(', ')]);
-
-    const statHtml = stats.map(([k, v]) =>
-      `<div class="eq-detail-stat"><span>${k}</span><strong>${k === 'Price' && priceNum(it) !== null ? Sheet.CREDIT_ICON : ''}${esc(String(v))}</strong></div>`).join('');
-    const quals = cat === 'weapon' && (it.qualities || []).length
-      ? `<div class="eq-detail-quals">${it.qualities.map(q =>
-          `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>`
-      : '';
-    const desc = itemDescHtml(it);
-    const owned = shownQty(cat, key);
-
-    el.innerHTML = `
-      <div class="eq-detail-grid">
-        <div class="eq-detail-col">
-          <div class="eq-detail-title">${esc(it.name)}${it.restricted ? ' <span class="r-badge">R</span>' : ''}</div>
-          <div class="eq-detail-stats">${statHtml}</div>
-          ${quals}
-          <div class="eq-detail-actions">
-            <button class="btn btn-primary btn-sm" data-add="${key}" data-add-cat="${cat}">${_eqMode ? '+ Acquire Free' : '+ Purchase'}</button>
-            ${owned ? `<span class="eq-owned">Owned &times;${owned}</span>` : ''}
+      <div class="cart-foot">
+        <div class="cart-totals">
+          <div class="cart-total-row"><span>Spent</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_spent) : 0}</strong></div>
+          <div class="cart-total-row${d && d.credits_remaining < 0 ? ' cart-neg' : ''}"><span>Remaining</span><strong>${Sheet.CREDIT_ICON}${d ? fmtCr(d.credits_remaining) : 0}</strong></div>
+          <div class="cart-total-row${encOver ? ' cart-warn' : ''}"><span>Encumbrance</span><strong>${enc} / ${limit}</strong></div>
+          <div class="cart-enc${encOver ? ' over' : ''}">
+            <div class="enc-bar" role="img" aria-label="Carrying ${enc} of ${limit}"><i style="width:${encPct}%"></i></div>
+            <div class="enc-status">${encStatus}</div>
           </div>
         </div>
-        <div class="eq-detail-col eq-detail-desccol">
-          <div class="eq-detail-title">Description</div>
-          <div class="eq-detail-desc">${desc || '<span class="eq-detail-muted">No additional description recorded.</span>'}</div>
-        </div>
+        ${restrictedOwned ? `<div class="cart-note">${restrictedOwned} restricted item${restrictedOwned > 1 ? 's' : ''} purchased &mdash; normally needs GM approval.</div>` : ''}
+        ${encOver ? `<div class="cart-note cart-note-warn">Encumbered: +${encExcess} setback to all Brawn &amp; Agility checks${encExcess >= encBrawn && encBrawn > 0 ? '; you also lose your free maneuver each turn (maneuvers cost 2 strain).' : '.'} Set something to Stowed to get back under.</div>` : ''}
+        ${used > cap ? `<div class="cart-note cart-note-warn">Too many implants: ${used} installed against a cap of ${cap}. A character can only have as many cybernetics installed as their Brawn rating (EotE Core p.173), so set one to Not installed or check with your GM.</div>` : ''}
+        ${d && d.credits_remaining < 0 ? '<div class="cart-note cart-note-warn">You are over budget. Remove items, or ask your GM whether any of them are free.</div>' : ''}
       </div>`;
   }
 
-  function applySelHighlight() {
-    document.querySelectorAll('.eq-row.eq-sel, .cart-row.eq-sel').forEach(e => e.classList.remove('eq-sel'));
-    if (!_eqSelected) return;
-    document.querySelectorAll(`[data-sel-cat="${_eqSelected.cat}"][data-sel-key="${_eqSelected.key}"]`)
-      .forEach(e => e.classList.add('eq-sel'));
+  // Where a loadout line is: Stowed, Carried or Equipped. One choice sets
+  // both flags, the way the Gear page does it.
+  function setCartPlace(cat, key, place) {
+    if (creationLineLocked(cat, key)) return;
+    const bag = eqBag(cat), line = bag[key], it = Engine.getItem(cat, key);
+    if (!line || !it || !GearPlan.PLACES.includes(place)) return;
+    if (place === 'equipped' && !GearPlan.canEquip(cat, it)) return;
+    const f = GearPlan.flagsFor(place);
+    line.carry = f.carry;
+    line.equip = f.equip;
+    if (f.equip && cat === 'armor') {
+      for (const k of Object.keys(bag)) if (k !== key && bag[k]) bag[k].equip = false;  // one suit worn
+      // A play-layer equip override on another suit would still win the
+      // merge; clear any that exist so one-suit-worn holds across layers.
+      const pbag = state.playEquipment && state.playEquipment.armor;
+      if (pbag) for (const k of Object.keys(pbag)) {
+        if (k !== key && pbag[k] && 'equip' in pbag[k]) pbag[k].equip = false;
+      }
+    }
+    _cartMoved = GearPlan.idOf(cat, key);
+    afterEquipChange();
+  }
+  // On HUD: the switch moves first, then the loadout redraws.
+  function flipCartHud(el) {
+    const { cat, key } = el.dataset;
+    if (!el.classList.contains('saber')) { toggleFlag(cat, key, 'show'); return; }
+    if (el.dataset.busy) return;
+    const on = el.getAttribute('aria-checked') !== 'true';
+    el.dataset.busy = '1';
+    Sabers.setOn(el, on);
+    el.parentElement.classList.toggle('on', on);
+    Sound.play(Sabers.flipSound(on));
+    setTimeout(() => toggleFlag(cat, key, 'show'), 260);
   }
 
-  function selectItem(cat, key) {
-    _eqSelected = { cat, key };
-    drawDetail();
-    applySelHighlight();
+  // From the loadout: bring an item's card up in the shop and open it. If
+  // the shop's filters are hiding the item, they give way to a search for it;
+  // if it is only further down the list, the list is drawn as far as it.
+  function showInShop(cat, key) {
+    const it = Engine.getItem(cat, key);
+    if (!it) return;
+    const id = 'eq:' + cat + ':' + key;
+    if (!Sheet.cardToggle(id).open) Sheet.toggleCard(id);
+    const at = () => filteredEquip().findIndex(e => e.cat === cat && e.it.key === key);
+    let i = at();
+    if (i < 0) {
+      Object.assign(_eqFilter, { q: it.name, type: '', skill: '', rarity: '', core: false, afford: false, hideR: false });
+      _eqShown = _EQ_CAP;
+      i = at();
+    }
+    // Further down than what is drawn: draw as far as its batch.
+    if (i >= _eqShown) _eqShown = (Math.floor(i / _EQ_CAP) + 1) * _EQ_CAP;
+    drawToolbar(); drawList();
+    const el = $('#eq-list');
+    const row = el.querySelector(`[data-sel-cat="${cat}"][data-sel-key="${CSS.escape(key)}"]`);
+    if (!row) return;
+    // Straight there: the card can be hundreds of rows down.
+    el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+    row.scrollIntoView({ block: 'nearest' });
   }
 
   function handleSetAction(act, idx) {
+    const sets = weaponSetsArr();
     if (act === 'add') {
-      const a = $('#tws-a') && $('#tws-a').value;
-      const b = $('#tws-b') && $('#tws-b').value;
-      if (!a || !b) return;
-      if (a === b && mergedQty('weapon', a) < 2) return;   // need two copies to pair the same weapon
-      if (weaponSetsArr().some(s => (s.a === a && s.b === b) || (s.a === b && s.b === a))) return;
-      weaponSetsArr().push({ a, b });
-      afterEquipChange();
+      const { a, b } = Play.hands.get();
+      const p = GearPlan.pair(state, Engine.derive(state), a, b);
+      if (!p.ok || p.exists) return;
+      sets.push({ a, b });
+    } else if (act === 'swap') {
+      const set = sets[+idx];
+      if (!set || set.a === set.b) return;
+      [set.a, set.b] = [set.b, set.a];
     } else if (act === 'del') {
-      weaponSetsArr().splice(+idx, 1);
-      afterEquipChange();
-    }
+      sets.splice(+idx, 1);
+    } else return;
+    afterEquipChange();
   }
 
   function afterEquipChange() {
     pruneSets();   // drop now-invalid weapon sets BEFORE persisting
     saveState();
     drawCart();
-    drawDetail();
     renderHeaderCredits();
     drawList();   // refresh owned badges / affordability
   }
@@ -6994,19 +7539,32 @@ const Wizard = (() => {
     if (bag[key] && bag[key].qty) bag[key].qty++;
     else bag[key] = { qty: 1, free: _eqMode, carry: true, show: true,
                       equip: equippableCat(cat, it) && !anyEquipped(cat) };
+    if (bag[key].free) noteFree(it, bag[key].qty);
     afterEquipChange();
+  }
+  function noteFree(it, qty) {
+    noteLedger(`Acquired free: ${it.name}${qty > 1 ? ` (now ${qty})` : ''}`, 'Character creation');
   }
   function setQty(cat, key, qty) {
     const bag = eqBag(cat);
     if (!bag[key] || creationLineLocked(cat, key)) return;
     if (qty <= 0) delete bag[key];
-    else bag[key].qty = qty;
+    else {
+      const it = Engine.getItem(cat, key);
+      if (bag[key].free && qty > bag[key].qty && it) noteFree(it, qty);
+      bag[key].qty = qty;
+    }
     afterEquipChange();
   }
   function toggleFree(cat, key) {
     if (creationLineLocked(cat, key)) return;
-    const bag = eqBag(cat);
-    if (bag[key]) { bag[key].free = !bag[key].free; afterEquipChange(); }
+    const line = eqBag(cat)[key], it = Engine.getItem(cat, key);
+    if (!line || !it) return;
+    // Making a line free needs Acquire free switched on; taking it back does not.
+    if (!line.free && !_eqMode) return;
+    line.free = !line.free;
+    noteLedger(`${line.free ? 'Marked free' : 'No longer free'}: ${it.name}${line.qty > 1 ? ` (${line.qty})` : ''}`, 'Character creation');
+    afterEquipChange();
   }
   function toggleFlag(cat, key, flag) {
     if (creationLineLocked(cat, key)) return;
@@ -7062,8 +7620,18 @@ const Wizard = (() => {
     }
     if (f.core) list = list.filter(v => v.core);
     if (f.afford) list = list.filter(v => typeof v.price === 'number' && v.price <= remain);
-    return list;
+    // The standing order: type (the groups of the type filter, then the type
+    // each card shows), then rarity, then unrestricted before restricted,
+    // then name.
+    const rank = new Map(list.map(v => [v, [VEH_GROUPS.indexOf(vehicleGroup(v)), vehicleTypeLabel(v).toLowerCase(),
+      typeof v.rarity === 'number' ? v.rarity : 99, v.restricted ? 1 : 0, v.name || '']]));
+    return [...list].sort((x, y) => {
+      const a = rank.get(x), b = rank.get(y);
+      return a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2] || a[3] - b[3] || a[4].localeCompare(b[4]);
+    });
   }
+  const VEH_GROUPS = ['Starship', 'Land', 'Aquatic', 'Personal', 'Other'];
+  const vehicleTypeLabel = v => v.hullClass || v.type || vehicleGroup(v);
 
   function ownedVehicle(key) {
     return (state.vehicles || []).find(v => v.key === key) || null;
@@ -7077,7 +7645,6 @@ const Wizard = (() => {
     state.vehicles.push({ key, nickname: v.name, notes: '', purchased: false });
     saveState();
     drawVehicleList();
-    drawVehicleStats();
     drawFleet();
     renderHeaderCredits();
   }
@@ -7090,27 +7657,13 @@ const Wizard = (() => {
     state.vehicles = (state.vehicles || []).filter(v => v.key !== key);
     saveState();
     drawVehicleList();
-    drawVehicleStats();
     drawFleet();
     renderHeaderCredits();
   }
 
-  function selectVehicle(key) {
-    _vehSelected = key;
-    applyVehicleSelHighlight();
-    drawVehicleStats();
-  }
-
-  function applyVehicleSelHighlight() {
-    const list = $('#veh-list');
-    if (!list) return;
-    list.querySelectorAll('.veh-row').forEach(row =>
-      row.classList.toggle('veh-sel', row.dataset.vkey === _vehSelected));
-  }
-
   function drawVehicleToolbar() {
     const f = _vehFilter;
-    const groups = ['Starship', 'Land', 'Aquatic', 'Personal', 'Other'];
+    const groups = VEH_GROUPS;
     const sils = ['1','2','3','4','5','6+'];
     $('#veh-toolbar').innerHTML = `
       <input type="search" id="veh-q" placeholder="Search vehicles..." value="${esc(f.q)}">
@@ -7137,9 +7690,8 @@ const Wizard = (() => {
     const over = list.length - shown.length;
     $('#veh-results').innerHTML =
       `<span>${list.length} vehicle${list.length !== 1 ? 's' : ''}${over ? `, showing first ${_VEH_CAP}` : ''}</span>`;
-    $('#veh-list').innerHTML = shown.map(vehicleRowHtml).join('') +
+    $('#veh-list').innerHTML = shown.map(v => vehicleRowHtml(v)).join('') +
       (over ? `<div class="eq-row" style="text-align:center;color:var(--muted);font-size:0.82rem;padding:10px">+${over} more &mdash; narrow your search</div>` : '');
-    applyVehicleSelHighlight();
   }
 
   // In the Market, "owned" means the merged fleet (creation ships not sold
@@ -7155,29 +7707,28 @@ const Wizard = (() => {
     const buyable = _storeCtx === 'market' || !owned;
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
     const group = vehicleGroup(v);
-    // In the Market a ship row opens in place to the full stat block (there
-    // is no side panel there); the creation shop still selects into its panel.
-    const mk = _storeCtx === 'market';
-    const tg = mk ? Sheet.cardToggle('mkv:' + v.key, { inner: true }) : null;
-    const src = mk ? (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ') : '';
+    // A ship row is a card: it opens in place to the full stat block. The
+    // Market and the creation Hangar each remember their own open cards.
+    const tg = Sheet.cardToggle((_storeCtx === 'market' ? 'mkv:' : 'eqv:') + v.key, { inner: true });
+    const src = (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ');
     return `
-      <div class="veh-row${owned ? ' owned' : ''}${mk ? ' veh-card' + tg.cls : ''}" data-vkey="${esc(v.key)}"${mk ? tg.attrs : ''}>
+      <div class="veh-row${owned ? ' owned' : ''} veh-card${tg.cls}" data-vkey="${esc(v.key)}"${tg.attrs}>
         <div class="veh-row-main">
           <div class="veh-row-head">
-            <span class="veh-sil-badge" title="Silhouette ${v.silhouette ?? '?'}">${v.silhouette ?? '?'}</span>
             <span class="eq-name">${esc(v.name)}</span>
+            <span class="veh-type-tag veh-group-${group.toLowerCase()}">${esc(vehicleTypeLabel(v))}</span>
             ${v.restricted ? '<span class="r-badge">R</span>' : ''}
             ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}
             ${owned ? '<span class="eq-owned">&#10003;</span>' : ''}
-            ${mk ? tg.chev : ''}
+            ${tg.chev}
           </div>
-          <div class="veh-row-stats${mk ? ' card-summary' : ''}">
+          <div class="veh-row-stats card-summary">
+            <span class="veh-sil-badge" title="Silhouette ${v.silhouette ?? '?'}">${v.silhouette ?? '?'}</span>
             <span class="eq-stat"><span>Spd</span><strong>${v.speed ?? '—'}</strong></span>
             <span class="eq-stat"><span>Hdl</span><strong>${v.handling ?? '—'}</strong></span>
             <span class="eq-stat"><span>Armor</span><strong>${v.armor ?? '—'}</strong></span>
             <span class="eq-stat"><span>HT</span><strong>${v.hullTrauma ?? '—'}</strong></span>
             <span class="eq-stat"><span>SS</span><strong>${v.systemStrain ?? '—'}</strong></span>
-            <span class="veh-type-tag veh-group-${group.toLowerCase()}">${esc(v.hullClass || v.type || group)}</span>
           </div>
         </div>
         <div class="eq-row-buy">${sh ? `
@@ -7186,44 +7737,16 @@ const Wizard = (() => {
           <div class="eq-price">${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}</div>
           <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>`}
         </div>
-        ${mk ? `<div class="card-detail row-detail veh-row-detail">
+        <div class="card-detail row-detail veh-row-detail">
           <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')}${src ? ` &middot; <span class="eq-detail-muted">${esc(src)}</span>` : ''}</div>
           ${vehicleDetailHtml(v)}
-        </div>` : ''}
-      </div>`;
-  }
-
-  function drawVehicleStats() {
-    const panel = $('#veh-stats');
-    if (!panel) return;
-    if (!_vehSelected) {
-      panel.innerHTML = '<div class="veh-stats-empty">Select a vehicle to see its full stats.</div>';
-      return;
-    }
-    const v = Engine.getVehicle(_vehSelected);
-    if (!v) { panel.innerHTML = ''; return; }
-    const owned = shownVehicleOwned(v.key) && _storeCtx !== 'market';   // Market always offers the buy button
-    const src = (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ');
-    panel.innerHTML = `
-      <div class="veh-stats-inner">
-        <div class="veh-stats-head">
-          <div>
-            <div class="veh-stats-name">${esc(v.name)}
-              ${v.homebrew ? `<span class="hb-badge" title="${esc(v.homebrew_source || 'Homebrew')}">Homebrew</span>` : ''}</div>
-            <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')} &middot; <span class="eq-detail-muted">${esc(src)}</span></div>
-          </div>
-          ${!owned
-            ? `<button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}">${_storeCtx === 'market' ? '+ Buy' : '+ Add to Hangar'}</button>`
-            : `<span class="eq-owned" style="font-size:0.85rem">&#10003; In fleet</span>`}
         </div>
-        ${vehicleDetailHtml(v)}
       </div>`;
   }
 
   // A vehicle's full stat block below its name: profile, defense arcs, the
-  // detail rows, features, stock weapons and description. The creation
-  // shop's side panel wraps it with a heading; a Market ship row shows it
-  // when opened.
+  // detail rows, features, stock weapons and description. A ship's row
+  // shows it when opened.
   function vehicleDetailHtml(v) {
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
 
@@ -7466,29 +7989,23 @@ const Wizard = (() => {
            your starting credits; leave it off for a craft that is borrowed, shared with the party or
            assigned for a mission. Restricted <span class="r-badge">R</span> craft need the GM's OK.</p></div>
       <div id="group-res"></div>
-      <div class="veh-main">
+      <div class="veh-main veh-main-solo">
         <div class="veh-shop">
           <div class="veh-toolbar" id="veh-toolbar"></div>
           <div class="equip-results" id="veh-results"></div>
           <div class="veh-list" id="veh-list"></div>
         </div>
-        <aside class="veh-stats" id="veh-stats"></aside>
       </div>
       <div class="veh-fleet" id="veh-fleet"></div>`;
 
     renderGroupResource();
     drawVehicleToolbar();
     drawVehicleList();
-    drawVehicleStats();
     drawFleet();
 
+    // A row opens and closes as a card (the step-content handler does that);
+    // here only its add button is handled.
     $('#veh-list').addEventListener('click', e => {
-      const btn = e.target.closest('[data-vadd]');
-      if (btn) { addVehicle(btn.dataset.vadd); return; }
-      const row = e.target.closest('[data-vkey]');
-      if (row) selectVehicle(row.dataset.vkey);
-    });
-    $('#veh-stats').addEventListener('click', e => {
       const btn = e.target.closest('[data-vadd]');
       if (btn) addVehicle(btn.dataset.vadd);
     });
@@ -7536,6 +8053,15 @@ const Wizard = (() => {
     state.ledger.push(entry);
     while (state.ledger.length > 500) state.ledger.shift();
   }
+  // A line in the history that moves no money, makes no sound and shows no
+  // notice: a record for whoever reads the ledger later, the GM included.
+  function noteLedger(label, note) {
+    if (!Array.isArray(state.ledger)) state.ledger = [];
+    const entry = { ts: Date.now(), kind: 'free', label: String(label).slice(0, 80), amount: 0 };
+    if (note) entry.note = String(note).slice(0, 80);
+    state.ledger.push(entry);
+    while (state.ledger.length > 500) state.ledger.shift();
+  }
   function ledgerInner() {
     const entries = (state.ledger || []).slice(-12).reverse();
     if (!entries.length) return '';
@@ -7578,7 +8104,7 @@ const Wizard = (() => {
     if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
     postLedger('buy', sh ? `${it.name} (${sh.name})` : it.name, -(price || 0));
     saveState();
-    if (sh) drawShopList(); else { drawList(); drawDetail(); }
+    if (sh) drawShopList(); else drawList();
     renderHeaderCredits(); refreshLedger();
   }
   function playBuyVehicle(key, sh) {
@@ -7592,7 +8118,7 @@ const Wizard = (() => {
       if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
       postLedger('buy', sh ? `${v.name} (${sh.name})` : v.name, -(price || 0));
       saveState();
-      if (sh) drawShopList(); else { drawVehicleList(); drawVehicleStats(); }
+      if (sh) drawShopList(); else drawVehicleList();
       renderHeaderCredits(); refreshLedger();
     });
   }
@@ -11626,6 +12152,7 @@ const Wizard = (() => {
   function init() {
     initTheme();
     applyFx();
+    initHeaderFolds();
     initViewMode();
     initTooltipDismiss();
     // The dice tray names talents a check can use; a tap shows what they do.

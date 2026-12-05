@@ -438,7 +438,9 @@ const Play = (() => {
   function weaponLine(w) {
     return `${esc(w.skill || '')} &middot; Dmg ${dmgDisplay(w)} &middot; Crit ${w.crit ?? '&mdash;'} &middot; ${esc(w.range || '&mdash;')}`;
   }
-  function twoWeaponPanel(state, d, owned) {
+  // opts.bare leaves off the panel dressing, for when it sits inside another
+  // panel (the Creation loadout).
+  function twoWeaponPanel(state, d, owned, opts = {}) {
     const sets = (state.equipment && state.equipment.weaponSets) || [];
     const keys = Object.keys(owned).filter(k => Engine.getWeapon(k));
     const canPair = keys.length >= 2 || keys.some(k => owned[k].qty >= 2);
@@ -499,7 +501,7 @@ const Play = (() => {
         </div>`;
     }
     return `
-      <section class="cart-section pg-section pg-panel tws-panel">
+      <section class="cart-section tws-panel${opts.bare ? '' : ' pg-section pg-panel'}">
         <div class="pg-sec-head">
           <h3 class="pg-sec-title">Two-Weapon Sets${sets.length ? `<span class="pg-sec-n">${sets.length}</span>` : ''}</h3>
           <span class="pg-sec-blurb">A weapon in each hand, attacking as one. Saved sets get their own attack card on your HUD.</span>
@@ -930,5 +932,13 @@ const Play = (() => {
       a.addEventListener('click', e => { e.preventDefault(); api.gotoMarket(a.dataset.pgGoto); }));
   }
 
-  return { renderGear, renderFleet, renderCompanions };
+  // The Creation loadout draws the same switches and the same two-weapon
+  // panel as the Gear page, so the pieces it needs are shared here. The
+  // main hand and off hand picks live in this file either way.
+  const hands = {
+    get: () => ({ a: _ui.twsA, b: _ui.twsB }),
+    set: (which, key) => { _ui[which === 'a' ? 'twsA' : 'twsB'] = key; },
+    flip: () => { const a = _ui.twsA; _ui.twsA = _ui.twsB; _ui.twsB = a; },
+  };
+  return { renderGear, renderFleet, renderCompanions, placeSwitch, hudToggle, twoWeaponPanel, hands, KIND };
 })();

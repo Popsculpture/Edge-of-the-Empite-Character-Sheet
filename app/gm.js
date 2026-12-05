@@ -935,7 +935,7 @@ const GM = (() => {
       </div>
       ${_scNote ? `<div class="gm-last" role="status"><span>${esc(_scNote)}</span></div>` : ''}
       <div class="settings-section-label">Trackers<span class="sell-count">${sc.trackers.length}</span></div>
-      <div class="sc-trks">${sc.trackers.map(trackerHtml).join('') || '<div class="cart-empty">No trackers. Add a counter or a stepped track below.</div>'}</div>
+      <div class="sc-trks">${sc.trackers.map(t => trackerHtml(t)).join('') || '<div class="cart-empty">No trackers. Add a counter or a stepped track below.</div>'}</div>
       ${sc.trackers.length < Scenes.LIMITS.trackers ? `
       <div class="gm-bar">
         <span class="gm-bar-pair"><input class="contact-input" data-gm-in="sc-trk-name" maxlength="40" placeholder="New tracker: Gap, Alarm, Clues..." aria-label="New tracker's name">
