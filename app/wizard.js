@@ -35,11 +35,12 @@ const Wizard = (() => {
     // Destiny skin"). Muted is the palette's Temple Sandstone, which reads as
     // small text on the slate panels; Weathered Stone stays for borders.
     skinFad:    { skin:'fad',      title:'Force and Destiny', sub:'Seeker’s archive', bg:'#202735', surface:'#323D4D', surface2:'#2A3341', border:'#7D8791', text:'#EDE7D9', muted:'#B8A68B', accent:'#D2B16F', accentBg:'rgba(210,177,111,0.10)', accentBorder:'rgba(210,177,111,0.5)' },
-    // The Nar Shaddaa skin: a battered smuggler's datapad lit by the city's
-    // neon, with sign-strip titles, cargo barcodes and patched steel (style.css
-    // "Nar Shaddaa skin"). A setting skin, so Match the Game never picks it.
-    // How brightly its signs glow is a setting of its own (NEON_KEY).
-    skinNar:    { skin:'nar',      title:'Nar Shaddaa', sub:'Smuggler’s datapad', bg:'#1C2026', surface:'#303943', surface2:'#282F37', border:'#5C6670', text:'#E7DFCF', muted:'#B5AE9F', accent:'#E7B267', accentBg:'rgba(231,178,103,0.10)', accentBorder:'rgba(231,178,103,0.5)' },
+    // The Nar Shaddaa skin: the smugglers' moon after dark. Neon-tube panels
+    // in hot pink, cyan, gold and lime, marquee bulbs, sabacc chips and a
+    // rain-wet skyline (style.css "Nar Shaddaa skin"). A setting skin, so
+    // Match the Game never picks it. How brightly it glows and moves is a
+    // setting of its own (NEON_KEY).
+    skinNar:    { skin:'nar',      title:'Nar Shaddaa', sub:'Neon, sabacc and scum', bg:'#120A1F', surface:'#1E1330', surface2:'#170E27', border:'#54407A', text:'#F6EEFF', muted:'#C9BADF', accent:'#FF4FB0', accentBg:'rgba(255,79,176,0.13)', accentBorder:'rgba(255,79,176,0.55)' },
     // The First Order skin: an official military command terminal of black
     // armour plates, stark white light and a few decisive crimson markers
     // (style.css "First Order skin"). It replaced the older Galactic Empire
@@ -480,7 +481,7 @@ const Wizard = (() => {
           </div>
           ${fxRow('dice')}
           <div class="fx-row" data-neon-row${THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden'}>
-            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow. Heavy lights the panel edges too; Sparse keeps only the page sign, the open tab and the lamps lit</span></div>
+            <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy brings the rain and the flickering tubes; Sparse keeps the signs lit but still</span></div>
             <div class="view-toggle" data-neon-group>${NEON_LEVELS.map(l =>
               `<button class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}
             </div>

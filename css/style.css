@@ -2689,7 +2689,6 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 
 /* ── Play mode: owned-goods tabs (My Gear / Fleet / Companions) ────── */
 .play-inv {
-  max-width: 880px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -8947,182 +8946,159 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 }
 
 /* ── Nar Shaddaa skin ───────────────────────────────────────────────────────
-   A battered smuggler's datapad lit by the city around it (THEMES.skinNar in
-   wizard.js sets data-skin="nar"). Charcoal panels, worn metal and practical
-   controls; the nightlife arrives in accents: neon tubes, lit lamps and a
-   glow off the docks. Most surfaces stay dark and plain so the accents land.
-   Each colour has a job:
-     amber   the app accent: actions, selections, the open tab (--accent)
-     teal    links, navigation, focus and information
-     orchid  the city's night: a few signs and reflections, never controls
-     coral   warnings and damage (--danger)
-   Panels cut two corners and carry a neon tube along the top; section titles
-   are sign strips (bold signage caps over a glowing tube) with a faded
-   manifest barcode stamped at the end. Page headings are lit signs over a
-   strip of worn hazard tape. Scratches and faded dock paint stay on the page
-   behind the panels, and a few panels show a weld seam or patch tape at
-   their edge, never under text.
-   How brightly it all glows is Settings > Display > Neon glow (data-neon on
-   <html>): heavy (the default) lights the panel edges too, medium keeps the
-   section tubes and hover glows, sparse leaves only the page sign, the open
-   tab and the lamps lit. The levels only change the --ns-* glow values below.
-   Holograms and lightsaber switches keep their own looks. It sits last in the
-   file so it wins over the base rules it re-tunes. */
+   The smugglers' moon after dark (THEMES.skinNar in wizard.js sets
+   data-skin="nar"): casinos, crime bosses and the crews who work for them,
+   under a rain-wet skyline of lit windows and signs. Loud on purpose:
+     - Every panel is framed by a round-cornered neon tube in its own colour,
+       glowing out onto the page: hot pink, electric cyan, casino gold and
+       acid lime in turn (--ns-c on the panel). A few tubes flicker.
+     - Page headings are lit signs in bent-glass lettering (Tilt Neon),
+       framed by chasing marquee bulbs.
+     - Section titles are shop-sign capitals (Bungee) in their panel's
+       colour, led by a sabacc suit: circle, triangle or square.
+     - Numbers sit in casino chips.
+     - Buttons are neon outlines; the main action is a lit pink sign.
+   Colours with a job: pink is the app accent (actions, the open tab,
+   selections), cyan links and navigation, gold money and chips, lime good
+   news (--success), and red-orange trouble (--danger).
+   Text always sits on a dark panel or field. How much glows and moves is
+   Settings > Display > Neon glow (data-neon on <html>): heavy (the default)
+   has the rain, the breathing sky and the flickers; medium keeps smaller
+   glows and slower bulbs; sparse keeps the colours and the lit signs but
+   nothing moves. Reduced motion stops everything. Holograms and lightsaber
+   switches keep their own looks. It sits after the other game-line skins so
+   it wins over the base rules it re-tunes. */
 .fx-row[hidden] { display: none; }
 @media screen {
   html[data-skin="nar"] {
-    --ns-black: #1C2026; --ns-steel: #303943; --ns-ivory: #E7DFCF; --ns-amber: #E7B267;
-    --ns-teal: #70BDB8; --ns-orchid: #C77BAD; --ns-coral: #E47E76;
-    --ns-well: #14171B;      /* the dark recess behind readouts and fields */
-    --ns-metal: #48525C;     /* worn metal: panel and control edges */
-    --danger: #EE968E;       /* Danger Coral, lifted to read as small text on steel */
-    --success: var(--ns-teal);
-    --panel-cut: 9px; --card-cut: 6px;
-    --panel-radius: 0; --card-radius: 0; --ctl-radius: 2px; --radius: 2px;
+    --ns-pink: #FF4FB0; --ns-cyan: #2EF2FF; --ns-gold: #FFC83D; --ns-lime: #B6FF3B;
+    --ns-night: #120A1F; --ns-panel: #1E1330; --ns-well: #0D0717; --ns-line: #4A3670;
+    --ns-ivory: #F6EEFF;
+    --ns-c: var(--ns-pink);       /* the sign colour; each panel sets its own */
+    --danger: #FF7A59;
+    --success: var(--ns-lime);
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 14px; --card-radius: 10px; --ctl-radius: 8px; --radius: 8px;
     --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
-    --ns-sign: 'Big Shoulders Display', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
-    /* Glow, heavy (the default). */
-    --ns-edge: rgba(231, 178, 103, 0.85);          /* the tube along each panel's top */
-    --ns-edge-glow: rgba(231, 178, 103, 0.13);     /* its light falling down the panel */
-    --ns-edge-alt: rgba(199, 123, 173, 0.85);      /* the odd panel lit orchid */
-    --ns-edge-alt-glow: rgba(199, 123, 173, 0.13);
-    --ns-diag: rgba(231, 178, 103, 0.85);          /* the cut corner's edge */
-    --ns-tube: rgba(231, 178, 103, 0.95);          /* the tube under section titles */
-    --ns-tube-core: rgba(255, 236, 205, 0.9);
-    --ns-tube-glow: rgba(231, 178, 103, 0.24);
-    --ns-title-glow: 0 0 9px rgba(231, 178, 103, 0.35);
-    --ns-digit-glow: 0 0 8px color-mix(in srgb, currentColor 45%, transparent);
-    --ns-hover: inset 0 0 0 1px rgba(112, 189, 184, 0.75), inset 0 0 12px rgba(112, 189, 184, 0.22);
-    --ns-focus-glow: 0 0 0 1px rgba(112, 189, 184, 0.45), 0 0 12px rgba(112, 189, 184, 0.3);
-    --ns-lit: 0 0 8px rgba(231, 178, 103, 0.6);    /* text of lit things: the open tab, the switch that is on */
-    --ns-strip-glow: 0 0 10px 1px rgba(231, 178, 103, 0.55), 0 0 22px 2px rgba(199, 123, 173, 0.25);
-    --ns-card-hover: inset 0 0 0 1px rgba(199, 123, 173, 0.4), inset 0 0 16px rgba(199, 123, 173, 0.13);
-    --ns-haze-amber: rgba(231, 178, 103, 0.10);
-    --ns-haze-orchid: rgba(199, 123, 173, 0.12);
-    --ns-haze-teal: rgba(112, 189, 184, 0.07);
-    --ns-refl-amber: rgba(231, 178, 103, 0.10);
-    --ns-refl-orchid: rgba(199, 123, 173, 0.10);
-    --ns-mend: linear-gradient(transparent, transparent);  /* a repair mark; set on a few panels */
-    --ns-bar-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3ELOT 7-3F%3C/text%3E%3Cpath d='M34 1h1v12h-1zM37 1h1v12h-1zM39 1h2v12h-2zM42.5 1h1v12h-1zM45.5 1h2v12h-2zM49 1h2v12h-2zM52.5 1h3v12h-3zM56.5 1h1v12h-1zM59.5 1h2v12h-2zM62.5 1h2v12h-2zM66 1h3v12h-3zM71 1h1v12h-1zM73.5 1h3v12h-3zM78.5 1h2v12h-2zM82 1h3v12h-3zM87 1h1v12h-1zM89.5 1h3v12h-3z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
-    --ns-bar-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3EBAY 22-K%3C/text%3E%3Cpath d='M34 1h1v12h-1zM36 1h1.5v12h-1.5zM38.5 1h3v12h-3zM43 1h2v12h-2zM47 1h1v12h-1zM49 1h1.5v12h-1.5zM52 1h1.5v12h-1.5zM54.5 1h3v12h-3zM58.5 1h1v12h-1zM61 1h2v12h-2zM65 1h1.5v12h-1.5zM67.5 1h1.5v12h-1.5zM70 1h1v12h-1zM72.5 1h1v12h-1zM75 1h2v12h-2zM78 1h3v12h-3zM82.5 1h3v12h-3zM87 1h2v12h-2zM90.5 1h1.5v12h-1.5z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
-    --ns-bar-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='14' viewBox='0 0 92 14'%3E%3Ctext x='0' y='10.5' font-family='Consolas,monospace' font-size='8.5' letter-spacing='.5' fill='%23E7DFCF' fill-opacity='.42'%3EMNF 0419%3C/text%3E%3Cpath d='M34 1h3v12h-3zM38.5 1h2v12h-2zM41.5 1h1.5v12h-1.5zM44.5 1h1v12h-1zM47 1h2v12h-2zM51 1h1v12h-1zM54 1h1v12h-1zM56.5 1h1v12h-1zM58.5 1h3v12h-3zM62.5 1h2v12h-2zM65.5 1h1.5v12h-1.5zM68.5 1h1v12h-1zM71.5 1h3v12h-3zM76.5 1h3v12h-3zM81.5 1h2v12h-2zM84.5 1h1v12h-1zM86.5 1h1v12h-1zM88.5 1h2v12h-2zM91.5 1h2v12h-2z' fill='%23E7DFCF' fill-opacity='.3'/%3E%3C/svg%3E");
-    --ns-scratch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cpath d='M288.8 100l23.8 8.2M375.6 49.7l50 -0.5M267.5 387.3l10.5 13M406.9 237.4l18 2.8M87.8 237.1l24.4 32M299.9 209.2l46.2 -19.9M54.9 288.9l45.8 16.4M361.8 417l-3.7 27.1M104.2 305.6l17.8 6.2M170.1 372.5l36.5 1.9M308.7 140.7l16.8 3.3M130.9 413.9l-8.1 47.4M385.7 83.8l30.6 3.9M234.1 324l15.4 6.3M187.6 69.8l4 33.6M212.8 318l3.4 8.5M125.5 227.5l10.6 18.5M99 277l43.5 -2.7M345.6 384.5l-5 51.9M10.6 320l8.5 48.6M15.5 57.1l11.1 -4.3M4 254.1l13.1 5.4M84.9 283.5l52.4 -11.9M177.5 283l26.4 6.4M25.7 96.7l-0.1 15M388.7 213.7l33.8 -11.6M71.6 32.8l14.9 30.1M201.9 417.4l20.9 -8.1M1.7 2.6l18.7 -1.4M388.1 326.5l46.1 10.8M404.2 336.4l2.9 23.8M170.9 208.7l10.8 39.7M279.3 265.8l2.9 46.8M415.1 184l14.3 50.9M150.3 33.3l15.8 37.4M310 401.2l18.4 4.7M335.4 43.7l-3.7 37M298.8 225.1l10.4 32.3M367 113.6l25.8 4.2M78.8 247.4l21.8 40.3M142 286.8l21 7.2M386.8 0.6l8.5 -2.8M291 377.1l49.5 -14.5M293.9 73.6l4.9 7.2M341 248.5l22.7 5.1M300.2 401.1l9.6 42.7' stroke='%23E7DFCF' stroke-opacity='.07' stroke-width='.7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    --ns-dock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Cdefs%3E%3Cmask id='w'%3E%3Crect width='520' height='520' fill='%23fff'/%3E%3Cg fill='%23000'%3E%3Ccircle cx='365.3' cy='381.5' r='7.4'/%3E%3Ccircle cx='52.1' cy='23.6' r='7.5'/%3E%3Ccircle cx='116.9' cy='302.2' r='4.3'/%3E%3Ccircle cx='116' cy='322.4' r='7.7'/%3E%3Ccircle cx='422.7' cy='124.5' r='10.1'/%3E%3Ccircle cx='27.4' cy='359.2' r='5.7'/%3E%3Ccircle cx='411.8' cy='343' r='9.2'/%3E%3Ccircle cx='54.4' cy='478.1' r='6.5'/%3E%3Ccircle cx='427.9' cy='221' r='9.8'/%3E%3Ccircle cx='411.1' cy='378.1' r='10.2'/%3E%3Ccircle cx='446.2' cy='98.9' r='8.5'/%3E%3Ccircle cx='80.4' cy='65.1' r='10.5'/%3E%3Ccircle cx='496.5' cy='29.4' r='2.7'/%3E%3Ccircle cx='136.2' cy='489.2' r='9.8'/%3E%3Ccircle cx='497.4' cy='144.1' r='3.8'/%3E%3Ccircle cx='15.5' cy='244.3' r='7'/%3E%3Ccircle cx='73.6' cy='168' r='6.3'/%3E%3Ccircle cx='117.9' cy='28.6' r='2.4'/%3E%3Ccircle cx='48.6' cy='327.3' r='6.2'/%3E%3Ccircle cx='420.2' cy='378.6' r='6.6'/%3E%3Ccircle cx='364.2' cy='201.8' r='7.5'/%3E%3Ccircle cx='501.9' cy='400.7' r='10.7'/%3E%3Ccircle cx='370' cy='313.8' r='9.2'/%3E%3Ccircle cx='89' cy='34' r='8.5'/%3E%3Ccircle cx='336.3' cy='224.2' r='6.9'/%3E%3Ccircle cx='201.2' cy='257.1' r='3.1'/%3E%3Ccircle cx='34.5' cy='41.2' r='5.2'/%3E%3Ccircle cx='179.2' cy='104.1' r='7.8'/%3E%3Ccircle cx='65.2' cy='27.1' r='2'/%3E%3Ccircle cx='434.6' cy='452.1' r='2.4'/%3E%3Ccircle cx='399.4' cy='165.5' r='5.6'/%3E%3Ccircle cx='472.3' cy='414.3' r='2.1'/%3E%3Ccircle cx='516.5' cy='106.9' r='7.8'/%3E%3Ccircle cx='222.3' cy='17.3' r='3.6'/%3E%3Ccircle cx='392.8' cy='392' r='4.2'/%3E%3Ccircle cx='445.9' cy='423' r='4.9'/%3E%3Ccircle cx='238.8' cy='155.4' r='4.3'/%3E%3Ccircle cx='458.4' cy='452.4' r='8.1'/%3E%3Ccircle cx='259.2' cy='450.7' r='9.4'/%3E%3Ccircle cx='422.8' cy='395.6' r='10.7'/%3E%3Ccircle cx='359.5' cy='148.4' r='8.4'/%3E%3Ccircle cx='168.6' cy='449.3' r='3.5'/%3E%3Ccircle cx='439.6' cy='342.4' r='9.3'/%3E%3Ccircle cx='242.8' cy='413.8' r='9.5'/%3E%3Ccircle cx='22.1' cy='120.5' r='3.8'/%3E%3Ccircle cx='12.1' cy='300.3' r='9.3'/%3E%3Ccircle cx='326.1' cy='443.8' r='9.8'/%3E%3Ccircle cx='423' cy='107.9' r='7.1'/%3E%3Ccircle cx='239.1' cy='200.8' r='6.8'/%3E%3Ccircle cx='390.6' cy='269.2' r='5.5'/%3E%3Ccircle cx='259.8' cy='127.3' r='8.3'/%3E%3Ccircle cx='401.3' cy='154.6' r='4.3'/%3E%3Ccircle cx='319.3' cy='286.9' r='10.4'/%3E%3Ccircle cx='295.5' cy='164.5' r='7.4'/%3E%3Ccircle cx='298.3' cy='330.6' r='7.1'/%3E%3Ccircle cx='84' cy='108.5' r='3.1'/%3E%3Ccircle cx='173.4' cy='329.7' r='9.9'/%3E%3Ccircle cx='334.9' cy='202.4' r='5.1'/%3E%3Ccircle cx='207.1' cy='65.3' r='3.4'/%3E%3Ccircle cx='27.6' cy='247.6' r='5.4'/%3E%3Ccircle cx='47.5' cy='329.8' r='5.6'/%3E%3Ccircle cx='237.9' cy='51.8' r='9.6'/%3E%3Ccircle cx='142.6' cy='157.8' r='3.1'/%3E%3Ccircle cx='105.5' cy='227.4' r='3.8'/%3E%3Ccircle cx='316' cy='300.6' r='8.8'/%3E%3Ccircle cx='408' cy='256' r='9.8'/%3E%3Ccircle cx='355.9' cy='62.7' r='7.6'/%3E%3Ccircle cx='382.9' cy='463.3' r='7.2'/%3E%3Ccircle cx='503' cy='151.1' r='11'/%3E%3Ccircle cx='19.5' cy='53.7' r='4.8'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg mask='url(%23w)' fill='none' stroke='%23E7B267' stroke-opacity='.055'%3E%3Ccircle cx='260' cy='260' r='210' stroke-width='16'/%3E%3Ccircle cx='260' cy='260' r='176' stroke-width='3' stroke-dasharray='22 14'/%3E%3C/g%3E%3Cg mask='url(%23w)' fill='%23E7B267' fill-opacity='.05'%3E%3Ctext x='260' y='318' text-anchor='middle' font-family='Impact,'Arial Black',sans-serif' font-size='170' letter-spacing='8'%3E77%3C/text%3E%3Cpath d='M180 380l20 0 30 30-30 30-20 0 30-30zM235 380l20 0 30 30-30 30-20 0 30-30zM290 380l20 0 30 30-30 30-20 0 30-30z'/%3E%3C/g%3E%3C/svg%3E");
-    --ns-weld: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='72' viewBox='0 0 8 72'%3E%3Cg fill='%238A8F92' fill-opacity='.55' stroke='%231C2026' stroke-opacity='.7' stroke-width='.6'%3E%3Cellipse cx='4' cy='3' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='6.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='9.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='12.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='15.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='19' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='22.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='25.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='28.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='31.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='35' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='38.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='41.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='44.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='47.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='51' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='54.2' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='57.4' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='60.6' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='63.8' rx='3.2' ry='2.1'/%3E%3Cellipse cx='4' cy='67' rx='3.2' ry='2.1'/%3E%3C/g%3E%3Cpath d='M4 2v68' stroke='%23C9B48E' stroke-opacity='.25' stroke-width='.8'/%3E%3C/svg%3E");
-    --ns-tape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M1 1.2l2 .8 1.6-.9 1.8.7L8 1h26l1.7.9 1.5-.8 1.8.8L40 1.6v8.8l-1.6.9-1.7-.8-1.6.9L34 11H8l-1.7-.9-1.6.8-1.7-.9L1 10.6z' fill='%238E8A80' fill-opacity='.72'/%3E%3Cpath d='M8 3.5h24M8 7.5h24' stroke='%23E7DFCF' stroke-opacity='.12' stroke-width='.6'/%3E%3C/svg%3E");
-    --ns-wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='9' viewBox='0 0 160 9'%3E%3Cg fill='%231C2026' fill-opacity='.8'%3E%3Crect x='0' y='3.1' width='2.6' height='1.1' rx='.6'/%3E%3Crect x='137.7' y='2.9' width='3.6' height='2.2' rx='.6'/%3E%3Crect x='75.6' y='2' width='2.1' height='2.8' rx='.6'/%3E%3Crect x='22.5' y='2.7' width='3.9' height='3.1' rx='.6'/%3E%3Crect x='61.2' y='0.6' width='2.1' height='2.8' rx='.6'/%3E%3Crect x='94.8' y='3.9' width='3.4' height='1.6' rx='.6'/%3E%3Crect x='49.3' y='5.6' width='1.1' height='1.5' rx='.6'/%3E%3Crect x='92.2' y='5' width='1.1' height='2' rx='.6'/%3E%3Crect x='141.9' y='3.7' width='1.5' height='2.5' rx='.6'/%3E%3Crect x='153.4' y='2.2' width='5.5' height='1' rx='.6'/%3E%3Crect x='114.8' y='5.7' width='5.7' height='1.7' rx='.6'/%3E%3Crect x='26.7' y='5.6' width='5.7' height='2.8' rx='.6'/%3E%3Crect x='160' y='5.6' width='3.2' height='1.6' rx='.6'/%3E%3C/g%3E%3C/svg%3E");
-    scrollbar-color: #5C6670 #1C2026;
+    --ns-neon: 'Tilt Neon', 'Segoe UI', system-ui, sans-serif;
+    --ns-sign: 'Bungee', 'Arial Black', 'Segoe UI', system-ui, sans-serif;
+    /* A marquee bulb, lit and unlit. */
+    --ns-bulb: radial-gradient(circle, #FFFBE8 0 1.5px, var(--ns-gold) 2.3px, rgba(255, 200, 61, 0.4) 3.4px, transparent 5px);
+    --ns-bulb-off: radial-gradient(circle, #7A5A2A 0 1.6px, rgba(122, 90, 42, 0.5) 2.4px, transparent 3px);
+    --ns-skyline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='460' viewBox='0 0 1400 460' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3Cfilter id='b' x='-50%' y='-50%' width='200%' height='200%'%3E%3CfeGaussianBlur stdDeviation='4'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-20 460V133.2H-10.2V115.2H19.2V133.2H29V460ZM39 460V261H98.1V218.4H100.1V261H157V460ZM162.6 460V156.6H222.9V86.3H224.9V156.6H286.5V460ZM293.3 460V153.3H402V460ZM414.8 460V162.3H474.5V460ZM481.1 460V254.4H496.9V236.4H544.2V254.4H532.9V200.9H534.9V254.4H560V460ZM569.2 460V184.1H652.3V460ZM664 460V234.2H684.6V216.2H746.5V234.2H767.1V460ZM774.4 460V246.4H794.5V228.4H854.8V246.4H874.9V460ZM880.2 460V148.4H1001.5V460ZM1011.7 460V133.3H1034.3V115.3H1102.2V133.3H1086.6V62H1088.6V133.3H1124.9V460ZM1136.6 460V220.1H1232.9V460ZM1244.4 460V199.4H1308.1V460ZM1316.1 460V211.6H1375.2V165.8H1377.2V211.6H1435V460Z' fill='%231C0F31'/%3E%3Cpath d='M-13 201.2h5v6h-5zM68 385h5v6h-5zM235.6 378.6h5v6h-5zM388.3 445.3h5v6h-5zM631.2 280.1h5v6h-5zM836.4 370.4h5v6h-5zM953.2 356.4h5v6h-5zM1084.7 243.3h5v6h-5zM1018.7 299.3h5v6h-5zM1018.7 425.3h5v6h-5zM1165.6 344.1h5v6h-5zM1187.6 414.1h5v6h-5zM1284.4 337.4h5v6h-5zM1345.1 293.6h5v6h-5zM1334.1 419.6h5v6h-5zM1411.1 447.6h5v6h-5z' fill='%232EF2FF' fill-opacity='0.45'/%3E%3Cpath d='M-2 229.2h5v6h-5zM123 371h5v6h-5zM112 441h5v6h-5zM180.6 224.6h5v6h-5zM344.3 249.3h5v6h-5zM366.3 277.3h5v6h-5zM421.8 440.3h5v6h-5zM543.1 280.4h5v6h-5zM510.1 392.4h5v6h-5zM609.2 420.1h5v6h-5zM682 260.2h5v6h-5zM704 358.2h5v6h-5zM1018.7 159.3h5v6h-5zM1018.7 257.3h5v6h-5zM1165.6 274.1h5v6h-5zM1176.6 330.1h5v6h-5zM1295.4 225.4h5v6h-5zM1251.4 323.4h5v6h-5zM1273.4 449.4h5v6h-5zM1400.1 237.6h5v6h-5z' fill='%23FFC83D' fill-opacity='0.3'/%3E%3Cpath d='M-2 341.2h5v6h-5zM9 369.2h5v6h-5zM145 343h5v6h-5zM134 357h5v6h-5zM57 371h5v6h-5zM79 413h5v6h-5zM112 413h5v6h-5zM57 427h5v6h-5zM112 427h5v6h-5zM235.6 182.6h5v6h-5zM169.6 210.6h5v6h-5zM213.6 210.6h5v6h-5zM246.6 322.6h5v6h-5zM246.6 378.6h5v6h-5zM246.6 406.6h5v6h-5zM311.3 165.3h5v6h-5zM366.3 235.3h5v6h-5zM355.3 277.3h5v6h-5zM377.3 277.3h5v6h-5zM366.3 291.3h5v6h-5zM377.3 333.3h5v6h-5zM333.3 431.3h5v6h-5zM388.3 431.3h5v6h-5zM454.8 202.3h5v6h-5zM421.8 216.3h5v6h-5zM421.8 356.3h5v6h-5zM443.8 370.3h5v6h-5zM532.1 308.4h5v6h-5zM532.1 322.4h5v6h-5zM521.1 420.4h5v6h-5zM598.2 196.1h5v6h-5zM620.2 280.1h5v6h-5zM598.2 308.1h5v6h-5zM576.2 336.1h5v6h-5zM642.2 336.1h5v6h-5zM737 288.2h5v6h-5zM693 316.2h5v6h-5zM737 344.2h5v6h-5zM671 372.2h5v6h-5zM693 372.2h5v6h-5zM704 372.2h5v6h-5zM803.4 258.4h5v6h-5zM792.4 272.4h5v6h-5zM847.4 272.4h5v6h-5zM781.4 314.4h5v6h-5zM836.4 314.4h5v6h-5zM858.4 328.4h5v6h-5zM803.4 412.4h5v6h-5zM847.4 426.4h5v6h-5zM898.2 160.4h5v6h-5zM920.2 160.4h5v6h-5zM975.2 160.4h5v6h-5zM920.2 174.4h5v6h-5zM931.2 202.4h5v6h-5zM942.2 216.4h5v6h-5zM953.2 244.4h5v6h-5zM887.2 272.4h5v6h-5zM920.2 286.4h5v6h-5zM986.2 286.4h5v6h-5zM953.2 300.4h5v6h-5zM964.2 356.4h5v6h-5zM898.2 384.4h5v6h-5zM1040.7 173.3h5v6h-5zM1106.7 201.3h5v6h-5zM1084.7 215.3h5v6h-5zM1018.7 229.3h5v6h-5zM1095.7 299.3h5v6h-5zM1106.7 299.3h5v6h-5zM1018.7 341.3h5v6h-5zM1018.7 369.3h5v6h-5zM1062.7 383.3h5v6h-5zM1084.7 411.3h5v6h-5zM1209.6 246.1h5v6h-5zM1154.6 274.1h5v6h-5zM1187.6 288.1h5v6h-5zM1143.6 330.1h5v6h-5zM1154.6 372.1h5v6h-5zM1143.6 414.1h5v6h-5zM1251.4 295.4h5v6h-5zM1273.4 337.4h5v6h-5zM1251.4 365.4h5v6h-5zM1273.4 407.4h5v6h-5zM1367.1 237.6h5v6h-5zM1356.1 279.6h5v6h-5zM1389.1 279.6h5v6h-5zM1334.1 307.6h5v6h-5zM1400.1 363.6h5v6h-5zM1422.1 377.6h5v6h-5zM1411.1 405.6h5v6h-5zM1323.1 419.6h5v6h-5zM1367.1 447.6h5v6h-5z' fill='%23FFD98A' fill-opacity='0.3'/%3E%3Cpath d='M101 273h5v6h-5zM79 287h5v6h-5zM123 301h5v6h-5zM145 371h5v6h-5zM46 385h5v6h-5zM112 385h5v6h-5zM123 399h5v6h-5zM169.6 168.6h5v6h-5zM191.6 168.6h5v6h-5zM246.6 224.6h5v6h-5zM257.6 252.6h5v6h-5zM169.6 266.6h5v6h-5zM191.6 294.6h5v6h-5zM268.6 308.6h5v6h-5zM169.6 336.6h5v6h-5zM257.6 336.6h5v6h-5zM191.6 364.6h5v6h-5zM169.6 378.6h5v6h-5zM169.6 420.6h5v6h-5zM191.6 448.6h5v6h-5zM322.3 165.3h5v6h-5zM344.3 193.3h5v6h-5zM377.3 193.3h5v6h-5zM355.3 207.3h5v6h-5zM333.3 333.3h5v6h-5zM300.3 375.3h5v6h-5zM366.3 431.3h5v6h-5zM300.3 445.3h5v6h-5zM355.3 445.3h5v6h-5zM421.8 328.3h5v6h-5zM642.2 210.1h5v6h-5zM587.2 224.1h5v6h-5zM598.2 280.1h5v6h-5zM620.2 322.1h5v6h-5zM642.2 322.1h5v6h-5zM576.2 364.1h5v6h-5zM609.2 378.1h5v6h-5zM587.2 406.1h5v6h-5zM576.2 420.1h5v6h-5zM631.2 420.1h5v6h-5zM598.2 434.1h5v6h-5zM642.2 434.1h5v6h-5zM609.2 448.1h5v6h-5zM726 274.2h5v6h-5zM704 302.2h5v6h-5zM682 330.2h5v6h-5zM693 344.2h5v6h-5zM792.4 258.4h5v6h-5zM836.4 328.4h5v6h-5zM814.4 370.4h5v6h-5zM953.2 160.4h5v6h-5zM898.2 174.4h5v6h-5zM887.2 188.4h5v6h-5zM920.2 188.4h5v6h-5zM909.2 216.4h5v6h-5zM964.2 216.4h5v6h-5zM898.2 244.4h5v6h-5zM931.2 244.4h5v6h-5zM898.2 258.4h5v6h-5zM942.2 300.4h5v6h-5zM953.2 328.4h5v6h-5zM931.2 342.4h5v6h-5zM887.2 356.4h5v6h-5zM942.2 370.4h5v6h-5zM931.2 384.4h5v6h-5zM975.2 412.4h5v6h-5zM942.2 440.4h5v6h-5zM1084.7 173.3h5v6h-5zM1084.7 187.3h5v6h-5zM1040.7 257.3h5v6h-5zM1029.7 313.3h5v6h-5zM1106.7 355.3h5v6h-5zM1051.7 369.3h5v6h-5zM1018.7 383.3h5v6h-5zM1073.7 397.3h5v6h-5zM1018.7 411.3h5v6h-5zM1187.6 274.1h5v6h-5zM1209.6 274.1h5v6h-5zM1154.6 288.1h5v6h-5zM1165.6 442.1h5v6h-5zM1284.4 239.4h5v6h-5zM1284.4 379.4h5v6h-5zM1389.1 251.6h5v6h-5zM1422.1 293.6h5v6h-5zM1389.1 335.6h5v6h-5zM1356.1 391.6h5v6h-5zM1378.1 391.6h5v6h-5zM1378.1 447.6h5v6h-5z' fill='%23FFD98A' fill-opacity='0.45'/%3E%3Cpath d='M123 273h5v6h-5zM191.6 182.6h5v6h-5zM421.8 258.3h5v6h-5zM432.8 272.3h5v6h-5zM532.1 392.4h5v6h-5zM499.1 448.4h5v6h-5zM598.2 322.1h5v6h-5zM642.2 378.1h5v6h-5zM682 358.2h5v6h-5zM715 386.2h5v6h-5zM909.2 356.4h5v6h-5zM909.2 426.4h5v6h-5zM1018.7 285.3h5v6h-5zM1295.4 281.4h5v6h-5zM1389.1 405.6h5v6h-5z' fill='%232EF2FF' fill-opacity='0.3'/%3E%3Cpath d='M68 287h5v6h-5zM213.6 168.6h5v6h-5zM180.6 266.6h5v6h-5zM191.6 280.6h5v6h-5zM169.6 308.6h5v6h-5zM344.3 165.3h5v6h-5zM333.3 375.3h5v6h-5zM355.3 389.3h5v6h-5zM344.3 403.3h5v6h-5zM443.8 384.3h5v6h-5zM598.2 224.1h5v6h-5zM726 246.2h5v6h-5zM693 302.2h5v6h-5zM693 330.2h5v6h-5zM704 344.2h5v6h-5zM781.4 258.4h5v6h-5zM858.4 300.4h5v6h-5zM803.4 440.4h5v6h-5zM942.2 188.4h5v6h-5zM931.2 356.4h5v6h-5zM920.2 440.4h5v6h-5zM1095.7 313.3h5v6h-5zM1295.4 323.4h5v6h-5zM1251.4 393.4h5v6h-5zM1334.1 377.6h5v6h-5z' fill='%23B6FF3B' fill-opacity='0.3'/%3E%3Cpath d='M46 315h5v6h-5zM257.6 196.6h5v6h-5zM191.6 392.6h5v6h-5zM726 442.2h5v6h-5zM887.2 370.4h5v6h-5zM887.2 426.4h5v6h-5zM1029.7 229.3h5v6h-5zM1073.7 299.3h5v6h-5zM1356.1 349.6h5v6h-5z' fill='%23FF4FB0' fill-opacity='0.45'/%3E%3Cpath d='M145 441h5v6h-5zM180.6 182.6h5v6h-5zM246.6 196.6h5v6h-5zM169.6 238.6h5v6h-5zM202.6 252.6h5v6h-5zM202.6 336.6h5v6h-5zM322.3 249.3h5v6h-5zM300.3 277.3h5v6h-5zM388.3 417.3h5v6h-5zM521.1 364.4h5v6h-5zM931.2 272.4h5v6h-5zM1062.7 271.3h5v6h-5zM1165.6 232.1h5v6h-5zM1323.1 391.6h5v6h-5zM1378.1 419.6h5v6h-5z' fill='%23B6FF3B' fill-opacity='0.45'/%3E%3Cpath d='M180.6 252.6h5v6h-5zM213.6 350.6h5v6h-5zM180.6 406.6h5v6h-5zM322.3 193.3h5v6h-5zM333.3 361.3h5v6h-5zM499.1 392.4h5v6h-5zM499.1 406.4h5v6h-5zM748 330.2h5v6h-5zM682 428.2h5v6h-5zM986.2 244.4h5v6h-5zM887.2 300.4h5v6h-5zM1106.7 243.3h5v6h-5zM1073.7 411.3h5v6h-5zM1198.6 372.1h5v6h-5z' fill='%23FF4FB0' fill-opacity='0.3'/%3E%3Cpath d='M257.6 308.6h5v6h-5zM169.6 406.6h5v6h-5zM432.8 398.3h5v6h-5zM587.2 378.1h5v6h-5zM737 358.2h5v6h-5zM803.4 328.4h5v6h-5zM836.4 398.4h5v6h-5zM1062.7 369.3h5v6h-5zM1284.4 267.4h5v6h-5zM1262.4 351.4h5v6h-5zM1295.4 407.4h5v6h-5zM1323.1 307.6h5v6h-5z' fill='%23FFC83D' fill-opacity='0.45'/%3E%3Cpath d='M-20 460V293.2H70.7V460ZM76.9 460V283.3H97.1V265.3H158V283.3H178.3V460ZM191 460V220.6H203.7V202.6H241.7V220.6H254.4V460ZM259.2 460V301.8H311.2V460ZM316.2 460V218.5H358.3V165.3H360.3V218.5H388.5V460ZM392.8 460V364H443.1V460ZM454.7 460V335H477.6V317H546.3V335H569.2V460ZM574.2 460V328.3H663.4V460ZM675.8 460V368.6H701.7V314.5H703.7V368.6H746.1V460ZM758.2 460V351H782.9V333H857V351H881.6V460ZM887.6 460V366H970.9V460ZM977.7 460V321.8H1043.3V256.8H1045.3V321.8H1088.9V460ZM1098.3 460V318.9H1211.8V460ZM1223.8 460V295.6H1237.1V277.6H1276.9V295.6H1290.2V460ZM1300.1 460V253H1316.3V235H1365.1V253H1381.4V460ZM1389.3 460V250H1524V460Z' fill='%230B0614'/%3E%3Cpath d='M-2 305.2h5v6h-5zM20 319.2h5v6h-5zM31 417.2h5v6h-5zM127.9 309.3h5v6h-5zM149.9 323.3h5v6h-5zM94.9 365.3h5v6h-5zM160.9 365.3h5v6h-5zM138.9 379.3h5v6h-5zM138.9 407.3h5v6h-5zM149.9 407.3h5v6h-5zM83.9 421.3h5v6h-5zM94.9 435.3h5v6h-5zM209 232.6h5v6h-5zM209 274.6h5v6h-5zM209 358.6h5v6h-5zM231 386.6h5v6h-5zM242 400.6h5v6h-5zM277.2 313.8h5v6h-5zM277.2 341.8h5v6h-5zM288.2 411.8h5v6h-5zM299.2 439.8h5v6h-5zM345.2 230.5h5v6h-5zM356.2 230.5h5v6h-5zM323.2 272.5h5v6h-5zM323.2 300.5h5v6h-5zM367.2 314.5h5v6h-5zM378.2 370.5h5v6h-5zM356.2 440.5h5v6h-5zM432.8 404h5v6h-5zM399.8 432h5v6h-5zM410.8 446h5v6h-5zM549.7 361h5v6h-5zM527.7 417h5v6h-5zM549.7 445h5v6h-5zM636.2 368.3h5v6h-5zM581.2 424.3h5v6h-5zM693.8 394.6h5v6h-5zM693.8 436.6h5v6h-5zM776.2 363h5v6h-5zM787.2 377h5v6h-5zM798.2 377h5v6h-5zM842.2 433h5v6h-5zM853.2 433h5v6h-5zM864.2 433h5v6h-5zM927.6 378h5v6h-5zM960.6 434h5v6h-5zM984.7 361.8h5v6h-5zM1039.7 389.8h5v6h-5zM1039.7 417.8h5v6h-5zM1061.7 417.8h5v6h-5zM1028.7 431.8h5v6h-5zM1017.7 445.8h5v6h-5zM1116.3 386.9h5v6h-5zM1193.3 400.9h5v6h-5zM1105.3 414.9h5v6h-5zM1127.3 442.9h5v6h-5zM1252.8 419.6h5v6h-5zM1318.1 265h5v6h-5zM1307.1 279h5v6h-5zM1307.1 335h5v6h-5zM1351.1 349h5v6h-5zM1329.1 363h5v6h-5zM1351.1 419h5v6h-5zM1396.3 304h5v6h-5zM1506.3 304h5v6h-5zM1418.3 318h5v6h-5zM1495.3 360h5v6h-5zM1462.3 388h5v6h-5zM1495.3 444h5v6h-5z' fill='%23FFD98A' fill-opacity='0.5'/%3E%3Cpath d='M31 305.2h5v6h-5zM42 305.2h5v6h-5zM53 319.2h5v6h-5zM-13 347.2h5v6h-5zM9 375.2h5v6h-5zM-13 403.2h5v6h-5zM-13 417.2h5v6h-5zM-13 431.2h5v6h-5zM42 445.2h5v6h-5zM83.9 309.3h5v6h-5zM127.9 323.3h5v6h-5zM94.9 337.3h5v6h-5zM149.9 337.3h5v6h-5zM149.9 365.3h5v6h-5zM138.9 421.3h5v6h-5zM231 288.6h5v6h-5zM231 344.6h5v6h-5zM231 428.6h5v6h-5zM220 442.6h5v6h-5zM299.2 425.8h5v6h-5zM323.2 230.5h5v6h-5zM345.2 286.5h5v6h-5zM345.2 314.5h5v6h-5zM334.2 328.5h5v6h-5zM345.2 328.5h5v6h-5zM378.2 328.5h5v6h-5zM367.2 356.5h5v6h-5zM323.2 412.5h5v6h-5zM378.2 412.5h5v6h-5zM399.8 418h5v6h-5zM549.7 347h5v6h-5zM472.7 403h5v6h-5zM527.7 403h5v6h-5zM483.7 417h5v6h-5zM516.7 417h5v6h-5zM581.2 354.3h5v6h-5zM592.2 382.3h5v6h-5zM581.2 396.3h5v6h-5zM581.2 410.3h5v6h-5zM726.8 380.6h5v6h-5zM704.8 408.6h5v6h-5zM787.2 363h5v6h-5zM787.2 391h5v6h-5zM798.2 433h5v6h-5zM894.6 378h5v6h-5zM938.6 406h5v6h-5zM949.6 406h5v6h-5zM949.6 434h5v6h-5zM1061.7 403.8h5v6h-5zM1072.7 403.8h5v6h-5zM1039.7 431.8h5v6h-5zM1127.3 414.9h5v6h-5zM1274.8 363.6h5v6h-5zM1351.1 279h5v6h-5zM1307.1 321h5v6h-5zM1307.1 363h5v6h-5zM1351.1 377h5v6h-5zM1362.1 391h5v6h-5zM1318.1 405h5v6h-5zM1329.1 433h5v6h-5zM1340.1 433h5v6h-5zM1329.1 447h5v6h-5zM1484.3 262h5v6h-5zM1495.3 276h5v6h-5zM1407.3 290h5v6h-5zM1473.3 318h5v6h-5zM1506.3 332h5v6h-5zM1407.3 346h5v6h-5zM1473.3 346h5v6h-5zM1484.3 346h5v6h-5zM1462.3 360h5v6h-5zM1407.3 374h5v6h-5z' fill='%23FFD98A' fill-opacity='0.85'/%3E%3Cpath d='M-2 319.2h5v6h-5zM20 431.2h5v6h-5zM149.9 295.3h5v6h-5zM138.9 351.3h5v6h-5zM160.9 351.3h5v6h-5zM105.9 449.3h5v6h-5zM198 232.6h5v6h-5zM288.2 355.8h5v6h-5zM266.2 425.8h5v6h-5zM356.2 244.5h5v6h-5zM432.8 376h5v6h-5zM494.7 361h5v6h-5zM494.7 445h5v6h-5zM592.2 340.3h5v6h-5zM636.2 340.3h5v6h-5zM704.8 380.6h5v6h-5zM809.2 419h5v6h-5zM927.6 420h5v6h-5zM938.6 448h5v6h-5z' fill='%23FF4FB0' fill-opacity='0.85'/%3E%3Cpath d='M9 319.2h5v6h-5zM378.2 398.5h5v6h-5zM682.8 436.6h5v6h-5zM831.2 363h5v6h-5zM1006.7 417.8h5v6h-5zM1351.1 447h5v6h-5z' fill='%23FF4FB0' fill-opacity='0.5'/%3E%3Cpath d='M42 319.2h5v6h-5zM-2 389.2h5v6h-5zM209 288.6h5v6h-5zM266.2 327.8h5v6h-5zM334.2 384.5h5v6h-5zM421.8 376h5v6h-5zM472.7 445h5v6h-5zM820.2 391h5v6h-5zM905.6 420h5v6h-5zM1171.3 330.9h5v6h-5zM1274.8 349.6h5v6h-5zM1318.1 307h5v6h-5zM1318.1 349h5v6h-5zM1362.1 405h5v6h-5zM1440.3 360h5v6h-5z' fill='%232EF2FF' fill-opacity='0.85'/%3E%3Cpath d='M-2 347.2h5v6h-5zM53 389.2h5v6h-5zM242 232.6h5v6h-5zM432.8 418h5v6h-5zM472.7 347h5v6h-5zM472.7 417h5v6h-5zM461.7 431h5v6h-5zM505.7 445h5v6h-5zM715.8 380.6h5v6h-5zM1017.7 431.8h5v6h-5zM1160.3 386.9h5v6h-5zM1241.8 377.6h5v6h-5zM1362.1 307h5v6h-5zM1307.1 447h5v6h-5zM1418.3 262h5v6h-5zM1396.3 276h5v6h-5zM1473.3 360h5v6h-5zM1451.3 416h5v6h-5z' fill='%23FFC83D' fill-opacity='0.5'/%3E%3Cpath d='M20 445.2h5v6h-5zM242 386.6h5v6h-5zM367.2 230.5h5v6h-5zM682.8 380.6h5v6h-5zM995.7 347.8h5v6h-5zM1362.1 335h5v6h-5zM1318.1 433h5v6h-5zM1484.3 444h5v6h-5z' fill='%232EF2FF' fill-opacity='0.5'/%3E%3Cpath d='M160.9 309.3h5v6h-5zM266.2 313.8h5v6h-5zM461.7 417h5v6h-5zM549.7 417h5v6h-5zM776.2 405h5v6h-5zM995.7 389.8h5v6h-5zM1149.3 428.9h5v6h-5zM1506.3 402h5v6h-5z' fill='%23B6FF3B' fill-opacity='0.5'/%3E%3Cpath d='M149.9 393.3h5v6h-5zM94.9 407.3h5v6h-5zM277.2 397.8h5v6h-5zM334.2 272.5h5v6h-5zM527.7 375h5v6h-5zM614.2 424.3h5v6h-5zM1171.3 358.9h5v6h-5zM1241.8 307.6h5v6h-5zM1495.3 332h5v6h-5zM1396.3 444h5v6h-5zM1407.3 444h5v6h-5z' fill='%23B6FF3B' fill-opacity='0.85'/%3E%3Cpath d='M220 302.6h5v6h-5zM209 344.6h5v6h-5zM421.8 404h5v6h-5zM864.2 377h5v6h-5zM787.2 405h5v6h-5zM984.7 333.8h5v6h-5zM1006.7 445.8h5v6h-5zM1340.1 405h5v6h-5zM1462.3 374h5v6h-5z' fill='%23FFC83D' fill-opacity='0.85'/%3E%3Cg fill='none' stroke='%23FF4FB0'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='71.7' y='313.2' width='12' height='55.1' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='71.7' y='313.2' width='12' height='55.1' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%232EF2FF'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='210.4' y='194.5' width='55.4' height='11' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='210.4' y='194.5' width='55.4' height='11' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23FFC83D'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Ccircle cx='414.5' cy='287.8' r='13'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Ccircle cx='414.5' cy='287.8' r='13'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23B6FF3B'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='520.7' y='308.5' width='12' height='80' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='520.7' y='308.5' width='12' height='80' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23FF4FB0'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='705.3' y='324.1' width='50' height='11' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='705.3' y='324.1' width='50' height='11' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%232EF2FF'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Ccircle cx='847.5' cy='201.4' r='13'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Ccircle cx='847.5' cy='201.4' r='13'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23FFC83D'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='1007.6' y='280.1' width='12' height='65.7' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='1007.6' y='280.1' width='12' height='65.7' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23B6FF3B'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Crect x='1149' y='206.1' width='50.8' height='11' rx='5'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Crect x='1149' y='206.1' width='50.8' height='11' rx='5'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23FF4FB0'%3E%3Cg stroke-width='7' stroke-opacity='.35' filter='url(%23b)'%3E%3Ccircle cx='1318' cy='190.1' r='13'/%3E%3C/g%3E%3Cg stroke-width='2.2' stroke-opacity='.9'%3E%3Ccircle cx='1318' cy='190.1' r='13'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    --ns-rain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath d='M146.6 29.4l-5.5 25M157.6 37.3l-2.6 11.9M102 31.8l-3.7 16.6M113.5 97.5l-5.6 25.3M136.7 85.5l-2 9.1M136.5 61.3l-4.3 19.7M178.5 57.9l-2 9.1M58.9 151.1l-3 13.8M154.9 6l-5 22.9M129.5 61l-5.3 24M149.3 169.5l-3.8 17.1M140.1 150.6l-5.2 23.5M135 86.3l-3.1 14.3M154.3 142.7l-5.1 23M77.3 25.9l-2.7 12.4M48.3 44.8l-4.2 19.1M119.9 158.9l-4.2 18.9M97.5 80.8l-4.1 18.6M6 20.4l-5.7 25.7M169.9 45.4l-4.5 20.5M46.9 95.3l-5.9 26.7M30.7 30.8l-2.1 9.7M126.5 78.2l-2 9.1M170 70.5l-5.1 23.2M121.4 110.9l-4.7 21.4M142.9 141.2l-4.5 20.5' stroke='%23CFF6FF' stroke-opacity='.16' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E");
+    scrollbar-color: #FF4FB0 #120A1F;
   }
-  /* Medium: the panel edges go dark; the section tubes and hover glows stay. */
-  html[data-skin="nar"][data-neon="medium"] {
-    --ns-edge: rgba(231, 178, 103, 0.38); --ns-edge-glow: transparent;
-    --ns-edge-alt: var(--ns-edge); --ns-edge-alt-glow: transparent;
-    --ns-diag: rgba(231, 178, 103, 0.38);
-    --ns-tube-glow: rgba(231, 178, 103, 0.16);
-    --ns-title-glow: none;
-    --ns-digit-glow: 0 0 6px color-mix(in srgb, currentColor 30%, transparent);
-    --ns-card-hover: inset 0 0 0 1px rgba(199, 123, 173, 0.3);
-    --ns-strip-glow: 0 0 8px rgba(231, 178, 103, 0.4);
-    --ns-haze-amber: rgba(231, 178, 103, 0.07); --ns-haze-orchid: rgba(199, 123, 173, 0.08); --ns-haze-teal: rgba(112, 189, 184, 0.05);
-    --ns-refl-amber: rgba(231, 178, 103, 0.06); --ns-refl-orchid: rgba(199, 123, 173, 0.06);
-  }
-  /* Sparse: the signs are switched off but for the page sign, the open tab
-     and the lamps. The tubes show as unlit glass. */
-  html[data-skin="nar"][data-neon="sparse"] {
-    --ns-edge: rgba(231, 223, 207, 0.10); --ns-edge-glow: transparent;
-    --ns-edge-alt: var(--ns-edge); --ns-edge-alt-glow: transparent;
-    --ns-diag: var(--ns-metal);
-    --ns-tube: rgba(231, 178, 103, 0.38); --ns-tube-core: rgba(231, 178, 103, 0.38); --ns-tube-glow: transparent;
-    --ns-title-glow: none;
-    --ns-digit-glow: none;
-    --ns-hover: inset 0 0 0 1px rgba(112, 189, 184, 0.75);
-    --ns-focus-glow: 0 0 0 1px rgba(112, 189, 184, 0.45);
-    --ns-card-hover: none;
-    --ns-strip-glow: none;
-    --ns-haze-amber: rgba(231, 178, 103, 0.045); --ns-haze-orchid: rgba(199, 123, 173, 0.05); --ns-haze-teal: transparent;
-    --ns-refl-amber: transparent; --ns-refl-orchid: transparent;
-  }
-  html[data-skin="nar"] ::selection { background: var(--ns-amber); color: var(--ns-black); }
+  html[data-skin="nar"] ::selection { background: var(--ns-pink); color: var(--ns-night); }
 
-  /* The page: a dock at night. An orchid sign glows off the top right, dock
-     lights warm the bottom left, and their colours run down the wet deck in
-     two streaks. Faded bay paint lies in the lower corner, under fine
-     scratches; the starfield barely shows through the haze. */
+  /* The night: a violet sky going magenta at the horizon, the skyline of
+     lit towers and hung signs along the bottom, pink and cyan light
+     pooling off the street. A glow breathes over it and rain falls in
+     front (both on <html>'s own pseudo-elements, behind the page). */
   html[data-skin="nar"] body {
+    background-color: var(--ns-night);
     background-image:
-      radial-gradient(ellipse 55% 42% at 100% 0%, var(--ns-haze-orchid), transparent 70%),
-      radial-gradient(ellipse 50% 45% at 0% 100%, var(--ns-haze-amber), transparent 70%),
-      radial-gradient(ellipse 30% 25% at 82% 100%, var(--ns-haze-teal), transparent 70%),
-      radial-gradient(ellipse 2.5% 24% at 14% 100%, var(--ns-refl-amber), transparent),
-      radial-gradient(ellipse 2% 20% at 90% 100%, var(--ns-refl-orchid), transparent),
-      radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.45)),
-      var(--ns-dock),
-      var(--ns-scratch);
-    background-size: auto, auto, auto, auto, auto, auto, 520px 520px, 420px 420px;
-    background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, right -130px bottom -150px, 0 0;
-    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+      radial-gradient(ellipse 55% 38% at 12% 100%, rgba(255, 79, 176, 0.24), transparent 70%),
+      radial-gradient(ellipse 45% 34% at 88% 100%, rgba(46, 242, 255, 0.16), transparent 70%),
+      linear-gradient(90deg, transparent calc(50% - 620px), rgba(18, 10, 31, 0.7) calc(50% - 560px), rgba(18, 10, 31, 0.7) calc(50% + 560px), transparent calc(50% + 620px)),
+      var(--ns-skyline),
+      linear-gradient(180deg, #0A0614 0%, #170A2B 40%, #33103F 78%, #4A1342 100%);
+    background-size: auto, auto, 100% 480px, 1400px 460px, auto;
+    background-position: 0 0, 0 0, center bottom, center bottom, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
     background-attachment: fixed;
   }
-  /* On a phone the bay paint would sit behind the panels: keep the rest. */
-  html.vp-mobile[data-skin="nar"] body { background-size: auto, auto, auto, auto, auto, auto, 0 0, 420px 420px; }
-  html[data-skin="nar"] body::before { opacity: 0.1; }
+  /* Page text never sits on a lit window: the skyline dims behind the
+     content column (all of a phone's width) and stays bright beside it. */
+  html.vp-mobile[data-skin="nar"] body { background-size: auto, auto, 100% 300px, 840px 276px, auto; }
+  html[data-skin="nar"] body::before { opacity: 0.3; }
+  html[data-skin="nar"]::before, html[data-skin="nar"]::after {
+    content: ''; position: fixed; z-index: -1; pointer-events: none;
+  }
+  html[data-skin="nar"]::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 45% at 30% 100%, rgba(255, 79, 176, 0.2), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 78% 8%, rgba(138, 92, 255, 0.18), transparent 70%);
+    animation: ns-breathe 8s ease-in-out infinite alternate;
+  }
+  html[data-skin="nar"]::after {
+    inset: -180px -40px 0 0;
+    background: var(--ns-rain) 0 0 / 180px 180px;
+    animation: ns-rain 0.6s linear infinite;
+  }
+  @keyframes ns-breathe { from { opacity: 0.35; } to { opacity: 1; } }
+  @keyframes ns-rain { to { transform: translate(-39.6px, 180px); } }
 
-  /* The top bar: a dark cowling, closed by a neon tube that runs amber into
-     orchid. */
-  html[data-skin="nar"] #site-header { background: linear-gradient(180deg, #121519, #1A1E24); border-bottom-color: #0F1215; }
-  html[data-skin="nar"] #progress-track { background: #1A1E24; border-bottom: 0; position: relative; }
+  /* The top bar: a dark awning over a strip of neon that runs through all
+     four sign colours. */
+  html[data-skin="nar"] #site-header {
+    background: linear-gradient(100deg, #1B0B2F, #2C0E3C 55%, #10183A);
+    border-bottom-color: #0A0614;
+  }
+  html[data-skin="nar"] #progress-track { background: #140A24; border-bottom: 0; position: relative; }
   html[data-skin="nar"] #progress-track::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; pointer-events: none; border-radius: 1px;
-    background: linear-gradient(90deg, rgba(231, 178, 103, 0.15), var(--ns-amber) 12%, var(--ns-amber) 62%, var(--ns-orchid) 88%, rgba(199, 123, 173, 0.15));
-    box-shadow: var(--ns-strip-glow);
+    content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; pointer-events: none; border-radius: 2px;
+    background: linear-gradient(90deg, var(--ns-pink), var(--ns-gold) 33%, var(--ns-lime) 66%, var(--ns-cyan));
+    box-shadow: 0 0 8px 1px rgba(255, 79, 176, 0.55), 0 0 22px 3px rgba(46, 242, 255, 0.25);
   }
-  html[data-skin="nar"][data-neon="sparse"] #progress-track::after { opacity: 0.4; }
-  html[data-skin="nar"] .site-title {
-    font-family: var(--ns-sign); font-weight: 800; font-size: 1.45rem; letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--ns-amber); text-shadow: var(--ns-title-glow);
-  }
+  html[data-skin="nar"] .site-title { font-family: var(--ns-neon); font-weight: 400; font-size: 1.6rem; letter-spacing: 0.06em; color: #FFE0F2; text-shadow: 0 0 4px var(--ns-pink), 0 0 14px var(--ns-pink); }
   html[data-skin="nar"] .site-specs { color: var(--muted); letter-spacing: 0.06em; }
 
-  /* Main tabs: stencilled caps. The open one is lit: amber text over a
-     glowing bar, with a lamp before its name. Teal on hover, for navigation. */
+  /* Main tabs: the open one is a lit pink sign with a lamp before it;
+     hovering lights cyan, for navigation. */
   html[data-skin="nar"] .progress-step {
     font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; color: var(--muted);
     border-bottom: 2px solid transparent;
   }
   html[data-skin="nar"] .progress-step.active {
-    color: var(--ns-amber); border-bottom-color: var(--ns-amber);
-    background-image: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(231, 178, 103, 0.16), transparent);
-    text-shadow: 0 0 8px rgba(231, 178, 103, 0.6);
+    color: #FFE0F2; border-bottom-color: var(--ns-pink);
+    background-image: radial-gradient(ellipse 65% 110% at 50% 100%, rgba(255, 79, 176, 0.3), transparent);
+    text-shadow: 0 0 6px var(--ns-pink), 0 0 14px rgba(255, 79, 176, 0.7);
   }
   html[data-skin="nar"] .progress-step.active::before {
-    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 7px; vertical-align: 1px; border-radius: 50%;
-    background: #FFE3B5; box-shadow: 0 0 4px 1px rgba(231, 178, 103, 0.9), 0 0 10px 2px rgba(231, 178, 103, 0.45);
+    content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: 1px; border-radius: 50%;
+    background: #FFE0F2; box-shadow: 0 0 4px 1px var(--ns-pink), 0 0 10px 3px rgba(255, 79, 176, 0.6);
   }
-  html[data-skin="nar"] .progress-step.clickable:hover { color: var(--ns-teal); border-bottom-color: rgba(112, 189, 184, 0.6); }
-  html[data-skin="nar"] .progress-step.active.clickable:hover { color: var(--ns-amber); border-bottom-color: var(--ns-amber); }
+  html[data-skin="nar"] .progress-step.clickable:hover { color: var(--ns-cyan); border-bottom-color: var(--ns-cyan); text-shadow: 0 0 8px rgba(46, 242, 255, 0.6); }
+  html[data-skin="nar"] .progress-step.active.clickable:hover { color: #FFE0F2; border-bottom-color: var(--ns-pink); text-shadow: 0 0 6px var(--ns-pink), 0 0 14px rgba(255, 79, 176, 0.7); }
 
-  /* Page headings: a lit sign that flickers on, over a strip of worn hazard
-     tape and a short orchid tube from the club next door. */
-  html[data-skin="nar"] .step-header { position: relative; padding-bottom: 16px; margin-bottom: 26px; }
+  /* Page headings: a casino sign. Bent-glass lettering that flickers on,
+     in a dark box framed by marquee bulbs that chase round clockwise. */
+  html[data-skin="nar"] .step-header {
+    position: relative; padding: 20px 28px 18px; margin-bottom: 26px; border-radius: 12px;
+    background:
+      radial-gradient(ellipse 80% 130% at 50% 0%, rgba(255, 79, 176, 0.2), transparent 70%),
+      linear-gradient(180deg, #24103C, #150A26);
+    border: 2px solid #5A3A1E;
+    box-shadow: 0 0 0 1px #0A0614, 0 10px 30px -10px rgba(255, 79, 176, 0.45), inset 0 0 0 1px rgba(255, 200, 61, 0.25);
+  }
+  html[data-skin="nar"] .step-header::before {
+    content: ''; position: absolute; inset: 2px; pointer-events: none; border-radius: 9px;
+    background:
+      var(--ns-bulb) 0 0 / 36px 10px repeat-x,
+      var(--ns-bulb) 0 100% / 36px 10px repeat-x,
+      var(--ns-bulb) 0 0 / 10px 36px repeat-y,
+      var(--ns-bulb) 100% 0 / 10px 36px repeat-y,
+      var(--ns-bulb-off) 0 0 / 12px 10px repeat-x,
+      var(--ns-bulb-off) 0 100% / 12px 10px repeat-x,
+      var(--ns-bulb-off) 0 0 / 10px 12px repeat-y,
+      var(--ns-bulb-off) 100% 0 / 10px 12px repeat-y;
+    animation: ns-chase 1.2s steps(3) infinite;
+  }
+  @keyframes ns-chase {
+    from { background-position: 0 0, 0 100%, 0 0, 100% 0, 0 0, 0 100%, 0 0, 100% 0; }
+    to   { background-position: 36px 0, -36px 100%, 0 -36px, 100% 36px, 0 0, 0 100%, 0 0, 100% 0; }
+  }
   html[data-skin="nar"] .step-header h2 {
-    font-family: var(--ns-sign); font-size: 2.15rem; font-weight: 800; line-height: 1.05;
-    text-transform: uppercase; letter-spacing: 0.06em; color: #F8DCAE;
-    text-shadow: 0 0 1px #FFF1D8, 0 0 8px rgba(231, 178, 103, 0.75), 0 0 22px rgba(231, 178, 103, 0.42), 0 0 44px rgba(231, 178, 103, 0.18);
+    position: relative; font-family: var(--ns-neon); font-size: 2.6rem; font-weight: 400; line-height: 1.05;
+    letter-spacing: 0.03em; color: #FFE6F5;
+    text-shadow: 0 0 2px #FFFFFF, 0 0 8px var(--ns-pink), 0 0 18px var(--ns-pink), 0 0 40px rgba(255, 79, 176, 0.6);
   }
   html[data-skin="nar"]:not([data-neon="sparse"]) .step-header h2 { animation: ns-sign-on 1.1s linear 1 both; }
   html[data-skin="nar"] .step-header h2 .rule-link { text-shadow: none; font-family: var(--font-display); }
-  html[data-skin="nar"] .step-header::after {
-    content: ''; position: absolute; left: 0; bottom: -1px; width: 150px; height: 9px; pointer-events: none;
-    background: var(--ns-wear) 0 0 / 160px 9px no-repeat,
-                repeating-linear-gradient(-45deg, rgba(231, 178, 103, 0.85) 0 8px, #16191E 8px 16px);
-    opacity: 0.85;
-  }
-  html[data-skin="nar"] .step-header::before {
-    content: ''; position: absolute; left: 162px; bottom: 2px; width: 34px; height: 3px; border-radius: 2px; pointer-events: none;
-    background: var(--ns-orchid); box-shadow: 0 0 6px rgba(199, 123, 173, 0.8), 0 0 14px rgba(199, 123, 173, 0.35);
-  }
-  html[data-skin="nar"][data-neon="sparse"] .step-header::before { box-shadow: none; opacity: 0.55; }
-  html[data-skin="nar"] .step-header p { color: var(--muted); margin-top: 6px; }
+  html[data-skin="nar"] .step-header p { position: relative; color: #E3D6F2; margin-top: 8px; }
+  html[data-skin="nar"] .map-head h2 { align-items: center; }
   html[data-skin="nar"] :is(h3, h4) { letter-spacing: 0.04em; }
   @keyframes ns-sign-on {
     0%, 6%   { opacity: 0.15; text-shadow: none; }
@@ -9132,199 +9108,225 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     28%, 31% { opacity: 0.55; }
     32%, 100% { opacity: 1; }
   }
-  @media (prefers-reduced-motion: reduce) { html[data-skin="nar"] .step-header h2 { animation: none !important; } }
 
-  /* Panels: charcoal steel with the top-left and bottom-right corners cut,
-     a worn metal edge, and a neon tube along the top whose light falls a
-     little way down the panel. The odd panel is lit orchid. */
+  /* Panels: neon tubes. A round-cornered tube in the panel's colour, white
+     hot at its core, glowing out across the page and a little way in. The
+     colours go pink, cyan, gold, lime down the page; a few flicker. */
   html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
       .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
-    border-color: var(--ns-metal);
-    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+    clip-path: none;
+    background-color: var(--ns-panel);
+    background-image: radial-gradient(ellipse 90% 90px at 50% 0, color-mix(in srgb, var(--ns-c) 10%, transparent), transparent);
+    border: 2px solid color-mix(in srgb, var(--ns-c) 55%, white);
+    box-shadow: 0 0 3px var(--ns-c), 0 0 14px color-mix(in srgb, var(--ns-c) 60%, transparent),
+                0 0 36px color-mix(in srgb, var(--ns-c) 24%, transparent), inset 0 0 14px color-mix(in srgb, var(--ns-c) 24%, transparent);
   }
-  /* The skill trainer has no fill of its own; give it one so the page
-     behind never shows through its text. */
-  html[data-skin="nar"] .sk-train { background-color: var(--surface); }
-  /* The tube, the cut corner's edge and any repair ride on the corner-line
-     pseudo-element, which spans the whole panel here. */
   html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
-    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
-    background:
-      var(--ns-mend),
-      linear-gradient(135deg, transparent calc(50% - 1px), var(--ns-diag) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left top / var(--cut) var(--cut) no-repeat,
-      linear-gradient(var(--ns-edge), var(--ns-edge)) left var(--cut) top 0 / calc(100% - var(--cut)) 2px no-repeat,
-      linear-gradient(180deg, var(--ns-edge-glow), transparent) left var(--cut) top 2px / calc(100% - var(--cut)) 18px no-repeat;
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats):nth-child(4n+2) { --ns-c: var(--ns-cyan); }
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats):nth-child(4n+3) { --ns-c: var(--ns-gold); }
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats):nth-child(4n) { --ns-c: var(--ns-lime); }
+  /* The corner lines of the cut-corner look have nothing to draw here. */
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before { content: none; }
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { border-bottom-color: transparent; }
+  /* A tube on the blink now and then. */
+  html[data-skin="nar"][data-neon="heavy"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(5n+3) { animation: ns-blink 11s steps(1) infinite; }
+  html[data-skin="nar"][data-neon="heavy"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(7n+6) { animation: ns-blink 14s steps(1) 4s infinite; }
+  @keyframes ns-blink {
+    91%, 93.5% { border-color: color-mix(in srgb, var(--ns-c) 30%, var(--ns-panel)); box-shadow: inset 0 0 6px color-mix(in srgb, var(--ns-c) 10%, transparent); }
+    92%, 94.5% { border-color: color-mix(in srgb, var(--ns-c) 55%, white); }
   }
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel, .craft-list):nth-child(4n+3) { --ns-edge: var(--ns-edge-alt); --ns-edge-glow: var(--ns-edge-alt-glow); }
-  /* Repairs: a weld seam down the left edge of some panels, a strip of patch
-     tape over the tube of others. Both stay inside the panel's padding. */
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(5n+2) { --ns-mend: var(--ns-weld) left 2px top 44px / 8px 72px no-repeat; }
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(6n+4) { --ns-mend: var(--ns-tape) right 38px top -1px / 40px 12px no-repeat; }
 
-  /* Cards: plain steel with a faint top highlight and one cut corner. In
-     heavy neon a hovered card catches a little orchid light. */
+  /* Cards: dark plates edged in their panel's colour; one lights up when
+     the pointer is on it. Cards laid out on their own (choices, the phone
+     menu, theme swatches) take the four colours in turn. */
   html[data-skin="nar"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
       .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
       .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
       .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
-    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.06);
+    clip-path: none;
+    border-color: color-mix(in srgb, var(--ns-c) 40%, var(--ns-line));
+    box-shadow: inset 0 1px 0 rgba(246, 238, 255, 0.06);
   }
-  html[data-skin="nar"][data-neon="heavy"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .comp-card, .contact-card,
-      .craft-project, .game-card, .species-card, .career-card, .spec-card, .veh-fleet-card):hover {
-    box-shadow: var(--ns-card-hover);
+  html[data-skin="nar"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .theme-swatch, .mnav-tile):nth-child(4n+2) { --ns-c: var(--ns-cyan); }
+  html[data-skin="nar"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .theme-swatch, .mnav-tile):nth-child(4n+3) { --ns-c: var(--ns-gold); }
+  html[data-skin="nar"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .theme-swatch, .mnav-tile):nth-child(4n) { --ns-c: var(--ns-lime); }
+  html[data-skin="nar"]:not([data-neon="sparse"]) :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .comp-card, .contact-card, .craft-project,
+      .tt-node, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .veh-fleet-card, .theme-swatch, .mnav-tile):hover {
+    border-color: color-mix(in srgb, var(--ns-c) 70%, white);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--ns-c) 50%, transparent), inset 0 0 10px color-mix(in srgb, var(--ns-c) 18%, transparent);
   }
 
-  /* Section titles: sign strips. Bold signage caps over a neon tube that
-     fades out across the panel, and a faded manifest barcode stamped at the
-     right end (left off titles that hold a button or chevron there). */
+  /* Section titles: shop signs. Chunky capitals glowing in the panel's
+     colour, led by a sabacc suit (circle, triangle or square in turn),
+     over a dashed line. */
   html[data-skin="nar"] .sheet-panel-title {
-    font-family: var(--ns-sign); font-size: 1.04rem; font-weight: 700; letter-spacing: 0.09em; line-height: 1.25;
-    color: var(--ns-ivory); text-shadow: var(--ns-title-glow);
-    border-bottom: 0; padding-bottom: 10px;
-    background:
-      linear-gradient(90deg, var(--ns-tube-core), var(--ns-tube-core) 45%, transparent 85%) left bottom 1px / 100% 1px no-repeat,
-      linear-gradient(90deg, var(--ns-tube), var(--ns-tube) 45%, transparent 85%) left bottom / 100% 3px no-repeat,
-      linear-gradient(0deg, var(--ns-tube-glow), transparent) left bottom / 100% 12px no-repeat;
+    font-family: var(--ns-sign); font-weight: 400; font-size: 0.92rem; letter-spacing: 0.05em; line-height: 1.3;
+    color: color-mix(in srgb, var(--ns-c) 45%, white);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--ns-c) 85%, transparent), 0 0 16px color-mix(in srgb, var(--ns-c) 45%, transparent);
+    border-bottom: 1px dashed color-mix(in srgb, var(--ns-c) 45%, transparent);
   }
-  html[data-skin="nar"] .sheet-panel-title::before { content: none; }
-  html[data-skin="nar"] .sheet-panel-title[data-aure]::after { padding-left: 0; color: var(--ns-amber); opacity: 0.32; }
-  html[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
-    padding-right: 104px;
-    background-image: var(--ns-bar), linear-gradient(90deg, var(--ns-tube-core), var(--ns-tube-core) 45%, transparent 85%),
-      linear-gradient(90deg, var(--ns-tube), var(--ns-tube) 45%, transparent 85%), linear-gradient(0deg, var(--ns-tube-glow), transparent);
-    background-position: right top 2px, left bottom 1px, left bottom, left bottom;
-    background-size: 92px 14px, 100% 1px, 100% 3px, 100% 12px;
-    background-repeat: no-repeat;
+  html[data-skin="nar"] .sheet-panel-title::before {
+    width: 11px; height: 11px; margin-right: 9px; vertical-align: 0;
+    background: var(--ns-c); clip-path: var(--ns-pip, circle(50%));
   }
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .sk-train) { --ns-bar: var(--ns-bar-a); }
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(3n+2) { --ns-bar: var(--ns-bar-b); }
-  html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel):nth-child(3n) { --ns-bar: var(--ns-bar-c); }
-  html.vp-mobile[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
-    padding-right: 74px; background-size: 66px 10px, 100% 1px, 100% 3px, 100% 12px; background-position: right top 4px, left bottom 1px, left bottom, left bottom;
-  }
-  html.vp-xnarrow[data-skin="nar"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
-    padding-right: 0; background-size: 0 0, 100% 1px, 100% 3px, 100% 12px;
-  }
-  html[data-skin="nar"] .cart-section-title { color: var(--muted); letter-spacing: 0.14em; font-size: 0.74rem; }
-  html[data-skin="nar"] .cart-section-title[data-aure]::after { color: var(--ns-amber); opacity: 0.3; }
-  html[data-skin="nar"] .settings-section-label { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.16em; border-left: 2px solid var(--ns-amber); padding-left: 8px; }
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .sk-train):nth-child(3n+2) { --ns-pip: polygon(50% 0, 100% 100%, 0 100%); }
+  html[data-skin="nar"] :is(.sheet-panel, .sig-panel, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .sk-train):nth-child(3n) { --ns-pip: inset(1px); }
+  html[data-skin="nar"] .sheet-panel-title[data-aure]::after { padding-left: 20px; color: var(--ns-c); opacity: 0.5; text-shadow: none; }
+  html[data-skin="nar"] .cart-section-title { color: color-mix(in srgb, var(--ns-c) 45%, white); letter-spacing: 0.12em; font-size: 0.76rem; }
+  html[data-skin="nar"] .cart-section-title[data-aure]::after { color: var(--ns-c); opacity: 0.45; }
+  html[data-skin="nar"] .settings-section-label { font-family: var(--ns-sign); font-weight: 400; color: #FFE0F2; font-size: 0.8rem; letter-spacing: 0.08em; text-shadow: 0 0 8px rgba(255, 79, 176, 0.7); }
 
-  /* Readouts: numbers on a lit terminal, in a dark recess. */
+  /* Numbers in casino chips: a dark centre ringed by a striped edge in the
+     chip's colour (gold, or the panel's colour for characteristics). One
+     digit makes a round chip. */
   html[data-skin="nar"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
-    display: inline-block; padding: 3px 9px 2px; border-radius: 2px;
-    font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
-    background: var(--ns-well); border: 1px solid #0D0F12;
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(231, 223, 207, 0.06);
-    text-shadow: var(--ns-digit-glow);
+    --ns-chip: var(--ns-gold);
+    display: inline-block; padding: 3px 12px; border-radius: 999px; text-align: center;
+    font-weight: 700; font-variant-numeric: tabular-nums;
+    background: radial-gradient(circle at 50% 35%, #2F1B4C, #140A24 72%);
+    border: 3px dashed var(--ns-chip);
+    box-shadow: 0 0 0 2px var(--ns-well), inset 0 0 0 2px var(--ns-well), inset 0 0 0 3px color-mix(in srgb, var(--ns-chip) 45%, transparent),
+                0 0 12px color-mix(in srgb, var(--ns-chip) 45%, transparent);
+    text-shadow: 0 0 8px color-mix(in srgb, currentColor 55%, transparent);
   }
+  html[data-skin="nar"] :is(.strip-cell-char, .char-box-value) {
+    --ns-chip: var(--ns-c); box-sizing: border-box; min-width: 2.3em; height: 2.3em; padding: 0 4px; line-height: calc(2.3em - 6px);
+  }
+  html[data-skin="nar"] :is(.char-box, .strip-cell):nth-child(4n+2) { --ns-c: var(--ns-cyan); }
+  html[data-skin="nar"] :is(.char-box, .strip-cell):nth-child(4n+3) { --ns-c: var(--ns-gold); }
+  html[data-skin="nar"] :is(.char-box, .strip-cell):nth-child(4n) { --ns-c: var(--ns-lime); }
   html[data-skin="nar"] .derived-cell-val.force-pool { display: inline-flex; }
   html[data-skin="nar"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
-  html[data-skin="nar"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
-  html[data-skin="nar"] :is(.header-xp, .header-credits) strong { font-variant-numeric: tabular-nums; }
-  html[data-skin="nar"] .header-credits strong { color: var(--ns-amber); text-shadow: var(--ns-digit-glow); }
+  html[data-skin="nar"] .derived-strip.stuck :is(.derived-cell-val, .strip-cell-char) { padding: 1px 6px; border-width: 2px; }
   html[data-skin="nar"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.12em; }
   html[data-skin="nar"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.7rem; font-weight: 600; }
-  html[data-skin="nar"] .derived-strip-label { background: #262D35; }
+  html[data-skin="nar"] .derived-strip-label { background: #1A0F2C; }
+  /* Money is gold. */
+  html[data-skin="nar"] :is(.header-xp, .header-credits) { background: #140A24; }
+  html[data-skin="nar"] :is(.header-xp, .header-credits) strong { font-family: var(--ns-sign); font-weight: 400; font-variant-numeric: tabular-nums; }
+  html[data-skin="nar"] .header-credits strong { color: var(--ns-gold); text-shadow: 0 0 8px rgba(255, 200, 61, 0.7); }
+  html[data-skin="nar"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--ns-cyan); }
 
-  /* Controls: worn metal keys with the panels' two cut corners. A hovered
-     key lights teal at its edge. The main action is amber, lit along its
-     top like a backlit key. */
+  /* Buttons: cyan neon outlines that light up under the pointer. The main
+     action is a lit pink sign. */
   html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
-    --ns-cc: 5px;
-    background: linear-gradient(180deg, #3D4752, #323B45); border-color: #1A1E23; color: var(--ns-ivory);
-    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.13), inset 0 -2px 0 rgba(0, 0, 0, 0.3);
-    clip-path: polygon(var(--ns-cc) 0, 100% 0, 100% calc(100% - var(--ns-cc)), calc(100% - var(--ns-cc)) 100%, 0 100%, 0 var(--ns-cc));
+    clip-path: none; border-radius: 8px;
+    background: rgba(46, 242, 255, 0.07); border: 1.5px solid #8AF8FF; color: #D8FCFF;
+    box-shadow: 0 0 6px rgba(46, 242, 255, 0.45), inset 0 0 8px rgba(46, 242, 255, 0.18);
+    text-shadow: 0 0 6px rgba(46, 242, 255, 0.55);
   }
-  html[data-skin="nar"] .btn { font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  html[data-skin="nar"] .btn { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
   html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
-    background: linear-gradient(180deg, #46515D, #39434E); border-color: var(--ns-teal); color: #F4EEE2;
-    box-shadow: var(--ns-hover);
+    background: rgba(46, 242, 255, 0.18); border-color: #CFFDFF; color: #FFFFFF;
+    box-shadow: 0 0 10px rgba(46, 242, 255, 0.75), 0 0 24px rgba(46, 242, 255, 0.3), inset 0 0 12px rgba(46, 242, 255, 0.3);
   }
-  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); }
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { transform: translateY(1px); }
   html[data-skin="nar"] :is(.btn-primary, .dc-roll) {
-    background: linear-gradient(180deg, #F0C686, #E7B267 55%, #C8944C); border-color: #6F5124; color: var(--ns-black);
-    box-shadow: inset 0 2px 0 #FFE8C2, inset 0 0 12px rgba(255, 236, 200, 0.3), inset 0 -2px 0 rgba(90, 60, 20, 0.35);
+    background: linear-gradient(180deg, #FF86CB, #FF4FB0 55%, #E0318E); border-color: #FFC6E6; color: #1A0616; text-shadow: none;
+    box-shadow: 0 0 10px rgba(255, 79, 176, 0.8), 0 0 26px rgba(255, 79, 176, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
   }
   html[data-skin="nar"] :is(.btn-primary, .dc-roll):hover:not(:disabled) {
-    background: linear-gradient(180deg, #F5D097, #EDBC76 55%, #D09D55); border-color: #6F5124; color: var(--ns-black); filter: none;
-    box-shadow: inset 0 2px 0 #FFF0D6, inset 0 0 16px rgba(255, 236, 200, 0.45), inset 0 -2px 0 rgba(90, 60, 20, 0.35);
+    background: linear-gradient(180deg, #FF9CD5, #FF62B9 55%, #EA3D98); border-color: #FFFFFF; color: #1A0616; filter: none;
+    box-shadow: 0 0 14px rgba(255, 79, 176, 0.95), 0 0 34px rgba(255, 79, 176, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
-  html[data-skin="nar"] .btn-settings:hover { color: var(--ns-teal); }
-  /* A clipped key cannot show an outline; the focus ring sits inside. */
-  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ns-teal); }
-  html[data-skin="nar"] :is(.view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--ns-teal); outline-offset: 2px; }
+  html[data-skin="nar"] .btn-settings:hover { color: var(--ns-cyan); }
+  html[data-skin="nar"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn, .view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--ns-gold); outline-offset: 2px; }
 
-  /* Subtabs: cargo tabs with one cut corner. The open one is lit amber
-     along its foot. */
+  /* Subtabs: neon pills; the open one is lit pink. */
   html[data-skin="nar"] .equip-tab {
-    background-color: #2A3139; border-color: #1A1E23; color: var(--muted);
+    clip-path: none; border-radius: 999px;
+    background: rgba(13, 7, 23, 0.85); border: 1.5px solid #5A4484; color: var(--muted);
     text-transform: uppercase; letter-spacing: 0.08em;
-    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.07);
-    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
   }
-  html[data-skin="nar"] .equip-tab:hover { color: var(--ns-teal); border-color: rgba(112, 189, 184, 0.5); }
+  html[data-skin="nar"] .equip-tab:hover { color: var(--ns-cyan); border-color: var(--ns-cyan); box-shadow: 0 0 8px rgba(46, 242, 255, 0.45); }
   html[data-skin="nar"] .equip-tab.active {
-    background-color: #38414B; border-color: var(--ns-metal); color: var(--ns-amber); text-shadow: var(--ns-lit);
-    box-shadow: inset 0 -2px 0 var(--ns-amber), inset 0 -10px 10px -8px rgba(231, 178, 103, 0.5);
+    background: rgba(255, 79, 176, 0.18); border-color: #FFB3DD; color: #FFE6F5;
+    text-shadow: 0 0 6px var(--ns-pink);
+    box-shadow: 0 0 10px rgba(255, 79, 176, 0.75), inset 0 0 10px rgba(255, 79, 176, 0.3);
   }
-  html[data-skin="nar"] .equip-tab-count { font-weight: 600; background: var(--ns-well); color: var(--muted); }
-  html[data-skin="nar"] .equip-tab.active .equip-tab-count { background: var(--ns-amber); color: var(--ns-black); text-shadow: none; }
+  html[data-skin="nar"] .equip-tab-count { font-weight: 700; background: var(--ns-well); color: var(--ns-gold); }
+  html[data-skin="nar"] .equip-tab.active .equip-tab-count { background: var(--ns-gold); color: var(--ns-night); text-shadow: none; }
 
-  /* Two- and three-way switches: a row of keys on a dark rail. The one that
-     is on is pressed in, its name lit amber over a lamp strip. */
-  html[data-skin="nar"] .view-toggle { border-color: #12151A; background: #12151A; }
-  html[data-skin="nar"] .view-mode-btn {
-    background: linear-gradient(180deg, #3D4752, #323B45); color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(231, 223, 207, 0.1);
-  }
-  html[data-skin="nar"] .view-mode-btn + .view-mode-btn { border-left-color: #12151A; }
-  html[data-skin="nar"] .view-mode-btn:hover { color: var(--ns-teal); }
+  /* Two- and three-way switches: a dark rail; the one that is on is a lit
+     pink pill. */
+  html[data-skin="nar"] .view-toggle { border-radius: 999px; border: 1.5px solid #5A4484; background: var(--ns-well); overflow: hidden; }
+  html[data-skin="nar"] .view-mode-btn { background: transparent; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; border-radius: 999px; }
+  html[data-skin="nar"] .view-mode-btn + .view-mode-btn { border-left-color: transparent; }
+  html[data-skin="nar"] .view-mode-btn:hover { color: var(--ns-cyan); }
   html[data-skin="nar"] .view-mode-btn.active {
-    background: #1A1E24; color: var(--ns-amber); text-shadow: var(--ns-lit);
-    box-shadow: inset 0 -2px 0 var(--ns-amber), inset 0 3px 6px rgba(0, 0, 0, 0.55);
+    background: linear-gradient(180deg, #FF86CB, #FF4FB0 60%, #E0318E); color: #1A0616;
+    box-shadow: 0 0 10px rgba(255, 79, 176, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 
-  /* Fields: dark terminal wells; focus lights them teal. */
+  /* Fields: dark wells; focus lights them cyan. */
   html[data-skin="nar"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
-    background-color: var(--ns-well); border-color: #0E1013; color: var(--ns-ivory); caret-color: var(--ns-teal);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(231, 223, 207, 0.05);
+    background-color: var(--ns-well); border: 1.5px solid var(--ns-line); color: var(--ns-ivory); caret-color: var(--ns-cyan);
   }
   html[data-skin="nar"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
-    border-color: var(--ns-teal); outline: none;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), var(--ns-focus-glow);
+    border-color: var(--ns-cyan); outline: none;
+    box-shadow: 0 0 0 1px rgba(46, 242, 255, 0.5), 0 0 14px rgba(46, 242, 255, 0.4);
   }
-  html[data-skin="nar"] :is(input, textarea)::placeholder { color: #8E8B84; }
+  html[data-skin="nar"] :is(input, textarea)::placeholder { color: #9C8BB8; }
 
-  /* Links and rule links are teal: they carry information. */
-  html[data-skin="nar"] a { color: var(--ns-teal); }
-  html[data-skin="nar"] .tip-link:hover { color: var(--ns-teal); text-decoration-color: var(--ns-teal); }
-  html[data-skin="nar"] .rule-link { border-color: rgba(112, 189, 184, 0.55); color: var(--ns-teal); border-radius: 2px; }
-  html[data-skin="nar"] .rule-link:hover { background: rgba(112, 189, 184, 0.14); }
+  /* Links and rule links are cyan: they show the way. */
+  html[data-skin="nar"] a { color: var(--ns-cyan); }
+  html[data-skin="nar"] .tip-link:hover { color: var(--ns-cyan); text-decoration-color: var(--ns-cyan); }
+  html[data-skin="nar"] .rule-link { border-color: rgba(46, 242, 255, 0.6); color: var(--ns-cyan); border-radius: 6px; }
+  html[data-skin="nar"] .rule-link:hover { background: rgba(46, 242, 255, 0.15); box-shadow: 0 0 8px rgba(46, 242, 255, 0.5); }
 
-  /* The credits and XP bar. */
-  html[data-skin="nar"] :is(.header-xp, .header-credits) { background: #1A1E24; }
-  html[data-skin="nar"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--ns-teal); }
+  /* Phone navigation and Settings > Theme: the open one is lit pink. */
+  html[data-skin="nar"] .mnav-tile.active { border-color: #FFB3DD; box-shadow: 0 0 10px rgba(255, 79, 176, 0.7), inset 0 0 12px rgba(255, 79, 176, 0.3); }
+  html[data-skin="nar"] .mnav-tile.active .mnav-name { color: #FFE6F5; text-shadow: 0 0 6px var(--ns-pink); }
+  html[data-skin="nar"] .theme-swatch.ts-active { border-color: #FFB3DD; box-shadow: 0 0 10px rgba(255, 79, 176, 0.7); }
+  html[data-skin="nar"] .theme-swatch.ts-active .theme-swatch-title { color: #FFE6F5; }
 
-  /* Phone navigation and Settings > Theme: the open one is marked amber. */
-  html[data-skin="nar"] .mnav-tile.active { border-color: var(--ns-amber); box-shadow: inset 3px 0 0 var(--ns-amber), inset 10px 0 12px -10px rgba(231, 178, 103, 0.55); }
-  html[data-skin="nar"] .mnav-tile.active .mnav-name { color: var(--ns-ivory); }
-  html[data-skin="nar"] .theme-swatch.ts-active { border-color: var(--ns-amber); }
-  html[data-skin="nar"] .theme-swatch.ts-active .theme-swatch-title { color: var(--ns-ivory); }
-
-  /* Trouble in coral: the over-the-threshold readouts, alerts and the dark
-     side's destiny count. The Restricted badge takes dark text, which reads
-     better on this lighter coral than white. */
+  /* Trouble in red-orange: the over-the-threshold readouts, alerts and the
+     dark side's destiny count. */
   html[data-skin="nar"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
-  html[data-skin="nar"] .derived-cell-val.over { border-color: rgba(228, 126, 118, 0.6); }
-  html[data-skin="nar"] .r-badge { color: var(--ns-black); }
+  html[data-skin="nar"] .derived-cell-val.over { --ns-chip: var(--danger); }
+  html[data-skin="nar"] .r-badge { color: var(--ns-night); }
 
-  /* Pop-ups and the details sheet: worn metal under an amber tube. */
-  html[data-skin="nar"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--ns-metal); border-top: 2px solid var(--ns-amber); }
+  /* Pop-ups and the details sheet: a pink tube. */
+  html[data-skin="nar"] :is(.rule-pop, .ledger-pop, .dsheet) {
+    border: 2px solid #FFB3DD; border-radius: 12px;
+    box-shadow: 0 0 4px var(--ns-pink), 0 0 18px rgba(255, 79, 176, 0.5), 0 12px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Medium neon: smaller glows, slower bulbs, no rain or flicker. */
+  html[data-skin="nar"][data-neon="medium"]::after { display: none; }
+  html[data-skin="nar"][data-neon="medium"]::before { animation-duration: 16s; }
+  html[data-skin="nar"][data-neon="medium"] .step-header::before { animation-duration: 2.4s; }
+  html[data-skin="nar"][data-neon="medium"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    box-shadow: 0 0 2px var(--ns-c), 0 0 9px color-mix(in srgb, var(--ns-c) 45%, transparent), inset 0 0 8px color-mix(in srgb, var(--ns-c) 15%, transparent);
+  }
+  html[data-skin="nar"][data-neon="medium"] .sheet-panel-title { text-shadow: 0 0 5px color-mix(in srgb, var(--ns-c) 60%, transparent); }
+
+  /* Sparse neon: the colours and the lit signs stay; the glow goes off the
+     panels and buttons, and nothing moves. */
+  html[data-skin="nar"][data-neon="sparse"]::after { display: none; }
+  html[data-skin="nar"][data-neon="sparse"]::before { animation: none; opacity: 0.6; }
+  html[data-skin="nar"][data-neon="sparse"] .step-header::before { animation: none; }
+  html[data-skin="nar"][data-neon="sparse"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
+    border-color: color-mix(in srgb, var(--ns-c) 75%, var(--ns-panel)); box-shadow: none; background-image: none;
+  }
+  html[data-skin="nar"][data-neon="sparse"] .sheet-panel-title { text-shadow: none; }
+  html[data-skin="nar"][data-neon="sparse"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):not(.btn-primary, .dc-roll) { box-shadow: none; text-shadow: none; }
+  html[data-skin="nar"][data-neon="sparse"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
+    box-shadow: 0 0 0 2px var(--ns-well), inset 0 0 0 2px var(--ns-well); text-shadow: none;
+  }
+
+  /* Reduced motion: lights stay on, nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    html[data-skin="nar"]::after { display: none; }
+    html[data-skin="nar"]::before, html[data-skin="nar"] .step-header::before, html[data-skin="nar"] .step-header h2,
+    html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel) { animation: none !important; }
+  }
 }
 
 /* ── First Order skin ───────────────────────────────────────────────────────
