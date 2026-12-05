@@ -115,6 +115,8 @@ const Wizard = (() => {
   //          gives plain switches (html.plain-switches; default on)
   //   rain   the rain over the Nar Shaddaa skin's skyline; off sets
   //          html.no-rain (default on; reduced motion stops it anyway)
+  //   skyanim the moving Nar Shaddaa skyline; off sets html.no-skyanim, which
+  //          shows the still painting (default on; reduced motion does the same)
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
     sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches' },
@@ -126,6 +128,7 @@ const Wizard = (() => {
     tips:  { key: 'sw_fx_droid_tips', label: 'Droid tips',   note: 'Rules tips from the droids, with Droid chatter on. Each tip folds into a droid head on the screen edge: tap it to read again, drag it to the X to dismiss' },
     hum:   { key: 'sw_fx_hum',   label: 'Background hum',    note: 'A low starship hum while the app is open (with Sound on)', offByDefault: true },
     scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
+    skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic' },
     rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline' },
     dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you' },
   };
@@ -152,6 +155,7 @@ const Wizard = (() => {
     if (sheet) sheet.media = fxOn('holo') ? 'all' : 'not all';
     document.documentElement.classList.toggle('plain-switches', !fxOn('sabers'));
     document.documentElement.classList.toggle('no-rain', !fxOn('rain'));
+    document.documentElement.classList.toggle('no-skyanim', !fxOn('skyanim'));
   }
 
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
@@ -486,6 +490,7 @@ const Wizard = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
           </div>
           ${fxRow('dice')}
+          ${fxRow('skyanim', null, ` data-nar-row${narRows}`)}
           ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="fx-row" data-nar-row${narRows}>
             <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy adds the flickering tubes and the breathing sky; Sparse keeps the signs lit but still</span></div>
