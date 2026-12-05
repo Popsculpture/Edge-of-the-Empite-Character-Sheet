@@ -88,6 +88,7 @@ const Wizard = (() => {
     _appliedTheme = key;
     document.documentElement.dataset.skin = t.skin || '';
     document.documentElement.dataset.neon = neonLevel();
+    NarSky.sync();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -156,7 +157,72 @@ const Wizard = (() => {
     document.documentElement.classList.toggle('plain-switches', !fxOn('sabers'));
     document.documentElement.classList.toggle('no-rain', !fxOn('rain'));
     document.documentElement.classList.toggle('no-skyanim', !fxOn('skyanim'));
+    NarSky.sync();
   }
+
+  // ── The moving Nar Shaddaa skyline ─────────────────────────────────────────
+  // Shown as a CSS background, the animated painting was redrawn whole for
+  // every frame of every blink, searchlight and drifting cloud, which halved
+  // the app's frame rate. So it goes into the page as its own SVG (#ns-sky,
+  // behind everything) with its clock stepped STEP times a second, which
+  // reads the same and leaves the page smooth. It is there only while the
+  // Nar Shaddaa skin is on, Animated background is on and the device has not
+  // asked for less motion; otherwise the CSS shows the still painting, as it
+  // does if the file cannot be fetched. Paused while the app is out of sight.
+  const NarSky = (() => {
+    const SRC = 'img/nar-shaddaa-skyline-animated.svg';
+    const STEP = { desktop: 20, phone: 12 };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const root = document.documentElement;
+    let box = null, svg = null, timer = 0, fetching = false;
+    const wanted = () => root.dataset.skin === 'nar' && fxOn('skyanim') && !reduce.matches;
+    function stop() { clearInterval(timer); timer = 0; }
+    function start() {
+      stop();
+      if (!svg || document.hidden) return;
+      svg.pauseAnimations();
+      const base = svg.getCurrentTime(), at = performance.now();
+      const rate = root.classList.contains('vp-mobile') ? STEP.phone : STEP.desktop;
+      timer = setInterval(() => svg.setCurrentTime(base + (performance.now() - at) / 1000), 1000 / rate);
+    }
+    async function mount() {
+      if (fetching) return;
+      fetching = true;
+      let text = null;
+      try { const r = await fetch(SRC); if (r.ok) text = await r.text(); } catch (e) { /* offline and never fetched */ }
+      fetching = false;
+      root.classList.toggle('ns-sky-failed', !text);
+      if (!text || box || !wanted()) return;
+      // The painting's own ids (sky, gold, u1 ...) get a prefix so they can
+      // never meet the app's.
+      text = text.replace(/\bid="([^"]+)"/g, 'id="nss-$1"')
+                 .replace(/url\(#([^)]+)\)/g, 'url(#nss-$1)')
+                 .replace(/href="#([^"]+)"/g, 'href="#nss-$1"');
+      box = document.createElement('div');
+      box.id = 'ns-sky';
+      box.setAttribute('aria-hidden', 'true');
+      box.innerHTML = text;
+      svg = box.querySelector('svg');
+      if (!svg) { box = null; return; }
+      svg.querySelector('title')?.remove();
+      svg.removeAttribute('width'); svg.removeAttribute('height');
+      svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+      document.body.prepend(box);
+      start();
+    }
+    function unmount() { stop(); box?.remove(); box = svg = null; }
+    function sync() {
+      if (!wanted()) unmount();
+      else if (!box) mount();
+      else if (!timer) start();
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!svg) return;
+      if (document.hidden) { stop(); svg.pauseAnimations(); } else start();
+    });
+    reduce.addEventListener('change', sync);
+    return { sync };
+  })();
 
   // ── View mode (mobile / desktop layout) ─────────────────────────────────────
   // The mobile layout is driven by the vp-mobile / vp-xnarrow classes on <html>

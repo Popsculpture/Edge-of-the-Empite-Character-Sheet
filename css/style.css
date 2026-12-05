@@ -8969,6 +8969,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    switches keep their own looks. It sits after the other game-line skins so
    it wins over the base rules it re-tunes. */
 .fx-row[hidden] { display: none; }
+#ns-sky { display: none; }   /* shown only by the Nar Shaddaa skin, on screen */
 @media screen {
   html[data-skin="nar"] {
     --ns-pink: #FF4FB0; --ns-cyan: #2EF2FF; --ns-gold: #FFC83D; --ns-lime: #B6FF3B;
@@ -8993,15 +8994,23 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   /* The night: the Ember Casino skyline (the owner's own painting, in
      img/), filling the window behind the page and pinned in place while the
      page scrolls. Animated, its ships cross, its signs flicker and its
-     beacons blink; Settings > Display > Animated background off (sets
-     html.no-skyanim) shows the still version instead, as does reduced
-     motion. Only the version on show is downloaded. A glow breathes over
-     it and rain falls in front (both on <html>'s own pseudo-elements,
-     behind the page). */
-  html[data-skin="nar"] body {
-    background: #150408 url("../img/nar-shaddaa-skyline-animated.svg") center bottom / cover no-repeat fixed;
+     beacons blink: that version is an SVG wizard.js puts in the page
+     (#ns-sky, see NarSky there), since as a background it was redrawn whole
+     every frame. Settings > Display > Animated background off (sets
+     html.no-skyanim) shows the still painting as the background instead, as
+     do reduced motion and a failed fetch (html.ns-sky-failed). Only the
+     version on show is downloaded. A glow breathes over it and rain falls
+     in front (both on <html>'s own pseudo-elements, behind the page). */
+  html[data-skin="nar"] body { background: #150408 center bottom / cover no-repeat fixed; }
+  html.no-skyanim[data-skin="nar"] body, html.ns-sky-failed[data-skin="nar"] body {
+    background-image: url("../img/nar-shaddaa-skyline.svg");
   }
-  html.no-skyanim[data-skin="nar"] body { background-image: url("../img/nar-shaddaa-skyline.svg"); }
+  html[data-skin="nar"] #ns-sky {
+    display: block; position: fixed; inset: 0; z-index: -2; pointer-events: none; contain: strict;
+    animation: ns-sky-in 0.6s ease-out;
+  }
+  html[data-skin="nar"] #ns-sky > svg { display: block; width: 100%; height: 100%; }
+  @keyframes ns-sky-in { from { opacity: 0; } }
   html[data-skin="nar"] body::before { opacity: 0.3; }
   html[data-skin="nar"]::before, html[data-skin="nar"]::after {
     content: ''; position: fixed; z-index: -1; pointer-events: none;
@@ -9315,6 +9324,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   @media (prefers-reduced-motion: reduce) {
     html[data-skin="nar"]::after { display: none; }
     html[data-skin="nar"] body { background-image: url("../img/nar-shaddaa-skyline.svg"); }
+    html[data-skin="nar"] #ns-sky { display: none; }
     html[data-skin="nar"]::before, html[data-skin="nar"] .step-header::before, html[data-skin="nar"] .step-header h2,
     html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel) { animation: none !important; }
   }
