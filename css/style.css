@@ -5346,7 +5346,7 @@ html[data-blade-fx="sputter"] .kyber .kb-glow { opacity: 0.4; }
 }
 .sb-lbl { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .sb-lbl small { display: block; text-transform: none; letter-spacing: 0; font-size: 0.68rem; }
-.crystal.black i { box-shadow: none; background: linear-gradient(135deg, #8a93a6 0%, #0a0b0e 40%, #0a0b0e 70%, #3a3f4a 100%); }
+.crystal.black i { box-shadow: none; background: url(../icons/kyber-swatch-shade.svg) center / contain no-repeat, #262a33; }
 .crystal.black.on { border-color: #c8d0de; box-shadow: 0 0 8px rgba(200, 208, 222, 0.6), inset 0 0 6px rgba(200, 208, 222, 0.5); }
 /* The Krayt dragon pearl (Secondary only): clear glass with a ghostly rim. */
 .crystal.pearl svg { width: 24px; height: 24px; display: block; filter: drop-shadow(0 0 3px rgba(210, 230, 255, 0.35)); }
@@ -5771,9 +5771,13 @@ html.vp-mobile .hudl-move { width: 30px; }
   display: grid; place-items: center; background: transparent; border: 1px solid transparent;
 }
 .crystal i {
-  width: 16px; height: 20px; display: block;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(135deg, #fff 0%, var(--c) 38%, var(--c) 62%, rgba(0, 0, 0, 0.55) 100%);
+  /* The owner's crystal-cluster drawing: its shape cut from the colour, each
+     facet lit or shaded over it (icons/kyber-swatch*.svg, made by
+     export_kyber_icon.py in the hilt mockup's build folder). */
+  width: 21px; height: 23px; display: block;
+  -webkit-mask: url(../icons/kyber-swatch.svg) center / contain no-repeat;
+  mask: url(../icons/kyber-swatch.svg) center / contain no-repeat;
+  background: url(../icons/kyber-swatch-shade.svg) center / contain no-repeat, var(--c);
 }
 .crystal:hover i { filter: brightness(1.25); }
 .crystal.on { border-color: var(--c); box-shadow: 0 0 8px var(--c), inset 0 0 6px var(--c); }
