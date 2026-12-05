@@ -486,13 +486,13 @@ const Wizard = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
           </div>
           ${fxRow('dice')}
+          ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="fx-row" data-nar-row${narRows}>
             <div class="fx-row-text"><span class="fx-row-name">Neon glow</span><span class="fx-row-note">How brightly the Nar Shaddaa skin’s signs glow, and how much moves. Heavy adds the flickering tubes and the breathing sky; Sparse keeps the signs lit but still</span></div>
             <div class="view-toggle" data-neon-group>${NEON_LEVELS.map(l =>
               `<button class="view-mode-btn${neonLevel() === l ? ' active' : ''}" data-neon-level="${l}">${l[0].toUpperCase() + l.slice(1)}</button>`).join('')}
             </div>
           </div>
-          ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="settings-section-label">Effects</div>
           ${fxRow('sabers')}
           ${fxRow('hyper')}
