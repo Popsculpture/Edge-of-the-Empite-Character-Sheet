@@ -1963,6 +1963,9 @@ body.on-craft #app { padding-bottom: 200px; }
   height: 34px; display: flex; align-items: center; gap: 6px;
 }
 .dc-collapse .roll-icon { width: 30px; height: 29.3px; color: var(--text); }
+/* The floating dice button opens and closes the tray, so while it is up the
+   tray's own tab is put away (app/gmcalls.js sets body.dice-docked). */
+body.dice-docked .dc-collapse { display: none; }
 .dc-inner { max-width: 1100px; margin: 0 auto; padding: 10px 24px 12px; }
 .dc-console.min .dc-top, .dc-console.min .dc-results, .dc-console.min .dc-label { display: none; }
 .dc-console.min .dc-inner { padding: 6px 24px 8px; }

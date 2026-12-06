@@ -257,30 +257,33 @@ const GMCalls = (() => {
     if (typeof ChatHeads === 'undefined') return;
     if (!dock) dock = ChatHeads.stack({ id: 'gm-dice-dock', key: 'sw_gm_dice_spot', side: 'right', y: 0.7, cls: 'gm-dice-dock',
       label: 'Dice tray', onTap: tapDock, onDismiss: () => { if (hooks.dismiss) hooks.dismiss(); renderDock(table()); } });
-    if (!docked()) { dock.render([]); return; }
+    if (!docked()) { dock.render([]); document.body.classList.remove('dice-docked'); return; }
     const waiting = ((T && T.calls) || []).filter(c => c.status === 'waiting').length;
     dock.render([{ key: 'dice', text: '', cls: 'gm-dice-head', unread: waiting,
       label: waiting ? `Dice tray: ${waiting} call${waiting === 1 ? '' : 's'} waiting` : 'Dice tray' }]);
     const h = dock.head('dice'), i = h && h.querySelector('i');
     if (i && hooks.icon && !i.querySelector('svg')) i.innerHTML = hooks.icon;
+    document.body.classList.add('dice-docked');
     clearTray();
   }
   // The button stays clear of the open tray: above it, back in its own
-  // spot once the tray closes.
+  // spot once the tray closes. While the button is up it is the way to open
+  // and close the tray, so the tray's own tab is hidden (body.dice-docked).
   function clearTray() {
     const d = dock && dock.dock(), c = document.getElementById('dc-console');
     if (!d || !c) return;
     dock.rerender();
     d.style.visibility = '';
+    document.body.classList.add('dice-docked');
     const open = getComputedStyle(c).display !== 'none';
     if (!open) return;
     const top = c.getBoundingClientRect().top, cur = parseFloat(d.style.top) || 0;
-    // (The tray's own tab sticks up 34px above it.) A tray that fills the
-    // screen, on a phone, leaves no room: the button waits until it closes.
-    if (cur + ChatHeads.HEAD <= top - 42) return;
+    // A tray that fills the screen, on a phone, leaves no room: the button
+    // waits until it closes, and the tray's tab comes back to close it with.
+    if (cur + ChatHeads.HEAD <= top - 8) return;
     const bar = document.getElementById('site-header');
-    const want = top - ChatHeads.HEAD - 46, minY = (bar ? bar.getBoundingClientRect().bottom : 60) + 8;
-    if (want < minY) d.style.visibility = 'hidden';
+    const want = top - ChatHeads.HEAD - 12, minY = (bar ? bar.getBoundingClientRect().bottom : 60) + 8;
+    if (want < minY) { d.style.visibility = 'hidden'; document.body.classList.remove('dice-docked'); }
     else d.style.top = want + 'px';
   }
   let watching = false;
