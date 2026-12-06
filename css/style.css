@@ -9036,6 +9036,35 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   @keyframes ns-breathe { from { opacity: 0.35; } to { opacity: 1; } }
   @keyframes ns-rain { to { transform: translate(-39.6px, 180px); } }
 
+  /* City view (Settings > Display; narView in wizard.js): the page steps
+     aside and the skyline has the window to itself, with whatever rain and
+     movement are switched on. #ns-view is one clear button over everything;
+     its tag says how to get back, then goes dark so nothing is left on the
+     painting. */
+  html.ns-view[data-skin="nar"] body > :not(#ns-sky, #ns-view) {
+    opacity: 0; pointer-events: none !important;
+    animation: ns-view-out 0.4s ease-in;
+  }
+  html.ns-view-back[data-skin="nar"] body > :not(#ns-sky) { animation: ns-view-in 0.4s ease-out; }
+  html.ns-view[data-skin="nar"] body { overflow: hidden; }
+  @keyframes ns-view-out { from { opacity: 1; } }
+  @keyframes ns-view-in { from { opacity: 0; } }
+  #ns-view {
+    position: fixed; inset: 0; z-index: 100000; display: flex; align-items: flex-end; justify-content: center;
+    margin: 0; padding: 0 16px max(28px, env(safe-area-inset-bottom)); border: 0; background: none;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  #ns-view:focus { outline: none; }
+  .ns-view-hint {
+    padding: 8px 18px; border: 1px solid var(--ns-cyan); border-radius: 999px;
+    background: rgba(13, 7, 23, 0.82);
+    font: 400 0.95rem/1.2 var(--ns-neon); letter-spacing: 0.06em; color: #E9FDFF;
+    text-shadow: 0 0 6px var(--ns-cyan), 0 0 14px rgba(46, 242, 255, 0.6);
+    box-shadow: 0 0 10px rgba(46, 242, 255, 0.45), inset 0 0 8px rgba(46, 242, 255, 0.25);
+    animation: ns-view-hint 3.4s ease-in forwards;
+  }
+  @keyframes ns-view-hint { 0% { opacity: 0; } 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
   /* Page text never sits on the painting, and the painting is never dimmed
      to make room for it. Whatever has no panel of its own (a section title,
      a note, a legend, a row of filters, a form) gets a pane of smoked glass
@@ -9445,6 +9474,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     html[data-skin="nar"]::before, html[data-skin="nar"] :is(.step-header, .home-head)::before, html[data-skin="nar"] :is(.step-header h2, .home-head h1),
     html[data-skin="nar"] .ns-plate,
     html[data-skin="nar"] :is(.sheet-panel, .pg-section, .sig-panel) { animation: none !important; }
+    html[data-skin="nar"] body > :not(#ns-sky, #ns-view) { animation: none !important; }
+    .ns-view-hint { animation: ns-view-hint 3.4s steps(1, end) forwards; }
   }
 }
 

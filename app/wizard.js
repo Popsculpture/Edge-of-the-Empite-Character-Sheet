@@ -265,6 +265,33 @@ const Wizard = (() => {
   // Theme): it names the skin's three settings, lets the player set them there
   // and then, and says where they live. "Don't show this again" is remembered
   // per device, like the settings themselves.
+  // Settings > Display > City view: the app steps aside and leaves the
+  // skyline on its own (html.ns-view; style.css hides the page). One clear
+  // button covers the window, so a tap, a click or Escape brings the app back.
+  function narView() {
+    const root = document.documentElement;
+    if (root.dataset.skin !== 'nar' || document.getElementById('ns-view')) return;
+    const veil = document.createElement('button');
+    veil.type = 'button';
+    veil.id = 'ns-view';
+    veil.setAttribute('aria-label', 'Back to the app');
+    veil.innerHTML = '<span class="ns-view-hint">Tap anywhere to come back</span>';
+    document.body.append(veil);
+    root.classList.add('ns-view');
+    veil.focus({ preventScroll: true });
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } };
+    function leave() {
+      document.removeEventListener('keydown', onKey, true);
+      veil.remove();
+      root.classList.remove('ns-view');
+      root.classList.add('ns-view-back');
+      setTimeout(() => root.classList.remove('ns-view-back'), 450);
+      document.getElementById('btn-settings')?.focus({ preventScroll: true });
+    }
+    veil.addEventListener('click', leave);
+    document.addEventListener('keydown', onKey, true);
+  }
+
   const NAR_INTRO_KEY = 'sw_nar_intro';   // 'off' once the player has ticked the box
   let _narIntroT = 0;
   function narIntroSoon() {
@@ -1027,6 +1054,10 @@ const Wizard = (() => {
             <div class="fx-row-text"><span class="fx-row-name">${NEON_NAME}</span><span class="fx-row-note">${NEON_NOTE}</span></div>
             ${neonPickHtml()}
           </div>
+          <div class="fx-row" data-nar-row${narRows}>
+            <div class="fx-row-text"><span class="fx-row-name">City view</span><span class="fx-row-note">Clears the screen and leaves the skyline on its own. Tap anywhere to come back</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-settings-act="city-view">View</button>
+          </div>
           <div class="settings-section-label">Effects</div>
           ${fxRow('sabers')}
           ${fxRow('hyper')}
@@ -1167,6 +1198,7 @@ const Wizard = (() => {
         if (which === 'export') { close(); exportCharacterJson(); return; }
         if (which === 'import') { close(); importCharacterJson(); return; }
         if (which === 'hud-layout') { close(); openHudLayout(); return; }
+        if (which === 'city-view') { close(); narView(); return; }
       }
       if (e.target === modal || e.target.closest('#theme-close')) close();
     }
