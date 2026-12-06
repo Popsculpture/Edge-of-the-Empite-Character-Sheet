@@ -4227,7 +4227,7 @@ html.vp-mobile {
   /* Equipment: keep the cart reachable, enlarge cramped controls */
   .equip-cart { position: static; top: auto; }
   .equip-list { max-height: 50vh; }
-  .equip-toolbar > input[type="search"], .equip-toolbar > #eq-skill { grid-column: 1 / -1; }
+  .equip-toolbar > input[type="search"], .equip-toolbar > :is(#eq-skill, #eq-sil) { grid-column: 1 / -1; }
   .eq-free { min-height: 36px; }
   .cart-row-ctl { gap: 10px; }
   .cart-flag, .cart-freebox { padding: 7px 9px; }

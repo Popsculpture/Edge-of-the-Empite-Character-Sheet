@@ -3439,13 +3439,12 @@ const Wizard = (() => {
     bar.className = 'header-credits' + (d.credits_remaining < 0 ? ' cr-warn' : '');
     if (getPlayMode() === 'play') {
       // Play mode drops the starting/breakdown framing: just the spendable
-      // balance and a spot to deposit loot or withdraw for an off-sheet spend.
+      // balance. It opens the ledger, which takes deposits and withdrawals.
       bar.innerHTML = `
         <button type="button" class="hdr-ledger" data-ledger="credits" aria-label="Open the credit ledger">
           <span class="cr-remain">Credits <strong>${Sheet.CREDIT_ICON}${fmtCr(d.credits_remaining)}</strong></span>
           <span class="hdr-ledger-go"><i>Ledger</i> &rsaquo;</span>
-        </button>
-        <button type="button" class="hdr-adjust-btn" data-ledger="credits" data-ledger-add>+ Deposit</button>`;
+        </button>`;
       return;
     }
     bar.innerHTML = `
@@ -6936,13 +6935,8 @@ const Wizard = (() => {
   // 'companion' is a virtual category: physically gear, filtered to the
   // living/mechanical followers that the Companions tab manages.
   let _storeCtx = 'equip';    // 'equip' (creation step) | 'market' (play step)
-  let _mkCat = 'weapon';      // weapon | armor | gear | companion | ship
-  const _mkFilter = {
-    weapon:    { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-    armor:     { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-    gear:      { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-    companion: { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false },
-  };
+  // The Market's one filter. type: '' | a kind | 'kind|type'; sil: a ship's silhouette.
+  const _mkFilter = { q: '', type: '', skill: '', sil: '', rarity: '', core: false, afford: false, hideR: false };
   const MARKET_STORE = {
     weapon:    { label: 'Weapons',    list: () => SW.weapons || [] },
     armor:     { label: 'Armor',      list: () => SW.armor   || [] },
@@ -6950,10 +6944,12 @@ const Wizard = (() => {
     companion: { label: 'Companions', list: () => (SW.gear || []).filter(g => Engine.COMPANION_TYPES.has(g.type)) },
     ship:      { label: 'Ships',      list: () => SW.vehicles || [] },
   };
-  function storeCtxCat()     { return _storeCtx === 'market' ? _mkCat : 'all'; }
+  const MK_KINDS = ['weapon', 'armor', 'gear', 'companion', 'ship'];
   function storePhysCat(cat) { return cat === 'companion' ? 'gear' : cat; }
   function storeDef(cat)     { return _storeCtx === 'market' ? MARKET_STORE[cat] : EQ_STORE[cat]; }
-  function storeFilter(cat)  { return _storeCtx === 'market' ? _mkFilter[cat] : _eqFilter; }
+  function storeFilter()     { return _storeCtx === 'market' ? _mkFilter : _eqFilter; }
+  // The kinds of thing the shop on screen sells, in the order it lists them.
+  function shopKinds()       { return _storeCtx === 'market' ? MK_KINDS : EQ_KINDS; }
 
   function eqBag(cat) {
     if (!state.equipment) state.equipment = { weapon: {}, armor: {}, gear: {} };
@@ -6979,91 +6975,81 @@ const Wizard = (() => {
   // The value(s) a given item exposes to the "type" filter
   function itemTypeValues(cat, item) {
     if (cat === 'armor') return item.categories || [];
+    if (cat === 'ship') return [VEH_GROUP_NAMES[vehicleGroup(item)]];
     return item.type ? [item.type] : [];
   }
-  // Everything the Creation shop sells, in the order it is shown: by kind
-  // (weapons, armor, gear), then type, then rarity (commonest first), then
-  // unrestricted before restricted, then name. Armor has overlapping tags
-  // rather than one type, so it stays one group.
+  // Everything a shop sells, in the order it is shown: by kind (weapons,
+  // armor, gear; the Market adds companions and ships), then type, then
+  // rarity (commonest first), then unrestricted before restricted, then
+  // name. Armor has overlapping tags rather than one type, so it stays one
+  // group. Ships go by group (starships first), then by hull class.
   const EQ_KINDS = ['weapon', 'armor', 'gear'];
-  let _eqAll = null, _eqAllSize = -1;
+  const VEH_GROUP_NAMES = { Starship: 'Starships', Land: 'Land vehicles', Aquatic: 'Watercraft', Personal: 'Personal transport', Other: 'Other craft' };
+  const _shopAll = {};   // per shop: { size, list }
   function equipEntries() {
-    const size = EQ_KINDS.reduce((n, cat) => n + EQ_STORE[cat].list().length, 0);
-    if (_eqAll && size === _eqAllSize) return _eqAll;
+    const kinds = shopKinds();
+    const size = kinds.reduce((n, cat) => n + storeDef(cat).list().length, 0);
+    const had = _shopAll[_storeCtx];
+    if (had && had.size === size) return had.list;
     const out = [];
-    for (const cat of EQ_KINDS) {
-      for (const it of EQ_STORE[cat].list()) {
-        const type = cat === 'armor' ? '' : (it.type || '');
-        out.push({ cat, it, type, group: EQ_STORE[cat].label + (type ? ' \u00b7 ' + type : '') });
+    for (const cat of kinds) {
+      const label = storeDef(cat).label, ship = cat === 'ship';
+      for (const it of storeDef(cat).list()) {
+        const type = ship ? VEH_GROUP_NAMES[vehicleGroup(it)] : cat === 'armor' ? '' : (it.type || '');
+        out.push({ cat, it, type, group: label + (type ? ' · ' + type : ''),
+          ord: ship ? VEH_GROUPS.indexOf(vehicleGroup(it)) : 0,
+          sub: ship ? vehicleTypeLabel(it).toLowerCase() : '' });
       }
     }
-    out.sort((a, b) => EQ_KINDS.indexOf(a.cat) - EQ_KINDS.indexOf(b.cat) || shopOrder(a, b));
-    _eqAllSize = size;
-    return (_eqAll = out);
+    out.sort((a, b) => kinds.indexOf(a.cat) - kinds.indexOf(b.cat) || shopOrder(a, b));
+    _shopAll[_storeCtx] = { size, list: out };
+    return out;
   }
   // Within one kind: type, then rarity (commonest first), then unrestricted
   // before restricted, then name.
   function shopOrder(a, b) {
     const rarity = it => typeof it.rarity === 'number' ? it.rarity : 99;
-    return a.type.localeCompare(b.type)
+    return a.ord - b.ord
+      || a.type.localeCompare(b.type)
+      || a.sub.localeCompare(b.sub)
       || rarity(a.it) - rarity(b.it)
       || (a.it.restricted ? 1 : 0) - (b.it.restricted ? 1 : 0)
-      || a.it.name.localeCompare(b.it.name);
+      || (a.it.name || '').localeCompare(b.it.name || '');
   }
-  // One Market tab's stock, set out the way the Creation shop sets out its
-  // own: in that order, with the same headings. The Market's tabs stay, and
-  // with them everything it sells that Creation does not.
-  const _mkAll = {};
-  function marketEntries(cat) {
-    const def = MARKET_STORE[cat], src = def.list(), had = _mkAll[cat];
-    if (had && had.size === src.length) return had.list;
-    const phys = storePhysCat(cat);
-    const list = src.map(it => {
-      const type = phys === 'armor' ? '' : (it.type || '');
-      return { cat, it, type, group: def.label + (type ? ' · ' + type : '') };
-    }).sort(shopOrder);
-    _mkAll[cat] = { size: src.length, list };
-    return list;
-  }
-  function filteredMarket(cat) {
-    const keep = new Set(filteredList(cat));
-    return marketEntries(cat).filter(e => keep.has(e.it));
-  }
-  // The list on screen, whichever shop it is.
-  function shopEntries() { return _storeCtx === 'market' ? filteredMarket(storeCtxCat()) : filteredEquip(); }
   // The type filter for that list: every kind, and under each its types.
   function equipTypeOptions(sel) {
     const opt = (v, label) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(label)}</option>`;
-    return EQ_KINDS.map(cat => {
-      const set = new Set();
-      for (const it of EQ_STORE[cat].list()) for (const t of itemTypeValues(cat, it)) if (t) set.add(t);
-      return `<optgroup label="${EQ_STORE[cat].label}">${opt(cat, 'All ' + EQ_STORE[cat].label.toLowerCase())}${
-        [...set].sort().map(t => opt(cat + '|' + t, t)).join('')}</optgroup>`;
+    return shopKinds().map(cat => {
+      const def = storeDef(cat), phys = storePhysCat(cat), set = new Set();
+      for (const it of def.list()) for (const t of itemTypeValues(phys, it)) if (t) set.add(t);
+      const types = cat === 'ship' ? VEH_GROUPS.map(g => VEH_GROUP_NAMES[g]).filter(t => set.has(t)) : [...set].sort();
+      return `<optgroup label="${def.label}">${opt(cat, 'All ' + def.label.toLowerCase())}${
+        types.map(t => opt(cat + '|' + t, t)).join('')}</optgroup>`;
     }).join('');
   }
   function filteredEquip() {
-    const f = _eqFilter;
+    const f = storeFilter();
     const d = Engine.derive(state);
     const rem = d ? d.credits_remaining : 0;
-    const q = f.q.trim().toLowerCase();
+    // Hyphens and runs of space are levelled on both sides, so "dynamic
+    // class" finds "Dynamic-Class". A ship is found by its type and its hull
+    // class as well as its name.
+    const norm = t => (t || '').toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const q = norm(f.q);
     const cut = f.type.indexOf('|');
     const kind = cut < 0 ? f.type : f.type.slice(0, cut), type = cut < 0 ? '' : f.type.slice(cut + 1);
     return equipEntries().filter(({ cat, it }) => {
       if (kind && cat !== kind) return false;
-      if (type && !itemTypeValues(cat, it).includes(type)) return false;
+      if (type && !itemTypeValues(storePhysCat(cat), it).includes(type)) return false;
       if (f.skill && (cat !== 'weapon' || it.skill !== f.skill)) return false;
-      if (q && !it.name.toLowerCase().includes(q)) return false;
+      if (f.sil && (cat !== 'ship' || (f.sil === '6+' ? (it.silhouette || 0) < 6 : (it.silhouette || 0) !== +f.sil))) return false;
+      if (q && !(cat === 'ship' ? [it.name, it.type, it.hullClass] : [it.name]).some(t => norm(t).includes(q))) return false;
       if (f.rarity !== '' && (typeof it.rarity !== 'number' || it.rarity > +f.rarity)) return false;
       if (f.core && !it.core) return false;
       if (f.hideR && it.restricted) return false;
       if (f.afford) { const p = priceNum(it); if (p !== null && p > rem) return false; }
       return true;
     });
-  }
-  function typeOptionsFor(cat) {
-    const set = new Set();
-    for (const it of storeDef(cat).list()) for (const t of itemTypeValues(storePhysCat(cat), it)) if (t) set.add(t);
-    return [...set].sort();
   }
 
   function priceNum(item) { return typeof item.price === 'number' ? item.price : null; }
@@ -7154,106 +7140,102 @@ const Wizard = (() => {
   }
 
   function drawToolbar() {
-    // The Market is real currency: no declaring new purchases free. Forcing
-    // this here (render time, every visit) means every downstream read of
-    // _eqMode - the button label, the mode caption - is already correct
-    // without special-casing each one.
-    if (_storeCtx === 'market') _eqMode = false;
-    const cat = storeCtxCat();
-    const eq = _storeCtx !== 'market';
-    const f = storeFilter(cat);
-    const typeOpts = eq ? equipTypeOptions(f.type) : typeOptionsFor(cat).map(t =>
-      `<option value="${esc(t)}"${f.type === t ? ' selected' : ''}>${esc(t)}</option>`).join('');
+    const mk = _storeCtx === 'market';
+    // Acquire free belongs to the shop it was switched on in.
+    if (_eqMode && _freeCtx !== _storeCtx) _eqMode = false;
+    const f = storeFilter();
     const rarOpts = ['', 0,1,2,3,4,5,6,7,8,9,10].map(r =>
       `<option value="${r}"${String(f.rarity) === String(r) ? ' selected' : ''}>${r === '' ? 'Any rarity' : '≤ ' + r}</option>`).join('');
 
-    const skillSel = eq || cat === 'weapon'
-      ? `<select id="eq-skill" title="Picking a skill shows only the weapons that use it"><option value="">All combat skills</option>${
-          weaponSkillOptions().map(s => `<option value="${esc(s)}"${f.skill === s ? ' selected' : ''}>${esc(s)}</option>`).join('')
+    // The Market sells ships too. With a kind of ship picked, the weapon
+    // skill filter gives its place to silhouette.
+    const ships = mk && f.type.split('|')[0] === 'ship';
+    const second = ships
+      ? `<select id="eq-sil" aria-label="Silhouette"><option value="">Any silhouette</option>${
+          ['1', '2', '3', '4', '5', '6+'].map(n => `<option value="${n}"${f.sil === n ? ' selected' : ''}>Silhouette ${n}</option>`).join('')
         }</select>`
-      : '';
+      : `<select id="eq-skill" title="Picking a skill shows only the weapons that use it"><option value="">All combat skills</option>${
+          weaponSkillOptions().map(sk => `<option value="${esc(sk)}"${f.skill === sk ? ' selected' : ''}>${esc(sk)}</option>`).join('')
+        }</select>`;
 
-    // Three rows: search (and the weapon skill), then type and rarity across
+    // Three rows: search and the weapon skill, then type and rarity across
     // the full width, then the tick boxes on the left with Acquire free on
     // the right.
     $('#eq-toolbar').innerHTML = `
-      <input type="search" id="eq-q"${skillSel ? '' : ' class="eq-tb-wide"'} placeholder="Search ${eq ? 'weapons, armor and gear' : storeDef(cat).label.toLowerCase()}..." value="${esc(f.q)}">
-      ${skillSel}
-      <select id="eq-type" aria-label="Type"><option value="">All types</option>${typeOpts}</select>
+      <input type="search" id="eq-q" placeholder="Search ${mk ? 'the market' : 'weapons, armor and gear'}..." value="${esc(f.q)}">
+      ${second}
+      <select id="eq-type" aria-label="Type"><option value="">All types</option>${equipTypeOptions(f.type)}</select>
       <select id="eq-rarity" aria-label="Rarity">${rarOpts}</select>
       <div class="eq-tb-opts">
         <label class="eq-check"><input type="checkbox" id="eq-core"${f.core ? ' checked' : ''}> Core only</label>
         <label class="eq-check"><input type="checkbox" id="eq-afford"${f.afford ? ' checked' : ''}> Affordable</label>
         <label class="eq-check"><input type="checkbox" id="eq-hideR"${f.hideR ? ' checked' : ''}> Hide <span class="r-badge">R</span></label>
-        ${_storeCtx === 'market' ? '' : `
         <button type="button" class="eq-free" id="eq-free" role="switch" aria-checked="${_eqMode}"
-          title="Add items without spending credits. For what your GM has agreed to give you."><i aria-hidden="true"></i>Acquire free</button>`}
+          title="Add items without spending credits. For what your GM has agreed to give you."><i aria-hidden="true"></i>Acquire free</button>
       </div>`;
 
     // A changed filter starts the list again from its top.
     const refilter = () => { _eqShown = _EQ_CAP; drawList(); const l = $('#eq-list'); if (l) l.scrollTop = 0; };
     $('#eq-q').addEventListener('input', e => { f.q = e.target.value; refilter(); });
     if ($('#eq-skill')) $('#eq-skill').addEventListener('change', e => { f.skill = e.target.value; refilter(); });
-    $('#eq-type').addEventListener('change', e => { f.type = e.target.value; refilter(); });
+    if ($('#eq-sil')) $('#eq-sil').addEventListener('change', e => { f.sil = e.target.value; refilter(); });
+    $('#eq-type').addEventListener('change', e => {
+      f.type = e.target.value;
+      // Into or out of the ships: swap the second filter, and drop the one
+      // that no longer shows.
+      const now = mk && f.type.split('|')[0] === 'ship';
+      if (now !== ships) { if (now) f.skill = ''; else f.sil = ''; drawToolbar(); }
+      refilter();
+    });
     $('#eq-rarity').addEventListener('change', e => { f.rarity = e.target.value; refilter(); });
     $('#eq-core').addEventListener('change', e => { f.core = e.target.checked; refilter(); });
     $('#eq-afford').addEventListener('change', e => { f.afford = e.target.checked; refilter(); });
     $('#eq-hideR').addEventListener('change', e => { f.hideR = e.target.checked; refilter(); });
     // Switching it off is one tap. Switching it on asks first: free gear is
     // the GM's to give.
-    if ($('#eq-free')) $('#eq-free').addEventListener('click', () => {
+    $('#eq-free').addEventListener('click', () => {
       if (_eqMode) { setFreeMode(false); return; }
-      askChoice('Acquire free adds items to your loadout without spending credits.\n\n'
-        + 'It is there for what your GM gives you: a gift, a reward, or gear that comes with your character\'s background. '
-        + 'Make sure your GM has agreed before you switch it on.',
+      askChoice(mk
+        ? 'Acquire free adds what you pick to your inventory without spending credits.\n\n'
+          + 'It is there for what your GM gives you: a gift, a reward, or something found along the way. '
+          + 'Make sure your GM has agreed before you switch it on. It switches itself off when you leave the Market.'
+        : 'Acquire free adds items to your loadout without spending credits.\n\n'
+          + 'It is there for what your GM gives you: a gift, a reward, or gear that comes with your character\'s background. '
+          + 'Make sure your GM has agreed before you switch it on.',
         [{ label: 'My GM has agreed', primary: true, fn: () => setFreeMode(true) }]);
     });
   }
 
+  let _freeCtx = '';   // the shop Acquire free was switched on in
   function setFreeMode(on) {
     _eqMode = !!on;
-    if (_eqMode) { noteLedger('Acquire free switched on', 'Character creation'); saveState(); }
+    _freeCtx = _storeCtx;
+    if (_eqMode) { noteLedger('Acquire free switched on', _storeCtx === 'market' ? 'Market' : 'Character creation'); saveState(); }
     const sw = $('#eq-free');
     if (sw) sw.setAttribute('aria-checked', String(_eqMode));
-    if ($('#eq-list')) { drawList(); drawCart(); }
+    if ($('#eq-list')) drawList();
+    if ($('#eq-cart')) drawCart();   // the Market has no loadout panel
   }
 
-  function filteredList(cat) {
-    const f = storeFilter(cat);
-    const d = Engine.derive(state);
-    const rem = d ? d.credits_remaining : 0;
-    const q = f.q.trim().toLowerCase();
-    return storeDef(cat).list().filter(it => {
-      if (q && !it.name.toLowerCase().includes(q)) return false;
-      if (cat === 'weapon' && f.skill && it.skill !== f.skill) return false;
-      if (f.type && !itemTypeValues(storePhysCat(cat), it).includes(f.type)) return false;
-      if (f.rarity !== '' && (typeof it.rarity !== 'number' || it.rarity > +f.rarity)) return false;
-      if (f.core && !it.core) return false;
-      if (f.hideR && it.restricted) return false;
-      if (f.afford) { const p = priceNum(it); if (p !== null && p > rem) return false; }
-      return true;
-    });
-  }
-
-  // A shop's list (Creation's, and each Market tab's): the first batch, then
+  // A shop's list (Creation's and the Market's): the first batch, then
   // more as it is scrolled. Each run of one type gets a small heading, since
   // the list is sorted by it.
   function equipRowsHtml(list, from, to) {
     let out = '';
     for (let i = from; i < to; i++) {
       if (i === 0 || list[i - 1].group !== list[i].group) out += `<div class="eq-group">${esc(list[i].group)}</div>`;
-      out += itemRowHtml(list[i].cat, list[i].it);
+      out += list[i].cat === 'ship' ? vehicleRowHtml(list[i].it) : itemRowHtml(list[i].cat, list[i].it);
     }
     return out + (to < list.length ? '<button type="button" class="btn btn-secondary btn-sm eq-more">Show more</button>' : '');
   }
   function equipResults(total, shown) {
-    const modeNote = _storeCtx !== 'market' && _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
+    const modeNote = _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
     $('#eq-results').innerHTML = total
-      ? `Showing <strong>${shown}</strong>${total > shown ? ` of ${total.toLocaleString('en-US')} &middot; scroll down for more` : ''}${modeNote}`
+      ? `Showing <strong>${shown.toLocaleString('en-US')}</strong>${total > shown ? ` of ${total.toLocaleString('en-US')} &middot; scroll down for more` : ''}${modeNote}`
       : '';
   }
   function drawEquipList() {
-    const list = shopEntries();
+    const list = filteredEquip();
     const shown = Math.min(list.length, Math.max(_EQ_CAP, _eqShown));
     equipResults(list.length, shown);
     // A redraw (a purchase, say) leaves the list where the player had it.
@@ -7265,7 +7247,7 @@ const Wizard = (() => {
   function revealMore() {
     const el = $('#eq-list');
     if (!el) return;
-    const list = shopEntries();
+    const list = filteredEquip();
     const from = Math.max(_EQ_CAP, _eqShown);
     if (from >= list.length) return;
     _eqShown = Math.min(list.length, from + _EQ_CAP);
@@ -7774,6 +7756,9 @@ const Wizard = (() => {
   function vehicleRowHtml(v, sh) {
     const owned = shownVehicleOwned(v.key);
     const buyable = _storeCtx === 'market' || !owned;
+    // In the Market's list a ship is a row among the rest, and is bought the
+    // way they are.
+    const inList = _storeCtx === 'market' && !sh;
     const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
     const group = vehicleGroup(v);
     // A ship row is a card: it opens in place to the full stat block. The
@@ -7781,7 +7766,7 @@ const Wizard = (() => {
     const tg = Sheet.cardToggle((_storeCtx === 'market' ? 'mkv:' : 'eqv:') + v.key, { inner: true });
     const src = (v.sources || []).map(s => s.page ? `${s.book} p.${s.page}` : s.book).join(', ');
     return `
-      <div class="veh-row${owned ? ' owned' : ''} veh-card${tg.cls}" data-vkey="${esc(v.key)}"${tg.attrs}>
+      <div class="${inList ? 'eq-row' : 'veh-row'}${owned ? ' owned' : ''} veh-card${tg.cls}" data-vkey="${esc(v.key)}"${tg.attrs}>
         <div class="veh-row-main">
           <div class="veh-row-head">
             <span class="eq-name">${esc(v.name)}</span>
@@ -7804,7 +7789,8 @@ const Wizard = (() => {
           ${shopPriceHtml(sh.price, typeof v.price === 'number' ? v.price : null)}
           <button class="btn btn-sm btn-accent" data-sbuy="${esc(sh.shop)}" data-sbuy-cat="ship" data-sbuy-key="${esc(v.key)}">+ Buy</button>` : `
           <div class="eq-price">${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}</div>
-          <button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>`}
+          ${inList ? `<button class="btn btn-primary btn-sm" data-vadd="${esc(v.key)}">${_eqMode ? '+ Free' : '+ Buy'}</button>`
+            : `<button class="btn btn-sm btn-accent" data-vadd="${esc(v.key)}"${buyable ? '' : ' disabled'}>${buyable ? '+' : '&#10003;'}</button>`}`}
         </div>
         <div class="card-detail row-detail veh-row-detail">
           <div class="veh-stats-sub">${esc(v.hullClass || v.type || '')}${src ? ` &middot; <span class="eq-detail-muted">${esc(src)}</span>` : ''}</div>
@@ -8163,15 +8149,20 @@ const Wizard = (() => {
   function playBuyItem(cat, key, sh) {
     const it = Engine.getItem(cat, key);
     if (!it) return;
+    // Acquire free: what the GM has given, taken from the catalogue at no cost.
+    const free = !sh && _eqMode;
     const price = sh ? sh.price : priceNum(it);
-    if (blockedByBudget(price)) return;
+    if (!free && blockedByBudget(price)) return;
     const bag = playBag(cat);
     const line = bag[key] || (bag[key] = { qty: 0 });
     line.qty = (line.qty || 0) + 1;
     // A companion walks beside you; it is never luggage on your back.
     if (Engine.isCompanionItem(cat, it)) { line.carry = false; syncCompanions(); }
-    if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
-    postLedger('buy', sh ? `${it.name} (${sh.name})` : it.name, -(price || 0));
+    if (free) noteLedger(`Acquired free: ${it.name}`, 'Market');
+    else {
+      if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
+      postLedger('buy', sh ? `${it.name} (${sh.name})` : it.name, -(price || 0));
+    }
     saveState();
     if (sh) drawShopList(); else drawList();
     renderHeaderCredits(); refreshLedger();
@@ -8179,15 +8170,20 @@ const Wizard = (() => {
   function playBuyVehicle(key, sh) {
     const v = Engine.getVehicle(key);
     if (!v) return;
+    const free = !sh && _eqMode;
     const price = sh ? sh.price : typeof v.price === 'number' ? v.price : null;
-    if (blockedByBudget(price)) return;
-    askConfirm(`Buy the ${v.name}${sh ? ` from ${sh.name}` : ''} for ${price === null ? 'an unlisted price (0 credits)' : fmtCr(price) + ' credits'}?`, () => {
+    if (!free && blockedByBudget(price)) return;
+    askConfirm(free ? `Take the ${v.name} at no cost?`
+      : `Buy the ${v.name}${sh ? ` from ${sh.name}` : ''} for ${price === null ? 'an unlisted price (0 credits)' : fmtCr(price) + ' credits'}?`, () => {
       if (!Array.isArray(state.playVehicles)) state.playVehicles = [];
       state.playVehicles.push({ id: genId(), key, nickname: v.name, notes: '' });
-      if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
-      postLedger('buy', sh ? `${v.name} (${sh.name})` : v.name, -(price || 0));
+      if (free) noteLedger(`Acquired free: ${v.name}`, 'Market');
+      else {
+        if (price !== null) state.creditsAdjustment = (state.creditsAdjustment || 0) - price;
+        postLedger('buy', sh ? `${v.name} (${sh.name})` : v.name, -(price || 0));
+      }
       saveState();
-      if (sh) drawShopList(); else drawVehicleList();
+      if (sh) drawShopList(); else drawList();
       renderHeaderCredits(); refreshLedger();
     });
   }
@@ -8397,69 +8393,49 @@ const Wizard = (() => {
   function renderMarket() {
     const c = $('#step-content');
     _storeCtx = 'market';
-    _eqMode = false;   // the Market is always real currency
+    // Acquire free lasts for one visit: coming to the Market from another
+    // tab finds it off. (A redraw of the Market itself keeps it.)
+    if (!$('#mk-ledger')) _eqMode = false;
     if (!SW.weapons || !SW.armor || !SW.gear || !SW.vehicles) {
       c.innerHTML = '<div class="empty-state">Catalog data failed to load.</div>'; return;
     }
-    // With shops open, or the open market switched off, the Market has
-    // subtabs: the shops, the catalogue and Sell.
-    const shops = marketShops(), open = featureOn('market'), tiered = shops.length > 0 || !open;
+    // The Market's views: the GM's shops (when any are open to this player),
+    // everything on sale (unless the campaign has closed the open market),
+    // and Sell.
+    const shops = marketShops(), open = featureOn('market');
     const sellCount = sellables().reduce((n, g) => n + g.rows.length, 0);
-    let tops = '';
-    if (tiered) {
-      const have = [shops.length && 'shops', open && 'catalogue', 'sell'].filter(Boolean);
-      if (_mkCat === 'sell') _mkTop = 'sell';
-      if (!have.includes(_mkTop)) _mkTop = have[0];
-      if (_mkTop !== 'sell' && _mkCat === 'sell') _mkCat = 'weapon';
-      const names = { shops: shops.length > 1 ? 'Shops' : 'Shop', catalogue: 'Catalogue', sell: 'Sell' };
-      const counts = { shops: shops.length > 1 ? shops.length : 0, catalogue: 0, sell: sellCount };
-      tops = `<div class="equip-tabs gm-subtabs mk-tops" role="tablist" aria-label="Market views">${have.map(k =>
-        `<button type="button" role="tab" class="equip-tab${_mkTop === k ? ' active' : ''}" aria-selected="${_mkTop === k}" data-mk-top="${k}">${names[k]}${counts[k] ? `<span class="equip-tab-count">${counts[k]}</span>` : ''}</button>`).join('')}</div>`;
-    }
-    const view = !tiered ? (_mkCat === 'sell' ? 'sell' : 'catalogue') : _mkTop;
-
-    const tabs = Object.keys(MARKET_STORE).map(cat =>
-      `<button class="equip-tab${_mkCat === cat ? ' active' : ''}" data-cat="${cat}">
-        ${MARKET_STORE[cat].label}<span class="equip-tab-count">${MARKET_STORE[cat].list().length}</span>
-      </button>`).join('') + (tiered ? '' : `
-      <button class="equip-tab sell-tab-btn${_mkCat === 'sell' ? ' active' : ''}" data-cat="sell">
-        Sell<span class="equip-tab-count">${sellCount}</span>
-      </button>`);
+    const have = [shops.length && 'shops', open && 'catalogue', 'sell'].filter(Boolean);
+    if (!have.includes(_mkTop)) _mkTop = have[0];
+    const view = _mkTop;
+    const names = { shops: shops.length > 1 ? 'Shops' : 'Shop', catalogue: shops.length ? 'Catalogue' : 'Buy', sell: 'Sell' };
+    const counts = { shops: shops.length > 1 ? shops.length : 0, catalogue: 0, sell: sellCount };
+    const tops = have.length < 2 ? '' : `<div class="equip-tabs gm-subtabs mk-tops" role="tablist" aria-label="Market views">${have.map(k =>
+      `<button type="button" role="tab" class="equip-tab${view === k ? ' active' : ''}" aria-selected="${view === k}" data-mk-top="${k}">${names[k]}${counts[k] ? `<span class="equip-tab-count">${counts[k]}</span>` : ''}</button>`).join('')}</div>`;
 
     c.innerHTML = `
       <div class="step-header"><h2>Market ${Reference.link('gear')}</h2>
         <p>Buy gear, companions and ships with your credits; the price comes off your balance
-        straight away. Anything you own sells from the Sell tab for half the listed price.
-        Restricted <span class="r-badge">R</span> goods still need the GM's OK.</p></div>
+        straight away. Anything you own sells under <strong>Sell</strong> for half the listed price.
+        Restricted <span class="r-badge">R</span> goods still need the GM's OK. Something your GM
+        gives you can be taken at no cost with <strong>Acquire free</strong>.</p></div>
       <div id="mk-ledger">${ledgerInner()}</div>
       ${tops}
       ${view === 'shops' ? shopsHtml(shops) : view === 'sell' ? `
-      ${tiered ? '' : `<div class="equip-tabs">${tabs}</div>`}
       ${!open && !shops.length ? '<div class="gm-note">Your GM has closed the market in this campaign. When there is somewhere to buy, its shop opens here.</div>' : ''}
       ${sellTabHtml()}` : `
-      <div class="equip-tabs">${tabs}</div>
-      ${_mkCat === 'ship' ? `
-      <div class="veh-main veh-main-solo">
-        <div class="veh-shop">
-          <div class="veh-toolbar" id="veh-toolbar"></div>
-          <div class="equip-results" id="veh-results"></div>
-          <div class="veh-list" id="veh-list"></div>
-        </div>
-      </div>` : `
       <div class="equip-main equip-main-nocart">
         <div class="equip-shop">
           <div class="equip-toolbar" id="eq-toolbar"></div>
           <div class="equip-results" id="eq-results"></div>
           <div class="equip-list" id="eq-list"></div>
         </div>
-      </div>`}`}`;
+      </div>`}`;
 
     const topBar = c.querySelector('.mk-tops');
     if (topBar) topBar.addEventListener('click', e => {
       const t = e.target.closest('[data-mk-top]');
       if (!t || t.dataset.mkTop === _mkTop) return;
       _mkTop = t.dataset.mkTop;
-      _mkCat = _mkTop === 'sell' ? 'sell' : _mkCat === 'sell' ? 'weapon' : _mkCat;
       renderMarket();
     });
     if (view === 'shops') {
@@ -8473,14 +8449,6 @@ const Wizard = (() => {
       initTipListeners(list);
       return;
     }
-    const catBar = view === 'catalogue' || !tiered ? c.querySelector('.equip-tabs:not(.mk-tops)') : null;
-    if (catBar) catBar.addEventListener('click', e => {
-      const t = e.target.closest('[data-cat]');
-      if (!t) return;
-      _mkCat = t.dataset.cat;
-      renderMarket();   // ship and item sub-tabs use different layouts, so re-render whole step
-    });
-
     if (view === 'sell') {
       c.querySelector('.sell-tab').addEventListener('click', e => {
         const lk = e.target.closest('[data-sell-lock]');
@@ -8498,25 +8466,18 @@ const Wizard = (() => {
       });
       return;
     }
-    // Rows open in place (the step's card handler flips them), so the
-    // lists here only need to handle buying.
-    if (_mkCat === 'ship') {
-      drawVehicleToolbar();
-      drawVehicleList();
-      $('#veh-list').addEventListener('click', e => {
-        const btn = e.target.closest('[data-vadd]');
-        if (btn) playBuyVehicle(btn.dataset.vadd);
-      });
-      return;
-    }
 
-    // A newly drawn tab starts from the top of its list. (A purchase redraws
-    // the list alone, and keeps its place.)
+    // One list of everything on sale, ships included. Rows open in place (the
+    // step's card handler flips them), so the list only needs to handle
+    // buying. A newly drawn list starts from its top; a purchase redraws the
+    // list alone, and keeps its place.
     _eqShown = _EQ_CAP;
     drawToolbar();
     drawList();
     $('#eq-list').addEventListener('click', e => {
       if (e.target.closest('.eq-more')) { revealMore(); return; }
+      const ship = e.target.closest('[data-vadd]');
+      if (ship) { playBuyVehicle(ship.dataset.vadd); return; }
       const btn = e.target.closest('[data-add]');
       if (btn) playBuyItem(btn.dataset.addCat, btn.dataset.add);
     });
@@ -8721,7 +8682,7 @@ const Wizard = (() => {
     saveState(); render();
   }
   function gotoMarketStep(tab) {
-    if (tab === 'sell') { _mkCat = 'sell'; _mkTop = 'sell'; }
+    if (tab === 'sell') _mkTop = 'sell';
     const ix = STEPS.findIndex(s => s.id === 'market');
     if (ix >= 0) { state.step = ix; persistState(); render(); window.scrollTo(0, 0); }
   }
