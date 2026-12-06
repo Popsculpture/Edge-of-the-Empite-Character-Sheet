@@ -215,6 +215,13 @@ const Wizard = (() => {
       // The title's own words: its rules link and chevron are not part of it.
       const id = [...h2.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
       h.dataset.hdr = id;
+      // The words are the switch, so they wear the fold underline (.fold-lbl).
+      [...h2.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => {
+        const s = document.createElement('span');
+        s.className = 'fold-lbl';
+        s.textContent = n.textContent.replace(/\s+/g, ' ').trim();
+        n.replaceWith(s, ' ');
+      });
       const on = open.has(id);
       h.classList.toggle('hdr-open', on);
       if (!p.id) p.id = 'hdr-about-' + (++_hdrN);
@@ -1520,8 +1527,8 @@ const Wizard = (() => {
   // The Creation shop is one list of everything. type is '' (all), a kind
   // ('weapon'), or a kind and one of its types ('weapon|Energy Weapon').
   const _eqFilter = { q: '', type: '', skill: '', rarity: '', core: false, afford: false, hideR: false };
-  const _EQ_CAP = 200;      // rows drawn at a time; the Creation shop draws more as the list is scrolled
-  let _eqShown = _EQ_CAP;   // how many rows of the Creation shop are drawn right now
+  const _EQ_CAP = 200;      // rows drawn at a time; a shop draws more as its list is scrolled
+  let _eqShown = _EQ_CAP;   // how many rows of the shop on screen are drawn right now
 
   // Older saves stored an adventure hook in the "beginnings" field. Beginnings now
   // holds a social background, so move a hook value to Reason for Adventure, keeping
@@ -5820,7 +5827,7 @@ const Wizard = (() => {
         <div class="tt-sum-cell"><span class="tt-sum-val">${d.force_power_xp || 0}</span><span class="tt-sum-lbl">XP in powers</span></div>
       </div>
       <details class="fp-howto"${_fpHowOpen ? ' open' : ''}>
-        <summary>How Force powers work</summary>
+        <summary><span class="fold-lbl">How Force powers work</span></summary>
         <ol class="ref-steps">
           <li><strong>Using a power is an action.</strong> Roll your Force dice: you have ${rating}${held ? `, with ${held} held back by ongoing effects, so ${free} to roll` : ''}.</li>
           <li><strong>Each light side pip ${sym('[LIGHT]')} is a Force point.</strong> Dark side pips ${sym('[DARK]')} give nothing, unless you pay for them (step 5).</li>
@@ -6628,7 +6635,7 @@ const Wizard = (() => {
         <div class="tt-grid${editing ? ' tt-grid-editing' : ''}" id="talent-tree-grid">${cells}</div>
       </div>
       <details class="tt-tools"${editing ? ' open' : ''}>
-        <summary>Tree tools</summary>
+        <summary><span class="fold-lbl">Tree tools</span></summary>
         <p>If this tree's lines do not match your book, you can redraw which boxes link together.
           The fix applies to every character on this device.</p>
         <button class="btn btn-secondary btn-sm tt-edit-btn${editing ? ' active' : ''}" data-tt-edit="toggle"
@@ -6990,15 +6997,40 @@ const Wizard = (() => {
         out.push({ cat, it, type, group: EQ_STORE[cat].label + (type ? ' \u00b7 ' + type : '') });
       }
     }
-    const rarity = it => typeof it.rarity === 'number' ? it.rarity : 99;
-    out.sort((a, b) => EQ_KINDS.indexOf(a.cat) - EQ_KINDS.indexOf(b.cat)
-      || a.type.localeCompare(b.type)
-      || rarity(a.it) - rarity(b.it)
-      || (a.it.restricted ? 1 : 0) - (b.it.restricted ? 1 : 0)
-      || a.it.name.localeCompare(b.it.name));
+    out.sort((a, b) => EQ_KINDS.indexOf(a.cat) - EQ_KINDS.indexOf(b.cat) || shopOrder(a, b));
     _eqAllSize = size;
     return (_eqAll = out);
   }
+  // Within one kind: type, then rarity (commonest first), then unrestricted
+  // before restricted, then name.
+  function shopOrder(a, b) {
+    const rarity = it => typeof it.rarity === 'number' ? it.rarity : 99;
+    return a.type.localeCompare(b.type)
+      || rarity(a.it) - rarity(b.it)
+      || (a.it.restricted ? 1 : 0) - (b.it.restricted ? 1 : 0)
+      || a.it.name.localeCompare(b.it.name);
+  }
+  // One Market tab's stock, set out the way the Creation shop sets out its
+  // own: in that order, with the same headings. The Market's tabs stay, and
+  // with them everything it sells that Creation does not.
+  const _mkAll = {};
+  function marketEntries(cat) {
+    const def = MARKET_STORE[cat], src = def.list(), had = _mkAll[cat];
+    if (had && had.size === src.length) return had.list;
+    const phys = storePhysCat(cat);
+    const list = src.map(it => {
+      const type = phys === 'armor' ? '' : (it.type || '');
+      return { cat, it, type, group: def.label + (type ? ' · ' + type : '') };
+    }).sort(shopOrder);
+    _mkAll[cat] = { size: src.length, list };
+    return list;
+  }
+  function filteredMarket(cat) {
+    const keep = new Set(filteredList(cat));
+    return marketEntries(cat).filter(e => keep.has(e.it));
+  }
+  // The list on screen, whichever shop it is.
+  function shopEntries() { return _storeCtx === 'market' ? filteredMarket(storeCtxCat()) : filteredEquip(); }
   // The type filter for that list: every kind, and under each its types.
   function equipTypeOptions(sel) {
     const opt = (v, label) => `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(label)}</option>`;
@@ -7203,8 +7235,9 @@ const Wizard = (() => {
     });
   }
 
-  // The Creation shop's list: the first batch, then more as it is scrolled.
-  // Each run of one type gets a small heading, since the list is sorted by it.
+  // A shop's list (Creation's, and each Market tab's): the first batch, then
+  // more as it is scrolled. Each run of one type gets a small heading, since
+  // the list is sorted by it.
   function equipRowsHtml(list, from, to) {
     let out = '';
     for (let i = from; i < to; i++) {
@@ -7214,13 +7247,13 @@ const Wizard = (() => {
     return out + (to < list.length ? '<button type="button" class="btn btn-secondary btn-sm eq-more">Show more</button>' : '');
   }
   function equipResults(total, shown) {
-    const modeNote = _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
+    const modeNote = _storeCtx !== 'market' && _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
     $('#eq-results').innerHTML = total
       ? `Showing <strong>${shown}</strong>${total > shown ? ` of ${total.toLocaleString('en-US')} &middot; scroll down for more` : ''}${modeNote}`
       : '';
   }
   function drawEquipList() {
-    const list = filteredEquip();
+    const list = shopEntries();
     const shown = Math.min(list.length, Math.max(_EQ_CAP, _eqShown));
     equipResults(list.length, shown);
     // A redraw (a purchase, say) leaves the list where the player had it.
@@ -7231,8 +7264,8 @@ const Wizard = (() => {
   }
   function revealMore() {
     const el = $('#eq-list');
-    if (!el || _storeCtx === 'market') return;
-    const list = filteredEquip();
+    if (!el) return;
+    const list = shopEntries();
     const from = Math.max(_EQ_CAP, _eqShown);
     if (from >= list.length) return;
     _eqShown = Math.min(list.length, from + _EQ_CAP);
@@ -7242,21 +7275,7 @@ const Wizard = (() => {
     equipResults(list.length, _eqShown);
   }
 
-  function drawList() {
-    if (_storeCtx !== 'market') { drawEquipList(); return; }
-    const cat = storeCtxCat();
-    const list = filteredList(cat);
-    const resEl = $('#eq-results');
-    const shown = Math.min(list.length, _EQ_CAP);
-    const modeNote = _storeCtx !== 'market' && _eqMode ? ' &middot; <strong>Acquire free is on</strong>: items are added at no cost' : '';
-    resEl.innerHTML = list.length
-      ? `Showing <strong>${shown}</strong>${list.length > _EQ_CAP ? ` of ${list.length} (refine filters to see more)` : ''}${modeNote}`
-      : '';
-
-    const el = $('#eq-list');
-    if (!list.length) { el.innerHTML = '<div class="empty-state">No items match these filters.</div>'; return; }
-    el.innerHTML = list.slice(0, _EQ_CAP).map(it => itemRowHtml(cat, it)).join('');
-  }
+  function drawList() { drawEquipList(); }
 
   function statChip(label, val) {
     return `<span class="eq-stat"><i>${label}</i>${val}</span>`;
@@ -8128,7 +8147,7 @@ const Wizard = (() => {
         <span class="ledger-amt${e.amount < 0 ? ' ledger-neg' : e.amount > 0 ? ' ledger-pos' : ''}">${amt}</span>
       </div>`;
     }).join('');
-    return `<details class="ledger"><summary>Recent activity</summary><div class="ledger-rows">${rows}</div>
+    return `<details class="ledger"><summary><span class="fold-lbl">Recent activity</span></summary><div class="ledger-rows">${rows}</div>
       <button type="button" class="btn btn-secondary btn-sm ledger-full" data-ledger="credits">Open the full ledger</button></details>`;
   }
   function refreshLedger() {
@@ -8491,12 +8510,22 @@ const Wizard = (() => {
       return;
     }
 
+    // A newly drawn tab starts from the top of its list. (A purchase redraws
+    // the list alone, and keeps its place.)
+    _eqShown = _EQ_CAP;
     drawToolbar();
     drawList();
     $('#eq-list').addEventListener('click', e => {
+      if (e.target.closest('.eq-more')) { revealMore(); return; }
       const btn = e.target.closest('[data-add]');
       if (btn) playBuyItem(btn.dataset.addCat, btn.dataset.add);
     });
+    // Nearing the end of what is drawn brings in the next batch, as in the
+    // Creation shop.
+    $('#eq-list').addEventListener('scroll', e => {
+      const el = e.currentTarget;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 800) revealMore();
+    }, { passive: true });
     initTipListeners($('#eq-list'));
   }
 
@@ -9599,18 +9628,18 @@ const Wizard = (() => {
           ${rows}
         </div>
         ${dirList ? `<details class="craft-options">
-          <summary>Directive sets: programming a finished chassis</summary>
+          <summary><span class="fold-lbl">Directive sets: programming a finished chassis</span></summary>
           <ul class="dc-tip-list craft-dir-list">${dirList}</ul>
         </details>` : ''}
         <details class="craft-options">
-          <summary>Spending your results on a ${esc(cat.label.toLowerCase().replace(/s$/, ''))} ${cat.directives ? 'chassis' : 'build'}</summary>
+          <summary><span class="fold-lbl">Spending your results on a ${esc(cat.label.toLowerCase().replace(/s$/, ''))} ${cat.directives ? 'chassis' : 'build'}</span></summary>
           <div class="craft-opt-cols">
             <div><div class="craft-opt-h">Improvements you choose</div>${optList(cat.improvements, 'imp')}</div>
             <div><div class="craft-opt-h">Flaws the GM chooses</div>${optList(cat.flaws, 'flaw')}</div>
           </div>
         </details>
         ${cat.programImprovements ? `<details class="craft-options">
-          <summary>Spending your results on programming</summary>
+          <summary><span class="fold-lbl">Spending your results on programming</span></summary>
           <div class="craft-opt-cols">
             <div><div class="craft-opt-h">Improvements you choose</div>${optList(cat.programImprovements, 'imp')}</div>
             <div><div class="craft-opt-h">Flaws the GM chooses</div>${optList(cat.programFlaws, 'flaw')}</div>
@@ -10095,7 +10124,7 @@ const Wizard = (() => {
   function tableToolsHtml(v, only) {
     const fold = (key, title, sub, body) => `
       <details class="tb-tool" data-tool="${key}"${_tb.tools.has(key) ? ' open' : ''}>
-        <summary><span>${title}</span><span class="tb-tool-sub">${sub}</span></summary>
+        <summary><span class="fold-lbl">${title}</span><span class="tb-tool-sub">${sub}</span></summary>
         <div class="tb-tool-body">${body}</div>
       </details>`;
     // Destiny
@@ -10220,7 +10249,7 @@ const Wizard = (() => {
     const room = (typeof Cloud !== 'undefined' && Cloud.AWARD_ITEMS) || 10;
     return `
         <details class="tb-aw-items"${list.length || _tb.awQ ? ' open' : ''}>
-          <summary>Items${list.length ? `<span class="sell-count">${list.length}</span>` : ''}<span class="tb-aw-sub">from the Market, or a story item you describe</span></summary>
+          <summary><span class="fold-lbl">Items</span>${list.length ? `<span class="sell-count">${list.length}</span>` : ''}<span class="tb-aw-sub">from the Market, or a story item you describe</span></summary>
           ${list.length ? `<div class="tb-aw-list">${list.map((it, i) => `
             <div class="tb-aw-line">
               <span><b>${esc(it.name)}</b> <small>${it.cat === 'story' ? 'Story item' : (AW_CATS.find(c => c[0] === it.cat) || [])[1] || ''}</small>${it.text ? `<i>${esc(it.text)}</i>` : ''}</span>
@@ -10480,7 +10509,7 @@ const Wizard = (() => {
   function tableSheetExtras(view, d) {
     const fold = (key, title, sub, body) => `
       <details class="tb-tool" data-tool="${key}"${_tb.tools.has(key) ? ' open' : ''}>
-        <summary><span>${title}</span><span class="tb-tool-sub">${sub}</span></summary>
+        <summary><span class="fold-lbl">${title}</span><span class="tb-tool-sub">${sub}</span></summary>
         <div class="tb-tool-body">${body}</div>
       </details>`;
     const rolls = Array.isArray(view.rolls) ? view.rolls : [];
@@ -11753,9 +11782,6 @@ const Wizard = (() => {
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('[data-dice-context="init"]');
       if (b) _initName = b.dataset.initName || '';
-      // Game Master mode has no tray of its own on any tab: a button that
-      // fills it (an enemy's initiative, a scene's check) shows it there.
-      if (getPlayMode() === 'gm' && e.target.closest && e.target.closest('[data-dice-ability],[data-dice-force]')) document.body.classList.add('dc-anywhere');
     }, true);
   }
   let _initName = '';
@@ -12255,6 +12281,24 @@ const Wizard = (() => {
             t = first ? first.textContent : el.textContent;
           }
           el.dataset.aure = t.replace(/[^A-Za-z0-9 &'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+        }
+        // A panel title that opens and closes its panel wears the fold
+        // underline on its own words (.fold-lbl), not on its counts, rules
+        // link or chevron. Marking one changes the page, which brings this
+        // back once more to find nothing left to do.
+        for (const el of document.querySelectorAll('.sheet-panel-title:not([data-fold])')) {
+          if (!el.querySelector(':scope > .card-chev')) continue;
+          el.dataset.fold = '';
+          const words = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+          if (words) {
+            const s = document.createElement('span');
+            s.className = 'fold-lbl';
+            s.textContent = words.textContent.replace(/\s+/g, ' ').trim();
+            words.replaceWith(s, ' ');
+          } else {
+            const own = el.querySelector(':scope > span:not([class])');
+            if (own) own.classList.add('fold-lbl');
+          }
         }
       };
       let queued = false;

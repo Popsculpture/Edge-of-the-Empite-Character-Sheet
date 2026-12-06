@@ -193,7 +193,7 @@ const GMJobs = (() => {
     }).join('');
     return `
       <details class="tb-tool jb-generator" data-jb-fold${_genOpen ? ' open' : ''}>
-        <summary><span>Generator</span><span class="tb-tool-sub">roll, pick or lock</span></summary>
+        <summary><span class="fold-lbl">Generator</span><span class="tb-tool-sub">roll, pick or lock</span></summary>
         <div class="tb-tool-body">
           <div class="gm-bar"><button type="button" class="btn btn-primary btn-sm" data-jb-act="roll-all">Roll all</button></div>
           ${rows}

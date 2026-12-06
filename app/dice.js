@@ -362,7 +362,7 @@ const Dice = (() => {
     const info = optInfo.length ? `<div class="dc-opt-info"><span class="dc-opt-info-lbl">Also yours, check whether they fit:</span>${optInfo.map(n =>
       `<button type="button" class="qual-chip" data-tip-type="talent" data-tip-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
     host.innerHTML = `<details class="dc-opts"${optsOpen() ? ' open' : ''}>
-      <summary>Talents for this check${opts.length ? ` <span class="dc-opts-count">${on} of ${opts.length} on</span>` : ''}</summary>
+      <summary><span class="fold-lbl">Talents for this check</span>${opts.length ? ` <span class="dc-opts-count">${on} of ${opts.length} on</span>` : ''}</summary>
       ${rows ? `<div class="dc-opt-list">${rows}</div>` : ''}${info}</details>`;
   }
   // A tick or a step changed: reshape the pool, and the damage if it is up.
@@ -844,6 +844,12 @@ const Dice = (() => {
     const c = document.getElementById('dc-console');
     if (!c) return;
     c.classList.remove('min');
+    // The tray has a place of its own only on the HUD and Crafting tabs.
+    // Anything that fills it anywhere else (a companion's attack, a ship's
+    // weapon or station, a mod check on the Gear tab, an enemy's initiative)
+    // shows it on that tab, until the tab is left (app/wizard.js clears
+    // body.dc-anywhere).
+    if (typeof getComputedStyle === 'function' && getComputedStyle(c).display === 'none') document.body.classList.add('dc-anywhere');
     // Keep the collapse toggle's glyph in sync now that the tray is expanded.
     setToggle(c.querySelector('[data-dc="toggle"]'), false);
     c.classList.add('dc-flash');
@@ -1079,7 +1085,7 @@ const Dice = (() => {
     }
     out.push(`<div class="fps-rows">${active.map(r => fpRowHtml(r, p)).join('')}</div>`);
     if (always.length) {
-      out.push(`<details class="fps-always"><summary>Always on (${always.length})</summary><ul>${always.map(r =>
+      out.push(`<details class="fps-always"><summary><span class="fold-lbl">Always on (${always.length})</span></summary><ul>${always.map(r =>
         `<li><b>${esc(r.name)}</b> ${fpSym(ForcePlan.words(r, p))}</li>`).join('')}</ul></details>`);
     }
     return out.join('');

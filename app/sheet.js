@@ -1465,7 +1465,7 @@ const Sheet = (() => {
             <button class="btn btn-primary btn-sm" data-journal-act="log">Log jump</button>
           </div>
           <div class="crit-note">Logging a jump moves the <b>You are here</b> marker and adds to the dotted trail. A world not on the chart is logged as uncharted, out past the Rim, until you add it with Add a place.</div>
-          ${logRows ? `<details class="slog-list" data-no-toggle><summary>Star logs <span>${logs.length}</span></summary><ul>${logRows}</ul></details>` : ''}
+          ${logRows ? `<details class="slog-list" data-no-toggle><summary><span class="fold-lbl">Star logs</span> <span>${logs.length}</span></summary><ul>${logRows}</ul></details>` : ''}
           ${items ? `<ol class="journal-list">${items}</ol>` : ''}
         </div>
       </div>`;
@@ -2346,7 +2346,8 @@ const Sheet = (() => {
     const maneuvers = TurnPlan.MANEUVERS.map(m => opt('m', m.what, esc(m.t), m.what === 'Use a stimpack' ? ' data-turn-go=".med-panel"' : '', mSpent));
     for (const t of tal.m) maneuvers.push(opt('m', t.name, `${esc(first(t))} ${tipOf(t.name)}`, '', mSpent));
     const chipT = t => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(t.name)}">${esc(t.name)}</span>`;
-    const group = (title, body, open) => `<details class="turn-group"${open ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
+    // The group's name wears the fold underline; its hint (in a span) does not.
+    const group = (title, body, open) => `<details class="turn-group"${open ? ' open' : ''}><summary>${title.replace(/^([^<]+?)(\s*<|$)/, '<span class="fold-lbl">$1</span>$2')}</summary>${body}</details>`;
 
     return `
       <div class="sheet-panel turn-panel hud-fold${turn.log.length ? ' live' : ''}${tg.cls}" style="grid-column:1/-1"${tg.attrs}>

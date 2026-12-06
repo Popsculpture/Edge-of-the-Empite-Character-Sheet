@@ -311,7 +311,7 @@ const GM = (() => {
     const books = [...new Set(catalogue().flatMap(e => e.book))];
     return `
       <details class="tb-tool gm-cat" data-gm-fold="catalogue"${_find.open ? ' open' : ''}>
-        <summary><span>From the rulebooks</span><span class="tb-tool-sub">${catalogue().length} stat blocks</span></summary>
+        <summary><span class="fold-lbl">From the rulebooks</span><span class="tb-tool-sub">${catalogue().length} stat blocks</span></summary>
         <div class="tb-tool-body">
           <div class="gm-bar">
             <input class="contact-input gm-cat-q" data-gm-find="q" value="${esc(_find.q)}" placeholder="Search by name or kind, e.g. stormtrooper" aria-label="Search the rulebooks" autocomplete="off" spellcheck="false">
@@ -481,7 +481,7 @@ const GM = (() => {
           </div>
           <div class="comp-model"><span class="gm-tier-fact">${esc(tag)} · </span>${esc(model)}${book && book.source ? ' · ' + esc(book.source) : ''}</div>
           <div class="card-detail">
-            ${list === 'adv' ? `<details class="gm-story-fold"${rec.role || rec.persona || rec.wants || rec.face ? ' open' : ''}><summary>Story</summary>${storyHtml(rec)}</details>` : storyHtml(rec)}
+            ${list === 'adv' ? `<details class="gm-story-fold"${rec.role || rec.persona || rec.wants || rec.face ? ' open' : ''}><summary><span class="fold-lbl">Story</span></summary>${storyHtml(rec)}</details>` : storyHtml(rec)}
             ${armed ? Sheet.companionStatsHtml(rec, it, { ref: `data-gm-npc="${id}"`, edit: 'own', editKey: 'gm:' + rec.id, noGive: true, label: npcName(rec) }) : ''}
             ${armed && !rec.itemKey ? `<label class="gm-kind">Kind <select class="contact-input" data-gm-field="npc-kind" data-id="${id}">
               <option value="living"${rec.kind === 'droid' ? '' : ' selected'}>Living (heals with Medicine)</option><option value="droid"${rec.kind === 'droid' ? ' selected' : ''}>Droid (repairs with Mechanics)</option></select></label>` : ''}
@@ -508,7 +508,7 @@ const GM = (() => {
     const opt = (v, label, sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(label)}</option>`;
     return `
       <details class="tb-tool gm-qb" data-gm-fold="qb"${_fold.has('qb') ? ' open' : ''}>
-        <summary><span>Quick build</span><span class="tb-tool-sub">a whole dossier in one tap</span></summary>
+        <summary><span class="fold-lbl">Quick build</span><span class="tb-tool-sub">a whole dossier in one tap</span></summary>
         <div class="tb-tool-body">
           <div class="gm-bar">
             <select class="contact-input" data-gm-in="qb-tier" aria-label="Type">${tiers.map(([k, l]) => opt(k, l, _qb.tier[_dos])).join('')}</select>
@@ -523,7 +523,7 @@ const GM = (() => {
   function namesHtml() {
     return `
       <details class="tb-tool gm-names" data-gm-fold="names"${_fold.has('names') ? ' open' : ''}>
-        <summary><span>Name generator</span><span class="tb-tool-sub">for when the players ask who they are talking to</span></summary>
+        <summary><span class="fold-lbl">Name generator</span><span class="tb-tool-sub">for when the players ask who they are talking to</span></summary>
         <div class="tb-tool-body">
           <div class="gm-bar">
             <select class="contact-input" data-gm-in="name-style" aria-label="Kind of name"><option value="">Any kind of name</option>${Dossiers.STYLES.map(x => `<option value="${x.key}"${x.key === _names.style ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>

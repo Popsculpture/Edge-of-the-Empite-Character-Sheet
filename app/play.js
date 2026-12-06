@@ -281,7 +281,7 @@ const Play = (() => {
       <section class="cart-section pg-section pg-sec${shut ? ' shut' : ''}" data-pg-sec="${place}">
         <div class="pg-sec-head">
           <h3 class="pg-sec-title">${rows.length
-            ? `<button type="button" class="pg-fold" data-pg-fold="${place}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} these items">${title}<span class="pg-sec-n">${rows.length}</span><span class="pg-fold-chev" aria-hidden="true">&#9662;</span></button>`
+            ? `<button type="button" class="pg-fold" data-pg-fold="${place}" aria-expanded="${!shut}" title="${shut ? 'Show' : 'Hide'} these items"><span class="fold-lbl">${title}</span><span class="pg-sec-n">${rows.length}</span><span class="pg-fold-chev" aria-hidden="true">&#9662;</span></button>`
             : `${title}<span class="pg-sec-n">0</span>`}</h3>
           <span class="pg-sec-blurb">${blurb}</span>
         </div>

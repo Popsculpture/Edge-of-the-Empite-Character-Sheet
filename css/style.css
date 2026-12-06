@@ -3484,6 +3484,18 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 }
 .sheet-eq-desc { font-size: 0.8rem; color: var(--text); line-height: 1.5; padding-bottom: 4px; }
 
+/* ── Headers that fold ────────────────────────────────────────────────────
+   A header that opens and closes what is under it (a page title, a panel
+   title, an Inventory section, a fold-out tool) wears a gold dotted underline
+   on its own words, and nowhere else on its bar. The words carry .fold-lbl:
+   written into the markup, or put on by app/wizard.js for page and panel
+   titles. --fold-gold is each skin's to restate. */
+:root { --fold-gold: #e8b93e; }
+.fold-lbl {
+  text-decoration: underline dotted var(--fold-gold);
+  text-decoration-thickness: 2px; text-underline-offset: 0.3em; text-decoration-skip-ink: none;
+}
+
 /* ── Collapsible cards that hold their own controls ─────────────────────
    Sheet weapon cards, Gear tab rows and Market rows. Closed, a card shows
    its .card-summary; open, the summary gives way to its .card-detail. A tap
@@ -6886,7 +6898,7 @@ html.vp-mobile .crew-in { min-height: 40px; }
 .turn-warn li::marker { color: #e0952f; }
 .turn-group { border-top: 1px solid var(--border); padding: 6px 0; }
 .turn-group > summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; padding: 2px 0; }
-.turn-group > summary span { font-weight: 400; font-size: 0.72rem; color: var(--muted); margin-left: 6px; }
+.turn-group > summary span:not(.fold-lbl) { font-weight: 400; font-size: 0.72rem; color: var(--muted); margin-left: 6px; }
 .turn-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 6px; }
 .turn-opt {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 7px 9px; cursor: pointer;
@@ -7044,7 +7056,7 @@ html.vp-mobile .init-add .btn { margin-left: auto; }
 /* The list of star logs, under the journal's boxes. */
 .slog-list { margin-top: 10px; border: 1px solid var(--border); background: var(--surface2); padding: 8px 10px; border-radius: var(--card-radius, 0); }
 .slog-list summary { cursor: pointer; font: 700 0.74rem var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.slog-list summary span { color: var(--muted); margin-left: 6px; }
+.slog-list summary span:not(.fold-lbl) { color: var(--muted); margin-left: 6px; }
 .slog-list ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .slog-row {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; text-align: left; cursor: pointer;
@@ -8985,6 +8997,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 @media screen {
   html[data-skin="nar"] {
     --ns-pink: #FF4FB0; --ns-cyan: #2EF2FF; --ns-gold: #FFC83D; --ns-lime: #B6FF3B;
+    --fold-gold: var(--ns-gold);
     --ns-night: #120A1F; --ns-panel: #1E1330; --ns-well: #0D0717; --ns-line: #4A3670;
     --ns-ivory: #F6EEFF;
     --ns-c: var(--ns-pink);       /* the sign colour; each panel sets its own */
