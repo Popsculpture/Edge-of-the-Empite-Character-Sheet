@@ -3405,14 +3405,14 @@ const Wizard = (() => {
     bar.className = 'header-xp' + (d.xp_remaining < 0 ? ' xp-warn' : '');
     if (getPlayMode() === 'play') {
       // Play mode drops the starting/breakdown framing: just the spendable
-      // balance, lifetime spend, and a spot to bank a session's XP award.
+      // balance and lifetime spend. It opens the ledger, which banks a
+      // session's XP award.
       bar.innerHTML = `
         <button type="button" class="hdr-ledger" data-ledger="xp" aria-label="Open the XP ledger">
           <span class="xp-remain">XP to spend <strong>${d.xp_remaining}</strong></span>
           <span>Spent <strong>${d.xp_spent}</strong></span>
           <span class="hdr-ledger-go"><i>Ledger</i> &rsaquo;</span>
-        </button>
-        <button type="button" class="hdr-adjust-btn" data-ledger="xp" data-ledger-add>+ Add XP</button>`;
+        </button>`;
       return;
     }
     bar.innerHTML = `
@@ -3848,7 +3848,7 @@ const Wizard = (() => {
   function initLedger() {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-ledger]');
-      if (b) openLedger(b.dataset.ledger, b.hasAttribute('data-ledger-add'));
+      if (b) openLedger(b.dataset.ledger);
     });
   }
 
