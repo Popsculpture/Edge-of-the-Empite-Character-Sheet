@@ -322,14 +322,13 @@ const Sheet = (() => {
   }
 
   // ── Pinned Derived Stats strip ─────────────────────────────────────────
-  // The strip is position: sticky under the site header. Once the page has
-  // scrolled it up to that line it gains .stuck, which compacts it to about
-  // half its height while keeping the wound, strain and Force buttons live.
-  // The change of height is animated, so what is below follows the strip's
-  // bottom edge up (or down, on the way back) instead of jumping or leaving
-  // a gap. Two cases keep a spacer below it instead (a bottom margin the
-  // height it lost, so nothing below moves): reduced motion, and a page too
-  // short to stay scrolled where it is once the strip is shorter.
+  // The strip is position: sticky. Its full form scrolls up under the site
+  // header with the page until only as much of it is left showing as its
+  // compact form is tall; there it gains .stuck, which swaps in the compact
+  // form (about half the height, with the wound, strain and Force buttons
+  // still live) in that same place. A bottom margin of the height it lost
+  // (--strip-rise) keeps its room in the page, so nothing below it moves
+  // when it pins or lets go: the page only ever moves with the finger.
   const STRIP_MS = 260;
   let _stripTimer = 0;
   function stickyTop() {
@@ -339,49 +338,50 @@ const Sheet = (() => {
     if (root.style.getPropertyValue('--sticky-h') !== h + 'px') root.style.setProperty('--sticky-h', h + 'px');
     return h;
   }
+  // The top of the strip's own place in the page, wherever sticky is showing
+  // it: under whatever comes before it in the sheet's grid.
+  function stripHome(strip) {
+    const box = strip.parentElement, cs = getComputedStyle(box);
+    for (let p = strip.previousElementSibling; p; p = p.previousElementSibling) {
+      const r = p.getBoundingClientRect();
+      if (r.width || r.height) return r.bottom + (parseFloat(cs.rowGap) || 0);
+    }
+    return box.getBoundingClientRect().top + (parseFloat(cs.paddingTop) || 0);
+  }
   function syncStickyStrip(force) {
     const strip = document.querySelector('.derived-strip');
-    if (!strip) { document.documentElement.style.overflowAnchor = ''; return; }   // another tab
+    if (!strip) return;   // another tab
     const top = stickyTop();
-    const stuck = window.scrollY > 0 && strip.getBoundingClientRect().top <= top + 1;
-    const was = strip.classList.contains('stuck');
-    if (!force && stuck === was) return;
     const root = document.documentElement;
-    const from = strip.offsetHeight;   // mid-animation, where it has got to
-    clearTimeout(_stripTimer);
-    // Scroll anchoring would hold the content below in place by scrolling
-    // the page as the strip changes height, which unpins it again (and,
-    // after a redraw, scrolls the page by itself). It is off from before the
-    // change and stays off while the strip is pinned.
-    root.style.overflowAnchor = 'none';
-    const settle = () => { root.style.overflowAnchor = strip.isConnected && strip.classList.contains('stuck') ? 'none' : ''; };
-    strip.style.transition = strip.style.height = strip.style.marginBottom = '';
-    strip.classList.remove('stuck', 'swap');
-    const full = strip.offsetHeight;
-    strip.classList.toggle('stuck', stuck);
-    const to = strip.offsetHeight;
+    const was = strip.classList.contains('stuck');
+    // Both forms' heights: the compact one when the strip is new or the page
+    // was redrawn or resized, the full one whenever it is on show.
+    let compact = parseFloat(strip.dataset.compact);
+    if (force || !(compact >= 0)) {
+      const tall = () => strip.getBoundingClientRect().height;   // to the part of a pixel, or the page creeps
+      strip.classList.add('stuck');
+      compact = tall();
+      strip.classList.remove('stuck');
+      strip.dataset.compact = compact;
+      strip.dataset.full = tall();
+      strip.classList.toggle('stuck', was);
+    } else if (!was) strip.dataset.full = strip.getBoundingClientRect().height;
+    const rise = Math.max(0, (parseFloat(strip.dataset.full) || 0) - compact).toFixed(2) + 'px';
+    if (strip.style.getPropertyValue('--strip-rise') !== rise) strip.style.setProperty('--strip-rise', rise);
     // Pinned panels stick under the strip's compact form.
-    let compact = to;
-    if (!stuck) { strip.classList.add('stuck'); compact = strip.offsetHeight; strip.classList.remove('stuck'); }
-    if (root.style.getPropertyValue('--strip-pin-h') !== compact + 'px') root.style.setProperty('--strip-pin-h', compact + 'px');
-    const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (stuck && (still || root.scrollHeight - window.innerHeight < window.scrollY - 0.5)) {
-      strip.style.marginBottom = Math.max(0, full - to) + 'px';
-      requestAnimationFrame(settle);
-      return;
-    }
-    if (force || still || from === to) { requestAnimationFrame(settle); return; }
-    strip.style.height = from + 'px';
+    const pinH = Math.round(compact) + 'px';
+    if (root.style.getPropertyValue('--strip-pin-h') !== pinH) root.style.setProperty('--strip-pin-h', pinH);
+    const stuck = getComputedStyle(strip).position === 'sticky' && window.scrollY > 0 &&
+      stripHome(strip) <= top - parseFloat(rise) + 1;
+    if (stuck === was) return;
+    strip.classList.toggle('stuck', stuck);
+    if (force) return;   // a redraw: straight back as it was, with no fade
+    // The new form's cells fade in.
+    clearTimeout(_stripTimer);
+    strip.classList.remove('swap');
     void strip.offsetHeight;
     strip.classList.add('swap');
-    strip.style.transition = `height ${STRIP_MS}ms cubic-bezier(.25, .8, .25, 1)`;
-    strip.style.height = to + 'px';
-    _stripTimer = setTimeout(() => {
-      strip.style.transition = strip.style.height = '';
-      strip.classList.remove('swap');
-      settle();
-      syncPins();   // the pinned panels have moved with the strip
-    }, STRIP_MS + 40);
+    _stripTimer = setTimeout(() => strip.classList.remove('swap'), STRIP_MS + 40);
   }
   let _stripFrame = 0;
   const queueStripSync = force => {

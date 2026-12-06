@@ -136,7 +136,8 @@ const Wizard = (() => {
     scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
     skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic', offByDefault: true },
     rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline', offByDefault: true },
-    dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you' },
+    dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you, or drop it on the X to put it away' },
+    swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab' },
   };
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
@@ -1048,6 +1049,7 @@ const Wizard = (() => {
             <button type="button" class="btn btn-secondary btn-sm" data-settings-act="hud-layout">Arrange</button>
           </div>
           ${fxRow('dice')}
+          ${fxRow('swipe')}
           ${fxRow('skyanim', null, ` data-nar-row${narRows}`)}
           ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="fx-row" data-nar-row${narRows}>
@@ -3324,7 +3326,7 @@ const Wizard = (() => {
     _backArmed = true;
     try { history.pushState({ swBack: 1 }, ''); } catch (e) { _backArmed = false; }
   }
-  function backToast(text) {
+  function backToast(text, ms) {
     let t = document.getElementById('back-toast');
     if (!t) {
       t = document.createElement('div');
@@ -3338,7 +3340,7 @@ const Wizard = (() => {
     void t.offsetWidth;
     t.classList.add('show');
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    t._timer = setTimeout(() => t.classList.remove('show'), ms || 2200);
   }
   function initBackNav() {
     // A reload keeps the page on the entry it was on, which may be the app's own.
@@ -11713,8 +11715,15 @@ const Wizard = (() => {
       setGmSpend: (id, words) => GM.setRollSpend(id, words),
       show: () => document.body.classList.add('dc-anywhere'),
       hide: () => document.body.classList.remove('dc-anywhere'),
-      // Settings > Display switches the floating button off.
+      // Settings > Display switches the floating button off. So does
+      // dropping it on the X, which says where to bring it back.
       dock: () => fxOn('dice'),
+      dismiss: () => {
+        setFx('dice', false);
+        Sound.play('toggle');
+        document.querySelectorAll('[data-fx="dice"]').forEach(el => el.setAttribute('aria-checked', 'false'));
+        backToast('Dice button put away. Settings, Display brings it back', 4200);
+      },
       icon: Sheet.DICE_ICON,
       redraw: () => {
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
@@ -12398,7 +12407,7 @@ const Wizard = (() => {
       // indicator, and body class with no cleanup and no commit - abandon
       // that gesture cleanly first.
       if (_axisLocked === 'swipe') settleSwipe(_shownDir || 1, false);
-      _touchActive = !_swipeAnimating && getPlayMode() !== 'creation' && e.touches.length === 1 &&
+      _touchActive = !_swipeAnimating && fxOn('swipe') && getPlayMode() !== 'creation' && e.touches.length === 1 &&
         !e.target.closest('input, textarea, select, .gmap');
       _axisLocked = null;
       _shownDir = 0;

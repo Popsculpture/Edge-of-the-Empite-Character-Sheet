@@ -1253,22 +1253,25 @@ body.swiping-tabs { overflow-x: hidden; }
 .derived-cell .track-bar { width: 72%; max-width: 120px; }
 .derived-cell .track-row { margin-top: 6px; }
 
-/* Pinned under the site header while the sheet scrolls. Once it reaches that
-   line, sheet.js adds .stuck and the strip compacts to about half its height:
-   the notes and the rotated label go, and each tracker becomes one line of
-   [-] value [+] over a thin bar. Every button keeps working. */
+/* Pinned under the site header while the sheet scrolls. Its full form
+   scrolls up under the header until only as much of it shows as the compact
+   form is tall (--strip-rise, set by sheet.js, is the difference); there
+   sheet.js adds .stuck and the compact form takes that place: the notes and
+   the rotated label go, and each tracker becomes one line of [-] value [+]
+   over a thin bar. Every button keeps working. The bottom margin keeps the
+   strip's full room in the page, so nothing below it moves when it pins. */
 .derived-strip {
   position: sticky;
-  top: var(--sticky-h, 0px);
+  top: calc(var(--sticky-h, 0px) - var(--strip-rise, 0px));
   z-index: 40;
 }
 .derived-strip.stuck {
+  top: var(--sticky-h, 0px);
+  margin-bottom: var(--strip-rise, 0px);
   grid-template-columns: repeat(var(--cells, 4), minmax(0, 1fr));
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
 }
-/* While sheet.js animates the strip's height between the two forms, the new
-   form's cells fade in as the box shrinks or grows round them. */
-.derived-strip.swap { align-content: start; }
+/* As one form takes over from the other, its cells fade in. */
 .derived-strip.swap > * { animation: strip-swap 0.26s ease-out both; }
 @keyframes strip-swap { from { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .derived-strip.swap > * { animation: none; } }
@@ -6021,6 +6024,7 @@ body.home-open .gm-dice-dock { display: none; }
   position: fixed; left: 50%; bottom: calc(var(--mnav-h, 0px) + 24px); z-index: 1300; transform: translate(-50%, 12px);
   padding: 9px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); color: var(--text);
   font-size: 0.82rem; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none;
+  width: max-content; max-width: calc(100vw - 32px); text-align: center;
   transition: opacity 0.2s, transform 0.2s;
 }
 .back-toast.show { opacity: 1; transform: translate(-50%, 0); }

@@ -256,7 +256,7 @@ const GMCalls = (() => {
   function renderDock(T) {
     if (typeof ChatHeads === 'undefined') return;
     if (!dock) dock = ChatHeads.stack({ id: 'gm-dice-dock', key: 'sw_gm_dice_spot', side: 'right', y: 0.7, cls: 'gm-dice-dock',
-      label: 'Dice tray', onTap: tapDock, onDismiss: () => renderDock(table()) });
+      label: 'Dice tray', onTap: tapDock, onDismiss: () => { if (hooks.dismiss) hooks.dismiss(); renderDock(table()); } });
     if (!docked()) { dock.render([]); return; }
     const waiting = ((T && T.calls) || []).filter(c => c.status === 'waiting').length;
     dock.render([{ key: 'dice', text: '', cls: 'gm-dice-head', unread: waiting,
