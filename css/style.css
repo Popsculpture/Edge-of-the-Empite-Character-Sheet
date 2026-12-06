@@ -2417,7 +2417,9 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
    with Acquire free on the right. */
 .equip-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The second column holds the skill, silhouette and rarity selects: wide
+     enough for "Any silhouette" in the widest skin's lettering. */
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, auto);
   gap: 10px;
   align-items: center;
   margin-bottom: 12px;
