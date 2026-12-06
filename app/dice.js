@@ -284,10 +284,9 @@ const Dice = (() => {
         <div class="dc-results" id="dc-results"></div>
       </div>`;
     document.body.appendChild(el);
-    // In mobile layout the tray starts collapsed so it does not cover the sheet;
-    // tapping a skill or weapon die (setPoolFromUpgrade -> flash) expands it. The
-    // vp-mobile class is set on <html> before this runs (inline head script).
-    if (document.documentElement.classList.contains('vp-mobile')) el.classList.add('min');
+    // The tray starts collapsed on every screen so it does not cover the sheet;
+    // tapping a skill or weapon die (setPoolFromUpgrade -> flash) expands it.
+    el.classList.add('min');
     setToggle(el.querySelector('[data-dc="toggle"]'), el.classList.contains('min'));
     renderPool();
   }

@@ -1,7 +1,7 @@
 'use strict';
 
 // Sound effects, made on the spot with the Web Audio API: tones, sweeps and
-// filtered noise, plus a few recordings for the lightsabers (sounds/). Off until the player turns on Settings >
+// filtered noise, plus a few recordings for the lightsabers (sounds/). On until the player turns off Settings >
 // Effects > Sound (remembered per device as sw_fx_sound).
 //
 // Browsers only let a page start audio after the user has touched it, so the
@@ -13,7 +13,7 @@ const Sound = (() => {
   const last = {};
 
   function enabled() {
-    try { return localStorage.getItem(KEY) === 'on'; } catch (e) { return false; }
+    try { return localStorage.getItem(KEY) !== 'off'; } catch (e) { return true; }
   }
 
   function engine() {

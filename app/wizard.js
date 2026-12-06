@@ -112,12 +112,13 @@ const Wizard = (() => {
   // -- Effects ---------------------------------------------------------------
   // Effects that can be switched on or off in Settings, remembered per device
   // like the theme:
-  //   hyper  the hyperspace streak that plays when a tab opens (default on)
+  //   hyper  the hyperspace streak that plays when a tab opens (default off)
   //   holo   the hologram treatment, which is the whole of css/hologram.css (default on)
-  //   sound  sound effects, see app/sound.js (default off)
-  //   dice   the floating dice button, see app/gmcalls.js (default on)
+  //   sound  sound effects, see app/sound.js (default on)
+  //   dice   the floating dice button, see app/gmcalls.js (default off)
   //   sabers every on/off switch drawn as the character's lightsaber; off
-  //          gives plain switches (html.plain-switches; default on)
+  //          gives plain switches (html.plain-switches; default off, and
+  //          index.html reads the same key before the first paint)
   //   rain   the rain over the Nar Shaddaa skin's skyline; off sets
   //          html.no-rain (default off; reduced motion stops it anyway)
   //   skyanim the moving Nar Shaddaa skyline; off sets html.no-skyanim, which
@@ -125,10 +126,10 @@ const Wizard = (() => {
   //          same; index.html reads the same key before the first paint)
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
-    sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches' },
-    hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens' },
+    sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches', offByDefault: true },
+    hyper: { key: 'sw_fx_hyper', label: 'Hyperspace streak', note: 'Star streaks when a tab opens', offByDefault: true },
     holo:  { key: 'sw_fx_holo',  label: 'Holograms',         note: 'Blue projected look on the name bar, ships and companions' },
-    sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser', offByDefault: true },
+    sound: { key: 'sw_fx_sound', label: 'Sound',             note: 'Beeps, dice, jumps and more, made in your browser' },
     boot:  { key: 'sw_fx_boot',  label: 'Start-up sequence', note: 'A datapad boot readout when the app opens' },
     droid: { key: 'sw_fx_droid', label: 'Droid chatter',     note: 'The droids aboard pipe up now and then' },
     tips:  { key: 'sw_fx_droid_tips', label: 'Droid tips',   note: 'Rules tips from the droids, with Droid chatter on. Each tip folds into a droid head on the screen edge: tap it to read again, drag it to the X to dismiss' },
@@ -136,8 +137,8 @@ const Wizard = (() => {
     scope: { key: 'sw_fx_scope', label: 'Targeting computer', note: 'A scope closes in on attack rolls and locks on a hit' },
     skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic', offByDefault: true },
     rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline', offByDefault: true },
-    dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you, or drop it on the X to put it away' },
-    swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab' },
+    dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you, or drop it on the X to put it away', offByDefault: true },
+    swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab', offByDefault: true },
   };
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
