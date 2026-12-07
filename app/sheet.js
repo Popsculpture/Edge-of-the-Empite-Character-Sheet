@@ -134,7 +134,6 @@ const Sheet = (() => {
       companions: () => companionsBlock(state),
       hangar: () => vBlock,
       equipment: () => equipmentBlock(state, derived),
-      background: () => backgroundBlock(state),
     } : null;
     const hidden = play ? hudMarks('hide') : [];
     const seq = play ? hudOrder().filter(k => !hidden.includes(k) || (k === 'crit' && hurt)) : [];
@@ -172,10 +171,10 @@ const Sheet = (() => {
   // Play mode's Social tab: the character's Obligation (or Duty, or
   // Morality), contacts and notes, which used to sit at the foot of the sheet.
   function renderSocial(container, state) {
-    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state);
+    const panels = portraitBlock(state) + idCardBlock(state) + crawlBlock(state) + omsBlock(state) + contactsBlock(state) + notesBlock(state) + backgroundBlock(state, true);
     container.innerHTML = `
       <div class="step-header"><h2>Profile</h2>
-        <p>Who your character is: their ID card and portrait, their story, their Obligation, Duty or Morality, the people they know, and your notes.</p></div>
+        <p>Who your character is: their ID card and portrait, their story, their Obligation, Duty or Morality, the people they know, your notes and their background.</p></div>
       <div class="sheet-root social-root">
         ${panels || '<div class="sheet-panel" style="grid-column:1/-1"><div class="contacts-empty">Nothing here yet.</div></div>'}
       </div>`;
@@ -201,7 +200,6 @@ const Sheet = (() => {
     ['companions', 'Companions', 'Once you have one'],
     ['hangar', 'Hangar', 'Once you have a ship'],
     ['equipment', 'Equipment'],
-    ['background', 'Background', 'Once written'],
   ];
   // The HUD layout's pin and eye icons (the player's own drawings).
   const HUD_ICONS = {
@@ -1665,8 +1663,19 @@ const Sheet = (() => {
 
   // Species abilities are folded into the Talents panel (see talentsBlock); this
   // panel now only carries the character's written background, when present.
-  function backgroundBlock(state) {
+  // On the Profile tab (fold) it runs the full width under Notes and opens
+  // and closes like them, closed to start with.
+  function backgroundBlock(state, fold) {
     if (!state.background) return '';
+    if (fold) {
+      const tg = cardToggle('background', { inner: true });
+      return `
+      <div class="sheet-panel notes-panel background-panel${tg.cls}" style="grid-column:1/-1"${tg.attrs}>
+        <div class="sheet-panel-title notes-title"><span>Background</span>${tg.chev}</div>
+        <div class="notes-preview card-summary">${notesPreview(state.background)}</div>
+        <div class="card-detail"><div class="sheet-abilities background-text">${esc(state.background)}</div></div>
+      </div>`;
+    }
     return `
       <div class="sheet-panel">
         <div class="sheet-panel-title">Background</div>

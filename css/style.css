@@ -3582,6 +3582,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .notes-preview i { opacity: 0.7; }
+.background-text { font-size: 0.85rem; color: var(--muted); white-space: pre-line; }
 .social-root { margin-top: 4px; }
 /* Obligation opens and closes like Notes; its preview sits under the type line. */
 .oms-preview { margin-top: 4px; }
