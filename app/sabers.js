@@ -31,6 +31,34 @@ const Sabers = (() => {
     ['aqua',   'Aquamarine', '#66f1c2', 'Marek’s Sacrifice'],
   ];
   const KEYS = CRYSTALS.map(c => c[0]);
+  // Two more crystals and two more effects are earned, not picked: a Force and
+  // Destiny character's end-of-session Morality roll that leaves them at 30 or
+  // less bleeds one pair open, at 70 or more the other. Earned once, they stay
+  // with the character (state.saberUnlocks) and stay hidden until then.
+  const SECRET_CRYSTALS = [
+    ['bled', 'Deep crimson', '#b0001f', 'Bled Crimson'],
+    ['dawn', 'White gold',   '#ffd877', 'Dawnlight'],
+  ];
+  const SECRET_EFFECTS = [
+    ['devour',   'Devour',   'A black core that drinks in the light around it.'],
+    ['radiance', 'Radiance', 'A breathing halo, with motes of light rising off the blade.'],
+  ];
+  const UNLOCKS = { dark: { crystal: 'bled', fx: 'devour' }, light: { crystal: 'dawn', fx: 'radiance' } };
+  const sides = state => Object.keys(UNLOCKS).filter(k => state && state.saberUnlocks && state.saberUnlocks[k]);
+  const openKeys = state => KEYS.concat(sides(state).map(k => UNLOCKS[k].crystal));
+  const allFx = () => EFFECTS.concat(SECRET_EFFECTS);
+  const openFx = state => EFFECTS.concat(sides(state).map(k => SECRET_EFFECTS.find(e => e[0] === UNLOCKS[k].fx)));
+  const fxOf = k => allFx().find(e => e[0] === k) || EFFECTS[0];
+  // Gives the side a Morality score has just earned, if it is new: 'dark',
+  // 'light' or ''. Call it after the end-of-session roll only.
+  function unlock(state, score) {
+    const side = score <= 30 ? 'dark' : score >= 70 ? 'light' : '';
+    if (!side || sides(state).includes(side)) return '';
+    state.saberUnlocks = { ...(state.saberUnlocks || {}), [side]: true };
+    return side;
+  }
+  // What a side gives, in words.
+  const reward = side => ({ crystal: SECRET_CRYSTALS.find(c => c[0] === UNLOCKS[side].crystal)[3], fx: fxOf(UNLOCKS[side].fx)[1] });
   // The core can be a Krayt dragon pearl instead: a pearl-white core with a
   // sheen that drifts along it, and the crystal turns translucent.
   const PEARL = ['clear', 'Pearl white', '#f6f2fa', 'Krayt Dragon Pearl'];
@@ -47,7 +75,7 @@ const Sabers = (() => {
   const BEAM = 0.133333, BEAM_MIN = 0.025, BEAM_MAX = 0.2;   // blade thickness, as a share of the hilt length
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const crystal = k => CRYSTALS.find(c => c[0] === k) || null;
+  const crystal = k => CRYSTALS.concat(SECRET_CRYSTALS).find(c => c[0] === k) || null;
   const hiltOf = id => HILTS.find(h => h.id === id) || HILTS.find(h => h.id === DEFAULT_HILT) || HILTS[0];
 
   // The character's lightsaber, with anything missing or unknown set right.
@@ -55,10 +83,10 @@ const Sabers = (() => {
   function look(state) {
     const s = state || {}, sb = s.saber && typeof s.saber === 'object' ? s.saber : {};
     return {
-      p: KEYS.includes(s.crystal) ? s.crystal : 'blue',
-      s: KEYS.includes(s.crystal2) || s.crystal2 === PEARL[0] ? s.crystal2 : 'white',
+      p: openKeys(s).includes(s.crystal) ? s.crystal : 'blue',
+      s: openKeys(s).includes(s.crystal2) || s.crystal2 === PEARL[0] ? s.crystal2 : 'white',
       hilt: hiltOf(sb.hilt).id,
-      fx: EFFECTS.some(e => e[0] === sb.fx) ? sb.fx : 'steady',
+      fx: openFx(s).some(e => e[0] === sb.fx) ? sb.fx : 'steady',
       size: SIZES.some(z => z[0] === sb.size) ? sb.size : 'm',
       beam: sb.beam >= BEAM_MIN && sb.beam <= BEAM_MAX ? +sb.beam : BEAM,
       pattern: Number.isInteger(sb.pattern) && sb.pattern >= 0 && sb.pattern < PATTERNS.length ? sb.pattern : 0,
@@ -71,6 +99,7 @@ const Sabers = (() => {
     s.crystal2 = l.s;
     s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, pattern: l.pattern };
     if (s.moralSaber !== undefined) s.moralSaber = trackPicks(s);
+    if (s.saberUnlocks !== undefined) s.saberUnlocks = Object.fromEntries(sides(s).map(k => [k, true]));
     return s;
   }
   function label(k) { const c = crystal(k); return `${c[3]}, ${c[1].toLowerCase()}`; }
@@ -255,14 +284,26 @@ const Sabers = (() => {
     const p = trackPicks(state), mine = trackId(look(state).hilt) || DEFAULT_HILT;
     return { style: p.style, light: p.light || mine, dark: p.dark || mine, one: p.one || mine };
   }
-  // How far the one saber has turned. It starts as the character's crystal
-  // colour at 50; a crystal too close to either end starts blue instead.
+  // How far the one saber has turned. At 50 it is the character's own crystal
+  // colour, whatever that is: the bled part is told apart by its jagged,
+  // crackling shape and the purified part by its warm halo, not by colour.
   function bleed(state, score) {
-    const p = look(state).p;
-    const key = ['red', 'white', 'silver'].includes(p) ? 'blue' : p;
+    const key = look(state).p;
     const v = Math.max(0, Math.min(100, +score));
     return { side: v < 50 ? 'bleed' : 'pure', reach: Math.abs(v - 50) / 50, key, mid: crystal(key)[2] };
   }
+  // The bled part: two ragged blades, shown in turn so the edge crackles.
+  // Coarser than the special blade's crackle: it has to read on a thin bar.
+  const spikes = (y, out, seed) => {
+    let r = seed; const pts = [];
+    const rand = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    for (let x = 0, up = false; x < 100; x += 1.2 + rand() * 1.6, up = !up) pts.push(`${x.toFixed(1)},${(y + (up ? out * (0.35 + rand() * 0.65) : out * -0.1)).toFixed(2)}`);
+    pts.push(`100,${y}`);
+    return pts;
+  };
+  const ragged = seed => `<polygon points="${spikes(3, -4.6, seed).concat(spikes(7, 4.6, seed + 17).reverse()).join(' ')}"/>`;
+  const BLED = () => '<i class="fd-bled">' + [5, 41].map(seed =>
+    `<svg viewBox="0 -2 100 14" preserveAspectRatio="none">${ragged(seed)}<polyline points="${crackle(0, 100, 4.4, 1.6, seed + 3)}"/></svg>`).join('') + '</i>';
   const trackHilt = (id, cls) => {
     const h = hiltOf(id);
     return `<i class="sb-hilt-pic fd-hilt${cls}${h.over ? ' fd-hilt-over' : ''}" style="--ratio:${(h.h / h.w).toFixed(4)};--s:${squash(h).toFixed(3)};--ax:${h.ax};--ay:${h.ay}">${pic(h)}</i>`;
@@ -276,7 +317,7 @@ const Sabers = (() => {
     const turning = b.reach > 0 && b.reach < 1;
     // 30 and 70 both stand two fifths of the way up, one on each side of 50.
     return `${trackHilt(t.one, '')}<span class="fd-trk fd-one fd-${b.side}${b.key === 'black' ? ' fd-black' : ''}" style="--v:${+(b.reach * 100).toFixed(1)}%;--mid:${b.mid}">` +
-      `${turning ? '<i class="fd-flare"></i>' : ''}${mark(40, b.side === 'bleed' ? 30 : 70)}</span>`;
+      `${b.side === 'bleed' ? BLED() : ''}${turning ? '<i class="fd-flare"></i>' : ''}${mark(40, b.side === 'bleed' ? 30 : 70)}</span>`;
   }
   function trackBody(state, score) {
     const picks = trackPicks(state);
@@ -560,13 +601,13 @@ const Sabers = (() => {
           </div>
           <div class="sb-crystals">
             <span class="sb-lbl">Primary<small>Most of the blade</small></span>
-            <div class="crystal-row">${KEYS.map(k => swatch('p', k, l.p)).join('')}</div>
+            <div class="crystal-row">${openKeys(state).map(k => swatch('p', k, l.p)).join('')}</div>
             <span class="sb-lbl">Secondary<small>The core</small></span>
-            <div class="crystal-row">${KEYS.map(k => swatch('s', k, l.s)).join('')}${pearlSwatch(l.s)}</div>
+            <div class="crystal-row">${openKeys(state).map(k => swatch('s', k, l.s)).join('')}${pearlSwatch(l.s)}</div>
           </div>
           <div class="settings-section-label">Blade</div>
-          <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Effect</span><span class="fx-row-note" id="sb-fx-note">${esc(EFFECTS.find(e => e[0] === l.fx)[2])}</span></div></div>
-          ${seg('fx', EFFECTS, l.fx)}
+          <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Effect</span><span class="fx-row-note" id="sb-fx-note">${esc(fxOf(l.fx)[2])}</span></div></div>
+          ${seg('fx', openFx(state), l.fx)}
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Size</span><span class="fx-row-note">How long the switches are drawn</span></div>${seg('size', SIZES, l.size)}</div>
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Blade width</span><span class="fx-row-note" id="sb-beam-out">${beamPx(l)}</span></div>
             <input type="range" class="sb-beam" id="sb-beam" min="${BEAM_MIN}" max="${BEAM_MAX}" step="0.0083333" value="${l.beam}" aria-label="Blade width"></div>
@@ -624,7 +665,7 @@ const Sabers = (() => {
     mark('[data-sb-size]', b => b.dataset.sbSize === l.size);
     const q = id => pane.querySelector('#' + id);
     if (q('sb-crystal-note')) q('sb-crystal-note').innerHTML = crystalNote(l);
-    if (q('sb-fx-note')) q('sb-fx-note').textContent = EFFECTS.find(x => x[0] === l.fx)[2];
+    if (q('sb-fx-note')) q('sb-fx-note').textContent = fxOf(l.fx)[2];
     if (q('sb-beam-out')) q('sb-beam-out').textContent = beamPx(l);
     if (q('sb-hilt-name')) q('sb-hilt-name').textContent = hiltOf(l.hilt).name;
   }
@@ -634,6 +675,6 @@ const Sabers = (() => {
     return `${esc(crystal(l.p)[3])} &middot; core ${esc(l.s === PEARL[0] ? PEARL[3] : crystal(l.s)[3])}`;
   }
 
-  return { TRACK_HILTS, trackLook, trackHtml, bleed, HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, propHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
+  return { SECRET_CRYSTALS, SECRET_EFFECTS, unlock, reward, openKeys, openFx, TRACK_HILTS, trackLook, trackHtml, bleed, HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, propHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
 })();
 if (typeof module !== 'undefined') module.exports = Sabers;

@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+Spare dark side blade effects, kept for later. The app does not load this
+file. Devour (C) was built into app/sabers.js and css/style.css; Weeping (A),
+Corruption (B), Smolder (D) and Wraith (E) are drawn here on a canvas and are
+not offered to players yet. Open the file in a browser to see them move.
+-->
+<meta charset="utf-8"><title>Bled crimson effects</title><body style="background:#111;margin:0;padding:16px;font-family:system-ui;max-width:680px">
+<h2 class="sr-only">Five animated dark side lightsaber effects in bled crimson: weeping, corruption, devour, smolder and wraith.</h2>
+<div id="bx" style="background:#080b14;border-radius:12px;padding:8px 16px 12px"></div>
+<script>
+(function(){
+var ideas=[['A. Weeping','The blade drips and falls away'],['B. Corruption','Black veins creep up from the hilt'],['C. Devour','Light is pulled into a black core'],['D. Smolder','A charred shell splits over molten red'],['E. Wraith','Shadow smoke coils round the blade']];
+var box=document.getElementById('bx'),cv=[];
+ideas.forEach(function(d){var r=document.createElement('div');r.style.cssText='padding:10px 0 2px';r.innerHTML='<div style="color:#eef0f6;font-size:14px;font-weight:500">'+d[0]+'<span style="color:#9aa3b8;font-size:12px;font-weight:400;margin-left:10px">'+d[1]+'</span></div>';var c=document.createElement('canvas');c.style.cssText='display:block;width:100%;height:92px';r.appendChild(c);box.appendChild(r);cv.push(c)});
+var CR='#9c0824',GL='#ff0f3a';
+function rnd(i){var v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)}
+function bar(g,a,b,y,h,fill,glow,blur){g.save();g.shadowColor=glow;g.shadowBlur=blur;g.fillStyle=fill;g.beginPath();g.moveTo(a,y-h/2);g.lineTo(b-h/2,y-h/2);g.arc(b-h/2,y,h/2,-Math.PI/2,Math.PI/2);g.lineTo(a,y+h/2);g.closePath();g.fill();g.restore()}
+function hilt(g,y){g.fillStyle='#8d929c';g.fillRect(4,y-7,40,14);g.fillStyle='#3a3d45';g.fillRect(12,y-7,4,14);g.fillRect(20,y-7,4,14);g.fillRect(44,y-8,6,16)}
+var draw=[
+function(g,a,b,y,t){bar(g,a,b,y,12,CR,GL,20);bar(g,a,b,y,4,'#ff6a80',GL,5);
+ for(var i=0;i<13;i++){var x=a+12+(i+rnd(i)*.7)*(b-a-30)/13,p=(t*(.22+rnd(i+9)*.2)+rnd(i+3))%1;g.save();g.shadowColor=GL;g.shadowBlur=10;g.fillStyle='#c40c30';
+ if(p<.6){var k=p/.6;g.beginPath();g.moveTo(x-9*k-3,y+4);g.bezierCurveTo(x-3,y+6,x-4,y+7+20*k,x,y+7+20*k);g.bezierCurveTo(x+4,y+7+20*k,x+3,y+6,x+9*k+3,y+4);g.fill()}
+ else{var f=(p-.6)/.4,dy=y+26+f*f*30;g.globalAlpha=1-f*f;g.beginPath();g.moveTo(x,dy-11);g.bezierCurveTo(x+2,dy-5,x+5,dy-2,x+5,dy);g.arc(x,dy,5,0,Math.PI);g.bezierCurveTo(x-5,dy-2,x-2,dy-5,x,dy-11);g.fill();g.beginPath();g.moveTo(x-5,y+5);g.quadraticCurveTo(x,y+14*(1-f)+4,x+5,y+5);g.fill()}g.restore()}},
+function(g,a,b,y,t){var reach=a+(b-a)*(.2+.8*(.5-.5*Math.cos(t*.6)));bar(g,a,b,y,18,'#d10d31',GL,20);bar(g,a,b,y,7,'#ff8a9c',GL,3);g.save();g.lineCap='round';g.strokeStyle='#0a0003';
+ for(var v=0;v<3;v++){var px=a,py=y+(v-1)*5;for(var x=a+4;x<reach;x+=4){var fade=Math.max(0,1-(x-a)/(reach-a)),ny=y+(v-1)*3+Math.sin(x*.06+v*2.4+t*.9)*5+Math.sin(x*.17-t*1.7+v)*2.5;g.lineWidth=.8+4.4*fade;g.beginPath();g.moveTo(px,py);g.lineTo(x,ny);g.stroke();
+ if((x-a+v*16)%48<4){g.lineWidth=.8+1.6*fade;var s=(v+((x/48)|0))%2?1:-1;g.beginPath();g.moveTo(x,ny);g.bezierCurveTo(x+6,ny+s*4,x+7,ny+s*13,x+18,ny+s*(15+Math.sin(t*2+x)*3));g.stroke()}px=x;py=ny}}
+ g.restore();var gr=g.createLinearGradient(a,0,reach,0);gr.addColorStop(0,'rgba(10,0,3,.85)');gr.addColorStop(.6,'rgba(10,0,3,0)');bar(g,a,reach,y,18,gr,'transparent',0)},
+function(g,a,b,y,t){g.lineCap='round';for(var i=0;i<70;i++){var p=(t*(.3+rnd(i)*.3)+rnd(i+50))%1,x=a+rnd(i+7)*(b-a),s=i%2?1:-1,q=1-p,d=7+q*q*34,sw=q*26;g.strokeStyle='rgba(255,'+Math.round(60+p*60)+',110,'+Math.min(1,p*2)+')';g.lineWidth=1+p*1.8;g.shadowColor=GL;g.shadowBlur=6;g.beginPath();g.moveTo(x-sw,y+s*d);g.quadraticCurveTo(x-sw*.55,y+s*(d-q*8),x-sw*.35,y+s*(d-4-q*5));g.stroke()}g.shadowBlur=0;
+ bar(g,a,b,y,18,'#c50a2c',GL,26);bar(g,a,b-4,y,10,'#050002','#000',7)},
+function(g,a,b,y,t){bar(g,a,b,y,18,'#240309','#a0001e',20);g.save();g.beginPath();g.moveTo(a,y-9);g.lineTo(b-9,y-9);g.arc(b-9,y,9,-Math.PI/2,Math.PI/2);g.lineTo(a,y+9);g.closePath();g.clip();g.lineCap='round';g.lineJoin='round';
+ var x=a,i=0,py=y;while(x<b){var nx=x+9+rnd(i)*20,ny=y+(rnd(i+31)-.5)*12,h=.5-.5*Math.cos(t*1.3-(x-a)*.025+rnd(i+8)*1.4);function crack(w,c,al){g.strokeStyle=c;g.globalAlpha=al;g.lineWidth=w;g.beginPath();g.moveTo(x,py);g.lineTo((x+nx)/2+(rnd(i+3)-.5)*8,(py+ny)/2+(rnd(i+4)-.5)*9);g.lineTo(nx,ny);if(rnd(i+5)>.3){g.moveTo(nx,ny);g.lineTo(nx+(rnd(i+6)-.5)*16,rnd(i+7)>.5?y-10:y+10)}g.stroke()}
+ g.shadowColor='#ff1a10';g.shadowBlur=9;crack(1.5+h*4.5,'#e8102a',.45+h*.55);crack(.6+h*1.8,'#ffb36a',h);x=nx;py=ny;i++}g.restore()},
+function(g,a,b,y,t){function puff(front){for(var i=0;i<46;i++){if((i%2===0)!==front)continue;var p=(t*.07*(1+rnd(i))+rnd(i+20))%1,x=a+p*(b-a),ph=p*26+t*1.2+i*.7,py=y+Math.sin(ph)*(front?12:18)-rnd(i+2)*8,r=13+rnd(i+5)*14,al=Math.min(1,Math.sin(p*Math.PI)*1.4)*(front?.8:.85),gr=g.createRadialGradient(x,py,0,x,py,r);gr.addColorStop(0,front?'rgba(0,0,0,'+al+')':'rgba(150,10,60,'+al+')');gr.addColorStop(.55,front?'rgba(8,0,6,'+al*.6+')':'rgba(90,0,45,'+al*.5+')');gr.addColorStop(1,'rgba(30,0,20,0)');g.fillStyle=gr;g.beginPath();g.arc(x,py,r,0,7);g.fill()}}
+ puff(false);bar(g,a,b,y,11,CR,GL,18);bar(g,a,b,y,4,'#ff6a80',GL,3);puff(true);
+ g.lineCap='round';for(var k=0;k<2;k++){g.strokeStyle='rgba(3,0,4,.92)';g.lineWidth=4-k*1.5;g.beginPath();var on=false;for(var x=a;x<b;x+=3){var ph2=x*.045-t*2.6+k*3.1,yy=y+Math.sin(ph2)*(10+k*5);if(Math.cos(ph2)>-.15){if(on)g.lineTo(x,yy);else{g.moveTo(x,yy);on=true}}else on=false}g.stroke()}}
+];
+var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(ms){var t=ms/1000,dpr=window.devicePixelRatio||1;cv.forEach(function(c,i){var W=c.clientWidth,H=92;if(c.width!==Math.round(W*dpr)){c.width=Math.round(W*dpr);c.height=H*dpr}var g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);var y=H/2-4;draw[i](g,50,W-14,y,t);hilt(g,y)});if(!still)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>

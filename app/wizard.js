@@ -13583,6 +13583,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       const before = +state.morality.score || 50;
       state.morality.score = Math.max(0, Math.min(100, before + change));
       s.morality = { roll, conflict, engaged, change: state.morality.score - before, score: state.morality.score };
+      // The roll that carries a character to either side opens that side's blade.
+      const earned = Engine.activeMechanic(state) === 'morality' ? Sabers.unlock(state, state.morality.score) : '';
+      if (earned) setTimeout(() => announceBlade(earned), 900);
       state.conflict = 0;
       state.moralityEngaged = false;
       Sound.play('dice', { n: 1 });
@@ -13590,6 +13593,21 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     } else return;
     saveState();
     renderSheet();
+  }
+
+  function announceBlade(side) {
+    const got = Sabers.reward(side);
+    const wrap = transmission(side === 'dark' ? 'Your crystal bleeds' : 'Your crystal sings',
+      `${side === 'dark' ? 'The dark side has taken hold of your kyber crystal.' : 'The light has purified your kyber crystal.'}\n\nUnlocked: the ${got.crystal} crystal and the ${got.fx} blade effect. They stay yours.`,
+      '<button class="btn btn-secondary btn-sm" data-ask="no">Later</button><button class="btn btn-primary btn-sm" data-ask="yes">Open Lightsaber</button>');
+    const close = () => { wrap.signOff(); document.removeEventListener('keydown', onKey, true); };
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', e => {
+      if (e.target.closest('[data-ask="yes"]')) { close(); localStorage.setItem(SET_TAB_KEY, 'saber'); openThemePanel(); }
+      else if (e.target === wrap || e.target.closest('[data-ask="no"]')) close();
+    });
+    wrap.querySelector('[data-ask="yes"]').focus();
   }
 
   // ── Medbay (HUD) ──────────────────────────────────────────────────────

@@ -109,6 +109,19 @@ test('every crystal has a colour and a name', () => {
   }
 });
 
+test('the earned crystals and effects stay shut until a Morality roll opens them', () => {
+  const s = { crystal: 'bled', crystal2: 'dawn', saber: { fx: 'devour' } };
+  assert.deepEqual([S.look(s).p, S.look(s).s, S.look(s).fx], ['blue', 'white', 'steady']);
+  assert.equal(S.unlock(s, 50), '');
+  assert.equal(S.unlock(s, 30), 'dark');
+  assert.equal(S.unlock(s, 12), '', 'only once');
+  assert.ok(S.openKeys(s).includes('bled') && !S.openKeys(s).includes('dawn'));
+  assert.ok(S.openFx(s).some(e => e[0] === 'devour') && !S.openFx(s).some(e => e[0] === 'radiance'));
+  assert.equal(S.unlock(s, 70), 'light', 'a redeemed character keeps both');
+  const kept = S.normalise({ crystal: 'bled', crystal2: 'dawn', saber: { fx: 'radiance' }, saberUnlocks: s.saberUnlocks });
+  assert.deepEqual([kept.crystal, kept.crystal2, kept.saber.fx], ['bled', 'dawn', 'radiance']);
+});
+
 test('the Morality track has hilts of its own and never offers the special one', () => {
   assert.ok(S.HILTS.some(h => h.id === 'special-01'));
   assert.ok(!S.TRACK_HILTS.some(h => h.id === 'special-01'));
@@ -124,6 +137,9 @@ test('one saber bleeds below 50, purifies above it, and starts as the crystal', 
   assert.deepEqual(at(50, 'green'), ['pure', 0, 'green']);
   assert.deepEqual(at(30, 'green'), ['bleed', 0.4, 'green']);
   assert.deepEqual(at(70, 'purple'), ['pure', 0.4, 'purple']);
-  assert.deepEqual(at(0, 'red'), ['bleed', 1, 'blue']);
-  assert.deepEqual(at(100, 'white'), ['pure', 1, 'blue']);
+  // Every crystal keeps its own colour, red and white included.
+  assert.deepEqual(at(0, 'red'), ['bleed', 1, 'red']);
+  assert.deepEqual(at(100, 'white'), ['pure', 1, 'white']);
+  assert.match(S.trackHtml({ crystal: 'red', moralSaber: { style: 'one' } }, 20), /fd-bled/);
+  assert.doesNotMatch(S.trackHtml({ crystal: 'red', moralSaber: { style: 'one' } }, 80), /fd-bled/);
 });
