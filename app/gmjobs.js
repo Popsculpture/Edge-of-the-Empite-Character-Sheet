@@ -8,6 +8,11 @@
 // ever sees publicDoc(): never the opposition, complication or notes. A job
 // is "posted" while the table holds a copy of it under the same id.
 //
+// A bounty is a job with a target (kind: 'bounty'): tname, twhy (what they
+// are wanted for), tterms ('alive' | 'either' | 'dead'), and a picture,
+// which is the job's own (tface) or that of the dossier it names (tfrom).
+// The crew gets the name, the reason, the terms and the picture.
+//
 // wizard.js gives this module what it cannot reach itself through init():
 //   redraw()  ask(message, onYes)  notice(message)  genId()  goto(tab)
 //   table()   the table view when this device is its GM, else null
@@ -23,6 +28,21 @@ const GMJobs = (() => {
   const STATUS = { open: 'Open', done: 'Done, unpaid', paid: 'Paid', failed: 'Failed' };
   const LIMITS = { title: 60, client: 160, job: 200, site: 200, brief: 600, opposition: 300, complication: 300, notes: 2000 };
   const PUBLIC = ['title', 'client', 'job', 'site', 'brief', 'pay'];
+  const TERMS = { alive: 'Bring in alive', either: 'Dead or alive', dead: 'Proof of death' };
+  const TARGET = { tname: 60, twhy: 200 };
+  // A target's picture: 240 pixels square. The job log shares one document
+  // in the cloud with the rest of the prep, so its pictures have a budget.
+  const FACE_PX = 240, FACE_CAP = 30000, FACE_MAX = 40000, PICS_ROOM = 360000;
+  const okFace = f => typeof f === 'string' && f.length <= FACE_MAX && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
+  // The target's part of a job or of the generator's draft.
+  function tidyTarget(x, out) {
+    out.kind = x.kind === 'bounty' ? 'bounty' : 'job';
+    Object.keys(TARGET).forEach(k => { out[k] = str(x[k], TARGET[k]); });
+    out.tterms = TERMS[x.tterms] ? x.tterms : 'either';
+    out.tface = okFace(x.tface) ? x.tface : '';
+    out.tfrom = str(x.tfrom, 40);
+    return out;
+  }
 
   // ── What is saved ──────────────────────────────────────────────────────
   function tidyJob(j) {
@@ -34,11 +54,11 @@ const GMJobs = (() => {
     out.share = j.share && typeof j.share === 'object' ? { each: money(j.share.each), xp: Math.max(0, Math.min(1000, Math.round(+j.share.xp) || 0)) } : null;
     out.paidTo = (Array.isArray(j.paidTo) ? j.paidTo : []).map(u => str(u, 128)).filter(Boolean).slice(0, 20);
     out.paid = j.paid && typeof j.paid === 'object' ? { t: +j.paid.t || 0, each: money(j.paid.each), xp: Math.max(0, +j.paid.xp || 0), n: Math.max(0, +j.paid.n || 0) } : null;
-    return out;
+    return tidyTarget(j, out);
   }
   function tidy(list) { return (Array.isArray(list) ? list : []).map(tidyJob).filter(Boolean).slice(0, 100); }
   function tidyDraft(d) {
-    const out = { band: 1, pay: 0, locks: {} };
+    const out = tidyTarget(d && typeof d === 'object' ? d : {}, { band: 1, pay: 0, locks: {} });
     TABLES.forEach(k => { out[k] = -1; });
     if (!d || typeof d !== 'object') return out;
     TABLES.forEach(k => {
@@ -72,13 +92,21 @@ const GMJobs = (() => {
   const rowOf = (draft, k) => (draft[k] >= 0 ? SW.jobTables[k].rows[draft[k]] : null);
   function jobFromDraft(draft, id) {
     const c = rowOf(draft, 'client'), j = rowOf(draft, 'job'), s = rowOf(draft, 'site'), o = rowOf(draft, 'opposition'), x = rowOf(draft, 'complication');
-    const title = j && s ? `${j.short}: ${s.short}` : j ? j.short : s ? `A job at ${s.short}` : '';
-    return tidyJob({
-      id, t: Date.now(), status: 'open', title: title.charAt(0).toUpperCase() + title.slice(1),
-      client: c ? c.text : '', job: j ? j.text : '', site: s ? s.text : '', brief: '', pay: draft.pay,
+    const base = {
+      id, t: Date.now(), status: 'open', client: c ? c.text : '', site: s ? s.text : '', brief: '', pay: draft.pay,
       opposition: o ? o.text : '', complication: x ? x.text : '', notes: '', foes: o ? o.foes : [],
-    });
+    };
+    // A bounty's task is its target and terms, so the Job table sits out.
+    if (draft.kind === 'bounty') {
+      const who = draft.tname || 'the target';
+      const task = { alive: `Find ${who} and bring them in alive.`, either: `Find ${who} and bring them in, dead or alive.`, dead: `Find ${who} and bring back proof of death.` }[draft.tterms] || '';
+      return tidyJob(Object.assign(base, tidyTarget(draft, {}), { title: draft.tname ? `Bounty: ${draft.tname}` : s ? `Bounty: ${s.short}` : 'Bounty', job: task }));
+    }
+    const title = j && s ? `${j.short}: ${s.short}` : j ? j.short : s ? `A job at ${s.short}` : '';
+    return tidyJob(Object.assign(base, { title: title.charAt(0).toUpperCase() + title.slice(1), job: j ? j.text : '' }));
   }
+  // The picture a target shows: the job's own, else its dossier's.
+  const faceOf = x => x.tface || ((GM.dossiers().find(r => r.id === x.tfrom) || {}).face || '');
   const crWord = n => (n === 1 ? 'credit' : 'credits');
   const crWords = n => `${fmt(n)} ${crWord(n)}`;
   // What the crew is told.
@@ -87,6 +115,10 @@ const GMJobs = (() => {
     ['title', 'client', 'job', 'site', 'brief'].forEach(k => { out[k] = str(job[k], LIMITS[k]); });
     out.paidNote = job.paid && (job.paid.each || job.paid.xp)
       ? `Paid out: ${[job.paid.each && crWords(job.paid.each), job.paid.xp && job.paid.xp + ' XP'].filter(Boolean).join(' and ')} each` : '';
+    if (job.kind === 'bounty') {
+      const face = faceOf(job);
+      Object.assign(out, { kind: 'bounty', tname: str(job.tname, TARGET.tname), twhy: str(job.twhy, TARGET.twhy), tterms: TERMS[job.tterms] ? job.tterms : 'either', tface: okFace(face) ? face : '' });
+    }
     return out;
   }
   // An even split; what does not divide stays with the GM.
@@ -173,9 +205,42 @@ const GMJobs = (() => {
 
   // ── Drawing ────────────────────────────────────────────────────────────
   let _genOpen = true;
+  // A bounty's target: who, why, on what terms, and a picture. `at` is
+  // 'draft' in the generator, or a job's id. The round picture is the puck
+  // the crew gets: pressing it here shows the same pop-up.
+  const targetOf = at => { const d = store(); return at === 'draft' ? d.draft : d.jobs.find(j => j.id === at); };
+  function puckDoc(at) {
+    const d = store(), x = targetOf(at);
+    if (!x) return null;
+    const draft = at === 'draft', c = draft && rowOf(x, 'client'), s = draft && rowOf(x, 'site');
+    return { tname: x.tname, twhy: x.twhy, tterms: x.tterms, tface: faceOf(x), pay: x.pay, client: draft ? (c ? c.text : '') : x.client, site: draft ? (s ? s.text : '') : x.site };
+  }
+  function targetHtml(x, at) {
+    const a = `data-jb-t="${esc(at)}"`, face = faceOf(x), own = !!x.tface;
+    const people = GM.dossiers().filter(r => r.name);
+    return `
+      <div class="jb-target">
+        <div class="jb-target-face">${Sheet.bountyPuck('gm:' + at, () => puckDoc(at))}</div>
+        <div class="jb-target-fields">
+          <label class="jb-f"><span>From your Dossiers</span>
+            <select class="contact-input" ${a} data-k="tfrom"><option value="">Someone new</option>${people.map(r => `<option value="${esc(r.id)}"${x.tfrom === r.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
+          <label class="jb-f"><span>Target's name</span><input class="contact-input" maxlength="${TARGET.tname}" ${a} data-k="tname" value="${esc(x.tname)}" placeholder="Who the bounty is on" spellcheck="false"></label>
+          <label class="jb-f jb-f-wide"><span>Wanted for</span><input class="contact-input" maxlength="${TARGET.twhy}" ${a} data-k="twhy" value="${esc(x.twhy)}" placeholder="What they did, in a line"></label>
+          <label class="jb-f"><span>Terms</span>
+            <select class="contact-input" ${a} data-k="tterms">${Object.keys(TERMS).map(k => `<option value="${k}"${x.tterms === k ? ' selected' : ''}>${TERMS[k]}</option>`).join('')}</select></label>
+          <div class="jb-f"><span>Picture</span>
+            <div class="jb-target-pic">
+              <label class="btn btn-secondary btn-sm portrait-pick">${own ? 'Change picture' : face ? 'Use another picture' : 'Add a picture'}<input type="file" accept="image/*" data-jb-face="${esc(at)}" class="portrait-file"></label>
+              ${own ? `<button type="button" class="btn btn-secondary btn-sm" data-jb-act="face-clear" data-at="${esc(at)}">Remove picture</button>` : ''}
+            </div>
+          </div>
+        </div>
+        <p class="jb-target-note">${face ? (own ? '' : 'Showing the dossier\'s picture. ') + 'Press the picture to see the pop-up the crew gets.' : 'No picture yet. A dossier brings its own; a bigger one from your device looks best in the pop-up.'}</p>
+      </div>`;
+  }
   function generatorHtml() {
-    const d = store(), g = d.draft;
-    const rows = TABLES.map(k => {
+    const d = store(), g = d.draft, bounty = g.kind === 'bounty';
+    const rows = TABLES.filter(k => !(bounty && k === 'job')).map(k => {
       const t = SW.jobTables[k], locked = !!g.locks[k];
       return `
         <div class="jb-gen${locked ? ' locked' : ''}">
@@ -195,7 +260,15 @@ const GMJobs = (() => {
       <details class="tb-tool jb-generator" data-jb-fold${_genOpen ? ' open' : ''}>
         <summary><span class="fold-lbl">Generator</span><span class="tb-tool-sub">roll, pick or lock</span></summary>
         <div class="tb-tool-body">
+          <div class="jb-kind">
+            <span class="jb-kind-keys" role="group" aria-label="What to make">
+              <button type="button" class="jb-kind-b${bounty ? '' : ' on'}" data-jb-act="kind" data-kind="job" aria-pressed="${!bounty}">Job</button>
+              <button type="button" class="jb-kind-b${bounty ? ' on' : ''}" data-jb-act="kind" data-kind="bounty" aria-pressed="${bounty}">Bounty</button>
+            </span>
+            <span class="jb-kind-note">${bounty ? 'A bounty is a job with a target. The crew gets the target\'s name, picture and terms on their Job Board.' : 'Work for the crew: a client, a task, a place and what it pays.'}</span>
+          </div>
           <div class="gm-bar"><button type="button" class="btn btn-primary btn-sm" data-jb-act="roll-all">Roll all</button></div>
+          ${bounty ? `<div class="jb-gen jb-gen-target"><div class="jb-gen-h"><span>Target</span><em class="jb-who">Crew sees</em></div>${targetHtml(g, 'draft')}</div>` : ''}
           ${rows}
           <div class="jb-gen">
             <div class="jb-gen-h"><span>Payment</span><em class="jb-who">Crew sees</em></div>
@@ -207,7 +280,7 @@ const GMJobs = (() => {
               <button type="button" class="btn btn-secondary btn-sm" data-jb-act="roll-pay">Suggest</button>
             </div>
           </div>
-          <div class="gm-acts"><button type="button" class="btn btn-primary btn-sm" data-jb-act="make">Make this job</button></div>
+          <div class="gm-acts"><button type="button" class="btn btn-primary btn-sm" data-jb-act="make">${bounty ? 'Make this bounty' : 'Make this job'}</button></div>
         </div>
       </details>`;
   }
@@ -219,13 +292,13 @@ const GMJobs = (() => {
         <label class="jb-f"><span>${label}</span>${rows
           ? `<textarea class="contact-input" rows="${rows}" maxlength="${LIMITS[k]}" data-jb-field="${k}" ${id}>${esc(job[k])}</textarea>`
           : `<input class="contact-input" maxlength="${LIMITS[k]}" data-jb-field="${k}" ${id} value="${esc(job[k])}">`}</label>`;
-    const live = job.status === 'open' || job.status === 'done';
+    const live = job.status === 'open' || job.status === 'done', bounty = job.kind === 'bounty';
     const hasEnc = job.encId && GM.get().encounters.some(e => e.id === job.encId);
     const paidLine = job.paid ? `Paid ${job.paid.n || 'the crew'}${job.paid.n ? (job.paid.n === 1 ? ' player' : ' players') : ''}${job.paid.each || job.paid.xp ? `: ${crWords(job.paid.each)} and ${job.paid.xp} XP each` : ''}.` : '';
     return `
       <div class="comp-card gm-card jb-job st-${job.status}${tg.cls}"${tg.attrs}>
         <div class="pf-card-bar">
-          <span class="pf-tag">${STATUS[job.status]}</span>
+          <span class="pf-tag">${STATUS[job.status]}</span>${bounty ? '<span class="pf-tag jb-bounty-tag">Bounty</span>' : ''}
           <input class="pg-nickname" data-jb-field="title" ${id} value="${esc(job.title)}" placeholder="Untitled job" maxlength="60" spellcheck="false" aria-label="Job title">
           <span class="jb-credits">${job.pay ? Sheet.CREDIT_ICON + fmt(job.pay) : ''}</span>
           ${tg.chev}
@@ -233,6 +306,7 @@ const GMJobs = (() => {
         <div class="comp-model">${up ? '<b class="jb-up">On the crew\'s board</b>' : 'Not posted'}${job.client ? ' &middot; ' + esc(job.client) : ''}</div>
         <div class="card-detail">
           <div class="settings-section-label">The crew sees</div>
+          ${bounty ? targetHtml(job, job.id) : ''}
           ${field('client', 'Client')}${field('job', 'The job', 2)}${field('site', 'Site', 2)}${field('brief', 'Briefing', 3)}
           <label class="jb-f"><span>Payment for the crew (credits)</span><input class="contact-input" type="number" min="0" max="99999999" inputmode="numeric" data-jb-field="pay" ${id} value="${job.pay || ''}"${job.status === 'paid' || job.paidTo.length ? ' disabled' : ''}></label>
           <div class="settings-section-label">Only you see</div>
@@ -252,6 +326,7 @@ const GMJobs = (() => {
                         : `<button type="button" class="btn btn-secondary btn-sm" data-jb-act="paid-off" ${id}>Mark paid</button>`) : ''}
             ${live && !job.paidTo.length ? `<button type="button" class="btn btn-secondary btn-sm" data-jb-act="fail" ${id}>Failed</button>` : ''}
             ${job.status === 'done' || job.status === 'failed' ? `<button type="button" class="btn btn-secondary btn-sm" data-jb-act="reopen" ${id}>Reopen</button>` : ''}
+            ${live ? `<button type="button" class="btn btn-secondary btn-sm" data-jb-act="${bounty ? 'to-job' : 'to-bounty'}" ${id}>${bounty ? 'Make it a plain job' : 'Make it a bounty'}</button>` : ''}
             <button type="button" class="btn btn-secondary btn-sm" data-jb-act="del" ${id}>Delete</button>
           </div>`}
         </div>
@@ -282,7 +357,8 @@ const GMJobs = (() => {
   }
   const copyText = job => {
     const p = publicDoc(job);
-    return [p.title || 'A job', p.client && 'Client: ' + p.client, p.job && 'Job: ' + p.job, p.site && 'Where: ' + p.site, p.brief, p.pay && `Pays: ${fmt(p.pay)} credits`].filter(Boolean).join('\n');
+    return [p.title || 'A job', p.kind === 'bounty' && p.tname && 'Target: ' + p.tname, p.kind === 'bounty' && p.twhy && 'Wanted for: ' + p.twhy,
+      p.kind === 'bounty' && 'Terms: ' + TERMS[p.tterms], p.client && 'Client: ' + p.client, p.job && 'Job: ' + p.job, p.site && 'Where: ' + p.site, p.brief, p.pay && `Pays: ${fmt(p.pay)} credits`].filter(Boolean).join('\n');
   };
   function act(b) {
     const d = store(), g = d.draft, a = b.dataset.jbAct, T = table();
@@ -291,7 +367,20 @@ const GMJobs = (() => {
     if (a === 'roll-one') { roll(g, b.dataset.key); done(); return; }
     if (a === 'roll-pay') { rollPay(g); done(); return; }
     if (a === 'lock') { const k = b.dataset.key; if (g.locks[k]) delete g.locks[k]; else g.locks[k] = true; done(); return; }
-    if (a === 'make') { if (add(jobFromDraft(g, hooks.genId()))) done(); return; }
+    if (a === 'make') {
+      if (!add(jobFromDraft(g, hooks.genId()))) return;
+      // The target went with the bounty; the next one starts clean.
+      if (g.kind === 'bounty') Object.assign(g, { tname: '', twhy: '', tterms: 'either', tface: '', tfrom: '' });
+      done(); return;
+    }
+    if (a === 'kind') { g.kind = b.dataset.kind === 'bounty' ? 'bounty' : 'job'; done(); return; }
+    if (a === 'face-clear') {
+      const x = targetOf(b.dataset.at);
+      if (!x) return;
+      x.tface = '';
+      if (x !== g) follow(x, true);
+      done(); return;
+    }
     if (a === 'blank') { if (add(tidyJob({ id: hooks.genId(), t: Date.now(), foes: [] }))) done(); return; }
     if (a === 'pay-cancel') { _pay = null; hooks.redraw(); return; }
     if (a === 'pay-who') {
@@ -322,6 +411,7 @@ const GMJobs = (() => {
       hooks.goto('gm-table');
       return;
     }
+    if (a === 'to-bounty' || a === 'to-job') { job.kind = a === 'to-bounty' ? 'bounty' : 'job'; follow(job, true); done(); return; }
     if (a === 'done' || a === 'fail' || a === 'reopen') {
       job.status = a === 'done' ? 'done' : a === 'fail' ? 'failed' : 'open';
       follow(job, true); done(); return;
@@ -369,6 +459,30 @@ const GMJobs = (() => {
   }
   function field(el, typed) {
     const d = store();
+    // A target's fields, in the generator or on a job.
+    const at = el.dataset.jbT;
+    if (at) {
+      const x = targetOf(at), k = el.dataset.k, onJob = at !== 'draft';
+      if (!x) return;
+      if (TARGET[k]) {
+        if (!typed) return;
+        x[k] = str(el.value, TARGET[k]);
+        GM.save();
+        if (onJob) follow(x);
+        return;
+      }
+      if (typed) return;
+      if (k === 'tterms') x.tterms = TERMS[el.value] ? el.value : 'either';
+      if (k === 'tfrom') {
+        x.tfrom = str(el.value, 40);
+        const r = GM.dossiers().find(r => r.id === x.tfrom);
+        if (r) x.tname = str(r.name, TARGET.tname);
+      }
+      GM.save();
+      if (onJob) follow(x, true);
+      hooks.redraw();
+      return;
+    }
     const gk = el.dataset.jbGen;
     if (gk) {
       if (gk === 'pay') { d.draft.pay = money(el.value); GM.save(); return; }
@@ -400,15 +514,34 @@ const GMJobs = (() => {
     if (root._jbWired) return;
     root._jbWired = true;
     root.addEventListener('click', e => { const b = e.target.closest('[data-jb-act]'); if (b) act(b); });
-    const on = typed => e => { const el = e.target.closest('[data-jb-gen], [data-jb-field], [data-jb-pay]'); if (el && (typed || el.tagName === 'SELECT')) field(el, typed && el.tagName !== 'SELECT'); };
+    const on = typed => e => { const el = e.target.closest('[data-jb-gen], [data-jb-field], [data-jb-pay], [data-jb-t]'); if (el && (typed || el.tagName === 'SELECT')) field(el, typed && el.tagName !== 'SELECT'); };
     root.addEventListener('input', on(true));
     root.addEventListener('change', on(false));
+    // A target's picture, picked from the device.
+    root.addEventListener('change', e => {
+      const p = e.target.closest && e.target.closest('[data-jb-face]');
+      if (!p || !p.files || !p.files[0]) return;
+      const file = p.files[0], at = p.dataset.jbFace;
+      p.value = '';
+      if (!/^image\//.test(file.type || 'image/')) { hooks.notice('That file is not a picture.'); return; }
+      GM.shrinkFace(file, FACE_PX, FACE_CAP).then(data => {
+        const d = store(), x = targetOf(at);
+        if (!x) return;
+        if (!okFace(data)) { hooks.notice('That picture is too detailed to share. Try a simpler one.'); return; }
+        const used = d.jobs.concat([d.draft]).reduce((n, j) => n + (j === x ? 0 : (j.tface || '').length), 0);
+        if (used + data.length > PICS_ROOM) { hooks.notice('The job log holds as many pictures as it can sync. Remove one first.'); return; }
+        x.tface = data;
+        GM.save();
+        if (at !== 'draft') follow(x, true);
+        hooks.redraw();
+      }).catch(() => hooks.notice('That picture could not be read. Try a JPEG or PNG.'));
+    });
     root.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-jb-fold]')) _genOpen = e.target.open; }, true);
   }
   function render(root) { root.innerHTML = html(); wire(root); }
 
   function init(h) { hooks = h || {}; }
-  return { init, render, tidy, tidyDraft, roll, rollPay, jobFromDraft, publicDoc, split, payOut };
+  return { init, render, tidy, tidyDraft, roll, rollPay, jobFromDraft, publicDoc, split, payOut, TERMS };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = GMJobs;

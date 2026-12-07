@@ -570,7 +570,8 @@ const GM = (() => {
   // usually is) and shrunk small, since every dossier shares one document
   // in the cloud.
   const FACE_PX = 96, LIB_ROOM = 800000;
-  function shrinkFace(file) {
+  function shrinkFace(file, px, cap) {
+    const PX = px || FACE_PX, CAP = cap || 16000;
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
@@ -578,12 +579,12 @@ const GM = (() => {
         const side = Math.min(img.naturalWidth, img.naturalHeight);
         const sx = (img.naturalWidth - side) / 2, sy = img.naturalHeight > img.naturalWidth ? Math.min((img.naturalHeight - side) / 2, side * 0.1) : 0;
         const c = document.createElement('canvas');
-        c.width = c.height = FACE_PX;
+        c.width = c.height = PX;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, FACE_PX, FACE_PX);
-        ctx.drawImage(img, sx, sy, side, side, 0, 0, FACE_PX, FACE_PX);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, PX, PX);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, PX, PX);
         let q = 0.78, data = c.toDataURL('image/jpeg', q);
-        while (data.length > 16000 && q > 0.3) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
+        while (data.length > CAP && q > 0.3) { q -= 0.12; data = c.toDataURL('image/jpeg', q); }
         resolve(data);
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
@@ -1323,18 +1324,22 @@ const GM = (() => {
     return `
       <div class="gm-note gm-desk">${deskId ? `Prep for <b>${esc(name)}</b>` : 'No campaign is open, so this is the prep kept apart from every campaign\'s.'}
         <small>${[n('encounters', 'encounter', 'encounters'), n('scenes', 'scene', 'scenes'), n('jobs', 'job', 'jobs'), d.notes ? 'session notes' : 'no session notes'].join(' &middot; ')}, and ${n('npcs', 'dossier', 'dossiers')} shared by all your campaigns.</small></div>
+      <div class="gm-sec">
       <div class="settings-section-label">Sync</div>
       <p class="cloud-note">Your prep lives on this device and, while you are signed in, in your account too, so it follows you to your other devices. It goes up by itself a moment after each change. Sync now does it at once, and brings in anything newer from your other devices.</p>
       <div class="gm-bar">
         <button type="button" class="btn btn-primary btn-sm" data-gm-data="sync"${st && st.on && !st.busy ? '' : ' disabled'}>Sync now</button>
         <span class="gm-sync" data-gm-sync role="status">${syncLine()}</span>
       </div>
+      </div>
+      <div class="gm-sec">
       <div class="settings-section-label">Backup and restore</div>
       <p class="cloud-note">An export is this campaign's prep as one file: its session notes, encounters (with the fight on the Table) and job log, plus the dossiers every campaign shares. Keep it as a copy, or use it to move the prep to a device that is not signed in to your account.</p>
       <p class="cloud-note">Importing a file replaces this campaign's notes, drawings, encounters and job log with the file's, and adds the file's dossiers you do not already have. Nothing is taken out of your dossiers.</p>
       <div class="gm-bar">
         <button type="button" class="btn btn-secondary btn-sm" data-gm-data="export">Export campaign data</button>
         <button type="button" class="btn btn-secondary btn-sm" data-gm-data="import">Import campaign data</button>
+      </div>
       </div>`;
   }
   const slug = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -1677,7 +1682,7 @@ const GM = (() => {
   }
 
   function init(h) { hooks = h || {}; }
-  return { init, render, find, get, save, parts, useDesk, desk: () => (get(), deskId), exportFile, readFile, importFile, renderData, syncShown, foeView, tidy, buildEncounter, openEncounter,
+  return { init, render, find, get, save, shrinkFace, parts, useDesk, desk: () => (get(), deskId), exportFile, readFile, importFile, renderData, syncShown, foeView, tidy, buildEncounter, openEncounter,
     showView(v) { _adv = viewOf(v); },
     // For the HoloNet and the tests: the Dossiers' lists, and the tab's own view.
     dossiers: list => get().npcs.filter(r => !list || (r.list || 'adv') === list),

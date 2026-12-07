@@ -20,16 +20,19 @@ const Wizard = (() => {
     skinFringe: { skin:'fringe',   title:'The Fringe',      sub:'Worn amber terminal',    bg:'#0a0805', surface:'#14100a', surface2:'#1d170d', border:'#5a4520', text:'#ecd29a', muted:'#a08552', accent:'#ffb300', accentBg:'rgba(255,179,0,0.09)',  accentBorder:'rgba(255,179,0,0.45)'  },
     skinRebel:  { skin:'rebel',    title:'Rebel Alliance',  sub:'Clean orange and white', bg:'#0d1014', surface:'#161b22', surface2:'#1f262f', border:'#55606c', text:'#f4f1ea', muted:'#9aa7b5', accent:'#ff7f1e', accentBg:'rgba(255,127,30,0.10)', accentBorder:'rgba(255,127,30,0.5)'  },
     skinJedi:   { skin:'jedi',     title:'Jedi Order',      sub:'Calm holocron blue',     bg:'#070a14', surface:'#0e1424', surface2:'#151d33', border:'#2f4270', text:'#e8e6dc', muted:'#8795b8', accent:'#d9b25a', accentBg:'rgba(217,178,90,0.10)', accentBorder:'rgba(217,178,90,0.45)' },
-    // The Edge of the Empire skin: a spacer's dossier of worn steel, cargo
-    // labels and instrument readouts (style.css "Edge of the Empire skin").
-    // Muted is a shade lighter than the palette's Dusty Sand so small labels
-    // stay readable on the steel panels.
-    skinEote:   { skin:'eote',     title:'Edge of the Empire', sub:'Spacer’s dossier', bg:'#252829', surface:'#393F40', surface2:'#2E3334', border:'#68716E', text:'#E9E1CF', muted:'#C2AE8E', accent:'#E5AF55', accentBg:'rgba(229,175,85,0.10)', accentBorder:'rgba(229,175,85,0.5)' },
-    // The Age of Rebellion skin: a Rebel field operations dossier of chart
-    // grids, callsign tags and status lamps (style.css "Age of Rebellion
-    // skin"). Muted is a lighter grey than the palette's Hull Gray, which
-    // stays for borders, so small labels read on the slate panels.
-    skinAor:    { skin:'aor',      title:'Age of Rebellion', sub:'Field operations dossier', bg:'#222A30', surface:'#35434D', surface2:'#2B363E', border:'#74838B', text:'#E8E5D8', muted:'#A9B3B8', accent:'#EF9450', accentBg:'rgba(239,148,80,0.10)', accentBorder:'rgba(239,148,80,0.5)' },
+    // The Edge of the Empire skin: the hunter's ship. Warm soot and matte
+    // plates, flat blocks of mustard, brick and teal cut on the slant, beskar
+    // bars for the characteristics and a bounty puck in the top bar
+    // (style.css "Edge of the Empire skin"; EoSkin below adds the puck).
+    skinEote:   { skin:'eote',     title:'Edge of the Empire', sub:'The hunter’s ship', bg:'#15120F', surface:'#211D19', surface2:'#1A1714', border:'#3D362E', text:'#EADFC8', muted:'#B3A68D', accent:'#DDA42E', accentBg:'rgba(221,164,46,0.10)', accentBorder:'rgba(221,164,46,0.5)' },
+    // The Age of Rebellion skin: the Rebel flight line. The app's one light
+    // skin: a printed form on warm stone, filled in by hand, under a helmet
+    // shell with a chipped starbird, with the vitals on a targeting computer
+    // (style.css "Age of Rebellion skin"; ArSkin below adds the form number
+    // and calls battle stations). The accent is flight-suit orange, darkened
+    // until it reads as small text on the stone; the brighter orange is kept
+    // for paint.
+    skinAor:    { skin:'aor',      title:'Age of Rebellion', sub:'The Rebel flight line', bg:'#E6DFCB', surface:'#F4EFE0', surface2:'#ECE5D2', border:'#8F8A78', text:'#1B2233', muted:'#4A5166', accent:'#A93A10', accentBg:'rgba(200,72,26,0.10)', accentBorder:'rgba(200,72,26,0.55)' },
     // The Force and Destiny skin: a seeker's archive lit by a holocron, with
     // holocron-face panels and centred inscriptions (style.css "Force and
     // Destiny skin"). Muted is the palette's Temple Sandstone, which reads as
@@ -72,6 +75,12 @@ const Wizard = (() => {
   const NEON_KEY = 'sw_neon';
   const NEON_LEVELS = ['heavy', 'medium', 'sparse'];
   function neonLevel() { const v = localStorage.getItem(NEON_KEY); return NEON_LEVELS.includes(v) ? v : 'heavy'; }
+  // Settings > Theme > Squadron: whose colours the Age of Rebellion skin
+  // paints on the starbird, the wing stripes and career skills. It becomes
+  // data-squadron on <html>; only that skin's rules read it.
+  const SQUAD_KEY = 'sw_squadron';
+  const SQUADS = ['red', 'gold', 'blue', 'green'];
+  function squadron() { const v = localStorage.getItem(SQUAD_KEY); return SQUADS.includes(v) ? v : 'red'; }
   let _appliedTheme = null;
   function applyTheme(pref) {
     localStorage.setItem('sw_theme', pref);
@@ -92,7 +101,8 @@ const Wizard = (() => {
     _appliedTheme = key;
     document.documentElement.dataset.skin = t.skin || '';
     document.documentElement.dataset.neon = neonLevel();
-    NarSky.sync(); NarPlates.sync();
+    document.documentElement.dataset.squadron = squadron();
+    NarSky.sync(); NarPlates.sync(); EoSkin.sync(); ArSkin.sync();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -182,6 +192,26 @@ const Wizard = (() => {
     Sound.play('toggle');
     syncNarControls();
   }
+  // The Age of Rebellion skin's Squadron picker, in Settings > Theme under
+  // the skins: four patches, each drawn in its own colours by the skin.
+  const SQUAD_NAME = 'Squadron';
+  const SQUAD_NOTE = 'Your markings in the Age of Rebellion skin: the colour of your starbird, the wing stripes under your name and the pips on your career skills';
+  function squadPickHtml() {
+    return `<div class="sq-patches" data-squad-group role="group" aria-label="${SQUAD_NAME}">${SQUADS.map(q =>
+      `<button type="button" class="sq-patch${squadron() === q ? ' active' : ''}" data-squad="${q}" aria-pressed="${squadron() === q}"><span class="sq-box" aria-hidden="true"></span><span class="sq-bird" aria-hidden="true"></span><span class="sq-name">${q[0].toUpperCase() + q.slice(1)}</span><span class="sq-sub">Squadron</span><span class="sq-aure" aria-hidden="true">${q}</span></button>`).join('')}</div>`;
+  }
+  function setSquadron(q) {
+    if (!SQUADS.includes(q)) return;
+    localStorage.setItem(SQUAD_KEY, q);
+    document.documentElement.dataset.squadron = squadron();
+    Sound.play('toggle');
+    document.querySelectorAll('[data-squad]').forEach(el => {
+      const on = el.dataset.squad === squadron();
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-pressed', String(on));
+    });
+    ArSkin.sync();
+  }
   function syncNarControls() {
     ['skyanim', 'rain'].forEach(name => document.querySelectorAll(`[data-fx="${name}"]`).forEach(el =>
       el.setAttribute('aria-checked', String(fxOn(name)))));
@@ -194,8 +224,8 @@ const Wizard = (() => {
 
   // ── Folding tab headers ────────────────────────────────────────────────────
   // Every tab's header (.step-header: a title, and a paragraph saying what the
-  // tab is for) shows its title alone until it is opened from the title or
-  // its chevron. The headers are written in dozens of places across the app's
+  // tab is for) shows its title alone until it is opened from the title's
+  // underlined words. The headers are written in dozens of places across the app's
   // files, in every mode, so they are dressed here as they arrive on the page.
   // Which ones are open is remembered per device, by title.
   const HDR_KEY = 'sw_hdr_open';
@@ -216,20 +246,36 @@ const Wizard = (() => {
       const id = [...h2.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
       h.dataset.hdr = id;
       // The words are the switch, so they wear the fold underline (.fold-lbl).
+      const words = [];
       [...h2.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => {
         const s = document.createElement('span');
         s.className = 'fold-lbl';
         s.textContent = n.textContent.replace(/\s+/g, ' ').trim();
         n.replaceWith(s, ' ');
+        words.push(s);
       });
       const on = open.has(id);
+      h.classList.add('hdr-fold');
       h.classList.toggle('hdr-open', on);
       if (!p.id) p.id = 'hdr-about-' + (++_hdrN);
-      // The title's controls (its rules link, then the chevron) share one
-      // wrapper, so a skin can set them apart from the words: Nar Shaddaa
-      // centres the title alone. Elsewhere the wrapper changes nothing.
+      // The underlined words are the control, for the keyboard and screen
+      // readers too, so a title that has them gets no chevron. Only a title
+      // with no words of its own (all of it inside other elements) keeps one.
+      const key = words[0];
+      if (key) {
+        key.setAttribute('role', 'button');
+        key.tabIndex = 0;
+        key.setAttribute('aria-expanded', String(on));
+        key.setAttribute('aria-controls', p.id);
+        key.title = 'What this tab is for';
+      }
+      // The title's controls (its rules link, and the chevron when there is
+      // one) share one wrapper, so a skin can set them apart from the words:
+      // Nar Shaddaa centres the title alone. Elsewhere the wrapper changes
+      // nothing.
       const link = h2.querySelector(':scope > .rule-link');
-      h2.insertAdjacentHTML('beforeend', `<span class="hdr-tools"><button type="button" class="hdr-chev" aria-expanded="${on}" aria-controls="${p.id}" aria-label="What this tab is for" title="What this tab is for">&#9662;</button></span>`);
+      const chev = key ? '' : `<button type="button" class="hdr-chev" aria-expanded="${on}" aria-controls="${p.id}" aria-label="What this tab is for" title="What this tab is for">&#9662;</button>`;
+      if (link || chev) h2.insertAdjacentHTML('beforeend', `<span class="hdr-tools">${chev}</span>`);
       if (link) {
         h2.lastElementChild.prepend(link);
         // A second copy of the rules link opens the description. Only the
@@ -244,8 +290,7 @@ const Wizard = (() => {
   function flipHeader(h) {
     const on = !h.classList.contains('hdr-open');
     h.classList.toggle('hdr-open', on);
-    const chev = h.querySelector('.hdr-chev');
-    if (chev) chev.setAttribute('aria-expanded', String(on));
+    h.querySelectorAll('.hdr-chev, :scope > h2 > .fold-lbl[role="button"]').forEach(c => c.setAttribute('aria-expanded', String(on)));
     const open = openHeaders();
     if (on) open.add(h.dataset.hdr); else open.delete(h.dataset.hdr);
     try { localStorage.setItem(HDR_KEY, JSON.stringify([...open])); } catch (e) {}
@@ -259,13 +304,21 @@ const Wizard = (() => {
       const nar = document.documentElement.dataset.skin === 'nar';
       const hit = e.target.closest && e.target.closest(nar ? '.step-header' : '.step-header > h2');
       const h = hit && (nar ? hit : hit.parentElement);
-      if (!h || !h.querySelector('.hdr-chev')) return;
+      if (!h || !h.classList.contains('hdr-fold')) return;
       // A rules link, or a link in the description, keeps its own job.
       if (e.target.closest('a, button:not(.hdr-chev), input, select, textarea, label')) return;
       // Dragging across the description to copy it is not a tap.
       const sel = window.getSelection && window.getSelection();
       if (sel && !sel.isCollapsed && h.contains(sel.anchorNode)) return;
       flipHeader(h);
+    });
+    // The title's words take Enter and Space, as a button does.
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const key = e.target.closest && e.target.closest('.step-header.hdr-fold > h2 > .fold-lbl[role="button"]');
+      if (!key) return;
+      e.preventDefault();
+      flipHeader(key.closest('.step-header'));
     });
   }
 
@@ -363,6 +416,239 @@ const Wizard = (() => {
     document.documentElement.classList.toggle('no-skyanim', !fxOn('skyanim'));
     NarSky.sync(); NarPlates.sync();
   }
+
+  // ── Edge of the Empire skin furniture ──────────────────────────────────────
+  // Two pieces the skin's CSS cannot draw from the page alone (style.css,
+  // "Edge of the Empire skin"). They are added once and show only while that
+  // skin is on:
+  //   #eo-puck    in the top bar: the character's own wanted hologram, with
+  //               their Obligation as the price on their head, beside a
+  //               tracking fob whose light blinks faster the higher it is.
+  //               Play only, and only for a character who has an Obligation.
+  //   #eo-ticker  under the top bar: blocks of colour and a slow running line
+  //               of Guild chatter with the character's own figures in it.
+  // It also sets data-eo-hurt on <html> (0 to 3) for the skin's blaster
+  // burns: 1 once wounded, 2 at half the wound threshold or with a Critical
+  // Injury, 3 past the threshold.
+  const EoSkin = (() => {
+    let puck = null, ticker = null, line = null;
+    const PUCK = `<svg viewBox="0 0 150 76" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="eo-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8FF" stop-opacity=".34"/><stop offset="1" stop-color="#9FD8FF" stop-opacity=".05"/></linearGradient>
+        <pattern id="eo-scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#9FD8FF" fill-opacity=".16"/></pattern>
+      </defs>
+      <g class="eo-holo">
+        <path d="M2 2H126L76 64H52Z" fill="url(#eo-cone)"/><path d="M2 2H126L76 64H52Z" fill="url(#eo-scan)"/>
+        <g fill="none" stroke="#BFE6FF" stroke-width="1.4" stroke-linejoin="round">
+          <ellipse cx="27" cy="17" rx="7" ry="8.5"/>
+          <path d="M15 38C15 30 20 27 27 27S39 30 39 38"/>
+          <path d="M21.5 15h11M21 19h12M22.5 23h9" stroke-opacity=".5"/>
+        </g>
+        <text class="eo-aure" x="46" y="14" font-size="9" letter-spacing=".8">wanted</text>
+        <text class="eo-price" x="46" y="31" font-size="16" font-weight="700"></text>
+        <text class="eo-why" x="46" y="43" font-size="9" letter-spacing=".5"></text>
+      </g>
+      <ellipse cx="64" cy="70" rx="20" ry="5.5" fill="#2b2824"/><ellipse cx="64" cy="67.5" rx="20" ry="5.5" fill="#6a655d"/><ellipse cx="64" cy="67" rx="8" ry="2" fill="#D5EEFF"/>
+      <rect x="138.5" y="42" width="2.5" height="9" fill="#5a554d"/><rect x="133" y="50" width="14" height="23" rx="2.5" fill="#3a3632" stroke="#5a554d"/>
+      <circle class="eo-fob" cx="140" cy="58.5" r="2.8" fill="#ff3b2f"/><path d="M136.5 66h7M136.5 69h7" stroke="#5a554d"/>
+    </svg>`;
+    // The window in the top bar: dusk on an Outer Rim world, in flat bands of
+    // the skin's colours. Twin suns, mesas, the ship on her struts with one
+    // running light, her pilot and a moisture vaporator.
+    const VIEW = `<svg viewBox="0 0 560 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <rect width="560" height="76" fill="#121B1B"/><rect y="15" width="560" height="61" fill="#1B302F"/><rect y="27" width="560" height="49" fill="#2C5450"/>
+      <rect y="37" width="560" height="39" fill="#5F9A8C"/><rect y="44" width="560" height="32" fill="#DDA42E"/><rect y="50" width="560" height="26" fill="#DB5A3C"/>
+      <g fill="#EADFC8"><circle cx="38" cy="7" r=".9"/><circle cx="121" cy="10" r=".7"/><circle cx="214" cy="5" r=".9"/><circle cx="402" cy="8" r=".8"/><circle cx="486" cy="11" r=".7"/><circle cx="534" cy="4" r=".9"/></g>
+      <circle cx="338" cy="42" r="11" fill="#F4E7C6"/><circle cx="369" cy="31" r="6.5" fill="#F2B95C"/>
+      <path d="M36 57L50 40H86L96 57ZM118 57L128 47H192L204 57ZM408 57L417 33H427L433 45H452L460 57ZM478 57L490 42H560V57Z" fill="#7A3323"/>
+      <path d="M0 61L60 55L140 59L230 54L330 58L420 53L500 57L560 54V76H0Z" fill="#2B1814"/>
+      <path d="M0 68L90 64L200 67L300 63L400 67L560 62V76H0Z" fill="#0B0907"/>
+      <g fill="#0B0907" stroke="#0B0907">
+        <path d="M186 53H198V59H186ZM198 61L206 51L224 47L230 42H246L252 47L262 48L272 52L276 57L266 61Z" stroke="none"/>
+        <path d="M212 61V66M258 61V66M238 61L248 67" fill="none" stroke-width="2.2"/>
+        <path d="M290 66L291 57H294L295 66ZM291 58L286 65H291Z" stroke="none"/><circle cx="292.5" cy="55" r="1.7" stroke="none"/><path d="M294 59L301 55" fill="none" stroke-width="1.1"/>
+        <path d="M470 65V43M464.5 47H475.5M466 51.5H474" fill="none" stroke-width="2"/><rect x="468" y="40" width="4" height="4" stroke="none"/>
+      </g>
+      <rect x="233" y="44" width="9" height="1.8" fill="#F2B95C"/><circle class="eo-nav" cx="188" cy="54" r="1.3" fill="#FF3B2F"/>
+    </svg>`;
+    let view = null;
+    function build() {
+      const header = document.querySelector('#site-header');
+      if (!header) return false;
+      if (!view) {
+        view = document.createElement('div');
+        view.id = 'eo-view'; view.setAttribute('aria-hidden', 'true');
+        view.innerHTML = VIEW;
+        header.insertBefore(view, header.querySelector('.header-mid'));
+      }
+      if (!puck) {
+        puck = document.createElement('div');
+        puck.id = 'eo-puck'; puck.hidden = true; puck.setAttribute('role', 'img');
+        puck.innerHTML = PUCK;
+        header.insertBefore(puck, header.querySelector('.header-mid'));
+      }
+      if (!ticker) {
+        ticker = document.createElement('div');
+        ticker.id = 'eo-ticker'; ticker.setAttribute('aria-hidden', 'true');
+        ticker.innerHTML = '<i></i><i></i><i></i><span><b></b></span>';
+        header.insertAdjacentElement('afterend', ticker);
+      }
+      return true;
+    }
+    // What the sheet knows about the open character, or null outside Play.
+    function facts() {
+      try {
+        if (getPlayMode() !== 'play' || _home || !state) return null;
+        const d = Engine.derive(state) || {};
+        const ob = Engine.activeMechanic(state) === 'obligation' && state.obligation && state.obligation.type ? state.obligation : null;
+        return {
+          name: (state.name || '').trim(),
+          ob: ob ? { type: String(ob.type), mag: Math.max(0, +ob.magnitude || 10) } : null,
+          wounds: Math.max(0, state.woundCur || 0), wt: d.wound_threshold || 0,
+          strain: Math.max(0, state.strainCur || 0), st: d.strain_threshold || 0,
+          crits: Array.isArray(state.crits) ? state.crits.length : 0,
+        };
+      } catch (e) { return null; }
+    }
+    function sync() {
+      const root = document.documentElement;
+      if (root.dataset.skin !== 'eote') { delete root.dataset.eoHurt; root.style.removeProperty('--eo-tab'); return; }
+      if (!build()) return;
+      // The number on a page's title card is the open tab's place in line.
+      // The stylesheet counts the tabs itself where they are drawn; on a
+      // phone they are not, so it is said here as well.
+      const steps = [...document.querySelectorAll(document.body.classList.contains('create-mode') ? '.rail-step' : '.progress-step')];
+      const at = steps.findIndex(s => s.classList.contains('active'));
+      const n = at < 0 || steps[at].offsetParent ? 0 : steps.slice(0, at + 1).filter(s => s.classList.contains('active') || !s.classList.contains('lookup')).length;
+      if (n) root.style.setProperty('--eo-tab', `"${String(n).padStart(2, '0')}"`); else root.style.removeProperty('--eo-tab');
+      const f = facts();
+      // The puck
+      const ob = f && f.ob;
+      puck.hidden = !ob;
+      if (ob) {
+        puck.querySelector('.eo-price').textContent = (ob.mag * 1000).toLocaleString('en-US');
+        puck.querySelector('.eo-why').textContent = `${ob.type.toUpperCase().slice(0, 9)} ${ob.mag}`;
+        puck.setAttribute('aria-label', `Obligation: ${ob.type} ${ob.mag}. The price on your head.`);
+        puck.title = `Obligation: ${ob.type} ${ob.mag}. The price on your head.`;
+        puck.style.setProperty('--eo-fob', ob.mag <= 10 ? '2.2s' : ob.mag <= 20 ? '1.6s' : ob.mag <= 35 ? '1.1s' : ob.mag <= 50 ? '0.75s' : '0.45s');
+      }
+      // The running line
+      const bits = ['Guild net', 'Outer Rim'];
+      if (f) {
+        if (f.name) bits.push(f.name);
+        if (ob) bits.push(`Obligation ${ob.mag} ${ob.type}`);
+        if (f.wt) bits.push(`Wounds ${f.wounds}/${f.wt}`);
+        if (f.st) bits.push(`Strain ${f.strain}/${f.st}`);
+        if (f.crits) bits.push(`Critical injuries ${f.crits}`);
+        bits.push('Bounty open', 'Docking fees due');
+      } else bits.push('No pilot on file', 'Hands wanted', 'Docking fees due');
+      const text = bits.join(' \u00B7 ') + ' \u00B7 ';
+      if (text !== line) { line = text; ticker.querySelector('b').textContent = text.repeat(6); }
+      // The burns
+      const hurt = !f ? 0 : f.wt && f.wounds > f.wt ? 3 : (f.crits || (f.wt && f.wounds >= f.wt / 2)) ? 2 : f.wounds > 0 ? 1 : 0;
+      root.dataset.eoHurt = String(hurt);
+    }
+    return { sync };
+  })();
+
+  // ── The Age of Rebellion skin's own furniture ──────────────────────────────
+  // Two things the stylesheet cannot draw on its own, added to the page once
+  // and shown only while that skin is on:
+  //   #ar-doc     the form number printed in the top bar's corner: which form
+  //               this is, which sheet of how many, and the squadron.
+  //   #ar-stripe  the painted stripe under the top bar.
+  //   #ar-plq     a rank plaque under the name, for a character with Duty:
+  //               one pip for every ten.
+  // It also names the open tab's section for the page title (--ar-sec), and
+  // on a dice roll runs the targeting computer's lock box in over the trench.
+  const ArSkin = (() => {
+    let doc = null, stripe = null, plq = null, runTimer = 0, ranks = null;
+    function build() {
+      const header = document.querySelector('#site-header');
+      if (!header) return false;
+      if (!doc) {
+        doc = document.createElement('div');
+        doc.id = 'ar-doc'; doc.setAttribute('aria-hidden', 'true');
+        header.insertBefore(doc, header.querySelector('.header-mid'));
+      }
+      if (!plq) {
+        const inner = header.querySelector('.header-inner');
+        if (inner) {
+          plq = document.createElement('div');
+          plq.id = 'ar-plq'; plq.hidden = true; plq.setAttribute('role', 'img');
+          inner.appendChild(plq);
+        }
+      }
+      if (!stripe) {
+        stripe = document.createElement('div');
+        stripe.id = 'ar-stripe'; stripe.setAttribute('aria-hidden', 'true');
+        header.insertAdjacentElement('afterend', stripe);
+      }
+      return true;
+    }
+    function duty() {
+      try {
+        if (getPlayMode() !== 'play' || _home || !state) return null;
+        if (Engine.activeMechanic(state) !== 'duty' || !state.duty || !state.duty.type) return null;
+        const mag = state.duty.base != null ? Math.max(0, (+state.duty.base || 0) - (+state.duty.deficit || 0)) : null;
+        return { type: String(state.duty.type), mag };
+      } catch (e) { return null; }
+    }
+    function sync() {
+      const root = document.documentElement;
+      if (root.dataset.skin !== 'aor') { root.style.removeProperty('--ar-sec'); return; }
+      if (!build()) return;
+      const mode = _home ? 'home' : getPlayMode();
+      const create = document.body.classList.contains('create-mode');
+      const steps = [...document.querySelectorAll(create ? '.rail-step' : '.progress-step')].filter(s => s.classList.contains('active') || !s.classList.contains('lookup'));
+      const at = steps.findIndex(s => s.classList.contains('active'));
+      const form = mode === 'gm' ? 'Ops order 4' : mode === 'creation' ? 'Enlistment 2' : mode === 'home' ? 'Roster 1' : 'AOR form 7';
+      const sheet = at >= 0 && steps.length ? `Sheet ${at + 1} of ${steps.length}` : 'Alliance to restore';
+      const html = `<b>${squadron()}<small>squadron</small></b><span>${form}<br>${sheet}<i>${squadron()} squadron</i></span>`;
+      if (doc.dataset.is !== html) { doc.dataset.is = html; doc.innerHTML = html; }
+      if (at >= 0) root.style.setProperty('--ar-sec', `"SEC ${String.fromCharCode(65 + (at % 26))}"`); else root.style.removeProperty('--ar-sec');
+      const d = duty();
+      if (plq) {
+        plq.hidden = !d;
+        if (d) {
+          const pips = d.mag == null ? 0 : Math.min(5, Math.floor(d.mag / 10));
+          const say = d.mag == null ? `Duty: ${d.type}` : `Duty: ${d.type} ${d.mag}`;
+          const want = `${'<i></i>'.repeat(pips)}${'<i class="o"></i>'.repeat(5 - pips)}<b>Duty${d.mag == null ? '' : ' ' + d.mag}</b>`;
+          if (plq.dataset.is !== want) { plq.dataset.is = want; plq.innerHTML = want; }
+          plq.setAttribute('aria-label', say); plq.title = `${say}. One pip for every ten.`;
+        }
+      }
+      pips();
+    }
+    // A rank just earned: its pip clicks into the plaque. The ranks on the
+    // page are compared with the last ones seen; more than two rows changing
+    // at once is another character or a reset, which gets no fanfare.
+    function pips() {
+      if (document.documentElement.dataset.skin !== 'aor') { ranks = null; return; }
+      const rows = [...document.querySelectorAll('.sk-train-row')];
+      if (!rows.length) return;
+      const filled = r => r.querySelectorAll('.sk-pip-free, .sk-pip-bought');
+      const name = r => { const n = r.querySelector('.sk-train-name'); return n ? n.textContent : ''; };
+      const now = new Map(rows.map(r => [name(r), filled(r).length]));
+      if (ranks) {
+        const up = rows.filter(r => ranks.has(name(r)) && now.get(name(r)) > ranks.get(name(r)));
+        if (up.length && up.length <= 2) up.forEach(r => { const f = filled(r); f[f.length - 1].classList.add('ar-new'); });
+      }
+      ranks = now;
+    }
+    // A roll of the dice: the lock box closes in over the trench.
+    if (typeof window !== 'undefined') window.addEventListener('sw-roll', () => {
+      if (document.documentElement.dataset.skin !== 'aor') return;
+      const strip = document.querySelector('.derived-strip');
+      if (!strip) return;
+      strip.classList.remove('ar-run');
+      void strip.offsetWidth;
+      strip.classList.add('ar-run');
+      clearTimeout(runTimer);
+      runTimer = setTimeout(() => { const s2 = document.querySelector('.derived-strip'); if (s2) s2.classList.remove('ar-run'); }, 1300);
+    });
+    return { sync, pips };
+  })();
 
   // ── The moving Nar Shaddaa skyline ─────────────────────────────────────────
   // Shown as a CSS background, the animated painting was redrawn whole for
@@ -1006,6 +1292,7 @@ const Wizard = (() => {
     // The Nar Shaddaa rows (Animated background, Rain, Neon intensity) show
     // only while that skin is on.
     const narRows = THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden';
+    const arRows = THEMES[resolveTheme(current)].skin === 'aor' ? '' : ' hidden';
     const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
           <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
             <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
@@ -1094,6 +1381,11 @@ const Wizard = (() => {
             ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
           </div>
           <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks the Edge of the Empire skin for Edge of the Empire, the Age of Rebellion skin for Age of Rebellion and the Force and Destiny skin for Force and Destiny.</div>
+          <div class="sq-sec" data-ar-row${arRows}>
+            <div class="settings-section-label">${SQUAD_NAME}</div>
+            <div class="view-toggle-note">${SQUAD_NOTE}</div>
+            ${squadPickHtml()}
+          </div>
           <div class="settings-section-label">Color theme</div>
           <div class="theme-swatches">
             ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
@@ -1137,9 +1429,13 @@ const Wizard = (() => {
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
         const nar = THEMES[resolveTheme(sw.dataset.theme)].skin === 'nar';
         modal.querySelectorAll('[data-nar-row]').forEach(el => { el.hidden = !nar; });
+        const aor = THEMES[resolveTheme(sw.dataset.theme)].skin === 'aor';
+        modal.querySelectorAll('[data-ar-row]').forEach(el => { el.hidden = !aor; });
       }
       const nb = e.target.closest('[data-neon-level]');
       if (nb) { setNeon(nb.dataset.neonLevel); return; }
+      const sq = e.target.closest('[data-squad]');
+      if (sq) { setSquadron(sq.dataset.squad); return; }
       // The Lightsaber tab (sabers.js changes the character; this saves it).
       const sb = Sabers.onClick(e, state, saveState);
       if (sb) {
@@ -2747,6 +3043,8 @@ const Wizard = (() => {
     renderHeaderXp();
     renderHeaderCredits();
     renderDraft();
+    EoSkin.sync();   // after the tabs are drawn: it reads which one is open
+    ArSkin.sync();
     // Arriving on a tab (not every re-render of it) plays the readout motion.
     // (Behind the start-up sequence it waits, and plays as the app appears.)
     if (_readoutStep !== state.step) {
@@ -4676,6 +4974,7 @@ const Wizard = (() => {
       postLedger('xp', `Skill: ${skillName(key)}${rank ? ' to rank ' + rank : ''}`, -cost);
     }
     saveState(); renderStep(); renderHeaderXp(); renderNav();
+    ArSkin.pips();   // the new rank's pip clicks in (Age of Rebellion skin)
   }
   function refundSkillRank(key) {
     const paid = Engine.skillPaidList(state, key).slice();
@@ -4685,6 +4984,7 @@ const Wizard = (() => {
     else delete state.skillPurchases[key];
     if (getPlayMode() === 'play') postLedger('xp', `Refunded skill rank: ${skillName(key)}`, back);
     saveState(); renderStep(); renderHeaderXp(); renderNav();
+    ArSkin.pips();   // keeps its count of ranks in step
   }
 
   // Free picks arrive after purchases sometimes, and a pick raises the rank
@@ -9676,6 +9976,8 @@ const Wizard = (() => {
     // The wound and strain buttons redraw only the sheet, so keep the red
     // alert's screen frame in step here too.
     syncAlerts(getPlayMode() === 'play');
+    EoSkin.sync();
+    ArSkin.sync();
   }
 
   // Play mode's Social tab: Obligation (or Duty, or Morality), contacts and
@@ -13535,6 +13837,9 @@ const Wizard = (() => {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-job-act]');
       if (b) jobAct(b);
+      // A bounty's puck (the Job Board, and the GM's Jobs) shows its target.
+      const puck = e.target.closest('[data-bounty]');
+      if (puck) { Sheet.showBounty(puck.dataset.bounty, puck); Sound.play('toggle'); }
     });
     const jobOf = el => {
       const card = el.closest('[data-job-id]');

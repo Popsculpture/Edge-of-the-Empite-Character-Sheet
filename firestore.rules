@@ -279,14 +279,21 @@ service cloud.firestore {
       match /jobs/{jid} {
         allow read: if isMember() || isGm();
         allow create, update: if isGm()
-          && request.resource.data.keys().hasOnly(['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at'])
+          && request.resource.data.keys().hasOnly(['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at',
+               'kind', 'tname', 'twhy', 'tterms', 'tface'])
           && request.resource.data.title is string && request.resource.data.title.size() <= 60
           && request.resource.data.client is string && request.resource.data.client.size() <= 160
           && request.resource.data.job is string && request.resource.data.job.size() <= 200
           && request.resource.data.site is string && request.resource.data.site.size() <= 200
           && request.resource.data.brief is string && request.resource.data.brief.size() <= 600
           && request.resource.data.paidNote is string && request.resource.data.paidNote.size() <= 120
-          && request.resource.data.pay is int && request.resource.data.pay >= 0 && request.resource.data.pay <= 99999999;
+          && request.resource.data.pay is int && request.resource.data.pay >= 0 && request.resource.data.pay <= 99999999
+          // A bounty's target: a name, what for, the terms, and a small picture.
+          && (!('kind' in request.resource.data) || request.resource.data.kind == 'bounty')
+          && (!('tname' in request.resource.data) || (request.resource.data.tname is string && request.resource.data.tname.size() <= 60))
+          && (!('twhy' in request.resource.data) || (request.resource.data.twhy is string && request.resource.data.twhy.size() <= 200))
+          && (!('tterms' in request.resource.data) || request.resource.data.tterms in ['alive', 'either', 'dead'])
+          && (!('tface' in request.resource.data) || (request.resource.data.tface is string && request.resource.data.tface.size() <= 40000));
         allow delete: if isGm();
       }
       // HoloNet messages. 'who' is ['all'] for the table's channel, or the

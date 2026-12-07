@@ -2502,17 +2502,20 @@ const Sheet = (() => {
     const gmCard = j => {
       const st = JOB_STATUS[j.status] ? j.status : 'open';
       const tg = cardToggle('tjob:' + j.id, { inner: true });
+      const bounty = j.kind === 'bounty';
       const line = (label, text) => (text ? `<div class="job-gm-line"><span>${label}</span><p>${esc(String(text).slice(0, 600))}</p></div>` : '');
       return `
-        <div class="job-card st-${st} job-gm${tg.cls}"${tg.attrs}>
+        <div class="job-card st-${st} job-gm${bounty ? ' job-bounty' : ''}${tg.cls}"${tg.attrs}>
           <div class="job-head">
+            ${bounty ? bountyPuck('t:' + j.id, j) : ''}
             <span class="job-title">${esc(String(j.title || 'Untitled job').slice(0, 60))}</span>
             <span class="job-pay">${num0(j.pay) ? CREDIT_ICON + cr(j.pay) : ''}</span>
             <span class="job-status">${JOB_STATUS[st]}</span>
             ${tg.chev}
           </div>
-          <div class="card-summary job-sum">${esc(String(j.client || j.job || 'From your GM').slice(0, 160))}</div>
+          <div class="card-summary job-sum">${esc(String((bounty && j.tname && 'Target: ' + j.tname) || j.client || j.job || 'From your GM').slice(0, 160))}</div>
           <div class="card-detail">
+            ${bounty ? line('Target', j.tname) + line('Wanted for', j.twhy) + line('Terms', BOUNTY_TERMS[j.tterms] || BOUNTY_TERMS.either) : ''}
             ${line('Client', j.client)}${line('Job', j.job)}${line('Where', j.site)}${line('Briefing', j.brief)}
             ${num0(j.pay) ? line('Pays', cr(j.pay) + ' credits for the crew') : ''}
             <div class="crit-note">${j.paidNote ? esc(String(j.paidNote).slice(0, 120)) + '. It is in your ledger.' : 'Your GM keeps this up to date and pays it out.'}</div>
@@ -2539,6 +2542,66 @@ const Sheet = (() => {
   // if it is a plain picture.
   const safeFace = src => (typeof src === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(src) ? src : '');
   const num0 = v => Math.max(0, Math.round(+v) || 0);
+
+  // ── Bounties ──────────────────────────────────────────────────────────
+  // A bounty is a job with a target. Its puck is a round button showing the
+  // target's picture; pressing it calls the target up in a pop-up. What a
+  // puck shows is kept here by key (the thing itself, or a function giving
+  // it), since cards are redrawn far more often than a puck is pressed.
+  const BOUNTY_TERMS = { alive: 'Bring in alive', either: 'Dead or alive', dead: 'Proof of death' };
+  const _bounties = new Map();
+  let _bountyOff = null;
+  function bountyPuck(key, b) {
+    _bounties.set(key, b);
+    const now = (typeof b === 'function' ? b() : b) || {}, face = safeFace(now.tface);
+    const who = String(now.tname || '').slice(0, 60);
+    return `<button type="button" class="bounty-puck${face ? ' has-face' : ''}" data-bounty="${esc(key)}" aria-haspopup="dialog" aria-label="Show the target${who ? ': ' + esc(who) : ''}" title="Show the target">${face ? `<img src="${face}" alt="">` : '<i aria-hidden="true"></i>'}</button>`;
+  }
+  function closeBounty() { if (_bountyOff) _bountyOff(); }
+  function showBounty(key, opener) {
+    const got = _bounties.get(key), b = typeof got === 'function' ? got() : got;
+    closeBounty();
+    if (!b) return;
+    const face = safeFace(b.tface), name = String(b.tname || '').trim().slice(0, 60) || 'Unnamed target';
+    const row = (label, html) => (html ? `<div class="bounty-row"><dt>${label}</dt><dd>${html}</dd></div>` : '');
+    const el = document.createElement('div');
+    el.className = 'bounty-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Bounty: ' + name);
+    el.innerHTML = `
+      <div class="bounty-holo">
+        <div class="bounty-holo-img${face ? '' : ' none'}">${face ? `<img src="${face}" alt="${esc(name)}">` : '<span>No picture on file</span>'}</div>
+        <div class="bounty-holo-plate">
+          <div class="bounty-holo-tag"><span>Bounty</span><b>${esc(BOUNTY_TERMS[b.tterms] || BOUNTY_TERMS.either)}</b></div>
+          <div class="bounty-holo-name">${esc(name)}</div>
+          <dl class="bounty-holo-facts">
+            ${row('Reward', num0(b.pay) ? CREDIT_ICON + num0(b.pay).toLocaleString('en-US') : '')}
+            ${row('Wanted for', esc(String(b.twhy || '').slice(0, 200)))}
+            ${row('Posted by', esc(String(b.client || '').slice(0, 160)))}
+            ${row('Where', esc(String(b.site || '').slice(0, 200)))}
+          </dl>
+          <button type="button" class="btn btn-secondary btn-sm bounty-holo-close" data-bounty-close>Close</button>
+        </div>
+      </div>
+      <div class="bounty-holo-beam" aria-hidden="true"></div>
+      <div class="bounty-holo-base" aria-hidden="true"></div>`;
+    const key2 = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeBounty(); }
+      else if (e.key === 'Tab') { e.preventDefault(); el.querySelector('[data-bounty-close]').focus(); }
+    };
+    _bountyOff = () => {
+      _bountyOff = null;
+      document.removeEventListener('keydown', key2, true);
+      el.remove();
+      if (opener && opener.isConnected) opener.focus();
+    };
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-bounty-close]')) closeBounty(); });
+    document.addEventListener('keydown', key2, true);
+    document.body.appendChild(el);
+    el.querySelector('[data-bounty-close]').focus();
+  }
+
   // One player's card: face, names, wounds and strain. opts.me marks your
   // own; opts.gm adds what only the GM is shown and makes the card a button
   // that opens the sheet.
@@ -2759,7 +2822,7 @@ const Sheet = (() => {
       // Opening the card shows the chips in full, the rules text and, under
       // it, where it came from: the species or gear, then the book.
       return `
-        <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}">
+        <div class="talent-card${tg.cls}"${tg.attrs} data-kind="${isActive ? 'active' : 'passive'}"${isActive ? ` data-act="${/maneuver/i.test(t.activation) ? 'maneuver' : /incidental/i.test(t.activation) ? 'incidental' : 'action'}"` : ''}>
           <div class="talent-name"><span title="${esc(t.name)}">${esc(t.name)}</span>${rankTag}${CHEVRON}</div>
           <div class="talent-chips">${typeTag}${effectBadge(t.effect)}${boostBadge(t.boost)}${setbackBadge(t.setback)}${careerSkillBadge(t.careerSkills)}${choiceBadge(t.choices)}</div>
           ${desc}
@@ -3978,7 +4041,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapAreaHtml, mapView,
            memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };

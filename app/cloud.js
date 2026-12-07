@@ -865,6 +865,16 @@ const Cloud = (() => {
       d.pay = Math.max(0, Math.min(99999999, Math.round(+doc.pay) || 0));
       d.status = ['open', 'done', 'paid', 'failed'].includes(doc.status) ? doc.status : 'open';
       d.at = Math.round(+doc.at) || Date.now();
+      // A bounty also carries its target. A plain job sends none of this,
+      // so it reads the same as it always has.
+      if (doc.kind === 'bounty') {
+        d.kind = 'bounty';
+        d.tname = String(doc.tname || '').slice(0, 60);
+        d.twhy = String(doc.twhy || '').slice(0, 200);
+        d.tterms = ['alive', 'either', 'dead'].includes(doc.tterms) ? doc.tterms : 'either';
+        const f = doc.tface;
+        d.tface = typeof f === 'string' && f.length <= 40000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '';
+      }
       await backend.setShared(table.id, 'jobs', String(id), d, false);
     }
     async function dropJob(id) {

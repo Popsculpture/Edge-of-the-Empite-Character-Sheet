@@ -367,7 +367,13 @@
             else need(col === 'vehicles' ? only(['htCur', 'ssCur', 'shields', 'crits', 'critMod', 'crew'])
               : only(['wCur', 'sCur', 'crits', 'critMod']));
           } else if (col === 'jobs') {
-            need(gm && Object.keys(next).every(k => ['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at'].includes(k)));
+            need(gm && Object.keys(next).every(k => ['title', 'client', 'job', 'site', 'brief', 'pay', 'status', 'paidNote', 'at', 'kind', 'tname', 'twhy', 'tterms', 'tface'].includes(k)));
+            // A bounty's target, as firestore.rules checks it.
+            need(!('kind' in next) || next.kind === 'bounty');
+            need(!('tname' in next) || (typeof next.tname === 'string' && next.tname.length <= 60));
+            need(!('twhy' in next) || (typeof next.twhy === 'string' && next.twhy.length <= 200));
+            need(!('tterms' in next) || ['alive', 'either', 'dead'].includes(next.tterms));
+            need(!('tface' in next) || (typeof next.tface === 'string' && next.tface.length <= 40000));
           } else if (col === 'requests') {
             if (!old) need(next.from === uid && next.status === 'pending' && next.owner !== uid);
             else need((old.owner === uid || gm) && only(['status']) && next.status === 'approved');
