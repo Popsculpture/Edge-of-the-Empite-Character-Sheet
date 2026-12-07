@@ -33,11 +33,14 @@ const Wizard = (() => {
     // until it reads as small text on the stone; the brighter orange is kept
     // for paint.
     skinAor:    { skin:'aor',      title:'Age of Rebellion', sub:'The Rebel flight line', bg:'#E6DFCB', surface:'#F4EFE0', surface2:'#ECE5D2', border:'#8F8A78', text:'#1B2233', muted:'#4A5166', accent:'#A93A10', accentBg:'rgba(200,72,26,0.10)', accentBorder:'rgba(200,72,26,0.55)' },
-    // The Force and Destiny skin: a seeker's archive lit by a holocron, with
-    // holocron-face panels and centred inscriptions (style.css "Force and
-    // Destiny skin"). Muted is the palette's Temple Sandstone, which reads as
-    // small text on the slate panels; Weathered Stone stays for borders.
-    skinFad:    { skin:'fad',      title:'Force and Destiny', sub:'Seeker’s archive', bg:'#202735', surface:'#323D4D', surface2:'#2A3341', border:'#7D8791', text:'#EDE7D9', muted:'#B8A68B', accent:'#D2B16F', accentBg:'rgba(210,177,111,0.10)', accentBorder:'rgba(210,177,111,0.5)' },
+    // The Force and Destiny skin: the holocron. Temple night, bronze corner
+    // brackets, holocron faces for the characteristics, lightsabers as the
+    // rules and gauges, and Morality as two locked blades (style.css "Force
+    // and Destiny skin"; FdSkin below adds the blades and turns the sheet
+    // from Jedi to Sith as Morality falls). The accent is the bronze of the
+    // frames, which reads as small text on the night panels; holocron blue
+    // is kept for light.
+    skinFad:    { skin:'fad',      title:'Force and Destiny', sub:'The holocron', bg:'#090C16', surface:'#0F1626', surface2:'#0B1322', border:'#3A4660', text:'#EDE8DA', muted:'#A9AFBD', accent:'#C9A45C', swatchAccent:'#7CC4FF', accentBg:'rgba(124,196,255,0.10)', accentBorder:'rgba(124,196,255,0.5)' },
     // The Nar Shaddaa skin: the smugglers' moon after dark. Neon-tube panels
     // in hot pink, cyan, gold and lime, marquee bulbs, sabacc chips and a
     // rain-wet skyline (style.css "Nar Shaddaa skin"). A setting skin, so
@@ -102,7 +105,7 @@ const Wizard = (() => {
     document.documentElement.dataset.skin = t.skin || '';
     document.documentElement.dataset.neon = neonLevel();
     document.documentElement.dataset.squadron = squadron();
-    NarSky.sync(); NarPlates.sync(); EoSkin.sync(); ArSkin.sync();
+    NarSky.sync(); NarPlates.sync(); EoSkin.sync(); ArSkin.sync(); FdSkin.sync();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -648,6 +651,120 @@ const Wizard = (() => {
       runTimer = setTimeout(() => { const s2 = document.querySelector('.derived-strip'); if (s2) s2.classList.remove('ar-run'); }, 1300);
     });
     return { sync, pips };
+  })();
+
+  // ── The Force and Destiny skin's own furniture ─────────────────────────────
+  // What the stylesheet cannot work out for itself, set while that skin is on:
+  //   data-fd-side  on <html>: 'dark' once the open character's Morality has
+  //                 fallen to 30 or less (the sheet turns Sith), 'light' at 70
+  //                 or more, else 'mid'. Home and Game Master are always 'mid'.
+  //   #fd-mor       under the top bar, for a character with Morality: a blue
+  //                 blade and a red one locked where the score stands.
+  //   --fd-saber    the colour of the character's own kyber crystal, for the
+  //                 blades under page titles and the open tab.
+  //   --fd-hdr      the open page's title, repeated in Aurebesh by the CSS.
+  // It also relights the blades when another tab opens (.fd-ignite) and
+  // ripples the stacks of light in the margins on a Force roll (.fd-ripple).
+  const FdSkin = (() => {
+    let mor = null, lastTab = null, igniteTimer = 0, rippleTimer = 0;
+    function build() {
+      const header = document.querySelector('#site-header');
+      if (!header) return false;
+      if (!mor) {
+        mor = document.createElement('div');
+        mor.id = 'fd-mor'; mor.hidden = true; mor.setAttribute('role', 'img');
+        mor.innerHTML = '<span class="fd-mor-say"><small>Morality</small><b></b><em></em></span>' +
+          '<span class="fd-clash"><i class="fd-hilt"></i><span class="fd-trk"><i class="fd-flare"></i><u style="left:30%">30</u><u style="left:70%">70</u></span><i class="fd-hilt fd-hilt-r"></i></span>';
+        header.insertAdjacentElement('afterend', mor);
+      }
+      return true;
+    }
+    function morality() {
+      try {
+        const mode = _home ? 'home' : getPlayMode();
+        if ((mode !== 'play' && mode !== 'creation') || !state) return null;
+        if (Engine.activeMechanic(state) !== 'morality' || !state.morality) return null;
+        return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), play: mode === 'play' };
+      } catch (e) { return null; }
+    }
+    function clear(root) {
+      delete root.dataset.fdSide;
+      root.style.removeProperty('--fd-hdr');
+      root.classList.remove('fd-ignite', 'fd-ripple');
+      document.querySelectorAll('.fd-hsaber, .fd-tsaber').forEach(el => el.remove());
+      lastTab = null;
+    }
+    // The player's own lightsaber (Settings > Lightsaber) lies under every
+    // page heading and under the open tab: their hilt, both crystal colours,
+    // the blade's width and its effect. A new one starts dark when the page
+    // has just opened, and is lit a moment later so the blade ignites.
+    function sabers(ignite) {
+      const fresh = [];
+      const lay = (host, cls) => {
+        if (!host || host.querySelector(':scope > .' + cls)) return;
+        host.insertAdjacentHTML('beforeend', Sabers.propHtml(state, cls, !ignite));
+        if (ignite) fresh.push(host.lastElementChild);
+      };
+      try {
+        document.querySelectorAll('.step-header, .home-head').forEach(h => lay(h, 'fd-hsaber'));
+        document.querySelectorAll('.progress-step').forEach(t => {
+          if (t.classList.contains('active')) lay(t, 'fd-tsaber');
+          else t.querySelectorAll(':scope > .fd-tsaber').forEach(el => el.remove());
+        });
+      } catch (e) { /* no hilts loaded: the heading goes without */ }
+      if (fresh.length) requestAnimationFrame(() => requestAnimationFrame(() => fresh.forEach(el => el.setAttribute('aria-checked', 'true'))));
+    }
+    function sync() {
+      const root = document.documentElement;
+      if (root.dataset.skin !== 'fad') { if (root.dataset.fdSide) clear(root); return; }
+      if (!build()) return;
+      const m = morality();
+      root.dataset.fdSide = !m ? 'mid' : m.score <= 30 ? 'dark' : m.score >= 70 ? 'light' : 'mid';
+      mor.hidden = !(m && m.play);
+      if (m && m.play) {
+        const say = m.score >= 70 ? 'Light side paragon' : m.score <= 30 ? 'The dark side has you' : m.score >= 50 ? 'The light holds' : 'The dark pulls';
+        const is = `${m.score}|${say}`;
+        if (mor.dataset.is !== is) {
+          mor.dataset.is = is;
+          mor.querySelector('b').textContent = m.score;
+          mor.querySelector('em').textContent = say;
+          mor.querySelector('.fd-trk').style.setProperty('--v', m.score + '%');
+          mor.setAttribute('aria-label', `Morality ${m.score} of 100: ${say}.`);
+          mor.title = `Morality ${m.score}. The dark side takes you at 30 or less; at 70 or more you are a light side paragon.`;
+        }
+      }
+      // The page title again, for the Aurebesh under it.
+      const hd = document.querySelector('#step-content .step-header h2');
+      const words = hd ? hd.textContent.replace(/[^A-Za-z0-9 &'-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) : '';
+      if (words) root.style.setProperty('--fd-hdr', JSON.stringify(words.toLowerCase())); else root.style.removeProperty('--fd-hdr');
+      // Another tab: the blades light again.
+      const create = document.body.classList.contains('create-mode');
+      const on = document.querySelector(create ? '.rail-step.active' : '.progress-step.active');
+      const tab = `${_home ? 'home' : getPlayMode()}|${on ? on.textContent.trim() : ''}|${words}`;
+      const opened = tab !== lastTab;
+      if (opened) {
+        lastTab = tab;
+        root.classList.remove('fd-ignite');
+        void root.offsetWidth;
+        root.classList.add('fd-ignite');
+        clearTimeout(igniteTimer);
+        igniteTimer = setTimeout(() => root.classList.remove('fd-ignite'), 1500);
+      }
+      sabers(opened);
+    }
+    // Force dice: the stacks of archive light ripple.
+    if (typeof window !== 'undefined') window.addEventListener('sw-roll', e => {
+      const root = document.documentElement;
+      if (root.dataset.skin !== 'fad') return;
+      const r = e.detail || {};
+      if (!(r.force || (r.dice && r.dice.force))) return;
+      root.classList.remove('fd-ripple');
+      void root.offsetWidth;
+      root.classList.add('fd-ripple');
+      clearTimeout(rippleTimer);
+      rippleTimer = setTimeout(() => root.classList.remove('fd-ripple'), 1700);
+    });
+    return { sync };
   })();
 
   // ── The moving Nar Shaddaa skyline ─────────────────────────────────────────
@@ -3045,6 +3162,7 @@ const Wizard = (() => {
     renderDraft();
     EoSkin.sync();   // after the tabs are drawn: it reads which one is open
     ArSkin.sync();
+    FdSkin.sync();
     // Arriving on a tab (not every re-render of it) plays the readout motion.
     // (Behind the start-up sequence it waits, and plays as the app appears.)
     if (_readoutStep !== state.step) {
@@ -9978,6 +10096,7 @@ const Wizard = (() => {
     syncAlerts(getPlayMode() === 'play');
     EoSkin.sync();
     ArSkin.sync();
+    FdSkin.sync();
   }
 
   // Play mode's Social tab: Obligation (or Duty, or Morality), contacts and

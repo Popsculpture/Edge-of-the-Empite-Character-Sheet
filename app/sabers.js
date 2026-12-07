@@ -198,6 +198,16 @@ const Sabers = (() => {
       ` data-hilt="${h.id}"${hilt ? ' data-hilt-own' : ''} style="${styleOf(h, d)}" ${attrs}>` +
       `${artHtml(h)}</button>`;
   }
+  // The character's lightsaber as a drawing instead of a switch: lit, not a
+  // control, and hidden from screen readers. A skin lays it under a heading.
+  // It takes the character's hilt, colours and effect like any switch, and
+  // stays a lightsaber when the switches are set to plain ones.
+  function propHtml(state, cls = '', on = true) {
+    const h = hiltOf(look(state).hilt);
+    const d = ((nth++ * 0.618) % 1).toFixed(3);
+    return `<span class="saber saber-keep saber-prop${kinds(h)}${cls ? ' ' + cls : ''}" aria-hidden="true" aria-checked="${!!on}"` +
+      ` data-hilt="${h.id}" style="${styleOf(h, d)}">${artHtml(h)}</span>`;
+  }
   // Swap a switch's drawing, keeping whether it is on.
   function dress(btn, h) {
     const d = btn.style.getPropertyValue('--d') || '0';
@@ -534,6 +544,6 @@ const Sabers = (() => {
     return `${esc(crystal(l.p)[3])} &middot; core ${esc(l.s === PEARL[0] ? PEARL[3] : crystal(l.s)[3])}`;
   }
 
-  return { HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
+  return { HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, propHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
 })();
 if (typeof module !== 'undefined') module.exports = Sabers;

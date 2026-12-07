@@ -5022,6 +5022,8 @@ html.kp-black.ks-black { --word: #c8d0de; }
   border-radius: 4px; -webkit-tap-highlight-color: transparent; color: inherit;
 }
 .saber:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The same lightsaber as a drawing (Sabers.propHtml): nothing to press. */
+.saber-prop { min-height: 0; padding: 0; gap: 0; cursor: default; pointer-events: none; }
 /* Settings > Display > I fuckin' love Lightsabers! switched off: every
    lightsaber switch is drawn as a small plain sliding switch instead (all but
    the Lightsaber tab's preview, .saber-keep), with a space's room either side. */
@@ -10555,313 +10557,1084 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="aor"] .hn-page .hn-page-inner::before, html[data-skin="aor"] .bounty-puck i, html[data-skin="aor"] .bounty-holo-img::before { animation: none; }
 }
 /* ── Force and Destiny skin ─────────────────────────────────────────────────
-   A seeker's archive (THEMES.skinFad in wizard.js sets data-skin="fad"): an
-   old archive at dusk, quietly lit by a holocron. Calm and symmetrical, with
-   holocron geometry in the frames and small, rare points of living light.
-   Mostly midnight and slate, ivory and sandstone for words, and accents with
-   one job each:
-     gold    the app accent: actions, the open tab, key details (--accent)
-     blue    links, navigation, focus and the light inside the holocron
-     sage    healing and things going well (--success)
-     violet  the Force only: Force rating, Force powers, the Force die
-     crimson damage and warnings (--danger)
-   Panels are holocron faces: all four corners cut, a bronze edge and a fine
-   gold line inside the top and bottom. Section titles are centred
-   inscriptions between two rules. Text always sits on a clean surface; the
-   stone grain and the drawing of a holocron stay on the page behind the
-   panels. Holograms and lightsaber switches keep their own looks. It sits
-   last in the file so it wins over the base rules it re-tunes. */
+   The holocron (THEMES.skinFad in wizard.js sets data-skin="fad"; FdSkin
+   there adds the Morality blades and says which side the sheet is on). A
+   temple at night, lit from inside by a holocron: night-blue panels held by
+   bronze corner brackets, holocron faces for the characteristics, and
+   lightsabers wherever another skin would draw a rule or a gauge.
+     bronze      frames, section titles, the things that are yours (--accent)
+     holocron    light: links, focus, what is lit or switched on
+     the blade   your own lightsaber, as you built it in Settings: it lies
+                 under a page title and under the open tab
+     red         harm, always with a written label (--danger)
+   Lettering: Cinzel for page and section titles only; Jost for everything
+   else; Aurebesh as a small second script beside readable words.
+   The sheet turns with Morality (data-fd-side on <html>): at 30 or less the
+   blue light goes red, bronze goes to iron, circles become pyramids and the
+   blades crackle. Every change of colour comes with a change of shape.
+   It sits late in the file so it wins over the base rules it re-tunes. */
+#fd-mor { display: none; }
 @media screen {
   html[data-skin="fad"] {
-    --fd-midnight: #202735; --fd-slate: #323D4D; --fd-stone: #7D8791; --fd-sand: #B8A68B; --fd-ivory: #EDE7D9;
-    --fd-gold: #D2B16F; --fd-blue: #83C9DF; --fd-sage: #9BC4AA; --fd-violet: #B6A0D5; --fd-crimson: #D97980;
-    --fd-bronze: rgba(184, 166, 139, 0.5);   /* aged bronze: panel and button edges */
-    --fd-well: #1A202B;                      /* the dark recess behind numbers and fields */
-    --fd-cloth: #2B3442;                     /* subtabs and switches */
-    --danger: #EC9DA3;                       /* Omen Crimson, lifted to read as small text on slate */
-    --success: var(--fd-sage);
-    --panel-cut: 10px; --card-cut: 0px;
-    --panel-radius: 0; --card-radius: 4px; --ctl-radius: 2px; --radius: 2px;
-    --font-display: 'Cinzel', Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-    --fd-holo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23B8A68B' stroke-opacity='.16' stroke-width='1.2'%3E%3Cpolygon points='200,80 303.9,140 303.9,260 200,320 96.1,260 96.1,140'/%3E%3Cpath d='M200 200L303.9 140M200 200L96.1 140M200 200L200 320'/%3E%3Cpolygon points='200,102.8 264.4,140 200,177.2 135.6,140'/%3E%3Cpolygon points='284.2,174.2 284.2,248.6 219.7,285.8 219.7,211.4'/%3E%3Cpolygon points='115.8,174.2 180.3,211.4 180.3,285.8 115.8,248.6'/%3E%3Ccircle cx='200' cy='200' r='150' stroke-dasharray='2 7'/%3E%3Cpath d='M368.0 200.0L378.0 200.0M367.4 214.6L372.3 215.1M365.4 229.2L370.4 230.0M362.3 243.5L367.1 244.8M357.9 257.5L362.6 259.2M352.3 271.0L356.8 273.1M345.5 284.0L354.2 289.0M337.6 296.4L341.7 299.2M328.7 308.0L332.5 311.2M318.8 318.8L322.3 322.3M308.0 328.7L311.2 332.5M296.4 337.6L299.2 341.7M284.0 345.5L289.0 354.2M271.0 352.3L273.1 356.8M257.5 357.9L259.2 362.6M243.5 362.3L244.8 367.1M229.2 365.4L230.0 370.4M214.6 367.4L215.1 372.3M200.0 368.0L200.0 378.0M185.4 367.4L184.9 372.3M170.8 365.4L170.0 370.4M156.5 362.3L155.2 367.1M142.5 357.9L140.8 362.6M129.0 352.3L126.9 356.8M116.0 345.5L111.0 354.2M103.6 337.6L100.8 341.7M92.0 328.7L88.8 332.5M81.2 318.8L77.7 322.3M71.3 308.0L67.5 311.2M62.4 296.4L58.3 299.2M54.5 284.0L45.8 289.0M47.7 271.0L43.2 273.1M42.1 257.5L37.4 259.2M37.7 243.5L32.9 244.8M34.6 229.2L29.6 230.0M32.6 214.6L27.7 215.1M32.0 200.0L22.0 200.0M32.6 185.4L27.7 184.9M34.6 170.8L29.6 170.0M37.7 156.5L32.9 155.2M42.1 142.5L37.4 140.8M47.7 129.0L43.2 126.9M54.5 116.0L45.8 111.0M62.4 103.6L58.3 100.8M71.3 92.0L67.5 88.8M81.2 81.2L77.7 77.7M92.0 71.3L88.8 67.5M103.6 62.4L100.8 58.3M116.0 54.5L111.0 45.8M129.0 47.7L126.9 43.2M142.5 42.1L140.8 37.4M156.5 37.7L155.2 32.9M170.8 34.6L170.0 29.6M185.4 32.6L184.9 27.7M200.0 32.0L200.0 22.0M214.6 32.6L215.1 27.7M229.2 34.6L230.0 29.6M243.5 37.7L244.8 32.9M257.5 42.1L259.2 37.4M271.0 47.7L273.1 43.2M284.0 54.5L289.0 45.8M296.4 62.4L299.2 58.3M308.0 71.3L311.2 67.5M318.8 81.2L322.3 77.7M328.7 92.0L332.5 88.8M337.6 103.6L341.7 100.8M345.5 116.0L354.2 111.0M352.3 129.0L356.8 126.9M357.9 142.5L362.6 140.8M362.3 156.5L367.1 155.2M365.4 170.8L370.4 170.0M367.4 185.4L372.3 184.9' stroke-opacity='.16'/%3E%3C/g%3E%3Cg fill='%2383C9DF' fill-opacity='.28'%3E%3Ccircle cx='200' cy='140' r='3'/%3E%3Ccircle cx='251.9' cy='230' r='3'/%3E%3Ccircle cx='148.1' cy='230' r='3'/%3E%3C/g%3E%3Ccircle cx='200' cy='200' r='4' fill='%23D2B16F' fill-opacity='.4'/%3E%3C/svg%3E");
-    --fd-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .72 0 0 0 0 .65 0 0 0 0 .55 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='28' viewBox='0 0 160 28'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.8'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.8'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M4 14H58' stroke='url(%23l)'/%3E%3Cpath d='M102 14H156' stroke='url(%23r)'/%3E%3Ccircle cx='62' cy='14' r='1.4' fill='%23D2B16F'/%3E%3Ccircle cx='98' cy='14' r='1.4' fill='%23D2B16F'/%3E%3Ccircle cx='80' cy='14' r='13' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23D2B16F' stroke-width='1.1'%3E%3Cpolygon points='80,2 90.4,8 90.4,20 80,26 69.6,20 69.6,8'/%3E%3Cpath d='M80 14L90.4 8M80 14L69.6 8M80 14V26'/%3E%3C/g%3E%3Ccircle cx='80' cy='14' r='1.8' fill='%2383C9DF'/%3E%3C/svg%3E");
-    --fd-orn-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.85'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M0 7H30' stroke='url(%23f)'/%3E%3Ccircle cx='37' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M37 3.2L40.8 7L37 10.8L33.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
-    --fd-orn-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='1' x2='0'%3E%3Cstop offset='0' stop-color='%23D2B16F' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23D2B16F' stop-opacity='.85'/%3E%3C/linearGradient%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M14 7H44' stroke='url(%23f)'/%3E%3Ccircle cx='7' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M7 3.2L10.8 7L7 10.8L3.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
-    --fd-dia: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%2383C9DF' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%2383C9DF' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='7' cy='7' r='7' fill='url(%23g)'/%3E%3Cpath d='M7 3.2L10.8 7L7 10.8L3.2 7Z' fill='%2383C9DF' stroke='%23D2B16F' stroke-width='.8'/%3E%3C/svg%3E");
-    scrollbar-color: #7D8791 #202735;
+    color-scheme: dark;
+    --fd-night: #090C16; --fd-panel: #0F1626; --fd-panel2: #152037; --fd-well: #0B1322; --fd-rise: #1B2946;
+    --fd-ivory: #EDE8DA; --fd-muted: #A9AFBD; --fd-gilt: #F1DFB0;
+    --fd-bronze: #C9A45C; --fd-bronze-dim: rgba(201, 164, 92, 0.36); --fd-hair: rgba(237, 232, 218, 0.1);
+    --fd-holo: #7CC4FF; --fd-blade: #BFE3FF; --fd-holo-rgb: 124, 196, 255;
+    --fd-red: #FF4A3D; --fd-red-soft: #FFB3A8;
+    --danger: #FF8E86; --success: #8FD6A8;
+    --panel-cut: 0px; --card-cut: 0px;
+    --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
+    --font-display: 'Jost', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-title: 'Cinzel', Georgia, 'Palatino Linotype', serif;
+    /* Bronze brackets on the four corners of a frame. */
+    --fd-corners:
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 13px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 1.5px 13px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 13px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 1.5px 13px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 13px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 1.5px 13px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 13px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 1.5px 13px no-repeat;
+    --fd-corners-sm:
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 1.5px 7px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 1.5px 7px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 1.5px 7px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 1.5px 7px no-repeat;
+    /* A lightsaber hilt, emitter at the right. */
+    --fd-hilt: linear-gradient(90deg, #6d7077 0 6px, #24262b 6px 8px, #9fa3ab 8px 20px, #24262b 20px 22px, #9fa3ab 22px 24px, #24262b 24px 26px, #9fa3ab 26px 28px, #24262b 28px 30px, #9fa3ab 30px 44px, var(--fd-bronze) 44px 48px, #c8ccd3 48px);
+    /* The face of a holocron: a circle held in a square. */
+    --fd-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%237CC4FF' stroke-width='1.1'%3E%3Ccircle cx='30' cy='30' r='16.5'/%3E%3Cpath d='M7 7L18.3 18.3M53 7L41.7 18.3M7 53L18.3 41.7M53 53L41.7 41.7' stroke-opacity='.8'/%3E%3Cpath d='M30 4v6M30 50v6M4 30h6M50 30h6' stroke-opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
+    /* The winged mark in the top bar (a stand-in until the owner's emblem). */
+    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58'%3E%3Cg fill='%23C9A45C'%3E%3Cpath d='M53 46C35 46 17 36 6 15C20 27 36 32.5 54 33Z'/%3E%3Cpath d='M52 29C39 28 27 21 20 8C30 16.5 41 20 53 21Z'/%3E%3Cpath d='M67 46C85 46 103 36 114 15C100 27 84 32.5 66 33Z'/%3E%3Cpath d='M68 29C81 28 93 21 100 8C90 16.5 79 20 67 21Z'/%3E%3C/g%3E%3Cpath d='M60 1L63.5 31L60 57L56.5 31Z' fill='%23fff'/%3E%3C/svg%3E");
+    scrollbar-color: #3A4660 #090C16;
   }
-  html[data-skin="fad"] ::selection { background: var(--fd-gold); color: var(--fd-midnight); }
+  /* Fallen: obsidian, iron and red, and the holocron becomes a pyramid. */
+  html[data-skin="fad"][data-fd-side="dark"] {
+    --fd-night: #0D0708; --fd-panel: #190D0E; --fd-panel2: #231314; --fd-well: #140809; --fd-rise: #301A1B;
+    --fd-muted: #B9A9A6; --fd-gilt: #E9CFC6;
+    --fd-bronze: #9A8078; --fd-bronze-dim: rgba(154, 128, 120, 0.42);
+    --fd-holo: #FF4A3D; --fd-blade: #FFB3A8; --fd-holo-rgb: 255, 74, 61;
+    --danger: #FFC06A;
+    --fd-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23FF4A3D' stroke-width='1.2'%3E%3Cpath d='M30 7L53 50H7Z'/%3E%3Cpath d='M30 7V2M7 50L3 56M53 50L57 56' stroke-opacity='.8'/%3E%3Cpath d='M18.5 28.5H9M41.5 28.5H51' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58'%3E%3Cg fill='%239A8078'%3E%3Cpath d='M53 46L6 15L40 26L54 33Z'/%3E%3Cpath d='M52 29L20 8L44 16L53 21Z'/%3E%3Cpath d='M67 46L114 15L80 26L66 33Z'/%3E%3Cpath d='M68 29L100 8L76 16L67 21Z'/%3E%3C/g%3E%3Cpath d='M60 1L64.5 31L60 57L55.5 31Z' fill='%23FFB3A8'/%3E%3C/svg%3E");
+    scrollbar-color: #5A3A38 #0D0708;
+  }
+  /* The theme's own colours are set on <html> by the app; from <body> down
+     they follow the side the sheet is on. */
+  html[data-skin="fad"] body { --bg: var(--fd-night); --surface: var(--fd-panel); --surface2: var(--fd-well); --text: var(--fd-ivory); --muted: var(--fd-muted); --accent: var(--fd-bronze); --border: color-mix(in srgb, var(--fd-bronze) 34%, var(--fd-night)); --accent-bg: rgba(var(--fd-holo-rgb), 0.1); --accent-border: rgba(var(--fd-holo-rgb), 0.5); }
+  html[data-skin="fad"] ::selection { background: var(--fd-holo); color: var(--fd-night); }
 
-  /* The page: an archive at dusk. Holocron light pooling from above, a faint
-     gold warmth under it, weathered stone grain, shadow gathering at the
-     edges, and the line drawing of a holocron in the lower corner. The
-     starfield shows only faintly. */
+  /* The page: temple night. Holocron light pools at the top and, fainter,
+     at the foot; a few stars show through. */
   html[data-skin="fad"] body {
+    font-family: 'Jost', 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 1.02rem;
+    background-color: var(--fd-night);
     background-image:
-      radial-gradient(ellipse 70% 45% at 50% -8%, rgba(131, 201, 223, 0.10), transparent 70%),
-      radial-gradient(ellipse 45% 28% at 50% -4%, rgba(210, 177, 111, 0.06), transparent 70%),
-      radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(8, 10, 16, 0.45)),
-      var(--fd-holo),
-      var(--fd-grain);
-    background-size: auto, auto, auto, 440px 440px, 200px 200px;
-    background-position: 0 0, 0 0, 0 0, right -70px bottom -70px, 0 0;
-    background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
-    background-attachment: fixed;
+      radial-gradient(70% 420px at 50% 0, rgba(var(--fd-holo-rgb), 0.16), transparent 70%),
+      radial-gradient(60% 300px at 50% 100%, rgba(var(--fd-holo-rgb), 0.07), transparent 70%);
+    background-repeat: no-repeat; background-attachment: fixed;
+    transition: background-color 0.9s;
   }
-  /* On a phone the holocron would sit behind the panels: keep the grain. */
-  html.vp-mobile[data-skin="fad"] body { background-size: auto, auto, auto, 0 0, 200px 200px; }
-  html[data-skin="fad"] body::before { opacity: 0.12; }
-
-  /* The top bar: deeper midnight, closed by a gold hairline that fades out
-     at both ends. */
-  html[data-skin="fad"] #site-header { background: linear-gradient(180deg, #181D28, #1E2431); border-bottom-color: #141923; }
-  html[data-skin="fad"] #progress-track { background: #1E2431; border-bottom: 0; position: relative; }
-  html[data-skin="fad"] #progress-track::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
-    background: linear-gradient(90deg, transparent, rgba(210, 177, 111, 0.55) 20%, rgba(210, 177, 111, 0.55) 80%, transparent);
+  html[data-skin="fad"] body::before { opacity: 0.3; }
+  /* The archive stacks: rows of light down each margin, on wide screens.
+     They ripple when Force dice are rolled (FdSkin). */
+  @media (min-width: 1180px) {
+    html[data-skin="fad"] body::after {
+      content: ''; position: fixed; z-index: 0; top: 170px; bottom: 30px; left: 9px; right: 9px; pointer-events: none; opacity: 0.5;
+      background:
+        repeating-linear-gradient(180deg, var(--fd-holo) 0 2px, transparent 2px 10px) 0 0 / 3px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--fd-holo) 0 2px, transparent 2px 10px) 7px 5px / 3px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--fd-holo) 0 2px, transparent 2px 10px) 100% 0 / 3px 100% no-repeat,
+        repeating-linear-gradient(180deg, var(--fd-holo) 0 2px, transparent 2px 10px) calc(100% - 7px) 5px / 3px 100% no-repeat;
+      -webkit-mask: linear-gradient(transparent, #000 14% 86%, transparent); mask: linear-gradient(transparent, #000 14% 86%, transparent);
+    }
+    html[data-skin="fad"].fd-ripple body::after { animation: fd-ripple 1.6s ease-out; }
   }
-  html[data-skin="fad"] .site-title { letter-spacing: 0.12em; }
-  html[data-skin="fad"] .site-specs { color: var(--muted); letter-spacing: 0.06em; }
+  @keyframes fd-ripple {
+    0% { opacity: 0.5; background-position: 0 0, 7px 5px, 100% 0, calc(100% - 7px) 5px; }
+    25% { opacity: 1; }
+    100% { opacity: 0.5; background-position: 0 -80px, 7px 85px, 100% -80px, calc(100% - 7px) 85px; }
+  }
 
-  /* Main tabs: carved capitals. The open one is lit gold from below, with a
-     small glowing diamond before its name. */
+  /* The top bar: no bar at all. The winged mark, the name beneath it in
+     carved capitals, and the buttons out at the edge. */
+  html[data-skin="fad"] #sticky-top { background: var(--fd-night); box-shadow: 0 12px 20px -16px #000; }
+  html[data-skin="fad"] :is(#site-header, body.play-mode #site-header) {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 8px 16px 6px;
+    border-bottom: 0; background: radial-gradient(60% 150% at 50% 0, rgba(var(--fd-holo-rgb), 0.13), transparent 70%); box-shadow: none;
+  }
+  html[data-skin="fad"] :is(#site-header, body.play-mode #site-header)::after { content: none; }
+  html[data-skin="fad"] #site-header .header-inner { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; justify-content: center; text-align: left; min-width: 0; }
+  html[data-skin="fad"] #site-header .header-inner::before {
+    content: ''; grid-column: 1; grid-row: 1 / span 3; width: 78px; height: 38px; pointer-events: none;
+    background: var(--fd-crest) center / contain no-repeat; filter: drop-shadow(0 0 7px rgba(var(--fd-holo-rgb), 0.6));
+  }
+  html[data-skin="fad"] #site-header .header-inner > * { grid-column: 2; }
+  html[data-skin="fad"] #site-header .header-mid { grid-column: 3; grid-row: 1; justify-self: end; margin: 0 46px 0 0; }
+  html[data-skin="fad"] #site-header #btn-settings { grid-column: 3; grid-row: 1; justify-self: end; }
+  html[data-skin="fad"] :is(.site-title, body.play-mode .site-title) {
+    font-family: var(--font-title); font-weight: 600; font-size: 1.15rem; line-height: 1.1; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--fd-ivory); text-shadow: none;
+  }
+  html[data-skin="fad"] :is(.site-subtitle, body.play-mode .site-subtitle) { margin-top: 2px; font: 500 0.78rem/1.3 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--fd-muted); text-shadow: none; }
+  html[data-skin="fad"] :is(.site-specs, body.play-mode .site-specs) { font: 500 0.74rem/1.3 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fd-muted); text-shadow: none; }
+  html[data-skin="fad"] .btn-settings { color: var(--fd-bronze); }
+  html[data-skin="fad"] .btn-settings:hover { color: var(--fd-blade); filter: drop-shadow(0 0 6px rgba(var(--fd-holo-rgb), 0.8)); }
+
+  /* Morality (FdSkin): a blue blade from the left and a red one from the
+     right, locked where the score stands, with marks at 30 and 70. */
+  html[data-skin="fad"] #fd-mor:not([hidden]) {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 18px; max-width: 760px; margin: 0 auto; padding: 2px 20px 15px;
+  }
+  html[data-skin="fad"] .fd-mor-say { display: flex; align-items: baseline; gap: 9px; white-space: nowrap; }
+  html[data-skin="fad"] .fd-mor-say small { font: 500 0.68rem/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fd-muted); }
+  html[data-skin="fad"] .fd-mor-say b { font: 600 1.25rem/1 var(--font-display); color: var(--fd-ivory); }
+  html[data-skin="fad"] .fd-mor-say em { font: 500 0.72rem/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-blade); }
+  html[data-skin="fad"] .fd-clash { display: flex; align-items: center; gap: 3px; }
+  html[data-skin="fad"] .fd-hilt { flex: none; width: 34px; height: 9px; border-radius: 2px 1px 1px 2px; background: var(--fd-hilt); background-size: 58px 100%; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.45); }
+  html[data-skin="fad"] .fd-hilt-r { transform: scaleX(-1); filter: brightness(0.5) sepia(0.6) hue-rotate(-30deg); }
+  html[data-skin="fad"] .fd-trk { position: relative; flex: 1; height: 4px; --v: 50%; }
+  html[data-skin="fad"] .fd-trk::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--v); background: #fff; box-shadow: 0 0 5px 1px #BFE3FF, 0 0 14px 3px #7CC4FF; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html[data-skin="fad"] .fd-trk::after { content: ''; position: absolute; right: 0; top: 0; height: 100%; width: calc(100% - var(--v)); background: #fff; box-shadow: 0 0 5px 1px #FFB3A8, 0 0 14px 3px #FF4A3D; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  html[data-skin="fad"] .fd-flare { position: absolute; z-index: 1; left: var(--v); top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: radial-gradient(circle, #fff 0 16%, rgba(255, 255, 255, 0.75) 24%, rgba(255, 236, 190, 0.4) 42%, transparent 68%); transition: left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); animation: fd-flare 0.28s steps(3) infinite; }
+  @keyframes fd-flare { 50% { transform: scale(1.3); opacity: 0.8; } }
+  html[data-skin="fad"] .fd-trk u { position: absolute; top: 9px; transform: translateX(-50%); text-decoration: none; font: 500 0.62rem/1 var(--font-display); letter-spacing: 0.08em; color: var(--fd-muted); }
+  html[data-skin="fad"] .fd-trk u::before { content: ''; position: absolute; left: 50%; top: -8px; width: 1px; height: 6px; background: var(--fd-muted); }
+
+  /* Main tabs: words on the night. The open one is white, underlined by a
+     lit blade in your crystal's colour. */
+  html[data-skin="fad"] body { counter-reset: fd-tab; }
+  html[data-skin="fad"] #progress-track { padding: 2px 16px 0; background: none; border-bottom: 1px solid var(--fd-hair); }
+  html[data-skin="fad"] #progress-track::after { content: none; }
+  html[data-skin="fad"] #progress-steps { justify-content: center; gap: 4px 6px; overflow-y: hidden; }
   html[data-skin="fad"] .progress-step {
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; color: var(--muted);
-    border-bottom: 2px solid transparent;
+    position: relative; flex: 0 1 auto; padding: 8px 13px 13px; border: 0; border-radius: 0; background: none; box-shadow: none;
+    font: 500 0.82rem/1 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--fd-muted);
+    transition: color 0.15s;
   }
-  /* Cinzel runs wide: below laptop width the names close up a little so
-     neighbouring tabs never touch. */
-  @media (max-width: 1000px) {
-    html[data-skin="fad"] .progress-step { font-size: 0.64rem; letter-spacing: 0.03em; }
-    html[data-skin="fad"] .progress-step.active::before { width: 4px; height: 4px; margin-right: 5px; }
-  }
-  html[data-skin="fad"] .progress-step.active {
-    color: var(--fd-gold); border-bottom-color: var(--fd-gold);
-    background-image: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(210, 177, 111, 0.16), transparent);
-    text-shadow: 0 0 10px rgba(210, 177, 111, 0.45);
-  }
-  html[data-skin="fad"] .progress-step.active::before {
-    content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 8px; vertical-align: 2px;
-    background: var(--fd-gold); transform: rotate(45deg); box-shadow: 0 0 6px 1px rgba(210, 177, 111, 0.6);
-  }
-  html[data-skin="fad"] .progress-step.clickable:hover { color: var(--fd-ivory); border-bottom-color: var(--fd-stone); }
-  html[data-skin="fad"] .progress-step.active.clickable:hover { color: var(--fd-gold); border-bottom-color: var(--fd-gold); }
+  html[data-skin="fad"] .progress-step::before { content: none; }
+  html[data-skin="fad"] .progress-step.clickable:hover { background: none; color: var(--fd-ivory); }
+  html[data-skin="fad"] :is(.progress-step.active, .progress-step.active.clickable:hover) { background: none; color: #fff; border: 0; }
+  html[data-skin="fad"] .progress-step::after { content: none; }
+  html[data-skin="fad"] .progress-step > .fd-tsaber { position: absolute; left: 7px; right: 7px; bottom: 5px; --w: 22px; --total: 100%; transform: translateY(50%); }
+  html[data-skin="fad"] .fd-tsaber[aria-checked="true"] .saber-blade { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.03s; }
+  @keyframes fd-ignite { from { transform: scaleX(0); } }
+  @keyframes fd-crackle { 50% { box-shadow: 0 0 5px 2px #FFD0C8, 0 0 22px 7px #FF4A3D; } }
 
-  /* Page headings: centred under a small holocron crest, over a gold rule
-     that fades out to both sides with a diamond at its middle. */
-  html[data-skin="fad"] .step-header { position: relative; text-align: center; padding-bottom: 16px; margin-bottom: 26px; }
-  html[data-skin="fad"] .step-header::before {
-    content: ''; display: block; height: 28px; margin: 0 auto 8px;
-    background: var(--fd-crest) center / 160px 28px no-repeat;
+  /* Page headings: carved capitals, centred, over your own lightsaber (the
+     hilt, crystal colours, blade width and effect from Settings > Lightsaber;
+     FdSkin lays it there). It ignites when the page opens. The title again in
+     Aurebesh under it. */
+  html[data-skin="fad"] .step-header { position: relative; padding-bottom: 66px; border-bottom: 0; text-align: center; }
+  html[data-skin="fad"] .step-header h2 {
+    font: 700 clamp(1.7rem, 5vw, 2.25rem)/1.05 var(--font-title); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-ivory); text-shadow: 0 0 24px rgba(var(--fd-holo-rgb), 0.35);
   }
-  html[data-skin="fad"] .step-header::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 9px; pointer-events: none;
-    background:
-      var(--fd-dia) center / 9px 9px no-repeat,
-      linear-gradient(90deg, transparent, rgba(210, 177, 111, 0.5) 22%, rgba(210, 177, 111, 0.5) 78%, transparent) center / 100% 1px no-repeat;
+  html[data-skin="fad"] .step-header h2 .fold-lbl { text-decoration-color: var(--fd-bronze-dim); }
+  html[data-skin="fad"] .step-header::before, html[data-skin="fad"] .step-header::after { content: none; }
+  html[data-skin="fad"] :is(.step-header, .home-head) > .fd-hsaber {
+    position: absolute; left: 6%; right: 6%; bottom: 40px; --w: min(calc(var(--saber-w) * 1.3), 100px); --total: 100%; transform: translateY(50%);
+    --thick: max(2px, calc(var(--w) * var(--beam) * 0.62));   /* a rule is twelve hilts long, so the blade is drawn a little finer */
   }
-  html[data-skin="fad"] .step-header h2 { font-size: 1.8rem; font-weight: 600; letter-spacing: 0.08em; line-height: 1.15; color: var(--fd-ivory); }
-  html[data-skin="fad"] .map-head h2 { justify-content: center; }
-  html[data-skin="fad"] .step-header p { color: var(--fd-sand); max-width: 64ch; margin: 8px auto 0; }
-  html[data-skin="fad"] :is(h3, h4) { letter-spacing: 0.04em; }
+  html[data-skin="fad"] .fd-hsaber[aria-checked="true"] .saber-blade { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.03s; }
+  /* On a fallen sheet the red blade in the Morality lock crackles. */
+  html[data-skin="fad"][data-fd-side="dark"] .fd-trk::after { animation: fd-crackle 0.13s steps(2) infinite; }
+  html[data-skin="fad"] .step-header h2::after {
+    content: var(--fd-hdr, ''); content: var(--fd-hdr, '') / ""; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; text-shadow: none;
+    font: 400 0.55rem/2 'Aurebesh AF', var(--font-display); letter-spacing: 0.3em; text-transform: lowercase; color: var(--fd-bronze); opacity: 0.85; white-space: nowrap; overflow: hidden;
+  }
+  html[data-skin="fad"] .step-header p { margin-top: 6px; color: var(--fd-muted); }
+  html[data-skin="fad"] :is(h3, h4) { font-family: var(--font-display); letter-spacing: 0.04em; }
 
-  /* Panels: holocron faces. All four corners are cut alike; a 1px bronze
-     line redraws the edge across each cut, and a fine gold line runs just
-     inside the top and bottom edges. */
+  /* Panels: a tablet of night held by four bronze brackets. No box round
+     it: the brackets and a breath of lighter blue are the frame. */
+  html[data-skin="fad"] :is(.sheet-panel:not(.char-strip, .derived-strip), .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .xp-bar, .ledger) {
+    clip-path: none; border: 0; border-radius: 0; background: var(--fd-corners), var(--fd-panel);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.07), 0 18px 30px -22px #000;
+  }
   html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
-    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)),
-                       calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
-    border-color: var(--fd-bronze);
-    background-image:
-      radial-gradient(ellipse 70% 110px at 50% 0, rgba(131, 201, 223, 0.045), transparent),
-      linear-gradient(180deg, rgba(237, 231, 217, 0.025), transparent 90px);
-  }
-  /* The skill trainer has no fill of its own; give it one so the page
-     behind never shows through its text. */
-  html[data-skin="fad"] .sk-train { background-color: var(--surface); }
-  /* The corner lines and the inner gold lines ride on the corner-line
-     pseudo-element, which spans the whole panel here. */
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec):not(.derived-strip)::before,
   html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
-    --fd-edge: rgba(184, 166, 139, 0.7);
-    --fd-inner: rgba(210, 177, 111, 0.26);
-    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
-    background:
-      linear-gradient(135deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left top / var(--cut) var(--cut) no-repeat,
-      linear-gradient(45deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right top / var(--cut) var(--cut) no-repeat,
-      linear-gradient(45deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) left bottom / var(--cut) var(--cut) no-repeat,
-      linear-gradient(135deg, transparent calc(50% - 1px), var(--fd-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right bottom / var(--cut) var(--cut) no-repeat,
-      linear-gradient(90deg, transparent, var(--fd-inner) 18%, var(--fd-inner) 82%, transparent) center top 5px / calc(100% - 2 * var(--cut) - 12px) 1px no-repeat,
-      linear-gradient(90deg, transparent, var(--fd-inner) 18%, var(--fd-inner) 82%, transparent) center bottom 5px / calc(100% - 2 * var(--cut) - 12px) 1px no-repeat;
-  }
-  /* The bottom-right corner is drawn above with the other three. */
-  html[data-skin="fad"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { border-bottom-color: transparent; }
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { content: none; }
+  html[data-skin="fad"] :is(.ref-root, .ref-search-row, .ledger) { max-width: none; }
 
-  /* Cards: softly rounded slate with a faint top highlight. */
-  html[data-skin="fad"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
-      .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
-      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
-      .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
-    box-shadow: inset 0 1px 0 rgba(237, 231, 217, 0.06);
-  }
-
-  /* Section titles: inscriptions. Most are centred between two gold rules,
-     each ending in a small glowing holocron diamond, with the Aurebesh line
-     centred beneath. Titles that are rows with a button or chevron at the
-     far end stay to the left, led by one diamond, over a fading rule. */
+  /* Section titles: bronze capitals after a diamond, over a rule that fades
+     out to the right. A title turns red over injuries and a limit. */
   html[data-skin="fad"] .sheet-panel-title {
-    font-size: 0.86rem; font-weight: 600; letter-spacing: 0.16em; line-height: 1.5; color: var(--fd-sand);
-    border-bottom: 0; padding-bottom: 7px;
-    background: linear-gradient(90deg, rgba(184, 166, 139, 0.45), rgba(184, 166, 139, 0.12) 70%, transparent) left bottom / 100% 1px no-repeat;
+    --ttl: var(--fd-bronze);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-bottom: 12px; padding: 0 0 8px; border-bottom: 0;
+    font: 600 0.98rem/1.25 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ttl);
+    background: linear-gradient(90deg, var(--ttl), transparent 92%) left bottom / 100% 1px no-repeat;
   }
   html[data-skin="fad"] .sheet-panel-title::before {
-    width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; clip-path: none;
-    background: var(--fd-dia) center / 14px 14px no-repeat;
+    content: ''; display: block; flex: none; width: 7px; height: 7px; margin: 0 1px 0 2px; padding: 0; border: 0; border-radius: 0; clip-path: none; box-shadow: none;
+    background: var(--ttl); transform: rotate(45deg);
   }
-  html[data-skin="fad"] .sheet-panel-title[data-aure]::after { padding-left: 22px; color: var(--fd-sand); opacity: 0.4; }
-  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
-    width: fit-content; max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto;
-    padding: 0 54px 6px; text-align: center;
+  html[data-skin="fad"] .sheet-panel-title :is(span:not(.fold-lbl, .enh), small, b, em, .card-summary, .crit-status) { font-family: var(--font-display); letter-spacing: 0.08em; color: var(--fd-muted); }
+  html[data-skin="fad"] .sheet-panel-title :is(.hdr-chev, .card-chev) { color: var(--fd-muted); }
+  html[data-skin="fad"] .sheet-panel-title .card-chev:hover { color: var(--fd-blade); }
+  html[data-skin="fad"] .sheet-panel-title .fold-lbl { text-decoration-color: transparent; }
+  html[data-skin="fad"] .sheet-panel-title[data-aure]::after { flex: 0 1 auto; order: 0; width: auto; min-width: 0; overflow: hidden; white-space: nowrap; margin: 0; padding: 0; color: var(--fd-bronze); opacity: 0.6; font-size: 0.5rem; letter-spacing: 0.2em; }
+  html[data-skin="fad"] .sheet-panel-title > * { order: 1; }
+  html[data-skin="fad"] .sheet-panel-title > .fold-lbl { order: 0; }
+  html[data-skin="fad"] .sheet-panel-title::before { order: -1; }
+  html[data-skin="fad"] .crit-panel.has-crits .sheet-panel-title { --ttl: var(--danger); }
+  html[data-skin="fad"] .crit-panel.has-crits .sheet-panel-title .crit-status { color: var(--danger); }
+  html[data-skin="fad"] :is(.enc-panel.over, .imp-slots.over) .sheet-panel-title { --ttl: var(--danger); }
+  html[data-skin="fad"] .cart-section-title { font: 600 0.8rem/1.3 var(--font-title); letter-spacing: 0.18em; color: var(--fd-bronze); }
+  html[data-skin="fad"] .cart-section-title[data-aure]::after { color: var(--fd-bronze); opacity: 0.55; }
+  html[data-skin="fad"] .settings-section-label {
+    display: flex; align-items: center; gap: 10px; padding: 0 0 6px; border: 0;
+    font: 600 0.84rem/1.3 var(--font-title); letter-spacing: 0.2em; color: var(--fd-bronze);
+    background: linear-gradient(90deg, var(--fd-bronze), transparent 92%) left bottom / 100% 1px no-repeat;
+  }
+  html[data-skin="fad"] .settings-section-label::before { content: ''; flex: none; width: 6px; height: 6px; background: var(--fd-bronze); transform: rotate(45deg); }
+
+  /* Characteristics: six faces of a holocron, a circle held in a square with
+     bronze caps on its corners. On a fallen sheet each is a pyramid. */
+  html[data-skin="fad"] .char-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0; clip-path: none; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  html[data-skin="fad"] .char-strip::before, html[data-skin="fad"] .char-strip::after { content: none; }
+  html[data-skin="fad"] .char-strip > .derived-strip-label { display: none; }
+  html[data-skin="fad"] .strip-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; text-align: center; }
+  html[data-skin="fad"] .strip-cell-name { font: 500 0.72rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fd-muted); white-space: nowrap; }
+  html[data-skin="fad"] .strip-cell-abbr { display: none; }
+  html[data-skin="fad"] :is(.strip-cell-char, .char-box-value) {
+    display: grid; place-items: center; width: min(100%, 92px); aspect-ratio: 1; margin: 0; padding: 0; border: 1.5px solid var(--fd-bronze); border-radius: 0; transform: none;
+    font: 600 1.6rem/1 var(--font-display); letter-spacing: 0; color: #fff; text-shadow: 0 0 10px rgba(var(--fd-holo-rgb), 0.8);
     background:
-      var(--fd-orn-l) left top calc(0.75em - 7px) / 44px 14px no-repeat,
-      var(--fd-orn-r) right top calc(0.75em - 7px) / 44px 14px no-repeat;
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 7px 7px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 7px 7px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 7px 7px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 7px 7px no-repeat,
+      var(--fd-face) center / 100% 100% no-repeat,
+      radial-gradient(circle, var(--fd-well) 0 36%, color-mix(in srgb, var(--fd-holo) 32%, var(--fd-well)) 100%);
+    box-shadow: 0 0 14px -3px var(--fd-holo);
   }
-  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *)::before { content: none; }
-  /* The Aurebesh line takes the title's width and never widens it. */
-  html[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *)[data-aure]::after {
-    width: 0; min-width: 100%; padding-left: 0; text-align: center;
+  html[data-skin="fad"][data-fd-side="dark"] :is(.strip-cell-char, .char-box-value) {
+    padding-top: 12%; font-size: 1.4rem;
+    background:
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 0 / 7px 7px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 0 / 7px 7px no-repeat,
+      linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 7px 7px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 7px 7px no-repeat,
+      var(--fd-face) center / 100% 100% no-repeat,
+      linear-gradient(180deg, color-mix(in srgb, var(--fd-holo) 30%, var(--fd-well)), var(--fd-well) 55%);
   }
-  html.vp-mobile[data-skin="fad"] .sheet-panel-title:not(.contacts-title-row, .crit-title, .destiny-title, .fph-title, .init-title, .med-title,
-      .notes-title, .party-title, .sess-title, .turn-title, .hud-fold > *, .hud-fold-auto > *) {
-    padding: 0 40px 6px;
-    background-size: 33px 10.5px, 33px 10.5px;
-    background-position: left top calc(0.75em - 5.25px), right top calc(0.75em - 5.25px);
-  }
-  html[data-skin="fad"] .cart-section-title { color: var(--fd-sand); letter-spacing: 0.14em; font-size: 0.76rem; }
-  html[data-skin="fad"] .cart-section-title[data-aure]::after { color: var(--fd-sand); opacity: 0.4; }
-  html[data-skin="fad"] .settings-section-label { color: var(--fd-sand); font-size: 0.8rem; letter-spacing: 0.16em; }
+  html[data-skin="fad"] :is(.strip-cell-char, .char-box-value) .enh { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; }
+  html[data-skin="fad"] .strip-cell .enhance-note { font-size: 0.64rem; font-style: italic; color: var(--fd-muted); }
+  html[data-skin="fad"] :is(.char-box-label, .derived-box-label) { font: 500 0.72rem/1.2 var(--font-display); letter-spacing: 0.1em; color: var(--fd-muted); }
 
-  /* Numbers: engraved numerals, each set into a small recessed stone window
-     with a bronze edge. */
-  html[data-skin="fad"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) {
-    display: inline-block; padding: 3px 10px 2px; border-radius: 2px;
-    font-family: var(--font-display); font-weight: 600; font-variant-numeric: lining-nums tabular-nums;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.12), transparent 60%), var(--fd-well);
-    border: 1px solid rgba(184, 166, 139, 0.42);
-    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(237, 231, 217, 0.05);
+  /* Derived values: bracketed tiles. Wounds and strain are short blades
+     that burn down as you take them. */
+  html[data-skin="fad"] .derived-strip { display: flex; gap: 10px; padding: 0; clip-path: none; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  html[data-skin="fad"] .derived-strip::before, html[data-skin="fad"] .derived-strip::after { content: none; }
+  html[data-skin="fad"] .derived-strip:not(.stuck) > .derived-strip-label { display: none; }
+  html[data-skin="fad"] .derived-cell { flex: 1 1 0; min-width: 0; padding: 9px 10px 10px; border: 0; background: var(--fd-corners), var(--fd-panel); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.07); }
+  html[data-skin="fad"] .derived-cell-label { font: 500 0.7rem/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fd-muted); }
+  html[data-skin="fad"] .derived-cell-val {
+    display: block; padding: 0; border: 0; background: none; box-shadow: none; animation: none;
+    font: 600 1.6rem/1.15 var(--font-display); letter-spacing: 0; color: var(--fd-ivory); text-shadow: none;
   }
-  html[data-skin="fad"] .derived-cell-val.force-pool { display: inline-flex; }
-  html[data-skin="fad"] :is(.derived-cell-val, .strip-cell-char) .track-max { font-family: inherit; font-weight: 400; }
-  html[data-skin="fad"] .derived-strip.stuck .derived-cell-val { padding: 1px 6px; }
-  html[data-skin="fad"] :is(.header-xp, .header-credits) strong { font-family: var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
-  html[data-skin="fad"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { color: var(--muted); letter-spacing: 0.12em; }
-  html[data-skin="fad"] :is(.derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.7rem; font-weight: 600; }
-  html[data-skin="fad"] .derived-strip-label { background: #2A3341; }
+  html[data-skin="fad"] .derived-cell-val .track-max { font: 400 0.84rem/1 var(--font-display); color: var(--fd-muted); }
+  html[data-skin="fad"] .derived-cell-val .enh { color: inherit; }
+  html[data-skin="fad"] .derived-cell :is(.derived-cell-sub, .enhance-note) { font: 400 0.7rem/1.3 var(--font-display); color: var(--fd-muted); }
+  html[data-skin="fad"] .derived-cell .track-bar { height: 4px; border-radius: 0 2px 2px 0; overflow: visible; background: rgba(237, 232, 218, 0.16); transform: none; filter: drop-shadow(0 0 3px var(--fd-holo)); }
+  html[data-skin="fad"] .derived-cell .track-bar.track-segs { --seg: #fff !important; }
+  html[data-skin="fad"] .derived-cell .track-fill { background: #fff; border-radius: 0 2px 2px 0; }
+  html[data-skin="fad"] .derived-cell-val.over { color: var(--danger); text-shadow: 0 0 10px color-mix(in srgb, var(--danger) 70%, transparent); }
+  html[data-skin="fad"] .derived-cell:has(.derived-cell-val.over) .track-bar { filter: drop-shadow(0 0 4px var(--fd-red)); animation: fd-gutter 0.16s steps(2) infinite; }
+  html[data-skin="fad"] .derived-cell:has(.derived-cell-val.over) .track-bar.track-segs { --seg: var(--fd-red-soft) !important; }
+  @keyframes fd-gutter { 50% { opacity: 0.6; } }
+  html[data-skin="fad"] .derived-strip.stuck { padding: 6px 10px; background: var(--fd-night); border-bottom: 1px solid var(--fd-bronze-dim); }
+  html[data-skin="fad"] .derived-strip.stuck .derived-cell { padding: 4px 8px; background: none; box-shadow: none; }
+  html[data-skin="fad"] .derived-strip.stuck .derived-cell-val { font-size: 1.15rem; }
+  html[data-skin="fad"] .derived-box-value { font-family: var(--font-display); font-weight: 600; color: var(--fd-ivory); }
 
-  /* The Force, made briefly visible: violet only where the Force is. The
-     Force rating, Force power cards and a soft violet light around the
-     Force die (the die itself keeps its own colours). */
-  html[data-skin="fad"] .derived-cell-val.force-pool { color: var(--fd-violet); border-color: rgba(182, 160, 213, 0.55); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 0 10px -2px rgba(182, 160, 213, 0.45); }
-  html[data-skin="fad"] :is(.fp-card, .fp-up) { box-shadow: inset 3px 0 0 rgba(182, 160, 213, 0.5), inset 0 1px 0 rgba(237, 231, 217, 0.06); }
-  html[data-skin="fad"] .fp-card.owned { border-color: var(--fd-violet); }
-  /* The Force Rating at the head of the Force Powers page. */
-  html[data-skin="fad"] .tt-sum:has(+ .fp-howto) > .tt-sum-cell:first-child .tt-sum-val { color: var(--fd-violet); }
-  html[data-skin="fad"] .dc-chip[data-dc-die="force"] { filter: drop-shadow(0 0 4px rgba(182, 160, 213, 0.65)); }
-  html[data-skin="fad"] .dc-chip[data-dc-die="force"]:hover { filter: brightness(1.12) drop-shadow(0 0 4px rgba(182, 160, 213, 0.65)); }
-
-  /* Controls: bronze-edged tablets with small cut corners. The main action
-     is relic gold, lit from within. */
+  /* Controls. A button is a line of light round its words; the one that
+     acts is lit from inside and bracketed in bronze. */
   html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
-    --fd-cc: 4px;
-    background: linear-gradient(180deg, #3A4658, #313B4A); border-color: rgba(184, 166, 139, 0.55); color: var(--fd-ivory);
-    box-shadow: inset 0 1px 0 rgba(237, 231, 217, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.2);
-    clip-path: polygon(var(--fd-cc) 0, calc(100% - var(--fd-cc)) 0, 100% var(--fd-cc), 100% calc(100% - var(--fd-cc)),
-                       calc(100% - var(--fd-cc)) 100%, var(--fd-cc) 100%, 0 calc(100% - var(--fd-cc)), 0 var(--fd-cc));
+    background: transparent; border: 1px solid rgba(237, 232, 218, 0.32); border-radius: 0; color: var(--fd-ivory); box-shadow: none; clip-path: none;
+    font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em;
   }
-  html[data-skin="fad"] .btn { font-weight: 600; letter-spacing: 0.06em; }
-  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
-    background: linear-gradient(180deg, #435063, #384354); border-color: var(--fd-gold); color: #F6F1E6;
-  }
-  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45); }
+  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: rgba(var(--fd-holo-rgb), 0.12); border-color: var(--fd-holo); color: #fff; filter: none; box-shadow: 0 0 14px -4px var(--fd-holo); }
+  html[data-skin="fad"] :is(.btn, .dc-btn, .dc-roll, .track-btn, .hdr-adjust-btn):active:not(:disabled) { background: rgba(var(--fd-holo-rgb), 0.24); transform: none; }
   html[data-skin="fad"] :is(.btn-primary, .dc-roll) {
-    background: linear-gradient(180deg, #E4CA92, #D2B16F 55%, #B8964F); border-color: #8A6F38; color: #1C2230;
-    box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.6), inset 0 0 14px rgba(255, 240, 200, 0.35), inset 0 -2px 0 rgba(110, 80, 30, 0.3);
+    border: 0; border-radius: 0; color: #fff; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 17%, var(--fd-panel));
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.55), 0 0 20px -3px var(--fd-holo);
   }
-  html[data-skin="fad"] :is(.btn-primary, .dc-roll):hover:not(:disabled) {
-    background: linear-gradient(180deg, #EBD39F, #DABB7B 55%, #C09F58); border-color: #8A6F38; color: #1C2230; filter: none;
-  }
-  html[data-skin="fad"] .btn-settings:hover { color: var(--fd-gold); }
-  /* A clipped button cannot show an outline; the focus ring sits inside. */
-  html[data-skin="fad"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--fd-blue); }
-  html[data-skin="fad"] :is(.view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--fd-blue); outline-offset: 2px; }
+  html[data-skin="fad"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 30%, var(--fd-panel)); color: #fff; filter: none; box-shadow: 0 0 0 1px var(--fd-holo), 0 0 26px -2px var(--fd-holo); }
+  html[data-skin="fad"] :is(.btn, .dc-roll):disabled { opacity: 1; background: transparent; border: 1px dashed rgba(237, 232, 218, 0.2); color: #8A90A0; box-shadow: none; }
+  html[data-skin="fad"] :is(.btn, .view-mode-btn, .equip-tab, .dc-roll, .progress-step):focus-visible { outline: 2px solid var(--fd-holo); outline-offset: 2px; }
 
-  /* Subtabs: woven cloth tabs; the open one is drawn forward on a gold
-     underline. */
-  html[data-skin="fad"] .equip-tab {
-    background-color: var(--fd-cloth); border-color: rgba(125, 135, 145, 0.45); color: var(--muted);
-    background-image:
-      repeating-linear-gradient(45deg, rgba(237, 231, 217, 0.02) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.06) 0 1px, transparent 1px 3px);
-    letter-spacing: 0.06em;
+  /* Subtabs: bracketed labels. The open one is lit. */
+  html[data-skin="fad"] :is(.equip-tab, .gm-subtabs .equip-tab) {
+    margin-bottom: 0; padding-inline: 16px; border: 0; border-radius: 0; background: var(--fd-corners-sm), transparent; color: var(--fd-muted); box-shadow: none;
+    font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em;
   }
-  html[data-skin="fad"] .equip-tab:hover { color: var(--fd-ivory); border-color: var(--fd-sand); }
-  html[data-skin="fad"] .equip-tab.active {
-    background-color: #3A4658; border-color: rgba(184, 166, 139, 0.6); color: var(--fd-ivory);
-    box-shadow: inset 0 -2px 0 var(--fd-gold), 0 6px 12px -8px rgba(210, 177, 111, 0.7);
+  html[data-skin="fad"] :is(.equip-tab, .gm-subtabs .equip-tab):hover { background: var(--fd-corners-sm), rgba(var(--fd-holo-rgb), 0.08); color: var(--fd-ivory); }
+  html[data-skin="fad"] :is(.equip-tab.active, .equip-tab.active:hover, .gm-subtabs .equip-tab.active, .gm-subtabs .equip-tab.active:hover) {
+    background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 16%, var(--fd-panel)); color: #fff; box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.4), 0 0 16px -4px var(--fd-holo);
   }
-  html[data-skin="fad"] .equip-tab-count { font-family: var(--font-display); background: var(--fd-well); color: var(--fd-sand); }
-  html[data-skin="fad"] .equip-tab.active .equip-tab-count { background: var(--fd-gold); color: var(--fd-midnight); }
+  html[data-skin="fad"] .equip-tab-count { border-radius: 0; font-family: var(--font-display); font-weight: 600; background: var(--fd-rise); color: var(--fd-ivory); }
+  html[data-skin="fad"] .equip-tab.active .equip-tab-count { background: var(--fd-holo); color: var(--fd-night); }
 
-  /* Two- and three-way switches: a cloth strip; the one that is on is lit
-     gold along its foot. */
-  html[data-skin="fad"] .view-toggle { border-color: rgba(184, 166, 139, 0.45); background: var(--fd-well); }
-  html[data-skin="fad"] .view-mode-btn { background: var(--fd-cloth); color: var(--muted); letter-spacing: 0.06em; font-weight: 600; }
-  html[data-skin="fad"] .view-mode-btn + .view-mode-btn { border-left-color: rgba(125, 135, 145, 0.45); }
-  html[data-skin="fad"] .view-mode-btn:hover { color: var(--fd-ivory); }
-  html[data-skin="fad"] .view-mode-btn.active { background: #3A4658; color: var(--fd-gold); box-shadow: inset 0 -2px 0 var(--fd-gold); }
+  /* Two- and three-way switches: a strip of words; the one that is on is
+     lit along its foot by a short blade. */
+  html[data-skin="fad"] .view-toggle { flex-wrap: wrap; gap: 0; border: 1px solid var(--fd-bronze-dim); border-radius: 0; background: var(--fd-well); overflow: visible; }
+  html[data-skin="fad"] .view-mode-btn { position: relative; border: 0; border-radius: 0; background: transparent; color: var(--fd-muted); font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.16em; }
+  html[data-skin="fad"] .view-mode-btn + .view-mode-btn { border-left: 1px solid var(--fd-hair); }
+  html[data-skin="fad"] .view-mode-btn:hover { color: var(--fd-ivory); background: rgba(var(--fd-holo-rgb), 0.08); }
+  html[data-skin="fad"] :is(.view-mode-btn.active, .view-mode-btn.active:hover) { background: color-mix(in srgb, var(--fd-holo) 15%, var(--fd-well)); color: #fff; }
+  html[data-skin="fad"] .view-mode-btn.active::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 3px; height: 2px; border-radius: 2px; background: #fff; box-shadow: 0 0 4px 1px var(--fd-blade), 0 0 9px 2px var(--fd-holo); }
 
-  /* Fields: recessed stone; focus lights them with holocron blue. */
+  /* Skill ranks: kyber crystals. A trained rank is a lit shard; a career
+     skill is named in gilt after a bronze diamond. */
+  html[data-skin="fad"] .sk-train-pips { gap: 5px; padding: 0; background: none; border: 0; filter: drop-shadow(0 0 4px rgba(var(--fd-holo-rgb), 0.8)); }
+  html[data-skin="fad"] .sk-pip { width: 9px; height: 15px; border: 0; border-radius: 0; transform: none; box-shadow: none; background: rgba(237, 232, 218, 0.17); clip-path: polygon(50% 0, 100% 34%, 50% 100%, 0 34%); }
+  html[data-skin="fad"] :is(.sk-pip-free, .sk-pip-bought) { background: linear-gradient(120deg, #fff 0 32%, color-mix(in srgb, var(--fd-holo) 70%, #fff) 34% 62%, var(--fd-holo) 64%); box-shadow: none; }
+  html[data-skin="fad"] .sk-pip-free { background: linear-gradient(120deg, #fff 0 32%, var(--fd-gilt) 34% 62%, var(--fd-bronze) 64%); }
+  html[data-skin="fad"] .sk-train-row.career .sk-train-name { color: var(--fd-gilt); font-weight: 500; }
+  html[data-skin="fad"] .sk-train-row.career .sk-train-name::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; background: var(--fd-bronze); transform: rotate(45deg); }
+  html[data-skin="fad"] .sk-train-char { font: 500 0.7rem/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-muted); }
+
+  /* Fields: wells of deeper night over a bronze line; the one you are in
+     is lit. */
   html[data-skin="fad"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
-    background-color: var(--fd-well); border-color: rgba(125, 135, 145, 0.6); color: var(--fd-ivory);
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    background-color: var(--fd-well); border: 1px solid var(--fd-hair); border-bottom: 1px solid var(--fd-bronze-dim); border-radius: 0; color: var(--fd-ivory); box-shadow: none; font-family: var(--font-display);
   }
-  html[data-skin="fad"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
-    border-color: var(--fd-blue); outline: none;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(131, 201, 223, 0.35), 0 0 12px rgba(131, 201, 223, 0.22);
+  html[data-skin="fad"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--fd-holo); outline: none; box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5), 0 0 16px -4px var(--fd-holo); }
+  html[data-skin="fad"] :is(input, textarea)::placeholder { color: #7F8698; }
+  html[data-skin="fad"] select option { background: var(--fd-panel); color: var(--fd-ivory); }
+
+  /* Links and rule links are holocron light: they carry knowledge. */
+  html[data-skin="fad"] a { color: var(--fd-blade); }
+  html[data-skin="fad"] .tip-link:hover { color: var(--fd-blade); text-decoration-color: var(--fd-holo); }
+  html[data-skin="fad"] .rule-link { border-color: rgba(var(--fd-holo-rgb), 0.7); color: var(--fd-blade); border-radius: 50%; background: transparent; }
+  html[data-skin="fad"] .rule-link:hover { background: var(--fd-holo); color: var(--fd-night); box-shadow: 0 0 10px var(--fd-holo); }
+
+  /* The credits and XP bar: a quiet line under the tabs. */
+  html[data-skin="fad"] :is(.header-xp, .header-credits) { background: none; border-bottom: 1px solid var(--fd-hair); color: var(--fd-muted); letter-spacing: 0.12em; }
+  html[data-skin="fad"] :is(.header-xp, .header-credits) strong { font-family: var(--font-display); font-weight: 600; color: var(--fd-gilt); }
+  html[data-skin="fad"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--fd-blade); }
+
+  /* Phone navigation and Settings > Theme: the chosen one is lit. */
+  html[data-skin="fad"] .mnav-tile { border: 0; background: var(--fd-corners-sm), var(--fd-panel); }
+  html[data-skin="fad"] .mnav-tile.active { box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5), 0 0 16px -4px var(--fd-holo); }
+  html[data-skin="fad"] .mnav-tile.active .mnav-name { color: #fff; }
+  html[data-skin="fad"] .theme-swatch { border-color: var(--fd-hair); }
+  html[data-skin="fad"] .theme-swatch.ts-active { border-color: var(--fd-holo); box-shadow: 0 0 16px -3px var(--fd-holo); }
+  html[data-skin="fad"] .theme-swatch.ts-active .theme-swatch-title { color: #fff; }
+
+  /* Pop-ups: a holocron face that opens. */
+  html[data-skin="fad"] .theme-modal-inner {
+    clip-path: none; border: 0; border-radius: 0; background: var(--fd-corners), radial-gradient(80% 160px at 50% 0, rgba(var(--fd-holo-rgb), 0.14), transparent 70%), var(--fd-panel);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.25), 0 0 60px -10px rgba(var(--fd-holo-rgb), 0.5), 0 24px 50px -10px #000;
+    animation: fd-open 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  html[data-skin="fad"] :is(input, textarea)::placeholder { color: #9098A3; }
+  @keyframes fd-open { from { opacity: 0; transform: scale(0.94) rotate(-1.2deg); clip-path: inset(46% 46% 46% 46%); } to { opacity: 1; clip-path: inset(-80px); } }
 
-  /* Links and rule links are holocron blue: they carry knowledge. */
-  html[data-skin="fad"] a { color: var(--fd-blue); }
-  html[data-skin="fad"] .tip-link:hover { color: var(--fd-blue); text-decoration-color: var(--fd-blue); }
-  html[data-skin="fad"] .rule-link { border-color: rgba(131, 201, 223, 0.55); color: var(--fd-blue); border-radius: 2px; }
-  html[data-skin="fad"] .rule-link:hover { background: rgba(131, 201, 223, 0.13); }
+  /* ── Tablets, lists and the temple ─────────────────────────────────────
+     Three depths: the night (the page), framed panels on it, and tablets on
+     the panels: a shade lighter, with small bronze caps on their corners.
+     Lists take turns in two shades of night so the eye keeps its line. */
+  html[data-skin="fad"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
+      .craft-project, .ref-item, .sig-base, .sig-up, .veh-fleet-card, .att-fitted, .dual-w,
+      .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .tt-node) { clip-path: none; }
+  html[data-skin="fad"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .pf-card, .contact-card, .craft-project, .veh-fleet-card) {
+    border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel2);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.08);
+  }
+  html[data-skin="fad"] .fp-card.owned { box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.45), 0 0 18px -6px var(--fd-holo); }
 
-  /* Ledger buttons in the credits and XP bar. */
-  html[data-skin="fad"] :is(.header-xp, .header-credits) { background: #1E2431; }
-  html[data-skin="fad"] :is(.header-xp, .header-credits) .hdr-ledger-go { color: var(--fd-blue); }
+  html[data-skin="fad"] :is(.eq-row.eq-card, .craft-row, .ref-sec, .sk-train-row, .pg-row, .sheet-eq-card, .comp-card, .review-row, .veh-row, .home-char, .char-row-adj) {
+    border: 0; border-radius: 0; background: var(--fd-panel2);
+    box-shadow: inset 2px 0 0 var(--fd-bronze-dim), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"] :is(.eq-row.eq-card:nth-child(even of .eq-row), .craft-row:nth-child(even of .craft-row), .ref-sec:nth-child(even of .ref-sec:not([hidden])),
+      .sk-train-row:nth-child(even of .sk-train-row), .pg-row:nth-child(even of .pg-row), .sheet-eq-card:nth-child(even of .sheet-eq-card),
+      .comp-card:nth-child(even of .comp-card), .review-row:nth-child(even of .review-row), .veh-row:nth-child(even of .veh-row),
+      .home-char:nth-child(even of .home-char), .char-row-adj:nth-child(even of .char-row-adj)) {
+    background: var(--fd-well); box-shadow: inset 2px 0 0 rgba(var(--fd-holo-rgb), 0.4), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"]:root :is(.eq-row.eq-card, .craft-row.craft-card, .ref-sec, .pg-row.pg-card, .sheet-eq-card, .comp-card, .review-row, .veh-row, .home-char):is(:hover, .open, :focus-visible) {
+    background: var(--fd-rise); box-shadow: inset 2px 0 0 var(--fd-holo), inset 0 0 0 1px rgba(var(--fd-holo-rgb), 0.35);
+  }
+  /* A line you own is gilded: a bronze edge and a warmer ground. */
+  html[data-skin="fad"]:root :is(.eq-row.eq-card.owned, .veh-row.owned) { background: color-mix(in srgb, var(--fd-bronze) 13%, var(--fd-panel)); box-shadow: inset 4px 0 0 var(--fd-bronze), inset 0 -1px 0 var(--fd-hair); }
+  html[data-skin="fad"] .eq-row.eq-card { padding-left: 16px; }
+  html[data-skin="fad"] .craft-row { padding: 11px 12px 11px 16px; margin-bottom: 3px; }
+  html[data-skin="fad"] .craft-row:last-child { margin-bottom: 0; }
+  html[data-skin="fad"] .pg-row { padding-left: 16px; padding-right: 12px; margin-bottom: 3px; }
+  html[data-skin="fad"] .sheet-eq-card { padding: 7px 10px 7px 14px; margin-bottom: 2px; }
+  html[data-skin="fad"] .sk-train-row { padding: 6px 8px 6px 14px; margin-bottom: 1px; }
+  html[data-skin="fad"] .review-row { padding-left: 16px; }
+  html[data-skin="fad"] .ref-sec-title { padding-left: 16px; }
+  html[data-skin="fad"] .ref-sec.open .ref-sec-title { color: var(--fd-gilt); }
+  html[data-skin="fad"] .ref-sec .ref-body { border-top-color: var(--fd-hair); }
+  html[data-skin="fad"] .veh-list { border: 0; border-radius: 0; padding: 0 4px 2px 0; }
+  html[data-skin="fad"] .veh-row { padding: 10px 12px 10px 16px; margin-bottom: 3px; }
+  html[data-skin="fad"] .sheet-skill-row { background: transparent; border-bottom: 1px solid var(--fd-hair); }
+  html[data-skin="fad"] .sheet-skill-row.zebra { background: rgba(var(--fd-holo-rgb), 0.055); }
+  html[data-skin="fad"] .ledger-row:nth-child(odd) { background: rgba(var(--fd-holo-rgb), 0.055); }
+  html[data-skin="fad"] .ledger-row { padding-left: 8px; padding-right: 8px; }
+  html[data-skin="fad"] .ledger summary { color: var(--fd-bronze); font-weight: 600; letter-spacing: 0.14em; }
+  html[data-skin="fad"] .eq-group { color: var(--fd-bronze); font: 600 0.82rem/1.3 var(--font-title); letter-spacing: 0.18em; }
+  html[data-skin="fad"] .eq-group::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 9px 1px 2px; background: var(--fd-bronze); transform: rotate(45deg); }
 
-  /* Phone navigation and Settings > Theme: the open one is marked in gold. */
-  html[data-skin="fad"] .mnav-tile.active { border-color: var(--fd-gold); box-shadow: inset 3px 0 0 var(--fd-gold); }
-  html[data-skin="fad"] .mnav-tile.active .mnav-name { color: var(--fd-ivory); }
-  html[data-skin="fad"] .theme-swatch.ts-active { border-color: var(--fd-gold); }
-  html[data-skin="fad"] .theme-swatch.ts-active .theme-swatch-title { color: var(--fd-ivory); }
+  /* ── What a card costs you ─────────────────────────────────────────────
+     A card on the HUD has a blade of light down its edge, and the chip on it
+     says the same in words: gold takes your action, blue a maneuver, green
+     is free, and silver is always on. Your species is sand, your gear is
+     bronze, and the Force is violet. */
+  html[data-skin="fad"] {
+    --fd-act: #F5B95F; --fd-man: #7CC4FF; --fd-free: #8FD6A8; --fd-always: #B4BBCB; --fd-kin: #C7B9A0; --fd-force: #B9A1FF;
+  }
+  html[data-skin="fad"] .talent-card {
+    --k: var(--fd-always); border-left: 0; padding-left: 16px;
+    box-shadow: inset 3px 0 0 var(--k), inset 12px 0 12px -12px var(--k), 0 0 0 1px rgba(var(--fd-holo-rgb), 0.08);
+  }
+  html[data-skin="fad"] .talent-card[data-kind="active"] { --k: var(--fd-act); }
+  html[data-skin="fad"] .talent-card[data-act="maneuver"] { --k: var(--fd-man); }
+  html[data-skin="fad"] .talent-card[data-act="incidental"] { --k: var(--fd-free); }
+  html[data-skin="fad"] .talent-card-species { --k: var(--fd-kin); }
+  html[data-skin="fad"] .talent-card-gear { --k: var(--fd-bronze); }
+  html[data-skin="fad"] .talent-card.fph-card { --k: var(--fd-force); }
+  html[data-skin="fad"] .talent-card[data-talent-toggle]:is(:hover, .open) { background: var(--fd-corners-sm), var(--fd-rise); }
+  html[data-skin="fad"] .talent-name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.05em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .talent-type { border-radius: 0; border-color: var(--k, var(--fd-bronze-dim)); color: var(--k, var(--fd-muted)); background: transparent; font-weight: 600; letter-spacing: 0.1em; }
+  html[data-skin="fad"] .talent-type.active { background: var(--k, var(--fd-act)); border-color: var(--k, var(--fd-act)); color: var(--fd-night); }
+  html[data-skin="fad"] .talent-rank { color: var(--fd-muted); }
+  html[data-skin="fad"] .fph-h { color: var(--fd-force); }
 
-  /* Warnings in crimson: the over-the-threshold readouts, alerts and the
-     dark side's destiny count. The Restricted badge takes dark text, which
-     reads better on this lighter red than white. */
-  html[data-skin="fad"] :is(.destiny-count .dd, .derived-cell-val.over, .alert-head, .ship-dmg-val.over, .ship-alert.breach b) { color: var(--danger); }
-  html[data-skin="fad"] .derived-cell-val.over { border-color: rgba(217, 121, 128, 0.6); }
-  html[data-skin="fad"] .r-badge { color: var(--fd-midnight); }
+  /* Weapons: an attack is your action, so the card's edge is gold. Damage
+     and the critical rating stand in wells; damage is written in red. */
+  html[data-skin="fad"] .wpn-card { --k: var(--fd-act); border-left: 0; padding-left: 16px; box-shadow: inset 3px 0 0 var(--k), inset 12px 0 12px -12px var(--k), 0 0 0 1px rgba(var(--fd-holo-rgb), 0.08); }
+  html[data-skin="fad"] .wpn-card.my-gun { box-shadow: inset 3px 0 0 var(--k), inset 12px 0 12px -12px var(--k), 0 0 0 1px var(--fd-bronze); }
+  html[data-skin="fad"] :is(.wpn-name, .wpn-name-static) { font-family: var(--font-display); font-weight: 600; font-size: 1.04rem; letter-spacing: 0.05em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .wpn-attack {
+    border: 0; border-radius: 0; clip-path: none; padding: 9px 18px 8px; color: #fff;
+    background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 17%, var(--fd-panel));
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.55), 0 0 18px -4px var(--fd-holo);
+    font: 600 0.8rem/1 var(--font-display); letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  html[data-skin="fad"] .wpn-attack:hover { filter: none; background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 30%, var(--fd-panel)); box-shadow: 0 0 0 1px var(--fd-holo), 0 0 24px -3px var(--fd-holo); }
+  html[data-skin="fad"] .wpn-field label { color: var(--fd-muted); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.12em; }
+  html[data-skin="fad"] .wpn-val { border: 0; border-bottom: 1px solid var(--fd-bronze-dim); border-radius: 0; background: var(--fd-well); color: var(--fd-ivory); font-family: var(--font-display); }
+  html[data-skin="fad"] .wpn-grid:not(.wpn-grid2, .wpn-grid-veh2) > .wpn-field:is(:nth-child(2), :nth-child(3)) .wpn-val {
+    border: 0; border-bottom: 2px solid var(--danger); background: var(--fd-well); color: var(--danger); font: 600 1.25rem/1 var(--font-display); box-shadow: none;
+  }
+  html[data-skin="fad"] .wpn-grid:not(.wpn-grid2, .wpn-grid-veh2) > .wpn-field:nth-child(3) .wpn-val { border-bottom-color: var(--fd-ivory); color: var(--fd-ivory); }
+  html[data-skin="fad"] .dual-w { border: 1px solid var(--fd-hair); background: var(--fd-well); }
 
-  /* Pop-ups and the details sheet: a bronze edge under a gold top line. */
-  html[data-skin="fad"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fd-bronze); border-top: 2px solid var(--fd-gold); }
+  /* My turn: tablets with a lit edge. A choice you have used goes dark, is
+     struck through, and still reads. */
+  html[data-skin="fad"] .turn-opt {
+    --k: var(--fd-act); border: 0; border-radius: 0; clip-path: none; padding: 9px 11px 10px 16px;
+    background: var(--fd-panel2); box-shadow: inset 3px 0 0 var(--k), inset 12px 0 12px -12px var(--k), 0 0 0 1px rgba(var(--fd-holo-rgb), 0.08);
+  }
+  html[data-skin="fad"] .turn-opt[data-turn="m"] { --k: var(--fd-man); }
+  html[data-skin="fad"] .turn-opt:hover:not(.spent) { background: var(--fd-rise); box-shadow: inset 3px 0 0 var(--k), inset 12px 0 12px -12px var(--k), 0 0 0 1px var(--k); }
+  html[data-skin="fad"] .turn-opt b { font: 600 0.92rem/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .turn-opt span { color: var(--fd-muted); }
+  html[data-skin="fad"] .turn-opt.spent { --k: #5B6375; opacity: 1; background: var(--fd-well); box-shadow: inset 3px 0 0 var(--k), inset 0 0 0 1px var(--fd-hair); }
+  html[data-skin="fad"] .turn-opt.spent b { color: #9299A8; text-decoration: line-through; text-decoration-color: var(--fd-bronze); text-decoration-thickness: 1.5px; }
+  html[data-skin="fad"] .turn-opt.spent span { color: #9299A8; }
+  html[data-skin="fad"] .turn-group:has(> .turn-opts > [data-turn="a"]) > summary .fold-lbl { color: var(--fd-act); }
+  html[data-skin="fad"] .turn-group:has(> .turn-opts > [data-turn="m"]) > summary .fold-lbl { color: var(--fd-man); }
+  html[data-skin="fad"] .turn-chip { border-radius: 0; background: var(--fd-well); border-color: var(--fd-bronze-dim); color: var(--fd-ivory); }
+
+  /* Selling: stock takes turns like any list, a locked line is dimmed and
+     says so, and what is sold is a dashed outline. */
+  html[data-skin="fad"] .sell-count { margin-left: auto; padding: 3px 8px; border: 1px solid var(--fd-bronze-dim); background: var(--fd-well); color: var(--fd-gilt); font: 600 0.72rem/1 var(--font-display); letter-spacing: 0.06em; }
+  html[data-skin="fad"] .sell-tab .sell-row {
+    border: 0; border-radius: 0; padding: 9px 10px 9px 16px; background: var(--fd-panel2);
+    box-shadow: inset 2px 0 0 var(--fd-bronze-dim), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"] .sell-tab .sell-row:nth-child(even of .sell-row) { background: var(--fd-well); box-shadow: inset 2px 0 0 rgba(var(--fd-holo-rgb), 0.4), inset 0 -1px 0 var(--fd-hair); }
+  html[data-skin="fad"]:root .sell-tab .sell-row.locked { background: transparent; box-shadow: inset 2px 0 0 #5B6375, inset 0 0 0 1px var(--fd-hair); }
+  html[data-skin="fad"] .sell-tab .sell-row.locked .sell-name { color: var(--fd-muted); }
+  html[data-skin="fad"]:root .sell-tab .sold-row { border: 1px dashed var(--fd-bronze-dim); background: transparent; box-shadow: none; padding-left: 14px; }
+  html[data-skin="fad"] .sell-name { font-family: var(--font-display); font-weight: 600; font-size: 1rem; letter-spacing: 0.04em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .sell-lock { border-color: rgba(237, 232, 218, 0.32); border-radius: 0; background: transparent; color: var(--fd-muted); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+  html[data-skin="fad"] .sell-lock:is(:hover, :focus-visible) { border-color: var(--fd-holo); color: var(--fd-ivory); }
+  html[data-skin="fad"] :is(.sell-lock.on, .sell-lock.on:hover) { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); color: #fff; box-shadow: 0 0 12px -3px var(--fd-holo); }
+
+  /* The foot of every page: the temple on the horizon under two moons, and
+     a line carved beneath it. On a fallen sheet the temple is a pyramid
+     between obelisks. The drawing has the foot of the page to itself. */
+  html[data-skin="fad"] body.play-mode #step-content::after {
+    content: 'Trust in the Force'; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 150px; margin: 50px 0 0; padding: 0 0 2px; pointer-events: none;
+    border-bottom: 1px solid var(--fd-bronze-dim); color: var(--fd-bronze);
+    font: 600 0.72rem/1 var(--font-title); letter-spacing: 0.5em; text-transform: uppercase; white-space: nowrap; text-indent: 0.5em;
+    background: radial-gradient(46% 90% at 50% 100%, rgba(var(--fd-holo-rgb), 0.2), transparent 70%), var(--fd-foot) center bottom 19px / auto 118px no-repeat;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+  }
+  html[data-skin="fad"][data-fd-side="dark"] body.play-mode #step-content::after { content: 'The dark side calls'; }
+  html[data-skin="fad"] {
+    --fd-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='118' viewBox='0 0 620 118'%3E%3Cg fill='%23EDE8DA'%3E%3Ccircle cx='62' cy='22' r='1'/%3E%3Ccircle cx='118' cy='48' r='.8'/%3E%3Ccircle cx='171' cy='14' r='1'/%3E%3Ccircle cx='222' cy='38' r='.7'/%3E%3Ccircle cx='418' cy='30' r='.8'/%3E%3Ccircle cx='476' cy='56' r='1'/%3E%3Ccircle cx='566' cy='16' r='.9'/%3E%3Ccircle cx='598' cy='62' r='.7'/%3E%3Ccircle cx='24' cy='66' r='.8'/%3E%3C/g%3E%3Ccircle cx='512' cy='30' r='11' fill='%23BFE3FF' fill-opacity='.85'/%3E%3Ccircle cx='544' cy='48' r='4.500' fill='%237CC4FF' fill-opacity='.7'/%3E%3Cpath d='M0 118V104l40-6 50 4 44-8 46 6 40-4h180l40 4 46-6 44 8 50-4 40 6v14z' fill='%23111A2E'/%3E%3Cg fill='%231B2946'%3E%3Cpath d='M196 118V98h18V84h22V72h148v12h22v14h18v20z'/%3E%3Cpath d='M301 72V30l9-18 9 18v42z'/%3E%3Cpath d='M250 72V50l5-11 5 11v22zM272 72V56l4-9 4 9v16zM340 72V56l4-9 4 9v16zM360 72V50l5-11 5 11v22z'/%3E%3C/g%3E%3Cg fill='none' stroke='%237CC4FF' stroke-opacity='.75' stroke-width='1'%3E%3Cpath d='M196 98h18V84h22V72h148v12h22v14h18'/%3E%3Cpath d='M301 72V30l9-18 9 18v42M250 72V50l5-11 5 11v22M360 72V50l5-11 5 11v22'/%3E%3C/g%3E%3Cpath d='M310 12V2' stroke='%23fff' stroke-width='1.500'/%3E%3Cg fill='%237CC4FF'%3E%3Cpath d='M306 86h8v32h-8z' fill-opacity='.8'/%3E%3Cpath d='M238 92h3v6h-3zM262 92h3v6h-3zM355 92h3v6h-3zM379 92h3v6h-3z' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  html[data-skin="fad"][data-fd-side="dark"] {
+    --fd-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='118' viewBox='0 0 620 118'%3E%3Cg fill='%23E9CFC6'%3E%3Ccircle cx='62' cy='22' r='1'/%3E%3Ccircle cx='171' cy='14' r='1'/%3E%3Ccircle cx='476' cy='56' r='1'/%3E%3Ccircle cx='566' cy='16' r='.9'/%3E%3C/g%3E%3Ccircle cx='512' cy='30' r='11' fill='%23FF4A3D' fill-opacity='.8'/%3E%3Cpath d='M0 118V106l60-8 70 6 60-4h240l60 4 70-6 60 8v12z' fill='%231A0C0D'/%3E%3Cg fill='%23301A1B'%3E%3Cpath d='M210 118L310 18l100 100z'/%3E%3Cpath d='M150 118V58l7-12 7 12v60zM456 118V58l7-12 7 12v60zM96 118V80l5-9 5 9v38zM514 118V80l5-9 5 9v38z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23FF4A3D' stroke-opacity='.8' stroke-width='1'%3E%3Cpath d='M210 118L310 18l100 100M310 18v100M260 68h100M235 93h150'/%3E%3Cpath d='M150 118V58l7-12 7 12v60M456 118V58l7-12 7 12v60'/%3E%3C/g%3E%3Cpath d='M304 92h12v26h-12z' fill='%23FF4A3D' fill-opacity='.85'/%3E%3C/svg%3E");
+  }
+
+  /* Small print on tablets: chips, tags and notes, each in a colour that
+     reads on night. */
+  html[data-skin="fad"] .wpn-head .wpn-name { background: transparent; border-color: transparent; border-bottom: 1px dashed var(--fd-bronze-dim); color: var(--fd-ivory); }
+  html[data-skin="fad"] .wpn-head .wpn-name:focus { background: var(--fd-well); border-color: var(--fd-holo); }
+  html[data-skin="fad"] .talent-effect { border-radius: 0; background: transparent; }
+  html[data-skin="fad"] .talent-effect.boost { color: var(--fd-blade); border-color: rgba(var(--fd-holo-rgb), 0.6); }
+  html[data-skin="fad"] .talent-effect.career { color: var(--fd-gilt); border-color: var(--fd-bronze-dim); }
+  html[data-skin="fad"] .talent-effect.unset { color: var(--fd-muted); border-color: var(--fd-hair); }
+  html[data-skin="fad"] .qual-chip { border-radius: 0; border-color: var(--fd-bronze-dim); background: transparent; color: var(--fd-ivory); }
+  html[data-skin="fad"] .qual-chip:hover { border-color: var(--fd-holo); color: var(--fd-blade); }
+  html[data-skin="fad"] .pf-tag { border-radius: 0; }
+  html[data-skin="fad"] .card-chev { color: var(--fd-muted); }
+  html[data-skin="fad"] .card-chev:hover { color: var(--fd-blade); }
+  html[data-skin="fad"] .enhance-note { color: var(--success); }
+  html[data-skin="fad"] .sess-note { color: var(--fd-gilt); }
+
+  /* Arriving on a tab: the panels rise out of the dark, one after another. */
+  html[data-skin="fad"] .ro-in { animation-name: fd-rise; animation-duration: 0.42s; }
+  @keyframes fd-rise { from { opacity: 0; transform: translateY(8px); filter: brightness(1.8); } }
+  html[data-skin="fad"] .readout-scan { display: none; }
+
+  /* A column of small keys in a list stays quiet: one lit key per row would
+     be thirty lights down the page. They light when you reach for them. */
+  html[data-skin="fad"] :is(.sk-train-row, .eq-row, .craft-row, .pg-row, .veh-row, .sell-row) .btn-primary:not(:hover, :focus-visible) { box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.45); }
+
+  /* ── The talent tree: a wall of teachings ──────────────────────────────
+     What you have learned is lit from within. What you can learn next is
+     framed in bronze and waits. The rest is carved but dark. A teaching you
+     must spend an action on wears the gold of an action, as on the HUD. */
+  html[data-skin="fad"] .tt-node { border: 1px solid var(--fd-hair); border-radius: 0; background: var(--fd-well); box-shadow: none; }
+  html[data-skin="fad"] .tt-node.tt-locked { opacity: 1; border-style: dashed; cursor: default; }
+  html[data-skin="fad"] .tt-node.tt-locked :is(.tt-name, .tt-meta, .tt-kind, .tt-cost, .tt-dot) { color: #838B9C; }
+  html[data-skin="fad"] .tt-node.tt-buyable { border-color: var(--fd-bronze-dim); background: var(--fd-corners-sm), var(--fd-panel2); }
+  html[data-skin="fad"] .tt-node.tt-buyable .tt-name { color: var(--fd-ivory); }
+  html[data-skin="fad"] .tt-node.tt-buyable:hover { border-color: var(--fd-holo); background: var(--fd-corners-sm), var(--fd-rise); box-shadow: 0 0 18px -6px var(--fd-holo); }
+  html[data-skin="fad"] .tt-node.tt-purchased {
+    border-color: rgba(var(--fd-holo-rgb), 0.8); background: radial-gradient(120% 130% at 50% 0%, rgba(var(--fd-holo-rgb), 0.3), rgba(var(--fd-holo-rgb), 0.1) 70%), var(--fd-panel);
+    box-shadow: 0 0 16px -5px var(--fd-holo), inset 0 0 14px -6px var(--fd-holo);
+  }
+  html[data-skin="fad"] .tt-node.tt-purchased .tt-name { color: #fff; text-shadow: 0 0 10px rgba(var(--fd-holo-rgb), 0.7); }
+  html[data-skin="fad"] .tt-node .tt-check { color: var(--fd-blade); }
+  html[data-skin="fad"] .tt-node :is(.tt-meta, .tt-kind, .tt-cost, .tt-dot) { color: var(--fd-muted); }
+  html[data-skin="fad"] .tt-node.tt-purchased :is(.tt-meta, .tt-kind, .tt-cost, .tt-dot) { color: var(--fd-blade); }
+  html[data-skin="fad"] .tt-node.tt-active :is(.tt-meta, .tt-kind), html[data-skin="fad"] .tt-node.tt-purchased.tt-active .tt-meta { color: var(--fd-act); }
+  html[data-skin="fad"] .tt-node.tt-locked.tt-active :is(.tt-meta, .tt-kind) { color: #A98A55; }
+  html[data-skin="fad"] .tt-node.tt-active::before { background: var(--fd-act); border-radius: 0; transform: rotate(45deg); box-shadow: 0 0 6px var(--fd-act); }
+  html[data-skin="fad"] .tt-node.tt-poor .tt-cost { color: #F5B95F; }
+  html[data-skin="fad"] .tt-node.tt-armed { outline-color: var(--fd-holo); }
+  html[data-skin="fad"] .tt-name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; }
+  html[data-skin="fad"] .tt-lg::before { border-width: 1px; border-color: var(--fd-hair); background: var(--fd-well); }
+  html[data-skin="fad"] .tt-lg-owned::before { border-color: var(--fd-holo); background: rgba(var(--fd-holo-rgb), 0.35); box-shadow: 0 0 8px -1px var(--fd-holo); }
+  html[data-skin="fad"] .tt-lg-can::before { border-color: var(--fd-bronze); background: var(--fd-panel2); }
+  html[data-skin="fad"] .tt-lg-locked::before { opacity: 1; border-style: dashed; }
+  html[data-skin="fad"] .tt-lg-active::before { border: 0; border-radius: 0; background: var(--fd-act); transform: rotate(45deg); }
+  html[data-skin="fad"] .tt-lg-poor::before { border: 0; background: none; color: #F5B95F; }
+  html[data-skin="fad"] :is(.tt-hconn, .tt-vconn) { opacity: 1; color: var(--fd-bronze-dim); }
+  html[data-skin="fad"] .tt-sum-cell { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel); padding: 10px 14px; }
+  html[data-skin="fad"] .tt-sum-val { font: 600 1.5rem/1 var(--font-display); color: var(--fd-gilt); }
+  html[data-skin="fad"] .tt-sum-cell.warn .tt-sum-val { color: var(--danger); }
+  html[data-skin="fad"] .tt-sum-lbl { color: var(--fd-muted); letter-spacing: 0.14em; }
+  html[data-skin="fad"] :is(.sig-up, .sig-base) { border: 1px solid var(--fd-hair); border-radius: 0; background: var(--fd-well); }
+  html[data-skin="fad"] :is(.sig-up.owned, .sig-base.owned) { border-color: rgba(var(--fd-holo-rgb), 0.8); background: linear-gradient(rgba(var(--fd-holo-rgb), 0.16), rgba(var(--fd-holo-rgb), 0.16)), var(--fd-panel); box-shadow: 0 0 14px -6px var(--fd-holo); }
+  html[data-skin="fad"] .sig-up.locked { opacity: 1; border-style: dashed; }
+  html[data-skin="fad"] .sig-up.locked :is(.sig-up-name, .sig-up-xp, .sig-up-text) { color: #838B9C; }
+  html[data-skin="fad"] :is(.fp-up-check, .sig-base .tt-check) { color: var(--fd-blade); }
+  html[data-skin="fad"] .xp-bar .xp-value, html[data-skin="fad"] .xp-item strong { font-family: var(--font-display); font-weight: 600; color: var(--fd-gilt); }
+  html[data-skin="fad"] .ded-choices-title { color: var(--fd-bronze); }
+
+  /* ── Morality on the HUD: the same locked blades as the header ─────────
+     The light pushes from the left, the dark from the right, and they meet
+     at your score. The two names stand over the lines you would cross. */
+  html[data-skin="fad"] .moral-bar { height: 5px; margin: 26px 0 16px; border: 0; border-radius: 0; background: transparent; overflow-x: clip; overflow-y: visible; }
+  html[data-skin="fad"] .moral-bar::before, html[data-skin="fad"] .moral-bar::after { top: -7px; bottom: -7px; width: 1px; background: var(--fd-ivory); opacity: 0.75; z-index: 2; }
+  html[data-skin="fad"] :is(.moral-dark, .moral-light) { top: -24px; right: auto; transform: translateX(-50%); font: 600 0.62rem/1 var(--font-display); letter-spacing: 0.2em; white-space: nowrap; }
+  html[data-skin="fad"] .moral-dark { left: 30%; color: #FF8E86; }
+  html[data-skin="fad"] .moral-light { left: 70%; color: var(--fd-blade); }
+  html[data-skin="fad"] .moral-dark::before { content: '30 \00B7  '; }
+  html[data-skin="fad"] .moral-light::before { content: '70 \00B7  '; }
+  html[data-skin="fad"] .moral-mark {
+    top: -6px; bottom: -6px; width: 17px; margin-left: -8.5px; border-radius: 50%; z-index: 3;
+    background: radial-gradient(circle, #fff 0 22%, rgba(255, 244, 214, 0.9) 34%, rgba(255, 200, 120, 0) 70%); box-shadow: 0 0 14px 3px rgba(255, 236, 190, 0.7);
+  }
+  html[data-skin="fad"] .moral-mark::before, html[data-skin="fad"] .moral-mark::after { content: ''; position: absolute; top: 50%; width: 3000px; height: 4px; margin-top: -2px; background: #fff; z-index: -1; }
+  html[data-skin="fad"] .moral-mark::before { right: 50%; box-shadow: 0 0 5px 1px #BFE3FF, 0 0 14px 3px #4FA8FF; }
+  html[data-skin="fad"] .moral-mark::after { left: 50%; box-shadow: 0 0 5px 1px #FF9A90, 0 0 14px 3px #FF3B30; }
+  html[data-skin="fad"] .moral-zone { color: var(--fd-ivory); font-weight: 500; letter-spacing: 0.06em; }
+
+  /* Destiny: the tokens are light and dark already. A bronze seat for each. */
+  html[data-skin="fad"] .destiny-token:not(.mini) { outline: 1px solid var(--fd-bronze-dim); outline-offset: 3px; }
+  html[data-skin="fad"] .destiny-token:focus-visible { outline: 2px solid var(--fd-holo); outline-offset: 3px; }
+
+  /* Gear: where a thing is kept. The place it is in is lit. */
+  html[data-skin="fad"] .pg-place { border: 1px solid var(--fd-hair); border-radius: 0; background: var(--fd-well); }
+  html[data-skin="fad"] .pg-place-btn { color: var(--fd-muted); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 0; }
+  html[data-skin="fad"] .pg-place-btn:hover { color: var(--fd-ivory); background: var(--fd-rise); }
+  html[data-skin="fad"] :is(.pg-place-btn.on, .pg-place-btn.on:hover) { background: color-mix(in srgb, var(--fd-holo) 24%, var(--fd-panel)); color: #fff; box-shadow: inset 0 -2px 0 var(--fd-holo); }
+
+  /* The dice tray: an altar stone with a bronze lip. */
+  html[data-skin="fad"] .dc-console { background: var(--fd-well); border-top: 1px solid var(--fd-bronze); box-shadow: 0 -1px 0 var(--fd-night), 0 -2px 0 var(--fd-bronze-dim), 0 -18px 30px -12px #000; }
+  html[data-skin="fad"] .dc-scope { --sc: var(--fd-holo); }
+
+  /* Colours the base rules name outright, re-inked for this night. */
+  html[data-skin="fad"] :is(.fps-chip.commit, .fhl-ico, .dc-gear-note, .talent-source.gear, .skill-from-gear) { color: var(--fd-blade); }
+  html[data-skin="fad"] .dc-diff button { color: var(--fd-force); }
+  html[data-skin="fad"] .step-header h2 .fold-lbl { font: inherit; letter-spacing: inherit; color: inherit; }
+  /* Nothing to show yet: a tablet with nothing carved on it. */
+  html[data-skin="fad"] #step-content .empty-state, html[data-skin="fad"] #step-content > p:not([class]) {
+    padding: 16px 18px; border: 1px dashed var(--fd-bronze-dim); background: var(--fd-panel); color: var(--fd-muted); text-align: center;
+  }
+
+  /* Small corrections found on the sweep. */
+  html[data-skin="fad"] .sheet-panel-title > :first-child { order: 0; }
+  html[data-skin="fad"] .sheet-panel-title > span:first-child:not(.enh) { font: inherit; letter-spacing: inherit; color: inherit; }
+  html[data-skin="fad"] .map-head h2 { justify-content: center; }
+  html[data-skin="fad"] .contacts-add-btn { border: 1px solid var(--fd-bronze-dim); border-radius: 0; background: transparent; color: var(--fd-gilt); font-family: var(--font-display); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+  html[data-skin="fad"] .contacts-add-btn:hover { border-color: var(--fd-holo); color: #fff; background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); }
+
+  /* A paragon of the light: the crest and the six faces stand in a white
+     halo, and the word under the name is written in gold. */
+  html[data-skin="fad"][data-fd-side="light"] #site-header .header-inner::before { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 18px var(--fd-holo)); }
+  html[data-skin="fad"][data-fd-side="light"] .fd-mor-say em { color: var(--fd-gilt); text-shadow: 0 0 12px rgba(241, 223, 176, 0.6); }
+  html[data-skin="fad"][data-fd-side="light"] :is(.strip-cell-char, .char-box-value) { filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.45)); }
+
+  /* Ship, fleet and companion holograms take the holocron's light, so they
+     turn with the sheet. */
+  html[data-skin="fad"] { --holo: var(--fd-holo); --holo-rgb: var(--fd-holo-rgb); }
+  html[data-skin="fad"] .holo-portrait { border: 0; border-radius: 0; padding: 10px 10px 6px; background: var(--fd-corners-sm), var(--fd-well); box-shadow: 0 0 22px -8px var(--fd-holo); }
+
+  /* The price on your head, on the Profile page: a warning carved in red. */
+  html[data-skin="fad"] .bounty { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel2); box-shadow: inset 3px 0 0 var(--danger), inset 12px 0 12px -12px var(--danger); }
+  html[data-skin="fad"] .bounty-kicker { color: var(--danger); font-family: var(--font-display); font-weight: 600; letter-spacing: 0.2em; }
+  html[data-skin="fad"] .bounty-id { color: var(--fd-muted); }
+  html[data-skin="fad"] .bounty-name { font-family: var(--font-title); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .bounty-num { font-family: var(--font-display); font-weight: 600; color: var(--fd-gilt); }
+  html[data-skin="fad"] .bounty-face { border-radius: 50%; border: 1px solid var(--fd-bronze); }
+  html[data-skin="fad"] .bounty-face.none { background: var(--fd-well); color: var(--fd-muted); }
+
+  /* ── Home: the door of the archive ─────────────────────────────────────
+     The way back in is the widest stone, with a lit holocron to press. The
+     three ways on are tablets, each with its sign on a holocron face. The
+     roster is a list like any other, and the temple stands at the foot. */
+  html[data-skin="fad"] .home-inner { max-width: 900px; padding-top: 44px; }
+  html[data-skin="fad"] .home-head { position: relative; padding-bottom: 46px; text-align: center; }
+  html[data-skin="fad"] .home-head h1 {
+    font: 700 clamp(2rem, 6.5vw, 3rem)/1.05 var(--font-title); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fd-ivory); text-shadow: 0 0 26px rgba(var(--fd-holo-rgb), 0.4);
+  }
+  html[data-skin="fad"] .home-head p { margin-top: 10px; color: var(--fd-muted); letter-spacing: 0.04em; }
+  html[data-skin="fad"] .home-head > .fd-hsaber { left: calc(50% - 190px); right: calc(50% - 190px); bottom: 16px; max-width: none; }
+  html[data-skin="fad"] .home-continue {
+    position: relative; margin-top: 26px; padding: 20px 150px 20px 28px; border: 0; border-radius: 0; clip-path: none; color: var(--fd-ivory);
+    background: var(--fd-corners), radial-gradient(60% 160% at 100% 50%, rgba(var(--fd-holo-rgb), 0.2), transparent 70%), var(--fd-panel);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.16), 0 22px 30px -24px #000;
+  }
+  html[data-skin="fad"] .home-continue:hover { filter: none; background: var(--fd-corners), radial-gradient(70% 180% at 100% 50%, rgba(var(--fd-holo-rgb), 0.34), transparent 70%), var(--fd-panel2); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5), 0 0 26px -8px var(--fd-holo); }
+  html[data-skin="fad"] .home-continue .home-kicker { color: var(--fd-bronze); font: 600 0.68rem/1.3 var(--font-display); letter-spacing: 0.26em; }
+  html[data-skin="fad"] .home-continue b { margin-top: 6px; font: 600 1.9rem/1.1 var(--font-title); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .home-continue i { margin-top: 5px; color: var(--fd-muted); font-style: normal; font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+  html[data-skin="fad"] .home-continue em {
+    position: absolute; right: 30px; top: 50%; transform: none; display: grid; place-items: center; width: 68px; height: 68px; margin-top: -34px; color: #fff; font-size: 1.2rem; font-style: normal; text-indent: 3px;
+    background: var(--fd-face) center / 100% 100% no-repeat; filter: drop-shadow(0 0 10px rgba(var(--fd-holo-rgb), 0.7));
+  }
+  html[data-skin="fad"] .home-continue:hover em { filter: drop-shadow(0 0 16px var(--fd-holo)); }
+  html[data-skin="fad"] .home-tiles { gap: 16px; margin-top: 22px; }
+  html[data-skin="fad"] .home-tile {
+    position: relative; align-items: center; text-align: center; padding: 24px 16px 20px; border: 0; border-radius: 0; clip-path: none;
+    background: var(--fd-corners-sm), var(--fd-panel); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1);
+  }
+  html[data-skin="fad"] .home-tile:hover { background: var(--fd-corners-sm), var(--fd-rise); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5), 0 0 24px -8px var(--fd-holo); }
+  html[data-skin="fad"] .home-ico {
+    display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; margin: 0 auto; border: 0; color: var(--fd-gilt);
+    background: var(--fd-face) center / 100% 100% no-repeat;
+  }
+  html[data-skin="fad"] .home-ico :is(svg, img) { width: 34px; height: 34px; }
+  html[data-skin="fad"] .home-tile b { margin-top: 14px; font: 600 1rem/1.2 var(--font-title); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .home-tile > span:last-child { color: var(--fd-muted); }
+  html[data-skin="fad"] .home-section {
+    display: flex; align-items: center; gap: 10px; margin: 38px 0 12px; color: var(--fd-bronze); font: 600 0.92rem/1.3 var(--font-title); letter-spacing: 0.22em; text-transform: uppercase;
+  }
+  html[data-skin="fad"] .home-section::before { content: ''; flex: none; width: 7px; height: 7px; background: var(--fd-bronze); transform: rotate(45deg); }
+  html[data-skin="fad"] .home-section::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--fd-bronze-dim), transparent); }
+  html[data-skin="fad"] .home-char { align-items: center; margin-bottom: 3px; padding: 13px 14px 13px 20px; clip-path: none; }
+  html[data-skin="fad"] .home-char b { font: 600 1.06rem/1.2 var(--font-display); letter-spacing: 0.08em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .home-char i { color: var(--fd-muted); font-style: normal; letter-spacing: 0.06em; }
+  html[data-skin="fad"] .home-char em { padding: 6px 12px 5px; border: 1px solid var(--fd-bronze-dim); color: var(--fd-gilt); font: 600 0.72rem/1 var(--font-display); font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; }
+  html[data-skin="fad"] .home-char:hover em { border-color: var(--fd-holo); color: #fff; background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); box-shadow: 0 0 12px -3px var(--fd-holo); }
+  html[data-skin="fad"] .home-inner::after {
+    content: 'There is no ignorance, there is knowledge'; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 150px; margin: 50px 0 0; padding: 0 0 2px;
+    border-bottom: 1px solid var(--fd-bronze-dim); color: var(--fd-bronze); font: 600 0.68rem/1 var(--font-title); letter-spacing: 0.4em; text-transform: uppercase; white-space: nowrap;
+    background: radial-gradient(46% 90% at 50% 100%, rgba(var(--fd-holo-rgb), 0.2), transparent 70%), var(--fd-foot) center bottom 19px / auto 118px no-repeat;
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  }
+
+  /* ── The GM's archive ──────────────────────────────────────────────────
+     A GM page is a long run of lists and tools, so each kind of thing has a
+     look of its own. Headings are carved in bronze; a scene's is in holocron
+     light and a fight's in red. Tools are tablets that open. A note from the
+     app is a slip of light. What is on the table is gilded. Lists take turns
+     like every other list. */
+  html[data-skin="fad"] body.gm-mode #step-content .settings-section-label {
+    --lab: var(--fd-bronze); display: flex; align-items: center; gap: 10px; margin: 28px 0 10px; padding: 0; border: 0; background: none;
+    color: var(--lab); font: 600 0.95rem/1.3 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  html[data-skin="fad"] body.gm-mode #step-content .settings-section-label::before { content: ''; flex: none; width: 7px; height: 7px; background: var(--lab); transform: rotate(45deg); }
+  html[data-skin="fad"] body.gm-mode #step-content .settings-section-label::after { content: ''; flex: 1; min-width: 20px; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--lab) 60%, transparent), transparent); }
+  html[data-skin="fad"] body.gm-mode #step-content .settings-section-label:has(+ .gm-scene-run) { --lab: var(--fd-blade); }
+  html[data-skin="fad"] body.gm-mode #step-content .settings-section-label:has(+ .gm-roundbar) { --lab: var(--danger); }
+  html[data-skin="fad"] body.gm-mode #step-content > .settings-section-label:first-child,
+  html[data-skin="fad"] .gm-sec > .settings-section-label:first-child { margin-top: 0; }
+  html[data-skin="fad"] .gm-note {
+    border: 0; border-radius: 0; padding: 11px 14px 11px 20px; background: color-mix(in srgb, var(--fd-holo) 9%, var(--fd-panel)); color: var(--fd-ivory);
+    box-shadow: inset 3px 0 0 var(--fd-holo), inset 14px 0 14px -14px var(--fd-holo);
+  }
+  html[data-skin="fad"] .gm-note b { color: #fff; }
+  html[data-skin="fad"] .gm-note small { display: block; margin-top: 3px; color: var(--fd-muted); }
+  html[data-skin="fad"] .tb-tool { clip-path: none; margin: 10px 0; border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1); }
+  html[data-skin="fad"] .tb-tool[open] { box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.3), inset 0 2px 0 var(--fd-holo), inset 0 16px 16px -16px var(--fd-holo); }
+  html[data-skin="fad"] .tb-tool > summary { align-items: center; padding: 12px 18px; }
+  html[data-skin="fad"] .tb-tool > summary span:first-of-type { font: 600 0.98rem/1.2 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .tb-tool[open] > summary span:first-of-type { color: #fff; }
+  html[data-skin="fad"] .tb-tool-sub { font: 400 0.74rem/1.3 var(--font-display); letter-spacing: 0.06em; color: var(--fd-muted); }
+  html[data-skin="fad"] .tb-tool-body { padding: 0 18px 18px; }
+  html[data-skin="fad"] :is(.sc-check, .gm-enc-row, .gm-cat-row, .camp-rule, .shp-card, .shp-line, .gm-sec, .jb-gen, .tb-row) {
+    border: 0; border-radius: 0; background: var(--fd-panel2); box-shadow: inset 2px 0 0 var(--fd-bronze-dim), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"] :is(.sc-check:nth-child(even of .sc-check), .gm-enc-row:nth-child(even of .gm-enc-row), .gm-cat-row:nth-child(even of .gm-cat-row),
+      .camp-rule:nth-child(even of .camp-rule), .shp-card:nth-child(even of .shp-card), .shp-line:nth-child(even of .shp-line),
+      .gm-sec:nth-child(even of .gm-sec), .jb-gen:nth-child(even of .jb-gen), .tb-row:nth-child(even of .tb-row)) {
+    background: var(--fd-well); box-shadow: inset 2px 0 0 rgba(var(--fd-holo-rgb), 0.4), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"] .tb-tool :is(.sc-check, .gm-enc-row, .gm-cat-row, .jb-gen, .tb-row) { background: var(--fd-panel2); }
+  html[data-skin="fad"] .tb-tool :is(.sc-check:nth-child(even of .sc-check), .gm-enc-row:nth-child(even of .gm-enc-row), .gm-cat-row:nth-child(even of .gm-cat-row), .jb-gen:nth-child(even of .jb-gen), .tb-row:nth-child(even of .tb-row)) { background: var(--fd-well); }
+  html[data-skin="fad"] .sc-check { padding: 8px 10px 8px 16px; }
+  html[data-skin="fad"] :is(.gm-enc-row, .gm-cat-row) { padding: 9px 12px 9px 18px; }
+  html[data-skin="fad"] .gm-cat-results { padding-right: 4px; }
+  html[data-skin="fad"] .camp-rule { margin-bottom: 3px; padding: 10px 14px 10px 18px; }
+  html[data-skin="fad"] .gm-sec { margin: 0 0 10px; padding: 14px 16px 12px 20px; }
+  html[data-skin="fad"] .gm-sec .gm-bar { margin-bottom: 0; }
+  html[data-skin="fad"] .shp-card { margin: 8px 0; padding-left: 6px; }
+  html[data-skin="fad"] .shp-line { border: 0; padding-left: 14px; }
+  html[data-skin="fad"] .tb-row { padding-left: 16px; }
+  /* Switched on, open or on the table: gilded. */
+  html[data-skin="fad"]:root :is(.gm-enc-row.on, .camp-rule:has([aria-checked="true"]), .shp-card.open, .jb-gen.locked) {
+    background: color-mix(in srgb, var(--fd-bronze) 14%, var(--fd-panel)); box-shadow: inset 4px 0 0 var(--fd-bronze), inset 0 -1px 0 var(--fd-hair);
+  }
+  html[data-skin="fad"] .gm-on-table { padding: 4px 9px 3px; background: var(--fd-bronze); color: var(--fd-night); font: 600 0.64rem/1 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+  html[data-skin="fad"] :is(.fx-row-name, .shp-title) { font-family: var(--font-display); letter-spacing: 0.05em; }
+  html[data-skin="fad"] .camp-rule .fx-row-name { font-size: 1.02rem; font-weight: 600; color: var(--fd-ivory); }
+  html[data-skin="fad"] .camp-rule .fx-row-note { font-size: 0.82rem; color: var(--fd-muted); }
+  html[data-skin="fad"] .camp-rule-src { display: block; margin-top: 2px; font-style: normal; font-size: 0.68rem; letter-spacing: 0.06em; color: var(--fd-bronze); }
+  html[data-skin="fad"] .gm-tier { padding: 3px 7px 2px; border-radius: 0; font: 600 0.6rem/1 var(--font-display); letter-spacing: 0.14em; vertical-align: middle; background: transparent; border: 1px solid var(--fd-holo); color: var(--fd-blade); }
+  html[data-skin="fad"] .gm-tier.minion { border-color: #8B93A4; color: #C4CAD6; }
+  html[data-skin="fad"] .gm-tier.nemesis { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 22%, transparent); color: #fff; }
+  html[data-skin="fad"] .shp-live { border-radius: 0; background: var(--success); color: var(--fd-night); font-family: var(--font-display); font-weight: 600; }
+  /* The job generator: six numbered tablets, each saying who will see it. */
+  html[data-skin="fad"] .jb-generator .tb-tool-body { counter-reset: fd-gen; }
+  html[data-skin="fad"] .jb-gen { counter-increment: fd-gen; margin-top: 4px; padding: 12px 14px 12px 18px; gap: 8px; }
+  html[data-skin="fad"] .jb-gen.locked { border-left: 0; padding-left: 18px; }
+  html[data-skin="fad"] .jb-gen-h { align-items: center; justify-content: flex-start; gap: 10px; font: 600 0.95rem/1.2 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .jb-gen-h::before {
+    content: counter(fd-gen); flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--fd-gilt); font: 600 0.74rem/1 var(--font-display);
+    background: var(--fd-face) center / 100% 100% no-repeat;
+  }
+  html[data-skin="fad"] .jb-who { margin-left: auto; padding: 4px 8px 3px; border: 1px solid rgba(var(--fd-holo-rgb), 0.6); border-radius: 0; background: transparent; color: var(--fd-blade); font: 600 0.62rem/1 var(--font-display); letter-spacing: 0.14em; }
+  html[data-skin="fad"] .jb-who.secret { border-color: var(--danger); color: var(--danger); }
+  html[data-skin="fad"] .jb-gen-text { padding: 2px 0; font-size: 0.96rem; color: var(--fd-ivory); }
+  html[data-skin="fad"] :is(.jb-lock.on, .jb-lock.on:hover:not(:disabled)) { background: color-mix(in srgb, var(--fd-bronze) 26%, var(--fd-panel)); border-color: var(--fd-bronze); color: var(--fd-gilt); }
+  html[data-skin="fad"] .jb-chip { border-radius: 0; border-color: var(--fd-bronze-dim); background: transparent; color: var(--fd-ivory); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+  html[data-skin="fad"] .jb-chip.on { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 22%, var(--fd-panel)); color: #fff; box-shadow: 0 0 12px -3px var(--fd-holo); }
+  html[data-skin="fad"] .jb-pay { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-well); }
+  html[data-skin="fad"] .jb-credits { color: var(--fd-gilt); font-family: var(--font-display); font-weight: 600; }
+  /* A scene on the table: a tablet lit along the top in holocron light. Its
+     trackers are wells, and the steps along a track are keys, lit as far as
+     the scene has gone. */
+  html[data-skin="fad"] .gm-scene-run {
+    gap: 10px; padding: 16px 18px 18px; border: 0; border-radius: 0; background: var(--fd-corners), var(--fd-panel);
+    box-shadow: inset 0 2px 0 var(--fd-holo), inset 0 18px 18px -18px var(--fd-holo), 0 0 0 1px rgba(var(--fd-holo-rgb), 0.14);
+  }
+  html[data-skin="fad"] .sc-run-name { font: 600 1.3rem/1.1 var(--font-title); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .sc-kind { padding: 4px 8px 3px; border: 1px solid rgba(var(--fd-holo-rgb), 0.6); border-radius: 0; background: transparent; color: var(--fd-blade); font: 600 0.64rem/1 var(--font-display); letter-spacing: 0.14em; }
+  html[data-skin="fad"] .sc-trk { padding: 10px 12px 12px; border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-well); }
+  html[data-skin="fad"] .sc-trk-label { font: 600 0.9rem/1.2 var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .sc-val { font: 600 1.8rem/1 var(--font-display); color: var(--fd-gilt); }
+  html[data-skin="fad"] .sc-step { border: 1px solid var(--fd-hair); border-radius: 0; padding: 5px 10px 4px; background: var(--fd-panel2); color: var(--fd-muted); font: 500 0.78rem/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
+  html[data-skin="fad"] .sc-step:hover { border-color: var(--fd-holo); color: var(--fd-ivory); }
+  html[data-skin="fad"] .sc-step.past { opacity: 1; border-color: rgba(var(--fd-holo-rgb), 0.45); background: color-mix(in srgb, var(--fd-holo) 10%, var(--fd-panel)); color: var(--fd-blade); }
+  html[data-skin="fad"] .sc-step.on { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 26%, var(--fd-panel)); color: #fff; box-shadow: 0 0 14px -3px var(--fd-holo); }
+  html[data-skin="fad"] .sc-run-what b { font: 600 1rem/1.2 var(--font-display); letter-spacing: 0.05em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .sc-run-what small { display: inline-block; margin: 0 8px 0 6px; padding: 3px 7px 2px; border: 1px solid var(--fd-bronze-dim); color: var(--fd-gilt); font: 600 0.62rem/1 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; }
+  html[data-skin="fad"] .sc-run-what span { color: var(--fd-muted); }
+  html[data-skin="fad"] :is(.sc-from, .sc-edit-steps > span) { color: var(--fd-muted); }
+  html[data-skin="fad"] .sc-call-row { background: var(--fd-well); }
+  html[data-skin="fad"] .sc-person { border-radius: 0; }
+  /* A fight: red. The round stands on a red stone; Hit is the red key and
+     Stun the blue. */
+  html[data-skin="fad"] .gm-roundbar { margin: 8px 0 10px; padding: 9px 12px 9px 16px; border: 0; background: color-mix(in srgb, var(--danger) 9%, var(--fd-panel)); box-shadow: inset 3px 0 0 var(--danger), inset 14px 0 14px -14px var(--danger); }
+  html[data-skin="fad"] .gm-round { padding: 6px 12px 5px; border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 24%, var(--fd-night)); color: #fff; font: 600 1rem/1 var(--font-title); letter-spacing: 0.14em; text-transform: uppercase; }
+  html[data-skin="fad"] .gm-rollall { font-size: 0.74rem; letter-spacing: 0.06em; color: var(--fd-muted); }
+  html[data-skin="fad"] .gm-last { border: 0; border-radius: 0; background: color-mix(in srgb, var(--fd-bronze) 14%, var(--fd-panel)); box-shadow: inset 3px 0 0 var(--fd-bronze); padding-left: 16px; color: var(--fd-ivory); }
+  html[data-skin="fad"] .gm-hit-btns [data-kind="wound"] { border-color: #FF8E86; background: color-mix(in srgb, #FF4A3D 30%, var(--fd-night)); color: #fff; box-shadow: none; }
+  html[data-skin="fad"] .gm-hit-btns [data-kind="wound"]:hover:not(:disabled) { background: color-mix(in srgb, #FF4A3D 48%, var(--fd-night)); border-color: #FFB3AC; color: #fff; }
+  html[data-skin="fad"] .gm-hit-btns [data-kind="stun"] { border-color: #7CC4FF; background: color-mix(in srgb, #4FA8FF 28%, var(--fd-night)); color: #fff; box-shadow: none; }
+  html[data-skin="fad"] .gm-hit-btns [data-kind="stun"]:hover:not(:disabled) { background: color-mix(in srgb, #4FA8FF 46%, var(--fd-night)); border-color: #BFE3FF; color: #fff; }
+  html[data-skin="fad"] .gm-card { border: 0; border-radius: 0; clip-path: none; background: var(--fd-corners-sm), var(--fd-panel2); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1); }
+  html[data-skin="fad"] .gm-card .pf-tag { border: 1px solid var(--fd-bronze-dim); border-radius: 0; padding: 4px 8px 3px; background: transparent; color: var(--fd-gilt); font: 600 0.62rem/1 var(--font-display); letter-spacing: 0.12em; }
+  html[data-skin="fad"] .gm-meter { font: 600 1.05rem/1 var(--font-display); color: var(--fd-ivory); }
+  html[data-skin="fad"] .gm-meter small { font: 400 0.62rem/1 var(--font-display); color: var(--fd-muted); }
+  html[data-skin="fad"] .gm-meter.out { color: var(--danger); }
+  html[data-skin="fad"] .gm-acted { border-radius: 0; }
+  html[data-skin="fad"] .gm-acted[aria-pressed="true"] { background: color-mix(in srgb, var(--fd-holo) 26%, var(--fd-panel)); border-color: var(--fd-holo); color: #fff; }
+  html[data-skin="fad"] .gm-foe:has(.gm-acted[aria-pressed="true"]) { box-shadow: inset 3px 0 0 var(--fd-holo), 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1); }
+  html[data-skin="fad"] .gm-face { border-radius: 50%; border-color: var(--fd-bronze); }
+  html[data-skin="fad"] :is(.gm-dice, .gm-name) { border-radius: 0; }
+  html[data-skin="fad"] .gm-send { border: 0; border-radius: 0; background: color-mix(in srgb, var(--fd-holo) 9%, var(--fd-panel)); box-shadow: inset 3px 0 0 var(--fd-holo); padding-left: 18px; }
+  html[data-skin="fad"] .gm-send-title { color: var(--fd-blade); font: 600 0.7rem/1.3 var(--font-display); letter-spacing: 0.16em; }
+  html[data-skin="fad"] .tb-page-title { font: 600 1.25rem/1.1 var(--font-title); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-ivory); }
+  /* Session notes: tabs over a writing stone. */
+  html[data-skin="fad"] .dr-tabs { border-bottom-color: var(--fd-bronze-dim); }
+  html[data-skin="fad"] .dr-pad-wrap { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-well); }
+  html[data-skin="fad"] .dr-tool { border: 1px solid var(--fd-hair); border-radius: 0; background: var(--fd-panel2); color: var(--fd-ivory); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  html[data-skin="fad"] .dr-tool.on { background: color-mix(in srgb, var(--fd-holo) 26%, var(--fd-panel)); border-color: var(--fd-holo); color: #fff; }
+
+  /* ── HoloNet: the council's projector ──────────────────────────────────
+     A bronze-cornered chamber. The log is the field of the projector: lines
+     of light over a dark well, rising from a row of emitters. Channels are
+     framed keys, lit when open. Their words stand on holocron light at the
+     left; yours on bronze at the right. A beacon in the corner keeps time. */
+  html[data-skin="fad"] .hn-page .hn-page-inner {
+    position: relative; height: min(680px, 72vh); padding: 20px 24px 22px; border: 0; border-radius: 0;
+    background: var(--fd-corners), var(--fd-panel); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.14), 0 26px 34px -26px #000;
+  }
+  html[data-skin="fad"] .hn-page .hn-page-inner::before {   /* the beacon */
+    content: ''; position: absolute; top: 26px; right: 28px; width: 9px; height: 9px; background: #fff; transform: rotate(45deg);
+    box-shadow: 0 0 6px 1px var(--fd-blade), 0 0 16px 4px var(--fd-holo); animation: fd-beacon 2.8s ease-in-out infinite;
+  }
+  @keyframes fd-beacon { 50% { opacity: 0.35; box-shadow: 0 0 3px var(--fd-holo); } }
+  html[data-skin="fad"] .hn-page .theme-modal-header { margin-bottom: 12px; padding: 0 40px 10px 0; border-bottom: 1px solid var(--fd-bronze-dim); }
+  html[data-skin="fad"] .hn-page .theme-modal-header h3 { font: 600 1.15rem/1.1 var(--font-title); letter-spacing: 0.18em; text-transform: uppercase; color: var(--fd-bronze); }
+  html[data-skin="fad"] .hn-threads { gap: 8px; padding-bottom: 6px; }
+  html[data-skin="fad"] .hn-thread {
+    border: 0; border-radius: 0; padding: 8px 14px 7px; background: var(--fd-corners-sm), var(--fd-well); color: var(--fd-muted);
+    font: 500 0.8rem/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  html[data-skin="fad"] .hn-thread:hover { color: var(--fd-ivory); background: var(--fd-corners-sm), var(--fd-rise); }
+  html[data-skin="fad"] .hn-thread.on { color: #fff; background: var(--fd-corners-sm), color-mix(in srgb, var(--fd-holo) 22%, var(--fd-panel)); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.55), 0 0 16px -4px var(--fd-holo); }
+  html[data-skin="fad"] .hn-thread.gone { opacity: 1; color: #838B9C; text-decoration: line-through; }
+  html[data-skin="fad"] .hn-new { border-radius: 0; background: var(--fd-holo); color: var(--fd-night); font-weight: 600; }
+  html[data-skin="fad"] .hn-about { color: var(--fd-muted); }
+  html[data-skin="fad"] .hn-as-pick, html[data-skin="fad"] .hn-as-pick > span { color: var(--fd-muted); letter-spacing: 0.08em; }
+  html[data-skin="fad"] .hn-log {
+    gap: 10px; padding: 14px; border: 0; border-bottom: 2px solid var(--fd-holo);
+    background: repeating-linear-gradient(0deg, rgba(var(--fd-holo-rgb), 0.05) 0 1px, transparent 1px 4px), linear-gradient(0deg, rgba(var(--fd-holo-rgb), 0.16), transparent 46%), var(--fd-well);
+    box-shadow: inset 0 0 0 1px rgba(var(--fd-holo-rgb), 0.18), 0 6px 18px -6px var(--fd-holo);
+  }
+  html[data-skin="fad"] .hn-msg { max-width: 82%; padding: 8px 12px 9px 14px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--fd-holo) 13%, var(--fd-panel)); box-shadow: inset 3px 0 0 var(--fd-holo); }
+  html[data-skin="fad"] .hn-msg.mine { padding: 8px 14px 9px 12px; background: color-mix(in srgb, var(--fd-bronze) 14%, var(--fd-panel)); box-shadow: inset -3px 0 0 var(--fd-bronze); }
+  html[data-skin="fad"] .hn-who { color: var(--fd-blade); font: 600 0.64rem/1.3 var(--font-display); letter-spacing: 0.16em; }
+  html[data-skin="fad"] .hn-msg.mine .hn-who { color: var(--fd-gilt); }
+  html[data-skin="fad"] .hn-who time { color: var(--fd-muted); letter-spacing: 0.04em; }
+  html[data-skin="fad"] .hn-text { color: var(--fd-ivory); font-size: 0.92rem; }
+  html[data-skin="fad"] .hn-log :is(.party-empty, .empty-state, p, .muted) { margin: auto; padding: 10px 16px; border: 0; background: var(--fd-panel); color: var(--fd-muted); letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.74rem; }
+  html[data-skin="fad"] .hn-send { position: relative; margin-top: 16px; }
+  html[data-skin="fad"] .hn-send::before {   /* the emitters */
+    content: ''; position: absolute; left: 12%; right: 12%; top: -11px; height: 5px; pointer-events: none;
+    background: radial-gradient(circle, #fff 0 1px, var(--fd-holo) 1.5px, transparent 2.6px) 0 0 / 22px 5px repeat-x; opacity: 0.85;
+  }
+
+  /* ── Bounties: a vision of the quarry ──────────────────────────────────
+     The puck on a job is a small holocron with the target's face in it. It
+     opens a projection: the face in holocron light under drifting lines, and
+     the terms on a bronze-cornered plate. */
+  html[data-skin="fad"] .jb-kind-b { border: 1px solid var(--fd-hair); border-radius: 0; background: var(--fd-well); color: var(--fd-muted); font-family: var(--font-display); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+  html[data-skin="fad"] .jb-kind-b + .jb-kind-b { border-left: 0; }
+  html[data-skin="fad"] .jb-kind-b:hover { color: var(--fd-ivory); background: var(--fd-rise); }
+  html[data-skin="fad"] .jb-kind-b.on { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 24%, var(--fd-panel)); color: #fff; box-shadow: inset 0 -2px 0 var(--fd-holo); }
+  html[data-skin="fad"] .jb-kind-b.on[data-kind="bounty"] { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 22%, var(--fd-panel)); box-shadow: inset 0 -2px 0 var(--danger); }
+  html[data-skin="fad"] :is(.jb-kind-note, .jb-target-note) { color: var(--fd-muted); }
+  html[data-skin="fad"] .pf-tag.jb-bounty-tag { border-color: var(--danger); color: var(--danger); background: transparent; }
+  html[data-skin="fad"] .job-bounty.job-gm { box-shadow: inset 3px 0 0 var(--danger), inset 12px 0 12px -12px var(--danger); }
+  html[data-skin="fad"] .bounty-puck {
+    width: 46px; height: 46px; padding: 9px; border: 0; border-radius: 0; overflow: visible; color: var(--fd-blade);
+    background: var(--fd-face) center / 100% 100% no-repeat; filter: drop-shadow(0 0 6px rgba(var(--fd-holo-rgb), 0.6));
+  }
+  html[data-skin="fad"] .bounty-puck img { border-radius: 50%; filter: grayscale(1) sepia(1) hue-rotate(175deg) saturate(2.2) brightness(1.1); }
+  html[data-skin="fad"][data-fd-side="dark"] .bounty-puck img, html[data-skin="fad"][data-fd-side="dark"] .bounty-holo-img img { filter: grayscale(1) sepia(1) hue-rotate(320deg) saturate(3) brightness(1.05); }
+  html[data-skin="fad"] .bounty-puck i { width: 34%; height: 34%; border-radius: 0; background: #fff; transform: rotate(45deg); box-shadow: 0 0 8px 2px var(--fd-holo); }
+  html[data-skin="fad"] .bounty-puck:hover { filter: drop-shadow(0 0 12px var(--fd-holo)); }
+  html[data-skin="fad"] .bounty-puck:focus-visible { outline: 2px solid var(--fd-holo); outline-offset: 3px; }
+  html[data-skin="fad"] .bounty-holo {
+    border: 0; border-radius: 0; overflow: visible; background: var(--fd-corners), var(--fd-panel);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.3), 0 0 44px -10px var(--fd-holo); animation: fd-open 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  html[data-skin="fad"] .bounty-holo-img { position: relative; margin: 14px 14px 0; width: auto; overflow: hidden; background: var(--fd-well); box-shadow: inset 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5); }
+  html[data-skin="fad"] .bounty-holo-img img { filter: grayscale(1) sepia(1) hue-rotate(175deg) saturate(2.2) brightness(1.1); }
+  html[data-skin="fad"] .bounty-holo-img::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(4, 10, 22, 0.42) 0 1px, transparent 1px 3px), linear-gradient(0deg, rgba(var(--fd-holo-rgb), 0.32), transparent 40%);
+  }
+  html[data-skin="fad"] .bounty-holo-img::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26%; z-index: 2; pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(var(--fd-holo-rgb), 0.3), transparent); animation: fd-scan 4.5s linear infinite;
+  }
+  @keyframes fd-scan { from { transform: translateY(-110%); } to { transform: translateY(420%); } }
+  html[data-skin="fad"] .bounty-holo-img.none { background: var(--fd-face) center / auto 76% no-repeat, var(--fd-well); aspect-ratio: 5 / 3; align-items: end; }
+  html[data-skin="fad"] .bounty-holo-img.none span { position: relative; z-index: 3; padding: 4px 10px; margin-bottom: 8px; background: var(--fd-well); color: var(--fd-muted); }
+  html[data-skin="fad"] .bounty-holo-plate { padding: 14px 18px 18px; }
+  html[data-skin="fad"] .bounty-holo-tag { color: var(--fd-bronze); font: 600 0.64rem/1.3 var(--font-display); letter-spacing: 0.24em; }
+  html[data-skin="fad"] .bounty-holo-tag b { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+  html[data-skin="fad"] .bounty-holo-name { font: 600 1.4rem/1.15 var(--font-title); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fd-ivory); text-shadow: 0 0 18px rgba(var(--fd-holo-rgb), 0.5); }
+  html[data-skin="fad"] .bounty-row { padding-left: 12px; box-shadow: inset 2px 0 0 var(--fd-bronze-dim); }
+  html[data-skin="fad"] .bounty-row dt { color: var(--fd-bronze); letter-spacing: 0.16em; }
+  html[data-skin="fad"] .bounty-row dd { color: var(--fd-ivory); }
+  html[data-skin="fad"] .bounty-row:first-child dd { font: 600 1.15rem/1.2 var(--font-display); color: var(--fd-gilt); }
+
+  /* ── Creation: the trials ──────────────────────────────────────────────
+     The build order is a column of lamps down the left: lit when a step is
+     done, burning white where you stand, dark where you have not been. The
+     choices are tablets; the one you chose is lit from within and its
+     corners close into a full frame. */
+  html[data-skin="fad"] body.create-mode #workbench { background-image: none; }
+  html[data-skin="fad"] #create-rail { background: var(--fd-well); border-right: 1px solid var(--fd-bronze-dim); }
+  html[data-skin="fad"] .rail-head { color: var(--fd-bronze); font: 600 0.72rem/1.3 var(--font-title); letter-spacing: 0.22em; }
+  html[data-skin="fad"] .rail-head-2 { border-top-color: var(--fd-hair); }
+  html[data-skin="fad"] .rail-step { border-left: 0; padding-left: 17px; color: var(--fd-muted); }
+  html[data-skin="fad"] .rail-t b { font: 600 0.76rem/1.3 var(--font-display); letter-spacing: 0.14em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .rail-t i { color: var(--fd-muted); }
+  html[data-skin="fad"] .rail-n { border: 1px solid var(--fd-bronze-dim); background: var(--fd-night); color: var(--fd-muted); font-family: var(--font-display); }
+  html[data-skin="fad"] .rail-step.done .rail-n { border-color: var(--fd-holo); color: var(--fd-blade); background: color-mix(in srgb, var(--fd-holo) 16%, var(--fd-night)); box-shadow: 0 0 8px -1px var(--fd-holo); }
+  html[data-skin="fad"] .rail-step.active { background: linear-gradient(90deg, rgba(var(--fd-holo-rgb), 0.2), transparent 85%); box-shadow: inset 3px 0 0 #fff, inset 8px 0 10px -4px var(--fd-holo); color: var(--fd-ivory); }
+  html[data-skin="fad"] .rail-step.active .rail-t b { color: #fff; }
+  html[data-skin="fad"] .rail-step.active .rail-t i { color: var(--fd-blade); }
+  html[data-skin="fad"] .rail-step.active .rail-n { border-color: #fff; border-radius: 0; background: #fff; color: var(--fd-night); transform: rotate(45deg) scale(0.86); box-shadow: 0 0 10px 2px var(--fd-holo); font-size: 0; }
+  html[data-skin="fad"] .rail-list .rail-step:not(:last-child)::after { left: 27.5px; background: var(--fd-hair); }
+  html[data-skin="fad"] .rail-list .rail-step.done:not(:last-child)::after { background: var(--fd-holo); box-shadow: 0 0 6px var(--fd-holo); }
+  html[data-skin="fad"] .rail-step:hover:not(.active, .locked) { background: var(--fd-rise); }
+  html[data-skin="fad"] .rail-step.locked { opacity: 1; }
+  html[data-skin="fad"] .rail-step.locked .rail-t b, html[data-skin="fad"] .rail-step.locked .rail-t i { color: #838B9C; }
+  html[data-skin="fad"] .rail-step.locked .rail-n { border-style: dashed; color: #838B9C; }
+  html[data-skin="fad"] .rail-step.lookup.active .rail-n { transform: rotate(45deg); }
+  html[data-skin="fad"] #create-draft { background: var(--fd-well); border-left: 1px solid var(--fd-bronze-dim); }
+  html[data-skin="fad"] .draft-head { color: var(--fd-bronze); font: 600 0.72rem/1.3 var(--font-title); letter-spacing: 0.22em; }
+  html[data-skin="fad"] .draft-name { font: 600 1.15rem/1.2 var(--font-title); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .draft-name.empty { font: italic 400 1rem/1.2 var(--font-display); text-transform: none; letter-spacing: 0; color: var(--fd-muted); }
+  html[data-skin="fad"] .draft-sub { color: var(--fd-muted); }
+  html[data-skin="fad"] :is(.draft-char, .draft-stat) { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel); }
+  html[data-skin="fad"] :is(.draft-char, .draft-stat) b { font-family: var(--font-display); font-weight: 600; color: var(--fd-ivory); }
+  html[data-skin="fad"] .draft-meter-top b { color: var(--fd-gilt); font-family: var(--font-display); font-weight: 600; }
+  html[data-skin="fad"] .draft-bar { height: 4px; border-radius: 0 2px 2px 0; overflow: visible; background: rgba(237, 232, 218, 0.16); }
+  html[data-skin="fad"] .draft-bar i { border-radius: 0 2px 2px 0; background: #fff; box-shadow: 0 0 5px 1px var(--fd-blade), 0 0 12px 2px var(--fd-holo); }
+  html[data-skin="fad"] .draft-meter.warn .draft-bar i { box-shadow: 0 0 5px 1px #FF9A90, 0 0 12px 2px #FF3B30; }
+  html[data-skin="fad"] .draft-count { border-radius: 0; background: var(--fd-holo); color: var(--fd-night); }
+  html[data-skin="fad"] .draft-todo-item { border-radius: 0; border-color: var(--fd-hair); background: var(--fd-panel); }
+  html[data-skin="fad"] #wizard-nav { background: var(--fd-night); border-top: 1px solid var(--fd-bronze-dim); box-shadow: 0 -14px 24px -14px #000; }
+
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card, .game-card) {
+    border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1);
+  }
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card, .game-card):hover { background: var(--fd-corners-sm), var(--fd-rise); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.45), 0 0 22px -8px var(--fd-holo); transform: none; }
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card, .game-card).selected {
+    background: radial-gradient(120% 80% at 50% 0%, rgba(var(--fd-holo-rgb), 0.26), transparent 70%), var(--fd-panel2);
+    box-shadow: 0 0 0 1px var(--fd-bronze), 0 0 0 3px var(--fd-night), 0 0 0 4px rgba(var(--fd-holo-rgb), 0.7), 0 0 30px -6px var(--fd-holo);
+  }
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card) h3, html[data-skin="fad"] .game-card > h2 { font: 600 1.06rem/1.2 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .game-card > h2 { font: 600 1.25rem/1.2 var(--font-title); letter-spacing: 0.1em; }
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card).selected h3, html[data-skin="fad"] .game-card.selected > h2 { color: #fff; text-shadow: 0 0 14px rgba(var(--fd-holo-rgb), 0.8); }
+  html[data-skin="fad"] :is(.species-card, .career-card, .spec-card).selected h3::before, html[data-skin="fad"] .game-card.selected > h2::before {
+    content: ''; display: inline-block; width: 8px; height: 8px; margin: 0 10px 2px 2px; background: #fff; transform: rotate(45deg); box-shadow: 0 0 8px 2px var(--fd-holo);
+  }
+  html[data-skin="fad"] .game-badge { border-radius: 0; border-color: var(--fd-bronze-dim); background: transparent; color: var(--fd-bronze); letter-spacing: 0.16em; }
+  html[data-skin="fad"] .char-pip { border: 0; border-radius: 0; background: var(--fd-well); box-shadow: inset 0 -2px 0 var(--fd-bronze-dim); }
+  html[data-skin="fad"] .char-pip abbr { color: var(--fd-muted); letter-spacing: 0.08em; }
+  html[data-skin="fad"] .char-pip strong { font-family: var(--font-display); font-weight: 600; color: var(--fd-ivory); }
+  html[data-skin="fad"] .sp-stats div { border-bottom-color: var(--fd-hair); }
+  html[data-skin="fad"] .form-section-title {
+    display: flex; align-items: center; gap: 10px; border: 0; padding: 0; color: var(--fd-bronze); font: 600 0.95rem/1.3 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  html[data-skin="fad"] .form-section-title::before { content: ''; flex: none; width: 7px; height: 7px; background: var(--fd-bronze); transform: rotate(45deg); }
+  html[data-skin="fad"] .form-section-title::after { content: ''; flex: 1; min-width: 20px; height: 1px; background: linear-gradient(90deg, var(--fd-bronze-dim), transparent); }
+  html[data-skin="fad"] body.create-mode #step-content .form-group:has(> .form-section-title) { padding: 18px 20px 20px; background: var(--fd-corners), var(--fd-panel); }
+  html[data-skin="fad"] :is(.oms-note, .sk-train-note, .craft-intro, .tt-how) { color: var(--fd-muted); }
+  html[data-skin="fad"] .oms-tile { border: 0; border-radius: 0; clip-path: none; background: var(--fd-corners-sm), var(--fd-panel2); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1); }
+  html[data-skin="fad"] .oms-tile:hover { background: var(--fd-corners-sm), var(--fd-rise); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.45); }
+  html[data-skin="fad"] .oms-tile.selected { background: radial-gradient(120% 90% at 50% 0%, rgba(var(--fd-holo-rgb), 0.28), transparent 70%), var(--fd-panel2); box-shadow: 0 0 0 1px var(--fd-bronze), 0 0 0 3px var(--fd-night), 0 0 0 4px rgba(var(--fd-holo-rgb), 0.7), 0 0 26px -6px var(--fd-holo); }
+  html[data-skin="fad"] .oms-tile.selected :is(.oms-tile-title, .oms-tile-sub, .oms-tile-bonus) { color: #fff; }
+  html[data-skin="fad"] .oms-tile-title { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.08em; color: var(--fd-ivory); }
+  html[data-skin="fad"] .oms-tile:is(.disabled, .locked, [disabled], [aria-disabled="true"]) { opacity: 1; background: var(--fd-well); box-shadow: inset 0 0 0 1px var(--fd-hair); }
+  html[data-skin="fad"] .oms-tile:is(.disabled, .locked, [disabled], [aria-disabled="true"]) :is(.oms-tile-title, .oms-tile-sub, .oms-tile-bonus) { color: #838B9C; }
+  html[data-skin="fad"] .morality-pair-card { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel2); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.1); }
+  html[data-skin="fad"] .morality-pair-card:hover { background: var(--fd-corners-sm), var(--fd-rise); box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.45); }
+  html[data-skin="fad"] .morality-pair-card.selected { background: linear-gradient(90deg, rgba(79, 168, 255, 0.24), transparent 46%, transparent 54%, rgba(255, 74, 61, 0.22)), var(--fd-panel2); box-shadow: 0 0 0 1px var(--fd-bronze), 0 0 0 3px var(--fd-night), 0 0 0 4px rgba(var(--fd-holo-rgb), 0.7), 0 0 26px -6px var(--fd-holo); }
+  html[data-skin="fad"] .arch-pill { border-radius: 0; border-color: var(--fd-bronze-dim); background: var(--fd-panel); color: var(--fd-ivory); font-family: var(--font-display); letter-spacing: 0.04em; }
+  html[data-skin="fad"] .arch-pill:hover { border-color: var(--fd-holo); }
+  html[data-skin="fad"] .arch-pill.active { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 24%, var(--fd-panel)); color: #fff; box-shadow: 0 0 12px -3px var(--fd-holo); }
+  html[data-skin="fad"] .arch-pill.active .arch-abbr { color: var(--fd-blade); }
+  html[data-skin="fad"] .char-row-adj { padding: 10px 14px 10px 18px; margin-bottom: 3px; }
+  html[data-skin="fad"] .char-row-adj label { font: 600 0.95rem/1.2 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-ivory); }
+  html[data-skin="fad"] .char-row-adj :is(.char-val, output, strong), html[data-skin="fad"] .char-value-display { font-family: var(--font-display); font-weight: 600; color: #fff; text-shadow: 0 0 12px rgba(var(--fd-holo-rgb), 0.7); }
+  html[data-skin="fad"] .char-adj-btn { border: 1px solid var(--fd-bronze-dim); border-radius: 0; background: var(--fd-panel); color: var(--fd-ivory); }
+  html[data-skin="fad"] .char-adj-btn:hover:not(:disabled) { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 22%, var(--fd-panel)); color: #fff; }
+  html[data-skin="fad"] .char-cost-hint { color: var(--fd-muted); }
+  html[data-skin="fad"] .derived-stat { border: 0; border-radius: 0; background: var(--fd-corners-sm), var(--fd-panel2); }
+  html[data-skin="fad"] .derived-stat .ds-value { font-family: var(--font-display); font-weight: 600; color: var(--fd-gilt); }
+  html[data-skin="fad"] .derived-stat .ds-label { color: var(--fd-muted); letter-spacing: 0.14em; }
+  html[data-skin="fad"] .derived-panel > h4 { color: var(--fd-bronze); font: 600 0.82rem/1.3 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase; }
+  html[data-skin="fad"] .alert-panel { border: 0; border-radius: 0; background: color-mix(in srgb, var(--danger) 9%, var(--fd-panel)); box-shadow: inset 3px 0 0 var(--danger), inset 14px 0 14px -14px var(--danger); }
+  html[data-skin="fad"] .alert-panel.alert-strain { background: color-mix(in srgb, #F5B95F 9%, var(--fd-panel)); box-shadow: inset 3px 0 0 #F5B95F, inset 14px 0 14px -14px #F5B95F; }
+  html[data-skin="fad"] .alert-panel.alert-strain .alert-head { color: #F5B95F; }
+  html[data-skin="fad"] .alert-panel p { color: var(--fd-ivory); }
+  html[data-skin="fad"] .skills-section { border: 0; border-radius: 0; padding: 16px 18px 18px; background: var(--fd-corners), var(--fd-panel); }
+  html[data-skin="fad"] .skills-section h3 { color: var(--fd-bronze); font: 600 0.92rem/1.3 var(--font-title); letter-spacing: 0.18em; text-transform: uppercase; }
+  html[data-skin="fad"] .skills-section h3 span { color: var(--fd-gilt); font-family: var(--font-display); letter-spacing: 0.06em; }
+  html[data-skin="fad"] .skills-section > p { color: var(--fd-muted); }
+  html[data-skin="fad"] .skill-pick-row { border: 0; border-radius: 0; background: var(--fd-panel2); box-shadow: inset 2px 0 0 var(--fd-bronze-dim), inset 0 -1px 0 var(--fd-hair); }
+  html[data-skin="fad"] .skill-pick-row:nth-child(even) { background: var(--fd-well); box-shadow: inset 2px 0 0 rgba(var(--fd-holo-rgb), 0.4), inset 0 -1px 0 var(--fd-hair); }
+  html[data-skin="fad"]:root .skill-pick-row:hover:not(.disabled, .granted) { background: var(--fd-rise); box-shadow: inset 2px 0 0 var(--fd-holo), inset 0 0 0 1px rgba(var(--fd-holo-rgb), 0.35); }
+  html[data-skin="fad"]:root .skill-pick-row:is(.selected, .rank2) { background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); box-shadow: inset 4px 0 0 #fff, inset 12px 0 12px -6px var(--fd-holo), inset 0 0 0 1px rgba(var(--fd-holo-rgb), 0.5); }
+  html[data-skin="fad"]:root .skill-pick-row.granted { background: color-mix(in srgb, var(--fd-bronze) 13%, var(--fd-panel)); box-shadow: inset 4px 0 0 var(--fd-bronze), inset 0 -1px 0 var(--fd-hair); }
+  html[data-skin="fad"]:root .skill-pick-row.disabled { opacity: 1; background: transparent; box-shadow: inset 0 0 0 1px var(--fd-hair); }
+  html[data-skin="fad"] .skill-pick-row.disabled :is(.skill-pick-name, .skill-pick-char) { color: #838B9C; }
+  html[data-skin="fad"] .skill-pick-check { border-radius: 0; border-color: var(--fd-bronze-dim); transform: rotate(45deg) scale(0.82); }
+  html[data-skin="fad"] .skill-pick-row:is(.selected, .rank2) .skill-pick-check { border-color: #fff; background: #fff; color: transparent; box-shadow: 0 0 8px 2px var(--fd-holo); }
+  html[data-skin="fad"] .skill-pick-row.granted .skill-pick-check { border-color: var(--fd-bronze); background: var(--fd-bronze); color: transparent; }
+  html[data-skin="fad"] .skill-pick-name { font-family: var(--font-display); font-weight: 500; color: var(--fd-ivory); }
+  html[data-skin="fad"] .skill-pick-char { color: var(--fd-muted); letter-spacing: 0.08em; }
+  html[data-skin="fad"] .skill-pick-rank { color: var(--fd-gilt); }
+
+  /* The galaxy chart and the table pages. */
+  html[data-skin="fad"] .gmap-wrap { padding: 8px; background: var(--fd-corners-sm), var(--fd-well); }
+  html[data-skin="fad"] .gmap-zoom button { border-radius: 0; border-color: var(--fd-bronze-dim); background: var(--fd-panel); color: var(--fd-ivory); }
+  html[data-skin="fad"] .gmap-zoom button:hover:not(:disabled) { border-color: var(--fd-holo); color: #fff; }
+  html[data-skin="fad"] .tb-page .tb-page-inner { border: 0; border-radius: 0; background: var(--fd-corners), var(--fd-panel); }
+  html[data-skin="fad"] .cloud-note { color: var(--fd-muted); }
+  html[data-skin="fad"] body.gm-mode #step-content :is(p.cloud-note, .cart-empty):not(.tb-page-inner *, .hn-inner *, .tb-tool *, .sheet-panel *) {
+    padding: 11px 14px 11px 20px; background: color-mix(in srgb, var(--fd-holo) 9%, var(--fd-panel)); color: var(--fd-ivory); box-shadow: inset 3px 0 0 var(--fd-holo), inset 14px 0 14px -14px var(--fd-holo);
+  }
+  html[data-skin="fad"] .notes-preview { border-radius: 0; border-color: var(--fd-hair); background: var(--fd-well); }
+  html[data-skin="fad"] .notes-preview i { color: var(--fd-muted); }
+
+  /* ── Phones ────────────────────────────────────────────────────────────
+     The Morality blades take a line of their own under their name, so they
+     keep their length. Page headings and the foot scale down. */
+  @media (max-width: 640px) {
+    html[data-skin="fad"] #fd-mor:not([hidden]) { grid-template-columns: minmax(0, 1fr); row-gap: 10px; padding-bottom: 20px; }
+    html[data-skin="fad"] .fd-mor-say { justify-content: center; }
+    html[data-skin="fad"] .fd-clash { width: 100%; box-sizing: border-box; padding: 0 4px; }
+    html[data-skin="fad"] .step-header > .fd-hsaber { left: 2%; right: 2%; --w: min(var(--saber-w), 56px); }
+    html[data-skin="fad"] .home-head > .fd-hsaber { left: 8%; right: 8%; }
+    html[data-skin="fad"] body.play-mode #step-content::after, html[data-skin="fad"] .home-inner::after { height: 130px; background-size: auto, auto 96px; letter-spacing: 0.3em; font-size: 0.62rem; }
+    html[data-skin="fad"] .home-inner::after { letter-spacing: 0.14em; white-space: normal; text-align: center; }
+    html[data-skin="fad"] .home-continue { padding: 18px 96px 18px 20px; }
+    html[data-skin="fad"] .home-continue em { right: 16px; width: 58px; height: 58px; margin-top: -29px; }
+    html[data-skin="fad"] .home-continue b { font-size: 1.45rem; }
+    html[data-skin="fad"]:root body .sheet-root > .char-strip, html[data-skin="fad"]:root .char-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 16px; }
+    html[data-skin="fad"] :is(.strip-cell-char, .char-box-value) { width: 78px; height: 78px; }
+    html[data-skin="fad"] .derived-strip:not(.stuck) { flex-wrap: wrap; }
+    html[data-skin="fad"] .derived-strip:not(.stuck) > .derived-cell { flex: 1 1 calc(33% - 8px); min-width: 0; }
+    html[data-skin="fad"] .derived-strip:not(.stuck) > .derived-cell:has(.track-btn) { flex: 1 1 calc(50% - 8px); }
+    html[data-skin="fad"] .hn-page .hn-page-inner { padding: 16px 14px 18px; }
+    html[data-skin="fad"] .moral-dark, html[data-skin="fad"] .moral-light { font-size: 0.56rem; letter-spacing: 0.12em; }
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html[data-skin="fad"] .fd-flare, html[data-skin="fad"] .fd-trk::after, html[data-skin="fad"] .theme-modal-inner,
+  html[data-skin="fad"] .derived-cell .track-bar, html[data-skin="fad"] .hn-page .hn-page-inner::before, html[data-skin="fad"] .bounty-holo, html[data-skin="fad"] .bounty-holo-img::after, html[data-skin="fad"] .ro-in, html[data-skin="fad"] body::after { animation: none !important; }
 }
 
 /* ── Nar Shaddaa skin ───────────────────────────────────────────────────────
