@@ -8373,23 +8373,20 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="eote"] .cart-section-title[data-aure]::after { color: var(--eo-dim); opacity: 0.45; }
   html[data-skin="eote"] .settings-section-label { color: var(--eo-dim); font-size: 0.78rem; letter-spacing: 0.16em; border-left: 4px solid var(--eo-must); padding-left: 8px; }
 
-  /* Characteristics: six bars of beskar. Rippled steel with the number
-     struck in and the game's emblem stamped in the corner. */
+  /* Characteristics: six bars of beskar, drawn by the user (damascus steel
+     with its own stamp). The bar keeps its own shape and the number is struck
+     on it, ringed pale so it reads over the dark grain. */
   html[data-skin="eote"] .char-strip { gap: 8px; padding: 0; border: 0; background: transparent; overflow: visible; clip-path: none; }
   html[data-skin="eote"] .char-strip > .derived-strip-label { background: var(--eo-plate); border: 0; }
   html[data-skin="eote"] .strip-cell { padding: 0; border: 0; }
   html[data-skin="eote"] :is(.strip-cell-char, .char-box-value) {
-    position: relative; display: grid; place-items: center; align-self: stretch; height: 58px; margin: 0 0 6px; border-radius: 3px;
-    font: 400 2.25rem/1 var(--font-poster); letter-spacing: 0.02em; color: #15181B; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cpath d='M0 5C10 0 20 10 40 5S70 0 80 5' fill='none' stroke='white' stroke-opacity='.4' stroke-width='1.2'/%3E%3Cpath d='M0 12C14 6 26 18 40 12S66 6 80 12' fill='none' stroke='black' stroke-opacity='.2' stroke-width='1.2'/%3E%3Cpath d='M0 17C10 13 30 21 40 17S70 13 80 17' fill='none' stroke='white' stroke-opacity='.22'/%3E%3C/svg%3E"),
-      linear-gradient(180deg, #CDD3D6, #A0A7AC 55%, #7F868B);
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.35), inset 2px 0 0 rgba(255, 255, 255, 0.25), inset -2px 0 0 rgba(0, 0, 0, 0.22), 0 2px 0 #000;
+    display: grid; place-items: center; align-self: center; width: 100%; max-width: 148px; aspect-ratio: 800 / 396; height: auto; margin: 0 auto 6px;
+    font: 400 2.25rem/1 var(--font-poster); letter-spacing: 0.02em; color: #12161A;
+    text-shadow: 0 0 2px #F2F5F5, 0 0 3px #F2F5F5, 0 0 6px #E4EAEB, 0 0 10px rgba(228, 234, 235, 0.9);
+    background: url("../icons/eote-ingot.svg") center / contain no-repeat;
+    filter: drop-shadow(0 2px 0 #000);
   }
-  html[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::after {
-    content: ''; position: absolute; right: 6px; bottom: 6px; width: 14px; height: 13px; background: rgba(0, 0, 0, 0.4); pointer-events: none;
-    -webkit-mask: url("../icons/eote-emblem.svg") center / contain no-repeat; mask: url("../icons/eote-emblem.svg") center / contain no-repeat;
-  }
+  html[data-skin="eote"] body.play-mode .sheet-root > .char-strip .strip-cell-char { font-size: 2rem; }
   html[data-skin="eote"] :is(.strip-cell-char, .char-box-value) .enh { color: inherit; }
   html[data-skin="eote"] .strip-cell-name { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--eo-bone); }
   html[data-skin="eote"] :is(.strip-cell-abbr, .char-box-label, .derived-box-label) { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; color: var(--eo-dim); }
@@ -9276,8 +9273,10 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html.vp-mobile[data-skin="eote"] #eo-ticker i:nth-child(1) { flex-basis: 60%; }
   html.vp-mobile[data-skin="eote"] #eo-ticker i:nth-child(2) { flex-basis: 25%; }
   html.vp-mobile[data-skin="eote"] #eo-ticker i:nth-child(3) { flex: 1; }
-  html.vp-mobile[data-skin="eote"] :is(.strip-cell-char, .char-box-value) { height: 46px; font-size: 1.6rem; }
-  html.vp-mobile[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::after { content: none; }   /* no room for the stamp */
+  html.vp-mobile[data-skin="eote"] :is(.strip-cell-char, .char-box-value) { font-size: 1.6rem; }
+  html.vp-mobile[data-skin="eote"] body.play-mode .sheet-root > .char-strip .strip-cell-char { font-size: 1.6rem; }
+  /* Six across leaves a bar too small to show its grain: three to a row. */
+  html.vp-mobile[data-skin="eote"] body .sheet-root > .char-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
   html.vp-mobile[data-skin="eote"] .derived-strip { gap: 4px; }
 
   @media (prefers-reduced-motion: reduce) {
