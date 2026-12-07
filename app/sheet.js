@@ -2021,6 +2021,13 @@ const Sheet = (() => {
     }
     return bits.join('; ');
   }
+  // An attack's automatic Advantage and the note that explains it, with the
+  // weapon's own share added: a Superior weapon gives one on every check.
+  function withWeaponAdv(w, adv, note) {
+    const n = Engine.weaponAutoAdvantage(w);
+    if (!n) return { adv, note };
+    return { adv: adv + n, note: [note, `${w.name} (Superior) +${n} automatic Advantage`].filter(Boolean).join('; ') };
+  }
 
   // Which Talents & Abilities tab is showing. A per-viewer preference rather
   // than character data, so it is remembered in this browser only; it falls
@@ -2257,8 +2264,8 @@ const Sheet = (() => {
       if (!sk && w.skill) sk = (SW.skills || []).find(s => s.name === w.skill);
       const cv = sk ? (chars[sk.characteristic.toLowerCase()] || 0) : 0, rk = sk ? (ranks[sk.key] || 0) : 0;
       const prof = Math.min(cv, rk), abil = Math.max(cv, rk) - prof;
-      const adv = sk ? ((d.skill_auto_advantage || {})[sk.key] || 0) : 0;
-      const note = sk ? gearRollNote(d, sk.key, sk.characteristic.toLowerCase()) : '';
+      const { adv, note } = withWeaponAdv(w, sk ? ((d.skill_auto_advantage || {})[sk.key] || 0) : 0,
+        sk ? gearRollNote(d, sk.key, sk.characteristic.toLowerCase()) : '');
       const nick = bag[k].nickname || w.name;
       const dmg = w.damage === '' || w.damage == null ? '' : (w.damageType === 'add' ? '+' + w.damage : '' + w.damage);
       return {
@@ -3421,8 +3428,8 @@ const Sheet = (() => {
       const charVal = sk ? (chars[sk.characteristic.toLowerCase()] || 0) : 0;
       const rk = sk ? (ranks[sk.key] || 0) : 0;
       const prof = Math.min(charVal, rk), abil = Math.max(charVal, rk) - prof;
-      const adv = sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0;
-      const note = sk ? gearRollNote(derived, sk.key, sk.characteristic.toLowerCase()) : '';
+      const { adv, note } = withWeaponAdv(w, sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0,
+        sk ? gearRollNote(derived, sk.key, sk.characteristic.toLowerCase()) : '');
       const quals = qualChips(w.qualities);
       const renamed = nick !== w.name ? `<span class="wpn-realname">${esc(w.name)}</span>` : '';
       const saber = !!(sk && sk.key === 'LTSABER');
@@ -3477,8 +3484,10 @@ const Sheet = (() => {
       const sameSkill = ia.sk && ib.sk && ia.sk.key === ib.sk.key;
       const penalty = sameSkill ? 1 : 2;   // +1 difficulty if same skill, +2 if different
       const usedSkill = (ia.rk <= ib.rk ? ia.sk : ib.sk) || ia.sk || ib.sk;
-      const dualAdv = usedSkill ? (((derived && derived.skill_auto_advantage) || {})[usedSkill.key] || 0) : 0;
-      const dualNote = usedSkill ? gearRollNote(derived, usedSkill.key, usedSkill.characteristic.toLowerCase()) : '';
+      // A Superior primary adds its Advantage: it is the weapon that strikes.
+      const { adv: dualAdv, note: dualNote } = withWeaponAdv(wa,
+        usedSkill ? (((derived && derived.skill_auto_advantage) || {})[usedSkill.key] || 0) : 0,
+        usedSkill ? gearRollNote(derived, usedSkill.key, usedSkill.characteristic.toLowerCase()) : '');
       const wMeta = w => `${esc(w.skill || '—')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '—'} &middot; ${esc(w.range || '—')}`;
       const wQuals = w => (w.qualities || []).length
         ? `<div class="dual-w-quals wpn-quals">${qualChips(w.qualities)}</div>` : '';
@@ -3508,8 +3517,8 @@ const Sheet = (() => {
       const charVal = sk ? (chars[cKey] || 0) : 0;
       const rk = sk ? (ranks[sk.key] || 0) : 0;
       const prof = Math.min(charVal, rk), abil = Math.max(charVal, rk) - prof;
-      const adv = sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0;
-      const note = sk ? gearRollNote(derived, sk.key, cKey) : '';
+      const { adv, note } = withWeaponAdv(w, sk ? (((derived && derived.skill_auto_advantage) || {})[sk.key] || 0) : 0,
+        sk ? gearRollNote(derived, sk.key, cKey) : '');
       const sub = [w.profileName ? 'Built-in ' + w.profileName : 'Built-in weapon', w.note].filter(Boolean).join('. ');
       const tg = cardToggle('wpn-implant:' + w.key + ':' + (w.profileName || ''), { inner: true });
       return `

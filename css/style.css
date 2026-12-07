@@ -3176,6 +3176,14 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .att-avail:last-child { border-bottom: none; }
 .att-avail-main { min-width: 0; flex: 1; }
 .att-avail-name { display: flex; align-items: center; gap: 7px; font-weight: 600; flex-wrap: wrap; }
+/* Remove sits at the end of a fitted attachment's heading, where Fit sits on
+   one still to be bought. */
+.att-fitted-head { flex-wrap: wrap; }
+.att-remove { margin-left: auto; }
+.att-odd { font-size: 0.72rem; color: var(--warning, var(--accent)); margin: 2px 0 4px; }
+.att-wait { opacity: 0.6; padding: 5px 0; }
+.att-wait-head, .att-other { font-size: 0.72rem; color: var(--muted); padding: 8px 0 2px; }
+.att-wait-head { text-transform: uppercase; letter-spacing: 0.06em; border-top: 1px solid var(--border); margin-top: 4px; }
 @media (max-width: 700px) {
   .att-avail { flex-direction: column; }
   .att-mod-acts { margin-left: 0; }

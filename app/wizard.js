@@ -9161,6 +9161,7 @@ const Wizard = (() => {
           saveState(); render();
         },
         attach: attachTo,
+        detach: detachFrom,
         modAction: (instKey, ai, mi, act) => {
           if (act === 'roll') rollModCheck(instKey, ai);
           else resolveMod(instKey, ai, mi, act);
@@ -9400,10 +9401,10 @@ const Wizard = (() => {
     const inst = state.customItems && state.customItems[instKey];
     const def = Engine.getAttachment(attKey);
     if (!inst || !def) return;
-    if (Engine.hardPointsFree(inst) < (def.hp || 0)) {
-      askNotice(`${inst.name} has ${Engine.hardPointsFree(inst)} hard point(s) free; ${def.name} needs ${def.hp}.`);
-      return;
-    }
+    // The picker only lists what can go on, but the rule is enforced here too
+    // so nothing reaches an item it was not made for by another route.
+    const why = Engine.attachmentBlock(inst.cat, inst, def);
+    if (why) { askNotice(`The ${def.name} cannot go on your ${inst.name}. ${why.text}`); return; }
     const price = def.buyable === false ? def.price : def.price;
     if (blockedByBudget(price)) return;
     const checkNote = def.installCheck
@@ -9418,6 +9419,42 @@ const Wizard = (() => {
       postLedger('buy', def.name + ' on ' + inst.name, -price);
       saveState(); render();
     });
+  }
+
+  // Taking an attachment off is the mirror of fitting it: the same panel, one
+  // press and one answer, and the hard points come straight back. The book
+  // gives no rule for the money, so the player says which it was: handed back
+  // for what it cost (a wrong pick, or a part kept to refit later), or sold
+  // used at the half price everything else in the app sells for. Components
+  // spent on its mods were used up either way and are never returned.
+  function detachFrom(instKey, attIdx) {
+    const inst = state.customItems && state.customItems[instKey];
+    const att = inst && (inst.attachments || [])[attIdx];
+    if (!att) return;
+    const def = Engine.getAttachment(att.key);
+    const name = def ? def.name : 'attachment';
+    const price = def && typeof def.price === 'number' ? def.price : 0;
+    const half = Math.floor(price / 2);
+    const hp = def ? (def.hp || 0) : 0;
+    const mods = Object.values(att.mods || {}).reduce((a, b) => a + b, 0);
+    const take = (amount, how) => () => {
+      inst.attachments.splice(attIdx, 1);
+      state.customItems[instKey] = Engine.rebuildInstance(inst);
+      Engine.setCustomItems(state.customItems);
+      Engine.setJuryRig(state);
+      state.creditsAdjustment = (state.creditsAdjustment || 0) + amount;
+      postLedger('sell', name + ' off ' + inst.name, amount, how);
+      saveState(); render();
+    };
+    askChoice(`Take the ${name} off your ${inst.name}? It frees ${hp} hard point${hp === 1 ? '' : 's'}.`
+      + `
+
+Hand it back for the ${fmtCr(price)} credits it cost, or sell it used for ${fmtCr(half)} credits.`
+      + (mods ? `
+
+The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' : 'come'} off with it. The credits spent on ${mods === 1 ? 'it' : 'them'} are not returned.` : ''),
+      [{ label: `Sell used +${fmtCr(half)}`, fn: take(half, 'sold used') },
+       { label: `Refund +${fmtCr(price)}`, fn: take(price, 'refunded'), primary: true }]);
   }
 
   // Seed the tray with the escalating Mechanics check for the next mod.

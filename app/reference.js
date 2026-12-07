@@ -565,8 +565,8 @@ const Reference = (() => {
         ${sub('Selling')}
         ${p('By the book, a Negotiation check gets a quarter of the price with one @SUCCESS@, half with two, and three-quarters with three or more.')}
         ${sub('Attachments')}
-        ${p('Weapons and armour have <strong>hard points</strong>. Each attachment uses some. Mods on an attachment are added with Mechanics checks.')}
-        ${app('The Market sells back at half price to keep things quick. The credit bar shows your balance; tap it for the full history.')}` },
+        ${p('Weapons and armour have <strong>hard points</strong>. Each attachment uses some, and each is made for certain kinds of weapon or armour: a bipod goes on a rifle, not a shield. Mods on an attachment are added with Mechanics checks.')}
+        ${app('The Market sells back at half price to keep things quick. The credit bar shows your balance; tap it for the full history. On the Gear page, an item\'s HP button lists only the attachments made for it; Remove takes one off again, frees its hard points, and asks whether it is refunded in full or sold used at half.')}` },
     { id: 'oms', group: 'character', title: 'Obligation, Duty & Morality', tags: 'obligation duty morality conflict session check d100 trigger paragon dark side contribution',
       body: `
         ${lead('Each game gives your character a tie to the wider story, checked every session.')}

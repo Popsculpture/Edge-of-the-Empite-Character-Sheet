@@ -550,6 +550,78 @@ const Engine = (() => {
     return Math.max(0, ((item && item.hp) || 0) - hardPointsUsed(item));
   }
 
+  // What an item counts as when an attachment asks what it can go on: its
+  // catalog categories, or for something built at the bench the categories
+  // its template stands for, widened by the narrow-implies-broad table (a
+  // heavy blaster rifle is also a heavy rifle and a rifle).
+  function attachKinds(item) {
+    const kinds = new Set((item && item.categories) || []);
+    if (item && item.crafted && item.templateKey) {
+      const found = craftTemplate(item.templateKey);
+      for (const c of ((found && found.template.fitsAs) || [])) kinds.add(c);
+      // Armor built Sealable covers the whole body and can be sealed.
+      if ((item.craftOptions || []).some(o => o.name === 'Sealable')) { kinds.add('Sealable'); kinds.add('Full Body'); }
+    }
+    const implies = (SW.attachmentKinds && SW.attachmentKinds.implies) || {};
+    for (const k of Array.from(kinds)) for (const more of (implies[k] || [])) kinds.add(more);
+    return kinds;
+  }
+  // Is this attachment made for this kind of item at all? Hard points and
+  // what is already fitted are a separate question (attachmentBlock).
+  function attachmentSuits(cat, item, def) {
+    if (!item || !def || def.cat !== cat) return false;
+    const kinds = attachKinds(item);
+    const cfg = SW.attachmentKinds || {};
+    if (cat === 'weapon') {
+      if (kinds.has('Shield') && !def.shields) return false;
+      if ((cfg.oneUse || []).some(k => kinds.has(k)) && def.on) return false;
+    }
+    if (!def.on) return true;
+    const key = item.baseKey || item.key;
+    const any = (list, has) => !list || list.some(has);
+    return def.on.some(c =>
+      any(c.skill, s => s === item.skillKey) &&
+      any(c.type, t => t === item.type) &&
+      any(c.key, k => k === key) &&
+      any(c.cat, k => kinds.has(k)) &&
+      (c.allCat || []).every(k => kinds.has(k)) &&
+      !(c.notCat || []).some(k => kinds.has(k)) &&
+      !(c.notType || []).includes(item.type) &&
+      !(c.notKey || []).includes(key));
+  }
+  // Why an attachment cannot go on this item right now, or null when it can.
+  //   kind   : not made for this sort of item
+  //   fitted : it is already on, and nothing goes on twice
+  //   slot   : another attachment holds the one spot it needs
+  //   hp     : not enough hard points left
+  function attachmentBlock(cat, item, def) {
+    if (!attachmentSuits(cat, item, def)) return { code: 'kind', text: 'Made for something else: ' + def.fits + '.' };
+    const fitted = ((item && item.attachments) || []).map(a => getAttachment(a.key)).filter(Boolean);
+    if (fitted.some(f => f.key === def.key)) return { code: 'fitted', text: 'Already fitted.' };
+    const rival = def.slot && fitted.find(f => f.slot === def.slot);
+    if (rival) {
+      const spot = ((SW.attachmentKinds && SW.attachmentKinds.slots) || {})[def.slot] || def.slot;
+      return { code: 'slot', text: `Only one ${spot}: the ${rival.name} is on.` };
+    }
+    const free = hardPointsFree(item);
+    if ((def.hp || 0) > free) {
+      return { code: 'hp', text: `Needs ${def.hp} hard point${def.hp === 1 ? '' : 's'}; ${free} free.` };
+    }
+    return null;
+  }
+  // The picker's three piles for one item: what can go on now, what suits it
+  // but has no room or no spot, and how many are made for something else.
+  function attachmentChoices(cat, item) {
+    const out = { fit: [], waiting: [], other: 0 };
+    for (const def of attachmentsFor(cat)) {
+      const why = attachmentBlock(cat, item, def);
+      if (!why) out.fit.push(def);
+      else if (why.code === 'kind') out.other++;
+      else if (why.code !== 'fitted') out.waiting.push({ def, why: why.text });
+    }
+    return out;
+  }
+
   // What a mod costs and rolls, given how many are already in that attachment
   // (EotE Core p.187). Gearhead halves the credits.
   function modCost(installedCount, gearheadRanks) {
@@ -597,11 +669,16 @@ const Engine = (() => {
     if (typeof ap.damage === 'number' && typeof item.damage === 'number') item.damage += ap.damage;
     if (typeof ap.crit === 'number' && typeof item.crit === 'number') item.crit = Math.max(1, item.crit + ap.crit);
     if (typeof ap.encumbrance === 'number') {
-      // Reductions floor at 1; something always weighs something.
+      // Reductions floor at 1 unless the modifier says otherwise; something
+      // always weighs something. A reduction never makes an item heavier, so
+      // one already at or under the floor is left alone.
+      const cur = item.encumbrance || 0;
+      const floor = typeof ap.encumbranceFloor === 'number' ? ap.encumbranceFloor : 1;
       item.encumbrance = ap.encumbrance < 0
-        ? Math.max(1, (item.encumbrance || 0) + ap.encumbrance)
-        : (item.encumbrance || 0) + ap.encumbrance;
+        ? Math.min(cur, Math.max(floor, cur + ap.encumbrance))
+        : cur + ap.encumbrance;
     }
+    if (typeof ap.soak === 'number' && typeof item.soak === 'number') item.soak += ap.soak;
     if (typeof ap.range === 'number') shiftRange(item, ap.range, ap.rangeFloor, ap.rangeMax);
     if (ap.grantTalent) {
       item.grantsTalents = item.grantsTalents || {};
@@ -628,6 +705,13 @@ const Engine = (() => {
         if (have.count <= 0) item.qualities = item.qualities.filter(q => q !== have);
       }
     }
+  }
+
+  // Automatic Advantage a weapon adds to every check made with it. Superior is
+  // the one quality that does (EotE Core p.157); its +1 damage is a number on
+  // the item, folded in where the quality is granted.
+  function weaponAutoAdvantage(weapon) {
+    return ((weapon && weapon.qualities) || []).some(q => q.key === 'SUPERIOR') ? 1 : 0;
   }
 
   // Rebuild an instance's stats from its base item plus everything bolted on.
@@ -2290,6 +2374,7 @@ const Engine = (() => {
     setCustomItems, setJuryRig, juryEntries, JURY_EFFECTS, baseItem,
     attachmentList, getAttachment, attachmentsFor,
     hardPointsUsed, hardPointsFree, modCost, rebuildInstance,
+    attachKinds, attachmentSuits, attachmentBlock, attachmentChoices, weaponAutoAdvantage,
     craftingCategories, craftCategory, craftTemplate, craftDirective, difficultyName, craftedItemFrom,
     applyCraftOptions,
     derive,

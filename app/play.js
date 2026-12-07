@@ -206,7 +206,11 @@ const Play = (() => {
       return `
         <div class="att-fitted">
           <div class="att-fitted-head"><strong>${esc(def.name)}</strong>
-            <span class="pf-tag">${def.hp} HP</span></div>
+            <span class="pf-tag">${def.hp} HP</span>
+            <button class="btn btn-secondary btn-sm att-remove" data-att-act="remove" data-ai="${ai}"
+              title="Take it off and get its hard point${def.hp === 1 ? '' : 's'} back">Remove</button></div>
+          ${Engine.attachmentSuits(cat, it, def) ? '' : `<div class="att-odd">Made for ${esc(def.fits.charAt(0).toLowerCase() + def.fits.slice(1))},
+            not this ${cat === 'armor' ? 'armor' : 'weapon'}. It stays until you remove it.</div>`}
           <div class="att-base">${esc(def.base)}</div>
           ${def.mods && def.mods.length
             ? `<div class="att-mod-cost">Next mod: ${Engine.difficultyName(cost.difficulty)} Mechanics, ${Sheet.CREDIT_ICON}${fmtCr(cost.credits)}</div>
@@ -219,8 +223,21 @@ const Play = (() => {
         </div>`;
     }).join('');
 
-    const avail = Engine.attachmentsFor(cat)
-      .filter(a => (a.hp || 0) <= free)
+    // Only what this item can take is offered. What suits it but has no room
+    // is listed without a button, so the player can see what removing
+    // something would open up; the rest is only counted.
+    const choices = Engine.attachmentChoices(cat, it);
+    const thing = cat === 'armor' ? 'armor' : 'weapon';
+    const waiting = choices.waiting.map(w => `
+        <div class="att-avail att-wait">
+          <div class="att-avail-main">
+            <div class="att-avail-name">${esc(w.def.name)}
+              ${w.def.restricted ? '<span class="r-badge">R</span>' : ''}
+              <span class="pf-tag">${w.def.hp} HP</span></div>
+            <div class="att-fits">${esc(w.why)}</div>
+          </div>
+        </div>`).join('');
+    const avail = choices.fit
       .map(a => `
         <div class="att-avail">
           <div class="att-avail-main">
@@ -245,8 +262,13 @@ const Play = (() => {
         ${fitted || '<div class="att-none">Nothing fitted yet.</div>'}
         ${juryPanelHtml(cat, key, it, api, state)}
         <details class="att-shop"${free > 0 ? ' open' : ''}>
-          <summary>Fit something (${Engine.attachmentsFor(cat).filter(a => (a.hp || 0) <= free).length} will fit)</summary>
-          ${avail || '<div class="att-none">No attachment fits in the remaining hard points.</div>'}
+          <summary>Fit something (${choices.fit.length} will fit)</summary>
+          ${avail || `<div class="att-none">${choices.waiting.length
+            ? 'Nothing more can go on as it stands. Remove something to make room.'
+            : `No attachment in the catalog is made for this kind of ${thing}.`}</div>`}
+          ${waiting ? `<div class="att-wait-head">Made for this ${thing}, but no room right now</div>${waiting}` : ''}
+          ${choices.other ? `<div class="att-other">${choices.other} other${choices.other === 1 ? ' is' : 's are'} made for
+            different kinds of ${thing} and ${choices.other === 1 ? 'is' : 'are'} not shown.</div>` : ''}
         </details>
       </div>`;
   }
@@ -616,6 +638,7 @@ const Play = (() => {
         const panel = att.closest('.att-panel');
         if (att.dataset.attAdd) api.attach(panel.dataset.attKey, att.dataset.attAdd);
         else if (att.dataset.attAct === 'close') api.openAttach(null, null);
+        else if (att.dataset.attAct === 'remove') api.detach(panel.dataset.attKey, +att.dataset.ai);
         else api.modAction(panel.dataset.attKey, +att.dataset.ai, +att.dataset.mi, att.dataset.attAct);
         return;
       }
