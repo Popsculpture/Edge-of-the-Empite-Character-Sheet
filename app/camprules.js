@@ -21,6 +21,7 @@ const CampRules = (() => {
     { key: 'jobs', name: 'Job Board', about: 'The jobs you post, on a tab of their own in each player\'s app.' },
     { key: 'map', name: 'Galaxy Map', about: 'Each character\'s map of the galaxy, with their jumps, their star logs and the points and pings you send from GM mode.' },
     { key: 'market', name: 'Open market', about: 'The whole catalogue in each player\'s Market. Switched off, they buy only from the shops you open to them.' },
+    { key: 'moralityPlus', name: '+ Morality', about: 'Characters with a Force rating track Morality alongside their Obligation or Duty.' },
   ];
   const RULES = [
     { key: 'passive', name: 'Passive checks', source: 'Edge of the Empire Core Rulebook, p. 322',

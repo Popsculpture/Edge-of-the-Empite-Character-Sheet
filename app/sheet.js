@@ -240,7 +240,7 @@ const Sheet = (() => {
   // Open or folded, per panel. The panels that fold by design (Destiny Pool,
   // Initiative, My turn, Medbay, Critical Injuries, the session checks)
   // start folded; the rest start open.
-  const FOLD_FIRST = new Set(['destiny', 'init', 'turn', 'medbay', 'crit', 'session']);
+  const FOLD_FIRST = new Set(['destiny', 'init', 'turn', 'medbay', 'crit', 'session', 'session-morality']);
   const isHudFold = id => FOLD_FIRST.has(id) || id.startsWith('hud:');
   let _hudFold = null;
   function hudFoldOpen(id) {
@@ -802,19 +802,32 @@ const Sheet = (() => {
         <div class="sheet-panel-title sess-title"><span>${title}</span>${rl('oms')}${table ? '<span class="tb-tag">Table</span>' : ''}<span class="sess-status">${status}</span>${tg.chev}</div>
         <div class="card-detail">${body}</div>
       </div>`;
-    if (mech === 'morality' && state.morality) {
-      const score = Math.max(0, Math.min(100, +state.morality.score || 50));
-      const conflict = state.conflict || 0;
-      const engaged = !!state.moralityEngaged;
-      const last = state.sess && state.sess.morality;
-      const zone = score >= 70 ? 'Light side paragon' : score <= 30 ? 'Fallen to the dark side' : 'Balanced';
-      const res = last ? `
+    if (mech === 'morality') return state.morality ? moralityPanel(state, wrap) : '';
+    // Tracked alongside: a second panel under the campaign's own check.
+    const extra = state.morality && Engine.moralityAlongside(state)
+      ? moralityPanel(state, (cls, title, status, inner) => {
+        const own = cardToggle('session-morality', { inner: true });
+        return `
+      <div class="sheet-panel sess-panel hud-fold ${cls}${own.cls}" style="grid-column:1/-1"${own.attrs}>
+        <div class="sheet-panel-title sess-title"><span>${title}</span>${rl('oms')}<span class="sess-status">${status}</span>${own.chev}</div>
+        <div class="card-detail">${inner}</div>
+      </div>`;
+      }) : '';
+    return checkPanel(state, mech, wrap) + extra;
+  }
+  function moralityPanel(state, wrap) {
+    const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+    const conflict = state.conflict || 0;
+    const engaged = !!state.moralityEngaged;
+    const last = state.sess && state.sess.morality;
+    const zone = score >= 70 ? 'Light side paragon' : score <= 30 ? 'Fallen to the dark side' : 'Balanced';
+    const res = last ? `
         <div class="sess-result${last.change < 0 ? ' hit' : last.change > 0 ? ' good' : ''}">
           <span class="sess-roll">${last.roll}</span>
           <div><b>Morality ${last.change > 0 ? 'rises' : last.change < 0 ? 'falls' : 'holds'}${last.change ? ' by ' + Math.abs(last.change) : ''}, to ${last.score}</b>
             <p>d10 rolled ${last.roll}, less ${last.conflict} Conflict${last.engaged ? ', doubled for engaging a triggered Morality' : ''}.</p></div>
         </div>` : '';
-      return wrap('sess-morality', 'Morality', `${score} &middot; Conflict ${conflict}`, `
+    return wrap('sess-morality', 'Morality', `${score} &middot; Conflict ${conflict}`, `
         <div class="moral-bar" role="img" aria-label="Morality ${score} of 100: ${zone}">
           <span class="moral-dark">Dark side</span><span class="moral-light">Paragon</span>
           <span class="moral-mark" style="left:${score}%"></span>
@@ -830,7 +843,8 @@ const Sheet = (() => {
         </div>
         ${res}
         <div class="crit-note">Conflict comes from dark side results used for Force points (1 each), and from acts the GM rules against your code. At the end of the session roll d10 and subtract it: what is left raises Morality, a shortfall lowers it.</div>`);
-    }
+  }
+  function checkPanel(state, mech, wrap) {
     if (mech !== 'obligation' && mech !== 'duty') return '';
     const T = tableNow();
     if (T) return tableSessionHtml(state, mech, T, (c, t, st, b) => wrap(c, t, st, b, true));
@@ -1511,6 +1525,23 @@ const Sheet = (() => {
   }
   function omsBlock(state) {
     const mech = Engine.activeMechanic(state);
+    const own = mechanicBlock(state, mech);
+    return state.morality && Engine.moralityAlongside(state) ? own + moralityBlock(state) : own;
+  }
+  function moralityBlock(state) {
+    const { strength, weakness } = state.morality;
+    const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+    return `
+        <div class="sheet-panel" style="grid-column:1/-1">
+          <div class="sheet-panel-title">Morality ${rl('oms')}</div>
+          <div class="sheet-oms-type">${strength || weakness ? `${esc(strength || '?')} / ${esc(weakness || '?')}` : 'No emotional pair yet'} <span class="sheet-oms-mag">(Score ${score})</span></div>
+          <div class="moral-bar" role="img" aria-label="Morality ${score} of 100">
+            <span class="moral-dark">Dark side</span><span class="moral-light">Paragon</span>
+            <span class="moral-mark" style="left:${score}%"></span>
+          </div>
+        </div>`;
+  }
+  function mechanicBlock(state, mech) {
     if (mech === 'obligation') {
       if (!state.obligation.type) return '';
       // Opens and closes like Notes: closed, the title, the posting and a
@@ -1537,19 +1568,7 @@ const Sheet = (() => {
         </div>`;
     }
     if (mech === 'morality') {
-      if (!state.morality.strength && !state.morality.weakness) return '';
-      return `
-        <div class="sheet-panel" style="grid-column:1/-1">
-          <div class="sheet-panel-title">Morality ${rl('oms')}</div>
-          <div class="sheet-oms-type">${esc(state.morality.strength || '?')} / ${esc(state.morality.weakness || '?')} <span class="sheet-oms-mag">(Score ${state.morality.score})</span></div>
-          ${(() => {
-            const score = Math.max(0, Math.min(100, +state.morality.score || 50));
-            return `<div class="moral-bar" role="img" aria-label="Morality ${score} of 100">
-              <span class="moral-dark">Dark side</span><span class="moral-light">Paragon</span>
-              <span class="moral-mark" style="left:${score}%"></span>
-            </div>`;
-          })()}
-        </div>`;
+      return state.morality.strength || state.morality.weakness ? moralityBlock(state) : '';
     }
     return '';
   }
@@ -3871,9 +3890,11 @@ const Sheet = (() => {
       if (state.morality.weakness) parts.push(`Weakness: <strong>${esc(state.morality.weakness)}</strong>`);
       parts.push(`Morality: <strong>${state.morality.score}</strong>`);
     }
-    // A Force and Destiny character on a non-Morality mechanic still tracks Morality.
-    if (state.game === 'fad' && mech !== 'morality' && (state.morality.strength || state.morality.weakness)) {
-      parts.push(`Morality: <strong>${state.morality.score}</strong> (${esc(state.morality.strength || '?')} / ${esc(state.morality.weakness || '?')})`);
+    // Morality tracked alongside another mechanic, or recorded by a Force and
+    // Destiny character.
+    if (mech !== 'morality' && (Engine.moralityAlongside(state) || state.game === 'fad' && (state.morality.strength || state.morality.weakness))) {
+      const pair = state.morality.strength || state.morality.weakness ? ` (${esc(state.morality.strength || '?')} / ${esc(state.morality.weakness || '?')})` : '';
+      parts.push(`Morality: <strong>${state.morality.score}</strong>${pair}`);
     }
     return parts.join('<br>');
   }

@@ -96,6 +96,22 @@ test('each game line uses its own mechanic unless the character overrides it', (
   assert.equal(E.activeMechanic({ game: 'fad', mechanic: 'obligation' }), 'obligation');
 });
 
+test('+ Morality runs alongside Obligation only with a Force rating', () => {
+  assert.equal(E.usesMorality({ game: 'fad' }), true);
+  const plain = makeCharacter(app);
+  assert.equal(E.canAddMorality(plain), false);
+  assert.equal(E.usesMorality(plain), false);
+  const forceful = makeCharacter(app, { specKey: 'force_sensitive_emergent' });
+  assert.equal(E.usesMorality(forceful), true, 'on by default');
+  assert.equal(E.activeMechanic(forceful), 'obligation');
+  forceful.moralityOn = false;
+  assert.equal(E.usesMorality(forceful), false, 'the player can switch it off');
+  forceful.moralityOn = true;
+  E.setMoralityRule(() => false);
+  assert.equal(E.usesMorality(forceful), false, 'and so can the GM');
+  E.setMoralityRule(() => true);
+});
+
 test('skill display names resolve to keys despite punctuation and wiki markup', () => {
   assert.equal(E.nameToKey('Astrogation'), 'ASTRO');
   assert.equal(E.nameToKey('Piloting (Space)'), 'PILOTSP');

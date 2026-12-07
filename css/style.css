@@ -8575,8 +8575,11 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     background: repeating-linear-gradient(90deg, transparent 0, transparent calc(100% / var(--n) - var(--gap)), var(--slot) calc(100% / var(--n) - var(--gap)), var(--slot) calc(100% / var(--n)));
   }
   html[data-skin="eote"] .derived-strip.stuck .derived-cell:has([data-track="woundCur"], [data-track="strainCur"]) .track-bar.track-segs { --pad: 2px; }
-  html[data-skin="eote"] .derived-cell :is(.track-btn, .force-roll, .force-committed button) { background: var(--t); border-color: var(--t); color: var(--c); box-shadow: none; }
-  html[data-skin="eote"] .derived-cell :is(.track-btn, .force-roll, .force-committed button):hover:not(:disabled) { background: #000; border-color: #000; color: var(--c); }
+  html[data-skin="eote"] .derived-cell :is(.track-btn, .force-committed button) { background: var(--t); border-color: var(--t); color: var(--c); box-shadow: none; }
+  html[data-skin="eote"] .derived-cell :is(.track-btn, .force-committed button):hover:not(:disabled) { background: #000; border-color: #000; color: var(--c); }
+  /* The Force die is its own shape: no key behind it, the tile shows round it. */
+  html[data-skin="eote"] .derived-cell .force-roll { background: transparent; }
+  html[data-skin="eote"] .derived-cell .force-roll .roll-icon { filter: drop-shadow(0 0 1px var(--t)) drop-shadow(0 0 1px var(--t)); }
   html[data-skin="eote"] .derived-cell:has(.derived-cell-val.over) :is(.track-btn, .track-btn:hover:not(:disabled)) { background: var(--c); border-color: var(--c); color: #0b0907; }
   /* Blaster burns (data-eo-hurt, set by EoSkin): one on the wounds tile once
      you are hit, more in the top bar as it gets worse. They sit on the

@@ -686,7 +686,7 @@ const Wizard = (() => {
       try {
         const mode = _home ? 'home' : getPlayMode();
         if ((mode !== 'play' && mode !== 'creation') || !state) return null;
-        if (Engine.activeMechanic(state) !== 'morality' || !state.morality) return null;
+        if (!Engine.usesMorality(state) || !state.morality) return null;
         return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), play: mode === 'play' };
       } catch (e) { return null; }
     }
@@ -1270,6 +1270,7 @@ const Wizard = (() => {
     return raw || seen[id] ? CampRules.tidy(raw || seen[id]) : null;
   }
   const featureOn = key => { const r = campRules(); return !r || r.features[key] !== false; };
+  Engine.setMoralityRule(() => featureOn('moralityPlus'));
   function setPlayMode(mode) {
     _home = false;   // choosing a mode always leaves Home
     _tabHist = [];   // Back does not cross into another mode's tabs
@@ -1385,7 +1386,7 @@ const Wizard = (() => {
   function trackSettings() {
     const open = _sbTrackOpen;
     _sbTrackOpen = false;
-    if (!hasCharacter() || Engine.activeMechanic(state) !== 'morality' || !state.morality) return null;
+    if (!hasCharacter() || !Engine.usesMorality(state) || !state.morality) return null;
     return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), open, hidden: document.documentElement.dataset.skin !== 'fad' };
   }
   function openThemePanel() {
@@ -1450,6 +1451,8 @@ const Wizard = (() => {
             <button class="btn btn-secondary btn-sm roster-full" data-settings-act="manage">Manage Characters</button>
             <button class="btn btn-primary btn-sm roster-full" data-settings-act="new">New Character</button>
           </div>
+          ${hasCharacter() && Engine.canAddMorality(state)
+            ? `<div class="settings-section-label">This character</div>${moralityRow()}` : ''}
           <div class="settings-section-label">Mode</div>
           <div class="view-toggle" id="mode-toggle">
             <button class="view-mode-btn${playMode === 'home' ? ' active' : ''}" data-mode="home">Home</button>
@@ -1562,6 +1565,13 @@ const Wizard = (() => {
         modal.querySelectorAll('[data-ar-row]').forEach(el => { el.hidden = !aor; });
         const fad = THEMES[resolveTheme(sw.dataset.theme)].skin === 'fad';
         modal.querySelectorAll('[data-fd-row]').forEach(el => { el.hidden = !fad; });
+      }
+      const mo = e.target.closest('[data-morality-on]');
+      if (mo) {
+        flipMorality();
+        Sabers.setOn(mo, state.moralityOn);
+        render();
+        return;
       }
       const nb = e.target.closest('[data-neon-level]');
       if (nb) { setNeon(nb.dataset.neonLevel); return; }
@@ -1738,6 +1748,7 @@ const Wizard = (() => {
       campaign:           '', // the campaign this character plays in (its id), or ''
       conflict:           0,  // Conflict earned this session (Morality)
       moralityEngaged:    false, // this session's triggered Morality was engaged (doubles the change)
+      moralityOn:         true,  // + Morality alongside Obligation or Duty (needs a Force rating)
       init:               null,  // { round, cur, slots[] }: the fight's initiative order (HUD)
     };
   }
@@ -1832,6 +1843,7 @@ const Wizard = (() => {
         fx: (Array.isArray(x.fx) ? x.fx : []).filter(l => typeof l === 'string').slice(0, 6).map(l => l.slice(0, 300)) }))
       .slice(-12);
     s.moralityEngaged = !!s.moralityEngaged;
+    s.moralityOn = s.moralityOn !== false;
     if (typeof s.portrait !== 'string' || (s.portrait && !/^data:image\/(jpeg|png|webp);base64,/.test(s.portrait))) s.portrait = '';
     if (!Array.isArray(s.extraSpecKeys)) s.extraSpecKeys = [];
     if (!s.specSkillChoices || typeof s.specSkillChoices !== 'object') s.specSkillChoices = {};
@@ -4734,21 +4746,38 @@ const Wizard = (() => {
     const pills = Object.keys(MECH_META).map(m =>
       `<span class="arch-pill${m === active ? ' active' : ''}" data-mech="${m}">${MECH_META[m].label}${m === native ? ' <em style="font-style:normal;opacity:0.65">(default)</em>' : ''}</span>`
     ).join('');
+    const plus = Engine.canAddMorality(state);
     host.innerHTML = `
       <div class="form-group" style="margin-top:8px;max-width:760px">
         <div class="form-section-title">Campaign Mechanic</div>
         <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Your line uses <strong>${MECH_META[native].label}</strong> by default. For a mixed-line party that wants everyone on one mechanic, choose a different one here.${active !== native ? ` This character will use the <strong>${MECH_META[active].label}</strong> rules for session events and the starting-resource tradeoff.` : ''}</p>
-        <div class="arch-pills" id="mech-pills">${pills}</div>
-        ${state.game === 'fad' && active !== 'morality'
-          ? `<p style="margin:10px 0 0;font-size:0.78rem;color:var(--muted)">As a Force and Destiny character you can still record a Morality (light/dark and Conflict) on the next step; it just will not drive your starting XP.</p>`
-          : ''}
+        <div class="arch-pills" id="mech-pills">${pills}${plus ? moralityPill() : ''}</div>
+        ${plus ? `<p style="margin:10px 0 0;font-size:0.78rem;color:var(--muted)">You have a Force rating, so + Morality runs alongside your ${MECH_META[active].label}.</p>` : ''}
       </div>`;
     $('#mech-pills').addEventListener('click', e => {
       const pill = e.target.closest('.arch-pill');
       if (!pill) return;
+      if (pill.matches('[data-morality-on]')) { flipMorality(); render(); return; }
       state.mechanic = pill.dataset.mech === native ? null : pill.dataset.mech;   // store null when it matches native
       saveState(); render();
     });
+  }
+  // "+ Morality" (Engine.canAddMorality): a pill in Creation, a switch in
+  // Settings.
+  function moralityPill() {
+    return `<span class="arch-pill${state.moralityOn !== false ? ' active' : ''}" data-morality-on role="button" tabindex="0" aria-pressed="${state.moralityOn !== false}">+ Morality</span>`;
+  }
+  function moralityRow() {
+    return `
+          <div class="fx-row">
+            <div class="fx-row-text"><span class="fx-row-name">+ Morality</span><span class="fx-row-note">Runs alongside your Obligation or Duty, for a character with a Force rating</span></div>
+            ${Sabers.switchHtml(state, { on: state.moralityOn !== false, label: '+ Morality', attrs: 'data-morality-on' })}
+          </div>`;
+  }
+  function flipMorality() {
+    state.moralityOn = state.moralityOn === false;
+    Sound.play(Sabers.flipSound(state.moralityOn));
+    saveState();
   }
 
   // ── Species ability parser ────────────────────────────────────────────────
@@ -5751,12 +5780,19 @@ const Wizard = (() => {
       renderMorality(c, true);
     }
 
-    // A Force and Destiny character running a different campaign mechanic can still
-    // track Morality (light/dark standing + Conflict); it does not affect starting XP.
-    if (state.game === 'fad' && mech !== 'morality') {
-      const extra = document.createElement('div');
-      c.appendChild(extra);
-      renderMorality(extra, false);
+    // A Force-rated character has + Morality alongside; it does not change
+    // starting XP.
+    if (Engine.canAddMorality(state)) {
+      const add = document.createElement('div');
+      add.className = 'form-group';
+      add.innerHTML = `<div class="arch-pills">${moralityPill()}</div>`;
+      add.querySelector('[data-morality-on]').addEventListener('click', () => { flipMorality(); render(); });
+      c.appendChild(add);
+      if (state.moralityOn !== false) {
+        const extra = document.createElement('div');
+        c.appendChild(extra);
+        renderMorality(extra, false);
+      }
     }
   }
 
@@ -5776,8 +5812,8 @@ const Wizard = (() => {
           <h2>Choose Your Morality</h2>
           <p>Every Force and Destiny character has a Morality score, from the dark side at 0 to the light at 100. It starts at 50 and moves at the end of each session, depending on how much Conflict the character earned.</p>
         </div>`
-      : `<div class="form-section-title" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--border)">Force Morality <span style="font-weight:400;color:var(--muted);font-size:0.85em">(optional)</span></div>
-         <p style="margin:4px 0 14px;font-size:0.82rem;color:var(--muted)">You are running on the ${otherMech} mechanic, but as a Force user you can still track light/dark standing and Conflict here. This does not change your starting XP.</p>`;
+      : `<div class="form-section-title" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--border)">Force Morality</div>
+         <p style="margin:4px 0 14px;font-size:0.82rem;color:var(--muted)">You are running on the ${otherMech} mechanic, but you can track Morality alongside it: light and dark side standing and Conflict. This does not change your starting XP.</p>`;
     // One of the book's five options (or none) when Morality is the campaign
     // mechanic; just the standing when it is tracked on the side.
     const opt = typeof state.morality.option === 'string' ? state.morality.option
@@ -6218,7 +6254,7 @@ const Wizard = (() => {
     const held = rating - free;
     const bal = d.xp_remaining;
     const shown = filter === 'mine' ? powers.filter(p => ownedKeys.includes(p.key)) : powers;
-    const fad = state.game === 'fad' || Engine.activeMechanic(state) === 'morality';
+    const fad = state.game === 'fad' || Engine.usesMorality(state);
 
     const cards = shown.map(p => {
       const owned = ownedKeys.includes(p.key);
@@ -11369,7 +11405,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       shopsWas = shopsNow;
       // The campaign switched a tab on or off: the strip changes, and a tab
       // that went away gives way to the HUD.
-      const tabsNow = getPlayMode() === 'play' ? playIds().join() : '';
+      const tabsNow = getPlayMode() === 'play' ? playIds().join() + featureOn('moralityPlus') : '';
       const tabsMoved = tabsNow !== tabsWas;
       tabsWas = tabsNow;
       if (tabsMoved && getPlayMode() === 'play') { ensurePlayStepValid(); render(); }
@@ -13606,7 +13642,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       state.morality.score = Math.max(0, Math.min(100, before + change));
       s.morality = { roll, conflict, engaged, change: state.morality.score - before, score: state.morality.score };
       // The roll that carries a character to either side opens that side's blade.
-      const earned = Engine.activeMechanic(state) === 'morality' ? Sabers.unlock(state, state.morality.score) : '';
+      const earned = Engine.usesMorality(state) ? Sabers.unlock(state, state.morality.score) : '';
       if (earned) setTimeout(() => announceBlade(earned), 900);
       state.conflict = 0;
       state.moralityEngaged = false;

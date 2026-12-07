@@ -172,7 +172,7 @@ const ForcePlan = (() => {
     const bandM = String(power.baseText || '').match(/\b(engaged|short|medium|long|extreme) range\b/);
     const rating = (d && d.force_rating) || 0;
     const free = d && d.force_available != null ? d.force_available : rating;
-    const fad = !!(state && (state.game === 'fad' || state.mechanic === 'morality'));
+    const fad = !!(state && (state.game === 'fad' || state.mechanic === 'morality' || typeof Engine !== 'undefined' && Engine.moralityAlongside(state)));
     return {
       key: power.key, name: power.name, rating, free, fad, sides, side,
       base: mk('base', side || 'Basic power', tx(power.baseText), -1),

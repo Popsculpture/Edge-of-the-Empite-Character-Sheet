@@ -1158,6 +1158,23 @@ const Engine = (() => {
   function activeMechanic(state) {
     return (state && state.mechanic) || NATIVE_MECHANIC[state && state.game] || 'obligation';
   }
+  // "+ Morality": a character with a Force rating runs Morality alongside
+  // Obligation or Duty, unless the player switches it off (state.moralityOn
+  // false) or the campaign's GM does (setMoralityRule; wizard.js).
+  let moralityRule = () => true;
+  const setMoralityRule = fn => { moralityRule = fn; };
+  function canAddMorality(state) {
+    if (!state || activeMechanic(state) === 'morality' || !moralityRule(state)) return false;
+    const d = derive(state);
+    return !!(d && d.force_sensitive);
+  }
+  function moralityAlongside(state) {
+    return !!state && state.moralityOn !== false && canAddMorality(state);
+  }
+  // Morality is in play as the campaign mechanic, or added alongside it.
+  function usesMorality(state) {
+    return !!state && (activeMechanic(state) === 'morality' || moralityAlongside(state));
+  }
 
   // Get spec bonus skill keys (converting display names to keys)
 
@@ -2360,7 +2377,7 @@ const Engine = (() => {
     mergedLine, mergedEquipment, mergedFleet,
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
     careerSkillPickCount, careerSkillPickPool,
-    creditBonusFor, activeMechanic,
+    creditBonusFor, activeMechanic, usesMorality, canAddMorality, moralityAlongside, setMoralityRule,
     specBonusSkillKeys, specSkillChoice,
     ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent,
     treeTalentNames, isRankedTalent, talentAutoOwned, talentXpSpent, dedicationNodes,
