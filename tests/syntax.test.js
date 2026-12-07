@@ -16,3 +16,19 @@ test('every app and data script parses', () => {
     }
   }
 });
+
+// House style: no en or em dashes anywhere the app shows or stores text. The
+// characters are built here so this file does not contain them either.
+test('no en or em dashes in the app, its data or its styles', () => {
+  const bad = new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']|&[mn]dash;|' + '\\u201[34]', 'i');
+  const root = path.join(__dirname, '..');
+  const files = ['index.html'];
+  for (const dir of ['app', 'data', 'css']) {
+    for (const f of fs.readdirSync(path.join(root, dir))) if (/\.(js|json|css)$/.test(f)) files.push(dir + '/' + f);
+  }
+  const off = [];
+  for (const f of files) {
+    fs.readFileSync(path.join(root, f), 'utf8').split('\n').forEach((line, i) => { if (bad.test(line)) off.push(`${f}:${i + 1}`); });
+  }
+  assert.deepEqual(off, []);
+});

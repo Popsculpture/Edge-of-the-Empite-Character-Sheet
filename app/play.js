@@ -27,7 +27,7 @@ const Play = (() => {
   }
   function dmgDisplay(w) {
     if (w.damageText) return w.damageText;
-    if (w.damage === '' || w.damage === null || w.damage === undefined) return '—';
+    if (w.damage === '' || w.damage === null || w.damage === undefined) return '-';
     return w.damageType === 'add' ? '+' + w.damage : '' + w.damage;
   }
 
@@ -63,9 +63,9 @@ const Play = (() => {
         `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('');
       return `
         ${statChip('Dmg', dmgDisplay(it))}
-        ${statChip('Crit', it.crit ?? '—')}
-        ${statChip('Range', it.range || '—')}
-        ${statChip('Enc', it.encumbrance ?? '—')}
+        ${statChip('Crit', it.crit ?? '-')}
+        ${statChip('Range', it.range || '-')}
+        ${statChip('Enc', it.encumbrance ?? '-')}
         <span class="eq-skill">${esc(it.skill || '')}</span>
         ${quals ? `<div class="eq-quals">${quals}</div>` : ''}`;
     }
@@ -77,11 +77,11 @@ const Play = (() => {
       return `
         ${statChip('Soak', '+' + (it.soak ?? 0))}
         ${statChip('Def', '+' + (it.defense ?? 0))}
-        ${statChip('Enc', it.encumbrance ?? '—')}
+        ${statChip('Enc', it.encumbrance ?? '-')}
         ${quals ? `<div class="eq-quals">${quals}</div>` : ''}`;
     }
     return `
-      ${statChip('Enc', it.encumbrance ?? '—')}
+      ${statChip('Enc', it.encumbrance ?? '-')}
       ${it.type ? `<span class="eq-skill">${esc(it.type)}</span>` : ''}`;
   }
 
@@ -458,7 +458,7 @@ const Play = (() => {
     return `<span class="tws-dice" title="${p.prof} Proficiency and ${p.abil} Ability, against ${p.penalty} more Difficulty than the attack would normally have">${DIE_P.repeat(p.prof)}${DIE_A.repeat(p.abil)}<em>+</em>${DIE_D.repeat(p.penalty)}</span>`;
   }
   function weaponLine(w) {
-    return `${esc(w.skill || '')} &middot; Dmg ${dmgDisplay(w)} &middot; Crit ${w.crit ?? '&mdash;'} &middot; ${esc(w.range || '&mdash;')}`;
+    return `${esc(w.skill || '')} &middot; Dmg ${dmgDisplay(w)} &middot; Crit ${w.crit ?? '-'} &middot; ${esc(w.range || '-')}`;
   }
   // opts.bare leaves off the panel dressing, for when it sits inside another
   // panel (the Creation loadout).

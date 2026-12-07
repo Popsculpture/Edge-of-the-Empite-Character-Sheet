@@ -117,12 +117,10 @@ test('personality traits roll on d100', () => {
 test('every skill and talent a directive grants is real', () => {
   const skills = new Set(app.SW.skills.map(s => Craft.compSkillName(s)));
   const talents = new Set(app.SW.talents.map(t => t.name));
-  // Kill with Kindness comes from a book the app's talent list does not cover yet.
-  const notYet = new Set(['Kill with Kindness']);
   for (const d of droidCat().directives) {
     assert.deepEqual([...d.skills], ['Computers'], `${d.name} is a Computers check`);
     for (const [s] of d.grants || []) assert.ok(skills.has(s), `${d.name}: ${s}`);
-    for (const [t] of d.talents || []) assert.ok(talents.has(t) || notYet.has(t), `${d.name}: ${t}`);
+    for (const [t] of d.talents || []) assert.ok(talents.has(t), `${d.name}: ${t}`);
   }
   assert.ok(talents.has('Indistinguishable'));
   const found = app.Engine.craftDirective('DIR_REPAIR');

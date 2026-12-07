@@ -115,7 +115,7 @@ test('a weapon that adds Brawn counts it, and its qualities come along', () => {
   const launcher = SW.vehicleWeapons.find(w => w.key === 'AFCML');
   const v = plain(Engine.attackProfile(who({}), launcher, { scale: 'vehicle' }));
   assert.deepEqual([v.base, v.breach, v.blast, v.vehicle], [6, 4, 4, true]);
-  assert.equal(Engine.attackProfile(who({}), { damage: '—' }, {}), null);
+  assert.equal(Engine.attackProfile(who({}), { damage: '-' }, {}), null);
 });
 
 test('an attack brings its Crit rating, every quality, and Lethal Blows for the crit roll', () => {

@@ -16,7 +16,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may choose a known minion NPC on the same planet to be her mark, spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise check. If she succeeds, the character tracks down the chosen mark, a new encounter begins as the character reaches the mark's location. The exact nature of the encounter, as well as the circumstances under which it takes place, must by approved by the GM (see Narrative Abilities, ND:40).",
+    "baseText": "Once per game session, the character may choose a known minion NPC on the same planet to be her mark, spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise check. If she succeeds, the character tracks down the chosen mark, and a new encounter begins as the character reaches the mark's location. The exact nature of the encounter, as well as the circumstances under which it takes place, must be approved by the GM (see Narrative Abilities, ND:40).",
     "upgrades": [
       {
         "row": 0,
@@ -30,7 +30,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Destiny",
         "xp": 10,
-        "text": "Always Get My Mark costs 1 Destiny Points instead of 2."
+        "text": "Always Get My Mark costs 1 Destiny Point instead of 2."
       },
       {
         "row": 0,
@@ -51,7 +51,7 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Reduce Difficulty",
         "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Always Get My Mark to Average ([DIFFICULTY][DIFFICULTY])"
+        "text": "Reduce the difficulty of the skill check to activate Always Get My Mark to Average ([DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 1,
@@ -65,7 +65,7 @@ window.SW.signatureAbilities = [
         "col": 2,
         "name": "Increase Range",
         "xp": 15,
-        "text": "If the character has a starship of access to interstellar travel, she may choose a character a a different planet to be her mark. If she does so, she travels to that mark's world."
+        "text": "If the character has a starship or access to interstellar travel, she may choose a character on a different planet to be her mark. If she does so, she travels to that mark's world."
       },
       {
         "row": 1,
@@ -113,7 +113,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, after performing a combat check, the character may spend 2 Destiny points to perform an additional combat check against the same target with the difficulty increased by 1 for each successful combat check the character has performed this turn. This combat check must be made using a non-starship/vehicle weapon that the character has not already used this turn.",
+    "baseText": "Once per game session as an incidental, after performing a combat check, the character may spend 2 Destiny Points to perform an additional combat check against the same target with the difficulty increased by 1 for each successful combat check the character has performed this turn. This combat check must be made using a non-starship/vehicle weapon that the character has not already used this turn.",
     "upgrades": [
       {
         "row": 0,
@@ -266,7 +266,7 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Camaraderie",
         "xp": 15,
-        "text": "When the character provide assistance, they heal 2 strain from themself."
+        "text": "When the character provides assistance, they heal 2 strain themself."
       }
     ],
     "links": {
@@ -307,7 +307,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may perform an Insightful Revelation action and spend 2 Destiny points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. If he succeeds, he learns some valuable information that he did not previously possess pertaining to his current situation. What he learns is up to the GM, but it must be valuable to the player overcoming his immediate encounter or situation, and the information cannot be obtainable by any other immediately available means.",
+    "baseText": "Once per game session, the character may perform an Insightful Revelation action and spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. If he succeeds, he learns some valuable information that he did not previously possess pertaining to his current situation. What he learns is up to the GM, but it must be valuable to the player overcoming his immediate encounter or situation, and the information cannot be obtainable by any other immediately available means.",
     "upgrades": [
       {
         "row": 0,
@@ -404,7 +404,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an action, the character may spend two Destiny Points to reduce the difficulty of all career skill checks he makes by one to a minimum of Easy for the remainder of the encounter",
+    "baseText": "Once per game session as an action, the character may spend two Destiny Points to reduce the difficulty of all career skill checks he makes by one to a minimum of Easy for the remainder of the encounter.",
     "upgrades": [
       {
         "row": 0,
@@ -522,7 +522,7 @@ window.SW.signatureAbilities = [
         "col": 2,
         "name": "Recover Strain",
         "xp": 10,
-        "text": "Friendly characters and NPC's targeted by Rousing Oratory recover a number of strain equal to the character's ranks in Leadership."
+        "text": "Friendly characters and NPCs targeted by Rousing Oratory recover a number of strain equal to the character's ranks in Leadership."
       },
       {
         "row": 0,
@@ -536,14 +536,14 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Boost Allies",
         "xp": 15,
-        "text": "After triggering Rousing Oratory, add [BOOST] per Boost Allies upgrade to all Discipline and Cool checks that other friendly characters and NPC's make until the end of the encounter."
+        "text": "After triggering Rousing Oratory, add [BOOST] per Boost Allies upgrade to all Discipline and Cool checks that other friendly characters and NPCs make until the end of the encounter."
       },
       {
         "row": 1,
         "col": 1,
         "name": "Reduce Difficulty",
         "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Rousing Oratory to Average ( [DIFFICULTY][DIFFICULTY])."
+        "text": "Reduce the difficulty of the skill check to activate Rousing Oratory to Average ([DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 1,
@@ -610,7 +610,7 @@ window.SW.signatureAbilities = [
       {
         "row": 0,
         "col": 1,
-        "name": "Firmresolve",
+        "name": "Firm Resolve",
         "xp": 10,
         "text": "Increase strain threshold by 2 while Unmatched Authority is active."
       },
@@ -695,7 +695,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check, then choose one talent that the character possesses for the remainder of the current encounter, on allied character within medium range counts as having that talent. If that talent is ranked, the allied character counts as having as many ranks in the talent as the character with this signature ability does.",
+    "baseText": "Once per game session the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check, then choose one talent that the character possesses. For the remainder of the current encounter, one allied character within medium range counts as having that talent. If that talent is ranked, the allied character counts as having as many ranks in the talent as the character with this signature ability does.",
     "upgrades": [
       {
         "row": 0,
@@ -792,7 +792,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points. For the rest of the round, whenever that character makes a Charm, Coercion, Deception, or Negotiation check,, the character downgrades the difficulty of the check the number of times needed to remove all [CHALLENGE] from the pool",
+    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points. For the rest of the round, whenever that character makes a Charm, Coercion, Deception, or Negotiation check, the character downgrades the difficulty of the check the number of times needed to remove all [CHALLENGE] from the pool.",
     "upgrades": [
       {
         "row": 0,
@@ -931,7 +931,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Reduce Difficulty",
         "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Diplomatic Solution to Hard ( [DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+        "text": "Reduce the difficulty of the skill check to activate Diplomatic Solution to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 1,
@@ -1021,7 +1021,7 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Leverage",
         "xp": 15,
-        "text": "Choose 1 character. Upgrade the ability of all social checks against that character once per Leverage upgrade until the end of the encounter. 15 XP Unmatched Insight costs 1 Destiny Point instead of 2."
+        "text": "Choose 1 character. Upgrade the ability of all social checks against that character once per Leverage upgrade until the end of the encounter."
       },
       {
         "row": 1,
@@ -1083,7 +1083,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, for the remainder of the encounter, combat checks the character makes against vehicles, structures, or droids that inflict wounds or hull trauma automatically inflict Critical Injury or Critical Hit (depending on the target). [ADVANTAGE] or [TRIUMPH] can be spent to trigger the attack's critical rating additional times, adding +10 to the critical roll as usual.",
+    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, for the remainder of the encounter, combat checks the character makes against vehicles, structures, or droids that inflict wounds or hull trauma automatically inflict a Critical Injury or Critical Hit (depending on the target). [ADVANTAGE] or [TRIUMPH] can be spent to trigger the attack's critical rating additional times, adding +10 to the critical roll as usual.",
     "upgrades": [
       {
         "row": 0,
@@ -1109,14 +1109,14 @@ window.SW.signatureAbilities = [
       {
         "row": 0,
         "col": 3,
-        "name": "Ignoredefenses",
+        "name": "Ignore Defenses",
         "xp": 10,
         "text": "While The Harder They Fall is active, combat checks that the character makes ignore one point of defense rating per Ignore Defenses."
       },
       {
         "row": 1,
         "col": 0,
-        "name": "Ignoredefenses",
+        "name": "Ignore Defenses",
         "xp": 15,
         "text": "While The Harder They Fall is active, combat checks that the character makes ignore one point of defense rating per Ignore Defenses."
       },
@@ -1132,14 +1132,14 @@ window.SW.signatureAbilities = [
         "col": 2,
         "name": "Reduce Difficulty",
         "xp": 15,
-        "text": "The difficulty of the skill check to activate The Harder They Fall is Average ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+        "text": "The difficulty of the skill check to activate The Harder They Fall is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 1,
         "col": 3,
         "name": "Frequency",
         "xp": 15,
-        "text": "The hHarder They Fall can be used on e additional time per game session."
+        "text": "The Harder They Fall can be used one additional time per game session."
       }
     ],
     "links": {
@@ -1180,7 +1180,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an action, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, he can add one item quality (except Breach or Concussive) to a weapon or item he is holding or operating. If applicable, the item quality has rating of 1. The character may spend [TRIUMPH] to add one additional quality to the same item, and [ADVANTAGE] to increase and item's quality rating by 1. This alteration lasts for 2 rounds, or ten minutes of narrative time.",
+    "baseText": "Once per game session as an action, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, he can add one item quality (except Breach or Concussive) to a weapon or item he is holding or operating. If applicable, the item quality has a rating of 1. The character may spend [TRIUMPH] to add one additional quality to the same item, and [ADVANTAGE] to increase an item's quality rating by 1. This alteration lasts for 2 rounds, or ten minutes of narrative time.",
     "upgrades": [
       {
         "row": 0,
@@ -1402,7 +1402,7 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Melee Defense",
         "xp": 10,
-        "text": "Gain +1 Melee defense while Unmatched Mobility is active."
+        "text": "Gain +1 melee defense while Unmatched Mobility is active."
       },
       {
         "row": 1,
@@ -1471,7 +1471,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check to challenge another character. If he succeeds. the two characters are locked in a duel for 3 rounds. For the duration or the duel, the two dueling characters can only make attacks targeting each other and no other characters can target the dueling characters with attacks (or otherwise intervene).",
+    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check to challenge another character. If he succeeds, the two characters are locked in a duel for 3 rounds. For the duration of the duel, the two dueling characters can only make attacks targeting each other and no other characters can target the dueling characters with attacks (or otherwise intervene).",
     "upgrades": [
       {
         "row": 0,
@@ -1485,7 +1485,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Inspiration",
         "xp": 10,
-        "text": "Add [BOOST] per ranks in Inspiration purchased to checks made by allies while Fated Duel is active."
+        "text": "Add [BOOST] per Inspiration upgrade purchased to checks made by allies while Fated Duel is active."
       },
       {
         "row": 0,
@@ -1499,14 +1499,14 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Stand Firm",
         "xp": 10,
-        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active"
+        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active."
       },
       {
         "row": 1,
         "col": 0,
         "name": "Stand Firm",
         "xp": 15,
-        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active"
+        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active."
       },
       {
         "row": 1,
@@ -1520,14 +1520,14 @@ window.SW.signatureAbilities = [
         "col": 2,
         "name": "Inspiration",
         "xp": 15,
-        "text": "Add [BOOST] per ranks in Inspiration purchased to checks made by allies while Fated Duel is active."
+        "text": "Add [BOOST] per Inspiration upgrade purchased to checks made by allies while Fated Duel is active."
       },
       {
         "row": 1,
         "col": 3,
         "name": "Cosmic Balance",
         "xp": 15,
-        "text": "Whenever the character suffers a Critical Injury while Fated Duel is active. flip one Dark Side Destiny point to a Light Side Destiny Point."
+        "text": "Whenever the character suffers a Critical Injury while Fated Duel is active, flip one Dark Side Destiny Point to a Light Side Destiny Point."
       }
     ],
     "links": {
@@ -1665,7 +1665,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Resilience check. If he succeeds, he skips his next turn and eliminates all enemy minions in the encounter. (The minions are all eliminated immediately, so will not get to participate further in the combat, but for the sake of the narrative, the PC can spend the next round of combat incapacitating them). The narrative means by which he accomplishes this is up to the player, must be approved by the GM.",
+    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Resilience check. If he succeeds, he skips his next turn and eliminates all enemy minions in the encounter. (The minions are all eliminated immediately, so will not get to participate further in the combat, but for the sake of the narrative, the PC can spend the next round of combat incapacitating them). The narrative means by which he accomplishes this is up to the player, but must be approved by the GM.",
     "upgrades": [
       {
         "row": 0,
@@ -1679,7 +1679,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Add Boost",
         "xp": 10,
-        "text": "Add [BOOST] to skill check to active Last One Standing."
+        "text": "Add [BOOST] to skill check to activate Last One Standing."
       },
       {
         "row": 0,
@@ -1693,7 +1693,7 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Add Boost",
         "xp": 10,
-        "text": "Add [BOOST] to skill check to active Last One Standing."
+        "text": "Add [BOOST] to skill check to activate Last One Standing."
       },
       {
         "row": 1,
@@ -1901,21 +1901,21 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Activate Quality",
         "xp": 15,
-        "text": "When the character uses improved Parry or Improved Reflect to inflict a hit on an attacker, they may activate one item quality."
+        "text": "When the character uses Improved Parry or Improved Reflect to inflict a hit on an attacker, they may activate one item quality."
       },
       {
         "row": 1,
         "col": 2,
         "name": "Effortless Counter",
         "xp": 15,
-        "text": "Once per round, character may use Improved Parry or Improved Reflect to inflict a hit on their attacker without spending [THREAT] or [DESPAIR]."
+        "text": "Once per round, the character may use Improved Parry or Improved Reflect to inflict a hit on their attacker without spending [THREAT] or [DESPAIR]."
       },
       {
         "row": 1,
         "col": 3,
         "name": "Increase Frequency",
         "xp": 15,
-        "text": "The character may activate Peerless Interception on e additional time per session."
+        "text": "The character may activate Peerless Interception one additional time per session."
       }
     ],
     "links": {
@@ -1956,7 +1956,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend 1 Destiny point and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Vigilance check to utter a prophecy. If they succeed, they foretell a single event, the focus of which is centered around themself. At any time before the end of the game session, they may spend 1 Destiny Point, at which point the foretold event transpires. The GM should interpret the prophecy to fit the scene, possibly revealing truths the character did not foresee in the process.",
+    "baseText": "Once per game session, the character may spend 1 Destiny Point and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Vigilance check to utter a prophecy. If they succeed, they foretell a single event, the focus of which is centered around themself. At any time before the end of the game session, they may spend 1 Destiny Point, at which point the foretold event transpires. The GM should interpret the prophecy to fit the scene, possibly revealing truths the character did not foresee in the process.",
     "upgrades": [
       {
         "row": 0,
@@ -2351,28 +2351,28 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Boost Skill",
         "xp": 10,
-        "text": "When making a a skill check while My City is active, the character adds [BOOST] to Streetwise and Survival checks."
+        "text": "When making a skill check while My City is active, the character adds [BOOST] to Streetwise and Survival checks."
       },
       {
         "row": 0,
         "col": 1,
-        "name": "Reducedifficulty",
+        "name": "Reduce Difficulty",
         "xp": 10,
-        "text": "The skill check difficulty to activate My City is Average ( [DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+        "text": "The skill check difficulty to activate My City is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 0,
         "col": 2,
         "name": "Cover Upgrade",
         "xp": 10,
-        "text": "While My City is active and the character is in the chose city, whenever the character is in cover, he increases his ranged defense by 1."
+        "text": "While My City is active and the character is in the chosen city, whenever the character is in cover, he increases his ranged defense by 1."
       },
       {
         "row": 0,
         "col": 3,
         "name": "Boost Skill",
         "xp": 10,
-        "text": "When making a a skill check while My City is active, the character adds [BOOST] to Skulduggery and Stealth checks."
+        "text": "When making a skill check while My City is active, the character adds [BOOST] to Skulduggery and Stealth checks."
       },
       {
         "row": 1,
@@ -2455,7 +2455,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Group Vigilance",
         "xp": 10,
-        "text": "All PCs add [BOOST] fto their combat checks targeting any NPC who has already taken a turn during the current round."
+        "text": "All PCs add [BOOST] to their combat checks targeting any NPC who has already taken a turn during the current round."
       },
       {
         "row": 0,
@@ -2635,7 +2635,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to change the face of one positive die in the character's dice pool to another face adjacent to it. An \"adjacent\" face is any die face sharing an edge not a point with the rolled face. Unmatched Fortune cannot be used on a [FORCE].",
+    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to change the face of one positive die in the character's dice pool to another face adjacent to it. An \"adjacent\" face is any die face sharing an edge (not a point) with the rolled face. Unmatched Fortune cannot be used on a [FORCE].",
     "upgrades": [
       {
         "row": 0,
@@ -2926,7 +2926,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend 2 Destiny Points to make an opposed Knowledge (Warfare) vs. Deception check against an identified enemy agent or espionage leader. If successful, the character utterly foils one previously identified ploy or tactic associated with that enemy's act of espionage. The exact nature how character accomplishes this must be approved by the GM, but should be suitably cunning and clever. Note that the enemy character does not need to be physically present or near the character for this ability to be used, and that the GM has final say on which NPCs are valid targets.",
+    "baseText": "Once per game session, the character may spend 2 Destiny Points to make an opposed Knowledge (Warfare) vs. Deception check against an identified enemy agent or espionage leader. If successful, the character utterly foils one previously identified ploy or tactic associated with that enemy's act of espionage. The exact nature of how the character accomplishes this must be approved by the GM, but should be suitably cunning and clever. Note that the enemy character does not need to be physically present or near the character for this ability to be used, and that the GM has final say on which NPCs are valid targets.",
     "upgrades": [
       {
         "row": 0,
@@ -2940,7 +2940,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Change Skill",
         "xp": 10,
-        "text": "The skill check the character makes as part of using Counterespionage, can be made using Charm instead of Knowledge (Warfare)."
+        "text": "The skill check the character makes as part of using Counterespionage can be made using Charm instead of Knowledge (Warfare)."
       },
       {
         "row": 0,
@@ -2954,7 +2954,7 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Change Skill",
         "xp": 10,
-        "text": "The skill check the character makes as part of using Counterespionage, can be made using Negotiation instead of Knowledge (Warfare)."
+        "text": "The skill check the character makes as part of using Counterespionage can be made using Negotiation instead of Knowledge (Warfare)."
       },
       {
         "row": 1,
@@ -3023,7 +3023,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an incidental, after the player rolls the dice for a Deception, but before resolving the results, he may spend 2 Destiny Points to remove one of the rolled [DIFFICULTY] from the pool. The results from that [DIFFICULTY] are ignored, and the check is then resolved as normal.",
+    "baseText": "Once per session as an incidental, after the player rolls the dice for a Deception check, but before resolving the results, he may spend 2 Destiny Points to remove one of the rolled [DIFFICULTY] from the pool. The results from that [DIFFICULTY] are ignored, and the check is then resolved as normal.",
     "upgrades": [
       {
         "row": 0,
@@ -3155,7 +3155,7 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Reduce Difficulty",
         "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Inventive Creation to Hard ( [DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+        "text": "Reduce the difficulty of the skill check to activate Inventive Creation to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
       },
       {
         "row": 1,
@@ -3321,7 +3321,7 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Change Silhouette",
         "xp": 10,
-        "text": "This One is Mine can target ships or vehicle with a silhouette 1 higher or lower per Change Silhouette upgrade."
+        "text": "This One is Mine can target ships or vehicles with a silhouette 1 higher or lower per Change Silhouette upgrade."
       },
       {
         "row": 0,
@@ -3349,7 +3349,7 @@ window.SW.signatureAbilities = [
         "col": 0,
         "name": "Change Silhouette",
         "xp": 15,
-        "text": "This One is Mine can target ships or vehicle with a silhouette 1 higher or lower per Change Silhouette upgrade."
+        "text": "This One is Mine can target ships or vehicles with a silhouette 1 higher or lower per Change Silhouette upgrade."
       },
       {
         "row": 1,
@@ -3411,7 +3411,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, when piloting a starship or vehicle with a silhouette of 3 or less that is crippled (has hull trauma in excess of it's hull trauma threshold), the character may spend 2 Destiny Points as an incidental. The starship or vehicle operates as if it is not crippled for the next 3 rounds, acting as if its hull trauma is equal to its hull trauma threshold.",
+    "baseText": "Once per game session, when piloting a starship or vehicle with a silhouette of 3 or less that is crippled (has hull trauma in excess of its hull trauma threshold), the character may spend 2 Destiny Points as an incidental. The starship or vehicle operates as if it is not crippled for the next 3 rounds, acting as if its hull trauma is equal to its hull trauma threshold.",
     "upgrades": [
       {
         "row": 0,
@@ -3497,7 +3497,7 @@ window.SW.signatureAbilities = [
   },
   {
     "key": "sig_deadly",
-    "name": "Deadly",
+    "name": "Deadly Reputation",
     "careerKey": "WAR",
     "source": "BY REPUTATION Knights of Fate 34",
     "page": 155,
@@ -3522,14 +3522,14 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Deadly by Association",
         "xp": 10,
-        "text": "Deadly by Reputation also affect check targeting the character's allies."
+        "text": "Deadly Reputation also affects checks targeting the character's allies."
       },
       {
         "row": 0,
         "col": 2,
         "name": "Add Setback",
         "xp": 10,
-        "text": "Add [SETBACK] per Add Setback upgrades purchased to checks affected by Deadly Reputation"
+        "text": "Add [SETBACK] per Add Setback upgrade purchased to checks affected by Deadly Reputation."
       },
       {
         "row": 0,
@@ -3550,7 +3550,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Add Setback",
         "xp": 15,
-        "text": "Add [SETBACK] per Add Setback upgrades purchased to checks affected by Deadly Reputation"
+        "text": "Add [SETBACK] per Add Setback upgrade purchased to checks affected by Deadly Reputation."
       },
       {
         "row": 1,
@@ -3605,7 +3605,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per session after resolving a successful Melee combat check against a target engaged with the character, the character may spend 2 Destiny Points. The character then suffers 4 strain and 1 Conflict to immediately make a Melee attack as an incidental against the same target, increasing the difficulty of the check by one, to a maximum difficulty of Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]). If successful. the character may repeat the process (suffering further strain and Conflict).",
+    "baseText": "Once per session after resolving a successful Melee combat check against a target engaged with the character, the character may spend 2 Destiny Points. The character then suffers 4 strain and 1 Conflict to immediately make a Melee attack as an incidental against the same target, increasing the difficulty of the check by one, to a maximum difficulty of Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]). If successful, the character may repeat the process (suffering further strain and Conflict).",
     "upgrades": [
       {
         "row": 0,

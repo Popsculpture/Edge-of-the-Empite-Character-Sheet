@@ -28,8 +28,8 @@
           'Spend [FORCEPOINT]: everyone within short range of you gains concealment while the power lasts. Ranged attacks and Perception checks against them add [SETBACK]; their Stealth checks add [BOOST].',
           'Spend [FORCEPOINT]: share the senses of the animals in the area. Add [BOOST] to your Perception and Vigilance checks, plus whatever else the GM allows.',
           'The power also works on solid ground: packed earth, stone or ice.',
-          'Spend [FORCEPOINT][FORCEPOINT]: a patch of ground inside the area, up to 3 metres across, becomes impassable while the power lasts. You can do this again for another patch.',
-          'Spend [FORCEPOINT][FORCEPOINT]: the air in a spot up to 3 metres across inside the area turns corrosive while the power lasts, with a rating equal to your Force rating. You can do this again for another spot.',
+          'Spend [FORCEPOINT][FORCEPOINT]: a patch of ground inside the area, up to 3 meters across, becomes impassable while the power lasts. You can do this again for another patch.',
+          'Spend [FORCEPOINT][FORCEPOINT]: the air in a spot up to 3 meters across inside the area turns corrosive while the power lasts, with a rating equal to your Force rating. You can do this again for another spot.',
           'Spend [FORCEPOINT][FORCEPOINT]: upgrade the difficulty of every check your opponents make inside the area once.',
         ],
         Range: RANGE2,
@@ -161,7 +161,7 @@
       up: {
         Control: [
           'Roll this together with your initiative check. Spend [FORCEPOINT] to add [SUCCESS] to it.',
-          'When rolled with initiative, everyone affected has +2 melee and ranged defence in the first round of combat.',
+          'When rolled with initiative, everyone affected has +2 melee and ranged defense in the first round of combat.',
           'When rolled with initiative, spend [FORCEPOINT]: everyone affected takes one free maneuver before the first round starts.',
         ],
         Strength: 'Spend [FORCEPOINT]: pick out one specific detail for each Strength upgrade you own.',
@@ -256,7 +256,7 @@
         Strength: 'Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own.',
         Range: RANGE,
         Control: [
-          'Hurl objects as a ranged attack: add a Discipline check to the roll, with difficulty equal to the object\'s silhouette instead of the range difficulty. You need enough Force points to move the object to the target, and you must succeed. It hits for 10 damage per silhouette (5 for silhouette 0) plus net [SUCCESS], and the object is damaged too. Ranged defence, aiming and soak work as normal; several objects at several targets use the Auto-fire rules.',
+          'Hurl objects as a ranged attack: add a Discipline check to the roll, with difficulty equal to the object\'s silhouette instead of the range difficulty. You need enough Force points to move the object to the target, and you must succeed. It hits for 10 damage per silhouette (5 for silhouette 0) plus net [SUCCESS], and the object is damaged too. Ranged defense, aiming and soak work as normal; several objects at several targets use the Auto-fire rules.',
           'Pull objects out of secure mountings, or out of someone\'s grip.',
           'Fine control: do anything at range that you could do with your hands.',
         ],
@@ -269,7 +269,7 @@
         Range: RANGE2,
         Strength: 'Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own.',
         Control: [
-          'Protect: for each [ADVANTAGE] you spend from the Discipline check, you gain +1 ranged and melee defence until the start of your next turn. Unleash: for each [ADVANTAGE] you spend from the Discipline check, the target suffers 1 strain, and soak doesn\'t reduce it.',
+          'Protect: for each [ADVANTAGE] you spend from the Discipline check, you gain +1 ranged and melee defense until the start of your next turn. Unleash: for each [ADVANTAGE] you spend from the Discipline check, the target suffers 1 strain, and soak doesn\'t reduce it.',
           'Protect: spend [FORCEPOINT] to guard against every kind of attack, not only energy. Unleash: spend [FORCEPOINT] to give the attack Ensnare 2.',
           'Once per session, by spending a Destiny point: light side users may use Protect out of turn as an incidental; dark side users may use Unleash as a maneuver.',
         ],

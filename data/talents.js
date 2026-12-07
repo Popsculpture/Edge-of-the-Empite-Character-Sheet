@@ -125,7 +125,7 @@ window.SW.talents = [
     "name": "Altered Deal",
     "ranked": false,
     "activation": "Passive",
-    "description": "Once per session the character may take the Altered Deal action and make Hard difficulty Coercion check to radically change a previously agreed upon deal or bargain to a version much more advantageous to the character. The player must narratively explain what happened, including the details of how the character arranged for the deal to be changed as well as the specifics of the new deal.",
+    "description": "Once per session the character may take the Altered Deal action and make a Hard difficulty Coercion check to radically change a previously agreed upon deal or bargain to a version much more advantageous to the character. The player must narratively explain what happened, including the details of how the character arranged for the deal to be changed as well as the specifics of the new deal.",
     "sources": [
       {
         "book": "Dawn of Rebellion",
@@ -151,7 +151,7 @@ window.SW.talents = [
     "name": "Analyze Data",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, after capturing or stealing data about an opponent, the character may perform the Analyze Data action to make an Average difficulty Knowledge (Warfare) check to determine its value. If successful, once before the end of the session the character may add an automatic success results equal to their ranks in Knowledge (Warfare) to one check related to that captured data. The GM has the final say on what checks are related to the data.",
+    "description": "Once per session, after capturing or stealing data about an opponent, the character may perform the Analyze Data action to make an Average difficulty Knowledge (Warfare) check to determine its value. If successful, once before the end of the session the character may add automatic success results equal to their ranks in Knowledge (Warfare) to one check related to that captured data. The GM has the final say on what checks are related to the data.",
     "sources": [
       {
         "book": "Cyphers and Masks",
@@ -185,7 +185,7 @@ window.SW.talents = [
     "name": "Animal Bond",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. Through the Force, the character creates a bond with a single animal with which [they] are currently interacting. This cannot be done during structured encounters. This animal must have a silhouette equal to or smaller than half the character's Force rating when the bond is created, rounded down (this means a character with Force rating 1 could only bond with a silhouette 0 animal). The bond persists as long as the character chooses it to, although at the GM's discretion, the bond may also be broken due to abusive treatment or other extenuating circumstances. As long as the bond persists, the animal remains near the character, and the controlling player dictates the animal's overall behavior (although, since the animal is only bonded with the character, not dominated, it may still perform certain inconvenient actions such as scratching furniture, consuming rations, and marking territory). Once per round in structure encounters, the character may spend one maneuver to direct [their] animal in performing one action and one maneuver. The animal must be within hearing and visual range of the character (generally medium range) to do this. Otherwise, the animal does not contribute to the encounter. The specifics of its behavior are up to the player and GM.",
+    "description": "Force talent. Through the Force, the character creates a bond with a single animal with which [they] are currently interacting. This cannot be done during structured encounters. This animal must have a silhouette equal to or smaller than half the character's Force rating when the bond is created, rounded down (this means a character with Force rating 1 could only bond with a silhouette 0 animal). The bond persists as long as the character chooses it to, although at the GM's discretion, the bond may also be broken due to abusive treatment or other extenuating circumstances. As long as the bond persists, the animal remains near the character, and the controlling player dictates the animal's overall behavior (although, since the animal is only bonded with the character, not dominated, it may still perform certain inconvenient actions such as scratching furniture, consuming rations, and marking territory). Once per round in structured encounters, the character may spend one maneuver to direct [their] animal in performing one action and one maneuver. The animal must be within hearing and visual range of the character (generally medium range) to do this. Otherwise, the animal does not contribute to the encounter. The specifics of its behavior are up to the player and GM.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -198,7 +198,7 @@ window.SW.talents = [
     "name": "Animal Bond (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. When spending a maneuver to direct a bonded animal, the character may suffer 1 strain to add a boost dice to the animal's next check.",
+    "description": "Force talent. When spending a maneuver to direct a bonded animal, the character may suffer 1 strain to add a boost die to the animal's next check.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -444,7 +444,7 @@ window.SW.talents = [
     "name": "Bad Press",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, the character may take the Bad Press action by choosing a specific organization and making a Hard difficulty Deception check. If [they] succeed, members of this organization have their wound thresholds reduced by 1, plus 1 per additional three success results (to a minimum of 1), until the end of the session. When [they] do this, the player must explain how the PC disseminated the propaganda such that it has affected [their] targets. The chosen organization must be narrow and cohesive enough to be affected by bad publicity—for example, the Imperial Navy or Gorensla Kajidic. The Bad Press action cannot affect all members of single group as broad as the entire Empire or one as fractious as the Hutts. The PC must have time and means to spread misinformation, and cannot use this action during a combat encounter.",
+    "description": "Once per session, the character may take the Bad Press action by choosing a specific organization and making a Hard difficulty Deception check. If [they] succeed, members of this organization have their wound thresholds reduced by 1, plus 1 per additional three success results (to a minimum of 1), until the end of the session. When [they] do this, the player must explain how the PC disseminated the propaganda such that it has affected [their] targets. The chosen organization must be narrow and cohesive enough to be affected by bad publicity, for example, the Imperial Navy or Gorensla Kajidic. The Bad Press action cannot affect all members of a single group as broad as the entire Empire or one as fractious as the Hutts. The PC must have time and means to spread misinformation, and cannot use this action during a combat encounter.",
     "sources": [
       {
         "book": "Desperate Allies",
@@ -614,7 +614,7 @@ window.SW.talents = [
     "name": "Biggest Fan",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, the character may take a Biggest Fan action to make a Hard difficulty Charm check. If successful, on NPC of the character's choice in the current encounter turns out to be the character's self-proclaimed \"biggest fan.\" The exact effects of this vary depending on the NPC and the situation. They can include drastically decreasing the difficulty of Social Interaction skill checks the character makes targeting [their] biggest fan, the fan being willing to perform minor or even significant favors for the character, or the character even becoming a reoccurring ally in the narrative. At the GM's discretion, this talent may not be able to target certain NPCs whose adversarial nature is vital to the plot, or NPCs who would be unable to appreciate the character's work such as non-sentient creatures, labor droids, and Imperial Stormtroopers.",
+    "description": "Once per session, the character may take a Biggest Fan action to make a Hard difficulty Charm check. If successful, one NPC of the character's choice in the current encounter turns out to be the character's self-proclaimed \"biggest fan.\" The exact effects of this vary depending on the NPC and the situation. They can include drastically decreasing the difficulty of Social Interaction skill checks the character makes targeting [their] biggest fan, the fan being willing to perform minor or even significant favors for the character, or the character even becoming a reoccurring ally in the narrative. At the GM's discretion, this talent may not be able to target certain NPCs whose adversarial nature is vital to the plot, or NPCs who would be unable to appreciate the character's work such as non-sentient creatures, labor droids, and Imperial Stormtroopers.",
     "sources": [
       {
         "book": "Far Horizons",
@@ -687,7 +687,7 @@ window.SW.talents = [
     "name": "Blooded",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character adds a boost dice per rank of Blooded to their checks to resist or recover from the effects of poisons, venoms, and other toxins. Reduce the duration of any related ongoing effects or damage from toxins, venoms, or poisons by one round per rank of Blooded, to a minimum of one.",
+    "description": "The character adds a boost die per rank of Blooded to their checks to resist or recover from the effects of poisons, venoms, and other toxins. Reduce the duration of any related ongoing effects or damage from toxins, venoms, or poisons by one round per rank of Blooded, to a minimum of one.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -834,7 +834,7 @@ window.SW.talents = [
     "name": "Bought Info",
     "ranked": false,
     "activation": "Action",
-    "description": "When required to make a Knowledge skill check, the character can instead make a Bought Info action. [They] spend a number of credits equal to 50 times the difficulty of the check and counts as succeeding on the check with one uncancelled success. At the GM's discretion, the character may not be able to use this ability if the information sought is particularly hard to find, or if the character is in a situation where [they] could not purchase information (such as marooned on a planet with no access to the HoloNet).",
+    "description": "When required to make a Knowledge skill check, the character can instead make a Bought Info action. [They] spend a number of credits equal to 50 times the difficulty of the check and count as succeeding on the check with one uncanceled success. At the GM's discretion, the character may not be able to use this ability if the information sought is particularly hard to find, or if the character is in a situation where [they] could not purchase information (such as marooned on a planet with no access to the HoloNet).",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -855,7 +855,7 @@ window.SW.talents = [
     "name": "Bound Together",
     "ranked": false,
     "activation": "Active (Maneuver)",
-    "description": "Force talent. The character may perform the Bound Together maneuver. Until the start of the character's next turn, when the character or an ally within short range suffers strain involuntarily, they reduce the amount suffered by the current number of light side Destiny Points in the destiny pool.",
+    "description": "Force talent. The character may perform the Bound Together maneuver. Until the start of the character's next turn, when the character or an ally within short range suffers strain involuntarily, they reduce the amount suffered by the current number of light side Destiny Points in the Destiny pool.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -1127,7 +1127,7 @@ window.SW.talents = [
     "name": "Channel Agony",
     "ranked": true,
     "activation": "Incidental",
-    "description": "Force talent. After rolling a Force dice, the character may choose to suffer wounds no greater than twice their ranks in Channel Agony. For every two wounds, they add a dark point to the results. A character who has purchased this talent automatically gains 1 Conflict per rank purchased at the beginning of a game session.",
+    "description": "Force talent. After rolling a Force die, the character may choose to suffer wounds no greater than twice their ranks in Channel Agony. For every two wounds, they add a dark point to the results. A character who has purchased this talent automatically gains 1 Conflict per rank purchased at the beginning of a game session.",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -1250,7 +1250,7 @@ window.SW.talents = [
     "name": "Combat Veteran",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character adds a boost dice to their Brawl and Discipline checks equal to their ranks in Combat Veteran.",
+    "description": "The character adds a boost die to their Brawl and Discipline checks equal to their ranks in Combat Veteran.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -1267,7 +1267,7 @@ window.SW.talents = [
     "name": "Command",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character gains a boost dice per rank of Command when making Leadership checks (or other checks to inspire, lead, or rally an audience). Inspired targets also add a boost die per rank to any subsequent Discipline checks they make over the next twenty-four hours (this does not increase with additional ranks of Command).",
+    "description": "The character gains a boost die per rank of Command when making Leadership checks (or other checks to inspire, lead, or rally an audience). Inspired targets also add a boost die per rank to any subsequent Discipline checks they make over the next twenty-four hours (this does not increase with additional ranks of Command).",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -1288,7 +1288,7 @@ window.SW.talents = [
     "name": "Commanding Presence",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Commanding Presence from their Leadership and Cool checks.",
+    "description": "The character removes a setback die per rank of Commanding Presence from their Leadership and Cool checks.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -1317,7 +1317,7 @@ window.SW.talents = [
     "name": "Commanding Presence (Improved)",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, the character can take the Commanding Presence action to choose a target minion, minion group, or rival and make a Cool check opposed by the target's Discipline. If the check is successful, the target adversary or group removes itself from the encounter for the duration of the encounter. The target will not attack or otherwise engaged the PCs, nor perform any hostile or overt action. However, it will defend itself if attacked. Attacking the target ends the effect. The Commanding Presence action can be used in narrative encounters. The specific details of its effect are at the GM's discretion, but could include commanding a guard to let the PCs pass or causing political opponents to remove themselves from a debate.",
+    "description": "Once per session, the character can take the Commanding Presence action to choose a target minion, minion group, or rival and make a Cool check opposed by the target's Discipline. If the check is successful, the target adversary or group removes itself from the encounter for the duration of the encounter. The target will not attack or otherwise engage the PCs, nor perform any hostile or overt action. However, it will defend itself if attacked. Attacking the target ends the effect. The Commanding Presence action can be used in narrative encounters. The specific details of its effect are at the GM's discretion, but could include commanding a guard to let the PCs pass or causing political opponents to remove themselves from a debate.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -1372,7 +1372,7 @@ window.SW.talents = [
     "name": "Conditioned",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Conditioned from their Athletics and Coordination checks. They reduce the damage and strain suffered from falling by 1 per rank of Conditioned. While the Force and Destiny Roleplaying Game: Core Rulebook refers to \"per rank of Coordination\", the Errata (Page 1) corrects this to \"per rank of Conditioned\".",
+    "description": "The character removes a setback die per rank of Conditioned from their Athletics and Coordination checks. They reduce the damage and strain suffered from falling by 1 per rank of Conditioned. While the Force and Destiny Roleplaying Game: Core Rulebook refers to \"per rank of Coordination\", the Errata (Page 1) corrects this to \"per rank of Conditioned\".",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -1480,7 +1480,7 @@ window.SW.talents = [
     "name": "Consider our Options",
     "ranked": false,
     "activation": "Action",
-    "description": "The character may take the Consider Our Options action, making a Hard difficulty Negotiation check. If the check succeeds, until the start of the character's next turn, any enemy who attacks the character suffers 2 strain, plus 1 strain per additional two success results on the character's check, before resolving the attack. (If this strain causes an adversary to become incapacitated, the GM may determine that adversary simply bows out of the fight.) The effect end immediately if the character inflicts damage on an enemy.",
+    "description": "The character may take the Consider Our Options action, making a Hard difficulty Negotiation check. If the check succeeds, until the start of the character's next turn, any enemy who attacks the character suffers 2 strain, plus 1 strain per additional two success results on the character's check, before resolving the attack. (If this strain causes an adversary to become incapacitated, the GM may determine that adversary simply bows out of the fight.) The effect ends immediately if the character inflicts damage on an enemy.",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -1493,7 +1493,7 @@ window.SW.talents = [
     "name": "Consider our Options (Improved)",
     "ranked": false,
     "activation": "Incidental",
-    "description": "When the character takes the Consider Our Options action, the character may choose to have the effects also apply to attacks that target the character's allies who are within short range. The effects end for all characters if the character or an affected ally inflict damage on an enemy.",
+    "description": "When the character takes the Consider Our Options action, the character may choose to have the effects also apply to attacks that target the character's allies who are within short range. The effects end for all characters if the character or an affected ally inflicts damage on an enemy.",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -1642,7 +1642,7 @@ window.SW.talents = [
     "name": "Corellian Sendoff (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character performs a Corellion Sendoff action, the targets suffer a major collision instead of a minor one.",
+    "description": "When the character performs a Corellian Sendoff action, the targets suffer a major collision instead of a minor one.",
     "sources": [
       {
         "book": "Stay on Target",
@@ -1668,7 +1668,7 @@ window.SW.talents = [
     "name": "Coven",
     "ranked": false,
     "activation": "Active (Maneuver)",
-    "description": "Force talent. The character may perform the Coven maneuver. On their next Force power check, they may reroll one Force dice for each ally within short range who also possesses the Coven talent.",
+    "description": "Force talent. The character may perform the Coven maneuver. On their next Force power check, they may reroll one Force die for each ally within short range who also possesses the Coven talent.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -1707,7 +1707,7 @@ window.SW.talents = [
     "name": "Crippling Blow",
     "ranked": false,
     "activation": "Incidental",
-    "description": "The character may voluntarily increase the difficulty of a combat check by one to deal a crippling blow. If [they] succeed and deals damage to the target's wound threshold, the target suffers one strain whenever [they] move for the remainder of the encounter.",
+    "description": "The character may voluntarily increase the difficulty of a combat check by one to deal a crippling blow. If [they] succeed and deal damage to the target's wound threshold, the target suffers one strain whenever [they] move for the remainder of the encounter.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -1728,7 +1728,7 @@ window.SW.talents = [
     "name": "Crucial Point",
     "ranked": true,
     "activation": "Incidental",
-    "description": "Once per session during ongoing negotiations, the character may perform the Crucial Point incidental to introduce one potential concession that an opponent will do nearly anything to obtain. This can only take place during an encounter featuring the Negotiation skill. Such encounters can range from a high-level diplomatic conference to the negotiation of payment for a job, but should not include social interactions featuring other social skills such as Charm, Coercion, or Deception. What the concession is should be up to the player and GM. It should be something that one party is willing to give up or exchange, and it should be something concrete (such as a new trade deal or the offer of a used speeder to get a deal on a new one). The lengths the other party is willing to go to are dependent on the scenario, and may range from offering a drastic decrease in price to agreeing to an immediate cease-fire in an ongoing conflict. At minimum, the difficulty of further Negotiation checks should be decreased. At the GM's discretion, there may be some things that no reasonable sentient will do. Killing oneself to obtain a concession, selling a planet into slavery, and surrendering the Rebel Alliance to the Empire are all examples of this",
+    "description": "Once per session during ongoing negotiations, the character may perform the Crucial Point incidental to introduce one potential concession that an opponent will do nearly anything to obtain. This can only take place during an encounter featuring the Negotiation skill. Such encounters can range from a high-level diplomatic conference to the negotiation of payment for a job, but should not include social interactions featuring other social skills such as Charm, Coercion, or Deception. What the concession is should be up to the player and GM. It should be something that one party is willing to give up or exchange, and it should be something concrete (such as a new trade deal or the offer of a used speeder to get a deal on a new one). The lengths the other party is willing to go to are dependent on the scenario, and may range from offering a drastic decrease in price to agreeing to an immediate cease-fire in an ongoing conflict. At minimum, the difficulty of further Negotiation checks should be decreased. At the GM's discretion, there may be some things that no reasonable sentient will do. Killing oneself to obtain a concession, selling a planet into slavery, and surrendering the Rebel Alliance to the Empire are all examples of this.",
     "sources": [
       {
         "book": "Disciples of Harmony",
@@ -1849,7 +1849,7 @@ window.SW.talents = [
     "name": "Dead to Rights (Improved)",
     "ranked": false,
     "activation": "Incidental",
-    "description": "The character may spend one Destiny point to add additional damage equal to [their] Agility rating to one hit of a successful attack made by ship or vehicle-mounted weaponry. This replaces the normal ability for Dead to Rights.",
+    "description": "The character may spend one Destiny Point to add additional damage equal to [their] Agility rating to one hit of a successful attack made by ship or vehicle-mounted weaponry. This replaces the normal ability for Dead to Rights.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -2139,7 +2139,7 @@ window.SW.talents = [
     "name": "Disciple of Lore",
     "ranked": true,
     "activation": "Active (Incidental)",
-    "description": "Once per round, the character may suffer one strain to decrease the difficulty of [their] next Knowledge (Lore) check a number of times equal to ranks in Disciple of Lore, to a minimum of Simple (—).",
+    "description": "Once per round, the character may suffer one strain to decrease the difficulty of [their] next Knowledge (Lore) check a number of times equal to ranks in Disciple of Lore, to a minimum of Simple (-).",
     "sources": [
       {
         "book": "Dawn of Rebellion",
@@ -2165,7 +2165,7 @@ window.SW.talents = [
     "name": "Discredit",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per encounter, the character may take the Discredit action by make a Hard difficulty Deception check. If [they] succeed, one chosen character upgrades the difficulty of social checks once, and one additional time for every two advantage results on the Deception check, until the end of the encounter.",
+    "description": "Once per encounter, the character may take the Discredit action by making a Hard difficulty Deception check. If [they] succeed, one chosen character upgrades the difficulty of social checks once, and one additional time for every two advantage results on the Deception check, until the end of the encounter.",
     "sources": [
       {
         "book": "Desperate Allies",
@@ -2178,7 +2178,7 @@ window.SW.talents = [
     "name": "Disorient",
     "ranked": true,
     "activation": "Passive",
-    "description": "After hitting with a combat check, the character may spend two advantage results to disorient their foe. Disoriented targets add a setback dice to all skill checks. The target is disoriented for a number of rounds equal to the character's ranks in Disorient.",
+    "description": "After hitting with a combat check, the character may spend two advantage results to disorient their foe. Disoriented targets add a setback die to all skill checks. The target is disoriented for a number of rounds equal to the character's ranks in Disorient.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -2212,7 +2212,7 @@ window.SW.talents = [
     "name": "Disruptive Strike",
     "ranked": false,
     "activation": "Action",
-    "description": "Force talent. The character may take a Disruptive Strike action, making a Lightsaber (Cunning) combat check against one engaged target and adding Force dice no greater than Force rating to the check. The character may spend a Force points to add failure results to the target's next combat check made during this encounter.",
+    "description": "Force talent. The character may take a Disruptive Strike action, making a Lightsaber (Cunning) combat check against one engaged target and adding Force dice no greater than Force rating to the check. The character may spend a Force point to add failure results to the target's next combat check made during this encounter.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -2437,7 +2437,7 @@ window.SW.talents = [
     "name": "Duelist's Training",
     "ranked": false,
     "activation": "Passive",
-    "description": "The character adds a boost dice to [their] Melee and Lightsaber checks when engaged with only a single opponent. A single minion group counts as multiple opponents.",
+    "description": "The character adds a boost die to [their] Melee and Lightsaber checks when engaged with only a single opponent. A single minion group counts as multiple opponents.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -2733,7 +2733,7 @@ window.SW.talents = [
     "name": "Expert Handler",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback die per rank of Expert Handler of [their] Survival checks made to ride beasts.",
+    "description": "The character removes a setback die per rank of Expert Handler from [their] Survival checks made to ride beasts.",
     "sources": [
       {
         "book": "Stay on Target",
@@ -2746,7 +2746,7 @@ window.SW.talents = [
     "name": "Expert Tracker",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Expert Tracker from [their] checks to find or follow tracks. Survival checks made to track targets take 50% less time than normal (this does not decrease with additional ranks of Expert Tracker).",
+    "description": "The character removes a setback die per rank of Expert Tracker from [their] checks to find or follow tracks. Survival checks made to track targets take 50% less time than normal (this does not decrease with additional ranks of Expert Tracker).",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -2968,7 +2968,7 @@ window.SW.talents = [
     "name": "Field Commander (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "When taking a Field Commander action, the character may affect allies equal to twice [their] Presence. In addition, they may spend  a triumph result generated on [their] Leadership checks to allow one ally to suffer one strain to perform an action, rather than a maneuver.",
+    "description": "When taking a Field Commander action, the character may affect allies equal to twice [their] Presence. In addition, they may spend a triumph result generated on [their] Leadership checks to allow one ally to suffer one strain to perform an action, rather than a maneuver.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -3049,7 +3049,7 @@ window.SW.talents = [
     "name": "First Among Brothers",
     "ranked": true,
     "activation": "Passive",
-    "description": "When the character makes a check that does not result in any uncancelled threat results, add advantages equal to the character's ranks in First Among Brothers to the check results. The character may only spend these additional advantages to affect allied clones.",
+    "description": "When the character makes a check that does not result in any uncanceled threat results, add advantages equal to the character's ranks in First Among Brothers to the check results. The character may only spend these additional advantages to affect allied clones.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -3079,7 +3079,7 @@ window.SW.talents = [
     "name": "Flyer",
     "ranked": false,
     "activation": "Passive",
-    "description": "This mount can fly.  When on the ground, it's Speed is reduced to 1.",
+    "description": "This mount can fly. When on the ground, its Speed is reduced to 1.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -3100,7 +3100,7 @@ window.SW.talents = [
     "name": "Font of Power",
     "ranked": false,
     "activation": "Action",
-    "description": "Force talent. Once per game session, the character may perform the Font of Power action. For the remainder of the encounter, if the character is a light side user, whenever another Force user within medium range rolls a Force dice, add an automatic light point to the results. If the character is a dark side Force user, whenever another Force user within medium range rolls a Force dice, add an automatic dark point to the results.",
+    "description": "Force talent. Once per game session, the character may perform the Font of Power action. For the remainder of the encounter, if the character is a light side user, whenever another Force user within medium range rolls a Force die, add an automatic light point to the results. If the character is a dark side Force user, whenever another Force user within medium range rolls a Force die, add an automatic dark point to the results.",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -3288,7 +3288,7 @@ window.SW.talents = [
     "name": "Fortune Favors the Bold",
     "ranked": false,
     "activation": "Incidental",
-    "description": "Once per game session, as an out of turn incidental, the character may suffer two strain to flip one dark side Destiny point to a light side Destiny Point (this cannot be used to interrupt the spending of a Destiny Point).",
+    "description": "Once per game session, as an out of turn incidental, the character may suffer two strain to flip one dark side Destiny Point to a light side Destiny Point (this cannot be used to interrupt the spending of a Destiny Point).",
     "sources": [
       {
         "book": "Fly Casual",
@@ -3814,7 +3814,7 @@ window.SW.talents = [
     "name": "Hidden Storage",
     "ranked": true,
     "activation": "Passive",
-    "description": "Any large equipment, vehicle, or droid that the character owns has one or more hidden compartments for smuggling appropriately sized gear. The number of compartments is up to the player, but cannot be enough to hold a total encumbrance value of items more than the character's ranks in Hidden Storage. The size of the compartments are proportional to the size of the vehicle or droid in question. Most humanoid droids can only hold items equivalent in size to a one-handed weapon, whereas silhouette 4 starship could conceal humanoids within its compartments. Any checks to detect these compartments have a Formidable difficulty.",
+    "description": "Any large equipment, vehicle, or droid that the character owns has one or more hidden compartments for smuggling appropriately sized gear. The number of compartments is up to the player, but cannot be enough to hold a total encumbrance value of items more than the character's ranks in Hidden Storage. The size of the compartments is proportional to the size of the vehicle or droid in question. Most humanoid droids can only hold items equivalent in size to a one-handed weapon, whereas a silhouette 4 starship could conceal humanoids within its compartments. Any checks to detect these compartments have a Formidable difficulty.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -3891,7 +3891,7 @@ window.SW.talents = [
     "name": "Hold Together",
     "ranked": false,
     "activation": "Incidental",
-    "description": "The character may spend on Destiny Point to make a Hold Together incidental immediately after a vehicle or starship [they] have repaired this encounter takes damage resulting in hull trauma. The character explains why the apparently serious damage was in fact superficial, and the damage from the attack becomes system strain instead.",
+    "description": "The character may spend one Destiny Point to make a Hold Together incidental immediately after a vehicle or starship [they] have repaired this encounter takes damage resulting in hull trauma. The character explains why the apparently serious damage was in fact superficial, and the damage from the attack becomes system strain instead.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -4031,7 +4031,7 @@ window.SW.talents = [
     "name": "Identify Ingredients",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
-    "description": "Force talent. After being exposed to any unknown substance, as an out of turn incidental, the character may roll Force dice no greater than their Force rating. They may spend two Force points to immediately identify the composition and any effects of the substance. At the GM's discretion, this might provide a boost dice to the character's later attempts to recreate this substance.",
+    "description": "Force talent. After being exposed to any unknown substance, as an out of turn incidental, the character may roll Force dice no greater than their Force rating. They may spend two Force points to immediately identify the composition and any effects of the substance. At the GM's discretion, this might provide a boost die to the character's later attempts to recreate this substance.",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -4044,7 +4044,7 @@ window.SW.talents = [
     "name": "Imbue Item",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "Force talent. The character may take the Imbue Item maneuver, suffering 1 strain and committing a Force die. [They] then grant one weapon or item within short range a temporary enhancement chosen from the following options: increase weapon's damage by 1, decrease the advantage cost for its Critical Hit or for any other single effect by 1, to a minimum of 1, or increase a piece of armor's ranged or melee defense by 1. Alternatively, the character can decrease an item's encumbrance by 2, to a minimum of 1. The character suffers 1 strain at the beginning of each of [their] turns in which [they] keep this die commited.",
+    "description": "Force talent. The character may take the Imbue Item maneuver, suffering 1 strain and committing a Force die. [They] then grant one weapon or item within short range a temporary enhancement chosen from the following options: increase weapon's damage by 1, decrease the advantage cost for its Critical Hit or for any other single effect by 1, to a minimum of 1, or increase a piece of armor's ranged or melee defense by 1. Alternatively, the character can decrease an item's encumbrance by 2, to a minimum of 1. The character suffers 1 strain at the beginning of each of [their] turns in which [they] keep this die committed.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -4070,7 +4070,7 @@ window.SW.talents = [
     "name": "Improved Animal Bond",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. When spending a maneuver to direct a bonded animal, the character may suffer 1 strain to add a boost dice to the animal's next check.",
+    "description": "Force talent. When spending a maneuver to direct a bonded animal, the character may suffer 1 strain to add a boost die to the animal's next check.",
     "sources": [
       {
         "book": "Savage Spirits",
@@ -4236,7 +4236,7 @@ window.SW.talents = [
     "name": "Improved Commanding Presence",
     "ranked": false,
     "activation": "Active (Action)",
-    "description": "Once per session, the character can take the Commanding Presence action to choose a target minion, minion group, or rival and make a Cool check opposed by the target's Discipline. If the check is successful, the target adversary or group removes itself from the encounter for the duration of the encounter. The target will not attack or otherwise engaged the PCs, nor perform any hostile or overt action. However, it will defend itself if attacked. Attacking the target ends the effect. The Commanding Presence action can be used in narrative encounters. The specific details of its effect are at the GM's discretion, but could include commanding a guard to let the PCs pass or causing political opponents to remove themselves from a debate.",
+    "description": "Once per session, the character can take the Commanding Presence action to choose a target minion, minion group, or rival and make a Cool check opposed by the target's Discipline. If the check is successful, the target adversary or group removes itself from the encounter for the duration of the encounter. The target will not attack or otherwise engage the PCs, nor perform any hostile or overt action. However, it will defend itself if attacked. Attacking the target ends the effect. The Commanding Presence action can be used in narrative encounters. The specific details of its effect are at the GM's discretion, but could include commanding a guard to let the PCs pass or causing political opponents to remove themselves from a debate.",
     "sources": [
       {
         "book": "Lead by Example",
@@ -4279,7 +4279,7 @@ window.SW.talents = [
     "name": "Improved Consider Our Options",
     "ranked": false,
     "activation": "Active (Incidental)",
-    "description": "When the character takes the Consider Our Options action, the character may choose to have the effects also apply to attacks that target the character's allies who are within short range. The effects end for all characters if the character or an affected ally inflict damage on an enemy.",
+    "description": "When the character takes the Consider Our Options action, the character may choose to have the effects also apply to attacks that target the character's allies who are within short range. The effects end for all characters if the character or an affected ally inflicts damage on an enemy.",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -4292,7 +4292,7 @@ window.SW.talents = [
     "name": "Improved Corellian Sendoff",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character performs a Corellion Sendoff action, the targets suffer a major collision instead of a minor one.",
+    "description": "When the character performs a Corellian Sendoff action, the targets suffer a major collision instead of a minor one.",
     "sources": [
       {
         "book": "Stay on Target",
@@ -4305,7 +4305,7 @@ window.SW.talents = [
     "name": "Improved Dead to Rights",
     "ranked": false,
     "activation": "Active (Incidental)",
-    "description": "The character may spend one Destiny point to add additional damage equal to [their] Agility rating to one hit of a successful attack made by ship or vehicle-mounted weaponry. This replaces the normal ability for Dead to Rights.",
+    "description": "The character may spend one Destiny Point to add additional damage equal to [their] Agility rating to one hit of a successful attack made by ship or vehicle-mounted weaponry. This replaces the normal ability for Dead to Rights.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -4579,7 +4579,7 @@ window.SW.talents = [
     "name": "Improved Inspiring Rhetoric",
     "ranked": false,
     "activation": "Passive",
-    "description": "Each ally affected by Inspiring Rhetoric gains a boost dice on all skill checks for a number of rounds equal to the character's ranks in Leadership; this does not stack with itself.",
+    "description": "Each ally affected by Inspiring Rhetoric gains a boost die on all skill checks for a number of rounds equal to the character's ranks in Leadership; this does not stack with itself.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -4656,7 +4656,7 @@ window.SW.talents = [
     "name": "Improved Overwhelming Aura",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. While Overwhelming Aura is active, character affected by this character's Overwhelming Aura talent add automatic failure results to fear checks the character causes and automatic success results to fear checks not caused by the character. A character who has purchased this talent automatically gains 1 Conflict at the beginning of a game session.",
+    "description": "Force talent. While Overwhelming Aura is active, characters affected by this character's Overwhelming Aura talent add automatic failure results to fear checks the character causes and automatic success results to fear checks not caused by the character. A character who has purchased this talent automatically gains 1 Conflict at the beginning of a game session.",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -4669,7 +4669,7 @@ window.SW.talents = [
     "name": "Improved Parry",
     "ranked": false,
     "activation": "Passive",
-    "description": "Whenever an engaged enemy makes a combat check, after the attack is resolved, the character may spend three threat or a despair results to disarm the attack, and may equip the used weapon. If not equipping the weapon, it falls within short range at a location of the player's choice.",
+    "description": "Whenever an engaged enemy makes a combat check, after the attack is resolved, the character may spend three threat or a despair result to disarm the attacker, and may equip the used weapon. If not equipping the weapon, it falls within short range at a location of the player's choice.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -4699,7 +4699,7 @@ window.SW.talents = [
     "name": "Improved Positive Spin",
     "ranked": false,
     "activation": "Active (Action)",
-    "description": "Once per session, if no PC's Duty has triggered, the character may perform the Improved Positive Spin action by making a Daunting difficulty Charm check with the difficulty decreased once per rank of Positive Spin. If the character succeeds, one other chosen PC's Duty counts as having triggered this session. When the Propagandist does this, the player must explain what event [they] engineered to highlight [their] comrade's contributions to the cause. Not that this only triggers the mechanical effects of Duty, and the GM decides what narrative impact this has.",
+    "description": "Once per session, if no PC's Duty has triggered, the character may perform the Improved Positive Spin action by making a Daunting difficulty Charm check with the difficulty decreased once per rank of Positive Spin. If the character succeeds, one other chosen PC's Duty counts as having triggered this session. When the Propagandist does this, the player must explain what event [they] engineered to highlight [their] comrade's contributions to the cause. Note that this only triggers the mechanical effects of Duty, and the GM decides what narrative impact this has.",
     "sources": [
       {
         "book": "Desperate Allies",
@@ -4845,7 +4845,7 @@ window.SW.talents = [
     "name": "Improved Scathing Tirade",
     "ranked": false,
     "activation": "Passive",
-    "description": "Each enemy affected by Scathing Tirade suffers a setback dice on all skill checks for a number of rounds equal to the character's ranks in Coercion; this does not stack with itself.",
+    "description": "Each enemy affected by Scathing Tirade suffers a setback die on all skill checks for a number of rounds equal to the character's ranks in Coercion; this does not stack with itself.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -4866,7 +4866,7 @@ window.SW.talents = [
     "name": "Improved Scrap 'Em!",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character takes the Scrap 'em! incidental, they affect a number of allies no greater than twice their ranks in Leadership, and affected allies add two boost dice to combat checks (instead of one boost dice).",
+    "description": "When the character takes the Scrap 'em! incidental, they affect a number of allies no greater than twice their ranks in Leadership, and affected allies add two boost dice to combat checks (instead of one boost die).",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -4926,7 +4926,7 @@ window.SW.talents = [
     "name": "Improved Speaks Binary",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character directs a Non-Player Character droid to assist any character with a check, that droid provides an additional boost dice to the check with which it is assisting (beyond the usual benefits of assistance).",
+    "description": "When the character directs a Non-Player Character droid to assist any character with a check, that droid provides an additional boost die to the check with which it is assisting (beyond the usual benefits of assistance).",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -5329,7 +5329,7 @@ window.SW.talents = [
     "name": "Ingrained Loyalty",
     "ranked": false,
     "activation": "Active (Maneuver)",
-    "description": "When the character makes a Leadership check targeting one or more clones and no other characters, they may change the result of one challenge dice to any nonblank face.",
+    "description": "When the character makes a Leadership check targeting one or more clones and no other characters, they may change the result of one challenge die to any nonblank face.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -5355,7 +5355,7 @@ window.SW.talents = [
     "name": "Inside Knowledge",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, the character may perform the Inside Knowledge action to make a Hard difficulty Skulduggery check while within an enemy facility or vessel. [They] can then find a single personal scale weapon or device [they] previously stashed here with a rarity no greater than [their] Cunning plus 2. Alternatively, [they] can gain a narrative benefit such as knowing the codes to open sealed doors, the location of the commander's office, personality quicks or weaknesses amongst personnel, which security cameras have been deactivated or broken, secret or concealed rooms, or some other equivalent type of information.",
+    "description": "Once per session, the character may perform the Inside Knowledge action to make a Hard difficulty Skulduggery check while within an enemy facility or vessel. [They] can then find a single personal scale weapon or device [they] previously stashed here with a rarity no greater than [their] Cunning plus 2. Alternatively, [they] can gain a narrative benefit such as knowing the codes to open sealed doors, the location of the commander's office, personality quirks or weaknesses amongst personnel, which security cameras have been deactivated or broken, secret or concealed rooms, or some other equivalent type of information.",
     "sources": [
       {
         "book": "Cyphers and Masks",
@@ -5368,7 +5368,7 @@ window.SW.talents = [
     "name": "Inside Person",
     "ranked": false,
     "activation": "Incidental",
-    "description": "Once per session, the character may spend a Destiny Point to establish [they] have previously been undercover gathering information in an identified enemy base or large vehicle. For the remainder of the session, add automatic two advantage results to checks [they] or [their] allies make that are associated with that locations (such as checks to attack it or social skill checks targeting personnel in it).",
+    "description": "Once per session, the character may spend a Destiny Point to establish [they] have previously been undercover gathering information in an identified enemy base or large vehicle. For the remainder of the session, add automatic two advantage results to checks [they] or [their] allies make that are associated with that location (such as checks to attack it or social skill checks targeting personnel in it).",
     "sources": [
       {
         "book": "Cyphers and Masks",
@@ -5398,7 +5398,7 @@ window.SW.talents = [
     "name": "Inspiring Kill",
     "ranked": false,
     "activation": "Active (Maneuver)",
-    "description": "Force talent. The character may spend one Destiny point to perform an Inspiring Kill maneuver immediately after conducting a successful attack in which the target is incapacitated or suffers a Critical Injury. The character rolls Force dice no greater than their Force rating, and may spend Force points to heal 2 strain from allies within medium range (and may do so multiple times). [A] character who has purchased this talent gains 1 Conflict at the beginning of each game session.",
+    "description": "Force talent. The character may spend one Destiny Point to perform an Inspiring Kill maneuver immediately after conducting a successful attack in which the target is incapacitated or suffers a Critical Injury. The character rolls Force dice no greater than their Force rating, and may spend Force points to heal 2 strain from allies within medium range (and may do so multiple times). [A] character who has purchased this talent gains 1 Conflict at the beginning of each game session.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -5453,7 +5453,7 @@ window.SW.talents = [
     "name": "Inspiring Rhetoric (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "Each ally affected by Inspiring Rhetoric gains a boost dice on all skill checks for a number of rounds equal to the character's ranks in Leadership; this does not stack with itself.",
+    "description": "Each ally affected by Inspiring Rhetoric gains a boost die on all skill checks for a number of rounds equal to the character's ranks in Leadership; this does not stack with itself.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -5600,7 +5600,7 @@ window.SW.talents = [
     "name": "Intuitive Improvements",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. When making a check to repair or craft a non-starship or vehicle item, the character may add Force dice no greater than Force rating to the check. The character may spend two Force points to permanently increase the number of hard points the item has by 1, to a maximum of 2 additional hardpoints. An item may only be improved in this way once.",
+    "description": "Force talent. When making a check to repair or craft a non-starship or vehicle item, the character may add Force dice no greater than Force rating to the check. The character may spend two Force points to permanently increase the number of hard points the item has by 1, to a maximum of 2 additional hard points. An item may only be improved in this way once.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -5763,7 +5763,7 @@ window.SW.talents = [
     "name": "Jury Rigged",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character chooses one personal weapon or piece of armor per rank of Jury Rigged. [They] may increase the damage of the weapon by one; decrease the advantage cost on its Critical, or any single other effect by one to a minimum of one; or increase armor's ranged or melee defense by one. Alternatively, [they] can decrease the encumbrance of the item by two to a minimum of one. The bonus only applies so long as the character is using the item. If the item is ever lost or destroyed, the character may apply Jury Rigged to a new personal weapon or piece or armor.",
+    "description": "The character chooses one personal weapon or piece of armor per rank of Jury Rigged. [They] may increase the damage of the weapon by one; decrease the advantage cost on its Critical, or any single other effect by one to a minimum of one; or increase armor's ranged or melee defense by one. Alternatively, [they] can decrease the encumbrance of the item by two to a minimum of one. The bonus only applies so long as the character is using the item. If the item is ever lost or destroyed, the character may apply Jury Rigged to a new personal weapon or piece of armor.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -5989,7 +5989,7 @@ window.SW.talents = [
     "name": "Knowledgeable Healing",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character performs a successful Medicine check to heal an ally, the character may spend on Destiny Point to allow the target to heal additional wounds equal to the character's ranks in Knowledge (Xenology).",
+    "description": "When the character performs a successful Medicine check to heal an ally, the character may spend one Destiny Point to allow the target to heal additional wounds equal to the character's ranks in Knowledge (Xenology).",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -6053,7 +6053,7 @@ window.SW.talents = [
     "name": "Koiogran Turn",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "When the character is piloting a starship or vehicle which an opponent has gained the advantage the character may suffer 2 strain to perform the Koiogran Turn maneuver, immediately removing the effects of Gain the Advantage any opponents have on the character's starship or vehicle. This maneuver can only be performed in a starship or vehicle with a speed of 4 or higher.",
+    "description": "When the character is piloting a starship or vehicle on which an opponent has gained the advantage, the character may suffer 2 strain to perform the Koiogran Turn maneuver, immediately removing the effects of Gain the Advantage any opponents have on the character's starship or vehicle. This maneuver can only be performed in a starship or vehicle with a speed of 4 or higher.",
     "sources": [
       {
         "book": "Stay on Target",
@@ -6096,7 +6096,7 @@ window.SW.talents = [
     "name": "Lead From The Back",
     "ranked": true,
     "activation": "Active (Incidental, Out of Turn)",
-    "description": "Once per round when an enemy makes a successful combat check targeting the character ,the character may spend 1 Destiny Point to perform the Lead from the Back incidental. The character chooses one allied NPC subordinate within short range, who becomes the target of the attack instead. At the GM's discretion, the character may select an allied NPC at a greater distance if they are between the character and the attacker.",
+    "description": "Once per round when an enemy makes a successful combat check targeting the character, the character may spend 1 Destiny Point to perform the Lead from the Back incidental. The character chooses one allied NPC subordinate within short range, who becomes the target of the attack instead. At the GM's discretion, the character may select an allied NPC at a greater distance if they are between the character and the attacker.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -6211,7 +6211,7 @@ window.SW.talents = [
     "name": "Lose Them",
     "ranked": false,
     "activation": "Action",
-    "description": "When being followed of chased, the character may take the Lose Them action and make a Hard difficulty Stealth check. If successful, [they] add two setback dice to checks to follow [them] for the remainder of the encounter and may spend a triumph from [their] check to lose [their] pursuers completely.",
+    "description": "When being followed or chased, the character may take the Lose Them action and make a Hard difficulty Stealth check. If successful, [they] add two setback dice to checks to follow [them] for the remainder of the encounter and may spend a triumph from [their] check to lose [their] pursuers completely.",
     "sources": [
       {
         "book": "Cyphers and Masks",
@@ -6387,7 +6387,7 @@ window.SW.talents = [
     "name": "Master Grenadier",
     "ranked": false,
     "activation": "Passive",
-    "description": "The character decreases the advantage cost to active the Blast quality on any weapon [they] use by 1 to a minimum of 1. This includes the cost to activate the Blast quality if the weapon misses.",
+    "description": "The character decreases the advantage cost to activate the Blast quality on any weapon [they] use by 1 to a minimum of 1. This includes the cost to activate the Blast quality if the weapon misses.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -6574,7 +6574,7 @@ window.SW.talents = [
     "name": "Menace",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "Once per round on the character's turn, the character may spend a maneuver to allow any suitably threatening creature linked through the Animal Bond talent and of Silhouette 2 or greater to perform the Menace maneuver when the creature is at short range with an enemy. The enemy gains a setback die on [their] next Combat check against the character in the encounter. Enemy character who are immune to the effects of fear are also immune to this ability. The GM also has final determination as to if a creature can threaten an enemy, based on relative sizes and natures.",
+    "description": "Once per round on the character's turn, the character may spend a maneuver to allow any suitably threatening creature linked through the Animal Bond talent and of Silhouette 2 or greater to perform the Menace maneuver when the creature is at short range with an enemy. The enemy gains a setback die on [their] next Combat check against the character in the encounter. Enemy characters who are immune to the effects of fear are also immune to this ability. The GM also has final determination as to if a creature can threaten an enemy, based on relative sizes and natures.",
     "sources": [
       {
         "book": "Savage Spirits",
@@ -6733,7 +6733,7 @@ window.SW.talents = [
     "name": "Multiple Opponents",
     "ranked": false,
     "activation": "Passive",
-    "description": "The character adds a boost dice to their Brawl, Melee, and Lightsaber combat checks when engaged with multiple opponents. This includes single groups of multiple minions.",
+    "description": "The character adds a boost die to their Brawl, Melee, and Lightsaber combat checks when engaged with multiple opponents. This includes single groups of multiple minions.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -7179,7 +7179,7 @@ window.SW.talents = [
     "name": "Niman Technique",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. When  making a Lightsaber skill check, the character may use Willpower instead of Brawn.",
+    "description": "Force talent. When making a Lightsaber skill check, the character may use Willpower instead of Brawn.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -7291,7 +7291,7 @@ window.SW.talents = [
     "name": "Once A Learner",
     "ranked": false,
     "activation": "Action",
-    "description": "Force talent. The character may perform the Once a Learner action. The character suffers 4 strain, increases the Force rating of one ally within short range by an amount equal to the character's current Force rating until the end of the character's next turn. The character may not make any Force Power checks until after [their] next turn.",
+    "description": "Force talent. The character may perform the Once a Learner action. The character suffers 4 strain and increases the Force rating of one ally within short range by an amount equal to the character's current Force rating until the end of the character's next turn. The character may not make any Force Power checks until after [their] next turn.",
     "sources": [
       {
         "book": "Disciples of Harmony",
@@ -7317,7 +7317,7 @@ window.SW.talents = [
     "name": "One with Nature",
     "ranked": false,
     "activation": "Passive",
-    "description": "When in the wilderness, the character may make a Simple (—) Survival check (instead of Discipline or Cool) to recover strain at the end of an encounter.",
+    "description": "When in the wilderness, the character may make a Simple (-) Survival check (instead of Discipline or Cool) to recover strain at the end of an encounter.",
     "sources": [
       {
         "book": "Forged in Battle",
@@ -7454,7 +7454,7 @@ window.SW.talents = [
     "name": "Overwhelm Defenses",
     "ranked": true,
     "activation": "Incidental",
-    "description": "Upon making an unsuccessful attack with a starship or vehicle weapon, the character may spend two advantage results per rank of Overwhelm Defenses. Reduce the defense rating in the defense zone targeted by the attack of the remainder of the encounter by 1 for every two advantage results spent.",
+    "description": "Upon making an unsuccessful attack with a starship or vehicle weapon, the character may spend two advantage results per rank of Overwhelm Defenses. Reduce the defense rating in the defense zone targeted by the attack for the remainder of the encounter by 1 for every two advantage results spent.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -7497,7 +7497,7 @@ window.SW.talents = [
     "name": "Overwhelming Aura (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "Force talent. While Overwhelming Aura is active, character affected by this character's Overwhelming Aura talent add automatic failure results to fear checks the character causes and automatic success results to fear checks not caused by the character. A character who has purchased this talent automatically gains 1 Conflict at the beginning of a game session.",
+    "description": "Force talent. While Overwhelming Aura is active, characters affected by this character's Overwhelming Aura talent add automatic failure results to fear checks the character causes and automatic success results to fear checks not caused by the character. A character who has purchased this talent automatically gains 1 Conflict at the beginning of a game session.",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -7510,7 +7510,7 @@ window.SW.talents = [
     "name": "Parry",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
-    "description": "When the character suffers a hit from a Brawl, Melee, or Lightsaber combat check, after damage is calculated (but before soak is applied, so immediately after step 3 of Perform a Combat Check) the character may take a Parry incidental. They suffer 3 strain and reduces the damage dealt by that hit by a number equal to 2 plus their ranks in Parry. This talent may only be used once per hit and when the character is wielding a Lightsaber or Melee weapon.",
+    "description": "When the character suffers a hit from a Brawl, Melee, or Lightsaber combat check, after damage is calculated (but before soak is applied, so immediately after step 3 of Perform a Combat Check) the character may take a Parry incidental. They suffer 3 strain and reduce the damage dealt by that hit by a number equal to 2 plus their ranks in Parry. This talent may only be used once per hit and when the character is wielding a Lightsaber or Melee weapon.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -7622,7 +7622,7 @@ window.SW.talents = [
     "name": "Physical Training",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character adds a boost dice per rank of Physical Training to their Athletics and Resilience checks.",
+    "description": "The character adds a boost die per rank of Physical Training to their Athletics and Resilience checks.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -7686,7 +7686,7 @@ window.SW.talents = [
     "name": "Planet Mapper",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Planet Mapper from their Streetwise or Survival checks used to navigate on a world. In addition, such checks take 50% less time (this does not decrease with additional ranks of Planet Mapper).",
+    "description": "The character removes a setback die per rank of Planet Mapper from their Streetwise or Survival checks used to navigate on a world. In addition, such checks take 50% less time (this does not decrease with additional ranks of Planet Mapper).",
     "sources": [
       {
         "book": "Gadgets and Gear",
@@ -7791,7 +7791,7 @@ window.SW.talents = [
     "name": "Positive Spin (Improved)",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per session, if no PC's Duty has triggered, the character may perform the Improved Positive Spin action by making a Daunting difficulty Charm check with the difficulty decreased once per rank of Positive Spin. If the character succeeds, one other chosen PC's Duty counts as having triggered this session. When the Propagandist does this, the player must explain what event [they] engineered to highlight [their] comrade's contributions to the cause. Not that this only triggers the mechanical effects of Duty, and the GM decides what narrative impact this has.",
+    "description": "Once per session, if no PC's Duty has triggered, the character may perform the Improved Positive Spin action by making a Daunting difficulty Charm check with the difficulty decreased once per rank of Positive Spin. If the character succeeds, one other chosen PC's Duty counts as having triggered this session. When the Propagandist does this, the player must explain what event [they] engineered to highlight [their] comrade's contributions to the cause. Note that this only triggers the mechanical effects of Duty, and the GM decides what narrative impact this has.",
     "sources": [
       {
         "book": "Lead by Example",
@@ -7894,7 +7894,7 @@ window.SW.talents = [
     "name": "Precise Aim",
     "ranked": true,
     "activation": "Maneuver",
-    "description": "Once per round on the character’s turn, the character may perform a Precise Aim maneuver before attempting a combat check and suffer a number of strain. The number of strain cannot exceed their ranks in Precise Aim. They then decreases the target’s defense (ranged and melee) by one per strain suffered for that combat check.",
+    "description": "Once per round on the character’s turn, the character may perform a Precise Aim maneuver before attempting a combat check and suffer a number of strain. The number of strain cannot exceed their ranks in Precise Aim. They then decrease the target’s defense (ranged and melee) by one per strain suffered for that combat check.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -8016,7 +8016,7 @@ window.SW.talents = [
     "name": "Prepare to be Boarded!",
     "ranked": false,
     "activation": "Active (Action)",
-    "description": "Once per encounter the character may take the Prepare to be Boarded! action by making an opposed Coercion vs. Discipline check targeting an enemy ship captain (note this can be via electronic means; the two characters do not need to be face to face). If successful, the enemy suffers one strain per uncancelled success result. The character may also spend a triumph result or four advantage results to inflict additional strain equal to [their] ranks in Coercion. Should the enemy exceed [their] strain threshold as a result of resolving the check, the enemy surrenders [their] ship to the character.",
+    "description": "Once per encounter the character may take the Prepare to be Boarded! action by making an opposed Coercion vs. Discipline check targeting an enemy ship captain (note this can be via electronic means; the two characters do not need to be face to face). If successful, the enemy suffers one strain per uncanceled success result. The character may also spend a triumph result or four advantage results to inflict additional strain equal to [their] ranks in Coercion. Should the enemy exceed [their] strain threshold as a result of resolving the check, the enemy surrenders [their] ship to the character.",
     "sources": [
       {
         "book": "Dawn of Rebellion",
@@ -8327,7 +8327,7 @@ window.SW.talents = [
     "name": "Ready for Anything",
     "ranked": true,
     "activation": "Passive",
-    "description": "Remove a setback dice per rank of Ready for Anything from mass combat made while the character is acting on the side of the acting force and the character's Cool or Vigilance checks to determine Initiative order.",
+    "description": "Remove a setback die per rank of Ready for Anything from mass combat checks made while the character is acting on the side of the acting force and the character's Cool or Vigilance checks to determine Initiative order.",
     "sources": [
       {
         "book": "Lead by Example",
@@ -8370,7 +8370,7 @@ window.SW.talents = [
     "name": "Redundant Systems",
     "ranked": false,
     "activation": "Action",
-    "description": "Once per game session, the character can take a Redundant Systems action to make a Easy difficulty Mechanics check. If successful, the character may harvest components from a function device to repair a broken one without breaking the functioning device. This allows the character to repair a broken device without having required spare parts, raw materials, or repair kits (the initial check does not suffer penalties for lacking repair kits, either). This only works, however, if the functioning device is at least the same size and technological level as the device being repairs (it's impossible to repair a starship with a blaster pistol).",
+    "description": "Once per game session, the character can take a Redundant Systems action to make an Easy difficulty Mechanics check. If successful, the character may harvest components from a functioning device to repair a broken one without breaking the functioning device. This allows the character to repair a broken device without having required spare parts, raw materials, or repair kits (the initial check does not suffer penalties for lacking repair kits, either). This only works, however, if the functioning device is at least the same size and technological level as the device being repaired (it's impossible to repair a starship with a blaster pistol).",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -8487,7 +8487,7 @@ window.SW.talents = [
     "name": "Reinforced Frame",
     "ranked": false,
     "activation": "Passive",
-    "description": "The character add the Massive 1 rule to [their] Signature Vehicle (when making an attack targeting the starship or vehicle, the Critical rating of any weapon used counts as 1 higher).",
+    "description": "The character adds the Massive 1 rule to [their] Signature Vehicle (when making an attack targeting the starship or vehicle, the Critical rating of any weapon used counts as 1 higher).",
     "sources": [
       {
         "book": "Stay on Target",
@@ -8543,7 +8543,7 @@ window.SW.talents = [
     "name": "Researcher",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Researcher from [their] Knowledge checks. Researching takes 50% less time (this does not increase with additional ranks of Researcher).",
+    "description": "The character removes a setback die per rank of Researcher from [their] Knowledge checks. Researching takes 50% less time (this does not increase with additional ranks of Researcher).",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -8598,7 +8598,7 @@ window.SW.talents = [
     "name": "Resist Questioning",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
-    "description": "When targeted by an opposed social skill check, the character may suffer 2 strain to perform the Resist Questioning out-of-turn incidental, adding a setback dice to the check. If the check fails, they may spend a despair result to indicate they have provided false or misleading information that the target believes to be truthful.",
+    "description": "When targeted by an opposed social skill check, the character may suffer 2 strain to perform the Resist Questioning out-of-turn incidental, adding a setback die to the check. If the check fails, they may spend a despair result to indicate they have provided false or misleading information that the target believes to be truthful.",
     "sources": [
       {
         "book": "Collapse of the Republic",
@@ -8815,7 +8815,7 @@ window.SW.talents = [
     "name": "Savvy Negotiator",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Savvy Negotiator from all Negotiation and Streetwise checks.",
+    "description": "The character removes a setback die per rank of Savvy Negotiator from all Negotiation and Streetwise checks.",
     "sources": [
       {
         "book": "Disciples of Harmony",
@@ -8870,7 +8870,7 @@ window.SW.talents = [
     "name": "Scathing Tirade (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "Each enemy affected by Scathing Tirade suffers a setback dice on all skill checks for a number of rounds equal to the character's ranks in Coercion; this does not stack with itself.",
+    "description": "Each enemy affected by Scathing Tirade suffers a setback die on all skill checks for a number of rounds equal to the character's ranks in Coercion; this does not stack with itself.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -8928,7 +8928,7 @@ window.SW.talents = [
     "name": "Scrap 'Em!",
     "ranked": false,
     "activation": "Incidental",
-    "description": "After making a successful combat check, the character may suffer 2 strain to perform the Scrap 'em! incidental. The character selects a number of allies no greater than their ranks in Leadership. Those allies add a boost dice to their combat checks against the character's target until the start of the character's next turn.",
+    "description": "After making a successful combat check, the character may suffer 2 strain to perform the Scrap 'em! incidental. The character selects a number of allies no greater than their ranks in Leadership. Those allies add a boost die to their combat checks against the character's target until the start of the character's next turn.",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -8941,7 +8941,7 @@ window.SW.talents = [
     "name": "Scrap 'Em! (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character takes the Scrap 'em! incidental, they affect a number of allies no greater than twice their ranks in Leadership, and affected allies add two boost dice to combat checks (instead of one boost dice).",
+    "description": "When the character takes the Scrap 'em! incidental, they affect a number of allies no greater than twice their ranks in Leadership, and affected allies add two boost dice to combat checks (instead of one boost die).",
     "sources": [
       {
         "book": "Rise of the Separatists",
@@ -8992,7 +8992,7 @@ window.SW.talents = [
     "name": "Secret Lore",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes setback die per rank of Secret Lore from their Knowledge (Lore) checks. The character reduces the difficulty of all Knowledge (Lore) checks they make by 1 (this does not increase with additional ranks of Secret Lore).",
+    "description": "The character removes a setback die per rank of Secret Lore from their Knowledge (Lore) checks. The character reduces the difficulty of all Knowledge (Lore) checks they make by 1 (this does not increase with additional ranks of Secret Lore).",
     "sources": [
       {
         "book": "Unlimited Power",
@@ -9044,7 +9044,7 @@ window.SW.talents = [
     "name": "Seize the Initiative",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "Once per game session, the character may leap forward to create a daring distraction on the battlefield by performing the Seize the Initiative maneuver. [They] make a Hard difficulty Athletics check. If [they] succeed, any number of other PCs who have yet not acted this round may immediately take their turns as if there were that many PC slots at that point in the Initiative order. Each PC who acts this way counts as having acted for this round (and thus cannot act again this round. The Initiative order returns to its previous order at the beginning of the next round.",
+    "description": "Once per game session, the character may leap forward to create a daring distraction on the battlefield by performing the Seize the Initiative maneuver. [They] make a Hard difficulty Athletics check. If [they] succeed, any number of other PCs who have yet not acted this round may immediately take their turns as if there were that many PC slots at that point in the Initiative order. Each PC who acts this way counts as having acted for this round (and thus cannot act again this round). The Initiative order returns to its previous order at the beginning of the next round.",
     "sources": [
       {
         "book": "Forged in Battle",
@@ -9282,7 +9282,7 @@ window.SW.talents = [
     "name": "Signature Vehicle",
     "ranked": false,
     "activation": "Passive",
-    "description": "The character choose one starship or vehicle with a silhouette of 3 or lower that [they] own. This starship or vehicle is the character's \"Signature Vehicle.\" [They] upgrade the ability of all Mechanics checks made to work on the vehicle once. If the starship or vehicle is ever lost or destroyed, the character may apply Signature Vehicle to a new starship or vehicle that meets the requirements. The process of modifying and acclimating to the new vehicle may take some time, at the GM's discretion. No two characters can have the same vehicle as their Signature Vehicle.",
+    "description": "The character chooses one starship or vehicle with a silhouette of 3 or lower that [they] own. This starship or vehicle is the character's \"Signature Vehicle.\" [They] upgrade the ability of all Mechanics checks made to work on the vehicle once. If the starship or vehicle is ever lost or destroyed, the character may apply Signature Vehicle to a new starship or vehicle that meets the requirements. The process of modifying and acclimating to the new vehicle may take some time, at the GM's discretion. No two characters can have the same vehicle as their Signature Vehicle.",
     "sources": [
       {
         "book": "Special Modifications",
@@ -9346,7 +9346,7 @@ window.SW.talents = [
     "name": "Skilled Jockey",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes setback dice per rank of Skilled Jockey from [their] Piloting (Planetary) and Piloting (Space) checks.",
+    "description": "The character removes a setback die per rank of Skilled Jockey from [their] Piloting (Planetary) and Piloting (Space) checks.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -9622,7 +9622,7 @@ window.SW.talents = [
     "name": "Speaks Binary",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character grants a boost dice per rank of Speaks Binary to any tasks they direct Non-Player Character droids to perform.",
+    "description": "The character grants a boost die per rank of Speaks Binary to any tasks they direct Non-Player Character droids to perform.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -9643,7 +9643,7 @@ window.SW.talents = [
     "name": "Speaks Binary (Improved)",
     "ranked": false,
     "activation": "Passive",
-    "description": "When the character directs a Non-Player Character droid to assist any character with a check, that droid provides an additional boost dice to the check with which it is assisting (beyond the usual benefits of assistance).",
+    "description": "When the character directs a Non-Player Character droid to assist any character with a check, that droid provides an additional boost die to the check with which it is assisting (beyond the usual benefits of assistance).",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -9737,7 +9737,7 @@ window.SW.talents = [
     "name": "Stalker",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character adds a boost dice per rank of Stalker to [their] Coordination and Stealth checks.",
+    "description": "The character adds a boost die per rank of Stalker to [their] Coordination and Stealth checks.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -9915,7 +9915,7 @@ window.SW.talents = [
     "name": "Street Smarts",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character removes a setback dice per rank of Street Smarts from [their] Streetwise and Knowledge (Underworld) checks.",
+    "description": "The character removes a setback die per rank of Street Smarts from [their] Streetwise and Knowledge (Underworld) checks.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -10589,7 +10589,7 @@ window.SW.talents = [
     "name": "Targeted Firepower",
     "ranked": false,
     "activation": "Active (Action)",
-    "description": "Once per session the character may take the targeted Firepower action by identifying one detected enemy character, vehicle, starship, or structure and make a Hard difficulty Knowledge (Warfare) check. If successful, for the remainder of the encounter all allies within short range of the character add an automatic advantage result to their combat attacks against that target equal to success results that the character gained in the check.",
+    "description": "Once per session the character may take the Targeted Firepower action by identifying one detected enemy character, vehicle, starship, or structure and make a Hard difficulty Knowledge (Warfare) check. If successful, for the remainder of the encounter all allies within short range of the character add an automatic advantage result to their combat attacks against that target equal to success results that the character gained in the check.",
     "sources": [
       {
         "book": "Dawn of Rebellion",
@@ -10752,7 +10752,7 @@ window.SW.talents = [
     "name": "Time to Go",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "The character may spend 1 Destiny point to perform a Move maneuver as an incidental to attempt to move into cover or out of the blast range of a weapon or explosion. This may be performed out of turn. This incidental occurs after the character determines he would be hit by the blast, but before damage is applied.",
+    "description": "The character may spend 1 Destiny Point to perform a Move maneuver as an incidental to attempt to move into cover or out of the blast range of a weapon or explosion. This may be performed out of turn. This incidental occurs after the character determines he would be hit by the blast, but before damage is applied.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -10769,7 +10769,7 @@ window.SW.talents = [
     "name": "Time to Go (Improved)",
     "ranked": false,
     "activation": "Maneuver",
-    "description": "When activating Time to Go, the character may allow one ally [they] are engaged with to also perform an out of turn Move maneuver as an incidental to attempt to move into cover or out of the blast range of a weapon or explosion.  This incidental occurs after the ally determines [they] would be hit by the blast, but before damage is applied.",
+    "description": "When activating Time to Go, the character may allow one ally [they] are engaged with to also perform an out of turn Move maneuver as an incidental to attempt to move into cover or out of the blast range of a weapon or explosion. This incidental occurs after the ally determines [they] would be hit by the blast, but before damage is applied.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -10786,7 +10786,7 @@ window.SW.talents = [
     "name": "Tinkerer",
     "ranked": true,
     "activation": "Passive",
-    "description": "The character makes one piece of equipment more modifiable. They choose one piece of equipment and increases its number of hard points by one. They can only do this once per piece of equipment, but can modify a number of pieces of equipment equal to their ranks in Tinkerer. If they lose a modified piece of equipment, they may apply Tinkerer to a new one.",
+    "description": "The character makes one piece of equipment more modifiable. They choose one piece of equipment and increase its number of hard points by one. They can only do this once per piece of equipment, but can modify a number of pieces of equipment equal to their ranks in Tinkerer. If they lose a modified piece of equipment, they may apply Tinkerer to a new one.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -11150,7 +11150,7 @@ window.SW.talents = [
     "name": "Utility Belt",
     "ranked": false,
     "activation": "Incidental",
-    "description": "The character may spend one Destiny Point to perform a Utility Belt incidental to produce a previously undocumented—but essential—small tool from [their] utility belt, satchel, or pockets, with a rarity no greater than (4). This cannot be a weapon unless the weapon has the Limited Ammo 1 quality.",
+    "description": "The character may spend one Destiny Point to perform a Utility Belt incidental to produce a previously undocumented, but essential, small tool from [their] utility belt, satchel, or pockets, with a rarity no greater than (4). This cannot be a weapon unless the weapon has the Limited Ammo 1 quality.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",

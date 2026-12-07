@@ -461,7 +461,7 @@ window.SW.specializations = [
         "cost": 5,
         "talents": [
           "Indistinguishable",
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Nobody's Fool",
           "Confidence"
         ]
@@ -478,7 +478,7 @@ window.SW.specializations = [
       {
         "cost": 15,
         "talents": [
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Inspiring Rhetoric",
           "Steely Nerves",
           "Confidence"
@@ -1464,7 +1464,7 @@ window.SW.specializations = [
       {
         "cost": 25,
         "talents": [
-          "Bring it Down",
+          "Bring It Down",
           "Improved Hunter's Quarry",
           "Dedication",
           "Superior Reflexes"
@@ -1819,7 +1819,7 @@ window.SW.specializations = [
           "Improved Field Commander",
           "Dedication",
           "Improved Scrap 'Em!",
-          "For The Republic!"
+          "For the Republic!"
         ]
       }
     ],
@@ -2493,7 +2493,7 @@ window.SW.specializations = [
       {
         "cost": 10,
         "talents": [
-          "Eye For Detail",
+          "Eye for Detail",
           "Toughened",
           "Energy Transfer",
           "Cyberneticist"
@@ -3020,7 +3020,7 @@ window.SW.specializations = [
         "cost": 10,
         "talents": [
           "Deft Maker",
-          "Eye For Detail",
+          "Eye for Detail",
           "Grit",
           "Speaks Binary"
         ]
@@ -3046,7 +3046,7 @@ window.SW.specializations = [
       {
         "cost": 25,
         "talents": [
-          "Eye For Detail",
+          "Eye for Detail",
           "Reroute Processors",
           "Dedication",
           "Machine Mender"
@@ -3303,7 +3303,7 @@ window.SW.specializations = [
         "talents": [
           "Terrifying Kill",
           "Precise Aim",
-          "Marked For Death",
+          "Marked for Death",
           "Deathblow"
         ]
       },
@@ -3699,14 +3699,14 @@ window.SW.specializations = [
           "Quick Draw",
           "Quick Strike",
           "Disorient",
-          "Secrets Of The Force"
+          "Secrets of the Force"
         ]
       },
       {
         "cost": 15,
         "talents": [
           "Disorient",
-          "Prey On The Weak",
+          "Prey on the Weak",
           "Renegade Form",
           "Parry"
         ]
@@ -3714,8 +3714,8 @@ window.SW.specializations = [
       {
         "cost": 20,
         "talents": [
-          "Prey On The Weak",
-          "Sorry About The Mess",
+          "Prey on the Weak",
+          "Sorry About the Mess",
           "Parry",
           "Reflect"
         ]
@@ -4143,7 +4143,7 @@ window.SW.specializations = [
         "talents": [
           "Toughened",
           "Lethal Blows",
-          "Prey On The Weak",
+          "Prey on the Weak",
           "Grapple"
         ]
       },
@@ -4151,7 +4151,7 @@ window.SW.specializations = [
         "cost": 20,
         "talents": [
           "Deceptive Taunt",
-          "Prey On The Weak",
+          "Prey on the Weak",
           "Frenzied Attack",
           "Natural Athlete"
         ]
@@ -4297,7 +4297,7 @@ window.SW.specializations = [
         "cost": 15,
         "talents": [
           "Toughened",
-          "Call 'em",
+          "Call 'Em",
           "Dodge",
           "Sorry About the Mess"
         ]
@@ -4547,7 +4547,7 @@ window.SW.specializations = [
           "Forager",
           "Soothing Tone",
           "Grit",
-          "One With Nature"
+          "One with Nature"
         ]
       },
       {
@@ -5359,16 +5359,16 @@ window.SW.specializations = [
       {
         "cost": 20,
         "talents": [
-          "Circle Of Shelter",
-          "Side By Side",
+          "Circle of Shelter",
+          "Side by Side",
           "Reflect",
-          "Will Of The Force"
+          "Will of the Force"
         ]
       },
       {
         "cost": 25,
         "talents": [
-          "Guardian Of The Republic",
+          "Guardian of the Republic",
           "Saber Throw",
           "Dedication",
           "Force Rating"
@@ -5863,7 +5863,7 @@ window.SW.specializations = [
           "Confidence",
           "Nobody's Fool",
           "Researcher",
-          "Center Of Being"
+          "Center of Being"
         ]
       },
       {
@@ -5872,7 +5872,7 @@ window.SW.specializations = [
           "Improved Confidence",
           "Improved Nobody's Fool",
           "Improved Researcher",
-          "Center Of Being"
+          "Center of Being"
         ]
       },
       {
@@ -5881,7 +5881,7 @@ window.SW.specializations = [
           "Flows Through All Things",
           "The Force Is My Ally",
           "Sum Djem",
-          "Improved Center Of Being"
+          "Improved Center of Being"
         ]
       },
       {
@@ -6076,7 +6076,7 @@ window.SW.specializations = [
         "talents": [
           "Anatomy Lessons",
           "Dedication",
-          "It's Not That Bad",
+          "It's Not that Bad",
           "Supreme Stim Application"
         ]
       }
@@ -6338,7 +6338,7 @@ window.SW.specializations = [
       {
         "cost": 25,
         "talents": [
-          "One With the Universe",
+          "One With The Universe",
           "Intuitive Navigation",
           "Master Starhopper",
           "Dedication"
@@ -6424,7 +6424,7 @@ window.SW.specializations = [
         "talents": [
           "Force Rating",
           "Ichor Reserve",
-          "Force Of Will",
+          "Force of Will",
           "Dedication"
         ]
       }
@@ -6767,7 +6767,7 @@ window.SW.specializations = [
         "talents": [
           "Reflect",
           "Grit",
-          "Something To Prove",
+          "Something to Prove",
           "Adaptable"
         ]
       },
@@ -7082,7 +7082,7 @@ window.SW.specializations = [
         "cost": 5,
         "talents": [
           "Smooth Talker",
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Distracting Behavior",
           "Convincing Demeanor"
         ]
@@ -7343,7 +7343,7 @@ window.SW.specializations = [
       {
         "cost": 5,
         "talents": [
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Grit",
           "Plausible Deniability",
           "Toughened"
@@ -7353,7 +7353,7 @@ window.SW.specializations = [
         "cost": 10,
         "talents": [
           "Inspiring Rhetoric",
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Scathing Tirade",
           "Plausible Deniability"
         ]
@@ -7433,14 +7433,14 @@ window.SW.specializations = [
         "talents": [
           "Grit",
           "Positive Spin",
-          "In the Know",
+          "In The Know",
           "Cutting Question"
         ]
       },
       {
         "cost": 10,
         "talents": [
-          "In the Know",
+          "In The Know",
           "Improved Positive Spin",
           "Positive Spin",
           "Toughened"
@@ -7470,7 +7470,7 @@ window.SW.specializations = [
           "Positive Spin",
           "Dedication",
           "Improved In the Know",
-          "In the Know"
+          "In The Know"
         ]
       }
     ],
@@ -7557,7 +7557,7 @@ window.SW.specializations = [
         "talents": [
           "Improved Overwhelming Aura",
           "Force Rating",
-          "Font Of Power",
+          "Font of Power",
           "Dedication"
         ]
       }
@@ -8128,7 +8128,7 @@ window.SW.specializations = [
       {
         "cost": 20,
         "talents": [
-          "Consider Our Options",
+          "Consider our Options",
           "Steely Nerves",
           "Intense Presence",
           "Leverage"
@@ -8452,7 +8452,7 @@ window.SW.specializations = [
         "cost": 5,
         "talents": [
           "Grit",
-          "Kill with Kindness",
+          "Kill With Kindness",
           "Researcher",
           "Grit"
         ]
@@ -8472,7 +8472,7 @@ window.SW.specializations = [
           "Valuable Facts",
           "Smooth Talker",
           "Knowledge Specialization",
-          "One with the Universe"
+          "One With The Universe"
         ]
       },
       {
@@ -8488,7 +8488,7 @@ window.SW.specializations = [
         "cost": 25,
         "talents": [
           "Balance",
-          "The Force is my Ally",
+          "The Force Is My Ally",
           "Natural Negotiator",
           "Force Rating"
         ]
@@ -9094,7 +9094,7 @@ window.SW.specializations = [
         "talents": [
           "Force Rating",
           "Sense Advantage",
-          "The Force is my Ally",
+          "The Force Is My Ally",
           "Dodge"
         ]
       },
@@ -10316,7 +10316,7 @@ window.SW.specializations = [
         "talents": [
           "Improved Field Commander",
           "Command",
-          "Form on Me",
+          "Form On Me",
           "Tricky Target"
         ]
       },
@@ -10553,7 +10553,7 @@ window.SW.specializations = [
         "talents": [
           "Researcher",
           "Grit",
-          "Ready For Anything",
+          "Ready for Anything",
           "Grit"
         ]
       },
@@ -10571,7 +10571,7 @@ window.SW.specializations = [
         "talents": [
           "Knowledge Specialization",
           "Researcher",
-          "Ready For Anything",
+          "Ready for Anything",
           "Master Strategist"
         ]
       },
@@ -10845,7 +10845,7 @@ window.SW.specializations = [
           "Improved Wise Warrior",
           "Wise Warrior",
           "Grit",
-          "Once a Learner"
+          "Once A Learner"
         ]
       },
       {
@@ -11109,7 +11109,7 @@ window.SW.specializations = [
           "Dodge",
           "Prey on the Weak",
           "Expert Tracker",
-          "One With Nature"
+          "One with Nature"
         ]
       },
       {

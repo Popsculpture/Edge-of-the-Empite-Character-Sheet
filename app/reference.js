@@ -158,7 +158,7 @@ const Reference = (() => {
     { id: 'difficulty', group: 'dice', title: 'Difficulty', tags: 'easy average hard daunting formidable impossible simple',
       body: `
         ${tbl(['Difficulty', 'Dice', 'Use for'], [
-          ['Simple', '&ndash;', 'Routine. Usually no roll unless a @SETBACK@ or two is in play.'],
+          ['Simple', '-', 'Routine. Usually no roll unless a @SETBACK@ or two is in play.'],
           ['Easy', D(1), 'A minor obstacle with little pressure.'],
           ['Average', D(2), 'A normal task with real stakes.'],
           ['Hard', D(3), 'Demanding. Needs real skill.'],
@@ -340,7 +340,7 @@ const Reference = (() => {
       body: () => {
         const SEV = ['', 'Easy ' + D(1), 'Average ' + D(2), 'Hard ' + D(3), 'Daunting ' + D(4)];
         const rows = (window.SW && window.SW.criticalInjuries || []).map(c =>
-          [c.max >= 9999 ? c.min + '+' : c.min + '&ndash;' + c.max,
+          [c.max >= 9999 ? c.min + '+' : c.min + '-' + c.max,
            `<strong>${esc(c.name)}</strong><span class="ref-cell-note">Heal: ${SEV[c.sev] || ''}</span>`, esc(c.effect)]);
         return `
         ${lead('A lasting injury on top of wounds. It stays until someone heals it, even after the wounds are gone.')}
@@ -558,7 +558,7 @@ const Reference = (() => {
         ])}
         ${sub('Finding and buying')}
         ${p('Common items can simply be bought. For anything rare, someone makes a Negotiation check (or Streetwise for the black market) against the item\'s rarity:')}
-        ${tbl(['Rarity', '0&ndash;1', '2&ndash;3', '4&ndash;5', '6&ndash;7', '8&ndash;9', '10'], [
+        ${tbl(['Rarity', '0-1', '2-3', '4-5', '6-7', '8-9', '10'], [
           ['Difficulty', 'Simple', 'Easy ' + D(1), 'Average ' + D(2), 'Hard ' + D(3), 'Daunting ' + D(4), 'Formidable ' + D(5)],
         ])}
         ${p('Remote or lawless places make things rarer. <strong>Restricted</strong> items (marked R) are illegal and always black market.')}

@@ -58,3 +58,10 @@ test('only the GM sets the rules, and the players see them', async () => {
   await assert.rejects(ann.setRules({ features: { jobs: true } }), /Only the GM/);
   await assert.rejects(cloud.as('ann').setShared(id, 'state', 'rules', { features: {}, rules: [] }, false), { code: 'permission-denied' });
 });
+
+test('changing signature abilities is a house rule, off until the GM allows it', () => {
+  const r = CampRules.RULES.find(x => x.key === 'sigSwap');
+  assert.equal(r.house, true);
+  assert.deepEqual(CampRules.tidy(undefined).rules, []);
+  assert.deepEqual(CampRules.flip(null, 'sigSwap', true).rules, ['sigSwap']);
+});

@@ -9,7 +9,9 @@
 //              the GM switches them off.
 //   rules      optional rules from the books. Off unless the GM switches
 //              them on. The app does not play them for anyone: a rule
-//              that is on is listed for the players as in force.
+//              that is on is listed for the players as in force. The ones
+//              marked `house` go against the books, and the app does
+//              follow those (sigSwap: wizard.js, sigCanChange).
 //
 // A player who is in no campaign, or whose campaign says nothing, has every
 // feature. The summaries are this app's own words.
@@ -25,7 +27,7 @@ const CampRules = (() => {
       about: 'For an easy, low-stakes task, a character with more ranks in the skill than the check has difficulty dice can pass without rolling.' },
     { key: 'passiveInit', name: 'Passive initiative', source: 'Edge of the Empire Core Rulebook, p. 322',
       about: 'The turn order comes from ranks in Cool or Vigilance instead of a roll. Players win ties.' },
-    { key: 'initOnce', name: 'Initiative once a session', source: 'Edge of the Empire Core Rulebook, pp. 322–323',
+    { key: 'initOnce', name: 'Initiative once a session', source: 'Edge of the Empire Core Rulebook, pp. 322-323',
       about: 'Each player rolls Cool and Vigilance at the start of the session, and those results stand for every fight in it.' },
     { key: 'quickFight', name: 'One-check fights', source: 'Edge of the Empire Core Rulebook, p. 323',
       about: 'A fight the party is sure to win can be settled with one check each. The results only decide what it cost them and what they got out of it.' },
@@ -37,6 +39,8 @@ const CampRules = (() => {
       about: 'At the start of a session the GM rolls d100. The character whose Morality is nearest the roll has their strength and weakness brought into play, and their Morality moves twice as far that session.' },
     { key: 'knights', name: 'Seasoned heroes', source: 'Force and Destiny Core Rulebook, p. 321',
       about: 'New characters start with 150 extra XP, for a campaign that begins with experienced characters.' },
+    { key: 'sigSwap', house: true, name: 'Change signature abilities', source: 'House rule. Enter the Unknown, p. 34, makes the choice permanent',
+      about: 'A character can give up the signature ability on a tree, get back the XP spent on it, and choose again.' },
   ];
   // What is stored: every feature as true or false, and the keys of the
   // rules that are on, in the catalogue's order.

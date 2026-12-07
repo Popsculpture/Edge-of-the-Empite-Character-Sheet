@@ -198,3 +198,23 @@ test('a Force power needs the rating, then upgrades must link back to it', () =>
   assert.equal(E.fpCanBuyUpgrade(s, p.key, linked), false, 'already owned');
   assert.equal(E.fpRefundSafe(s, p.key, linked), true, 'nothing hangs off it yet');
 });
+
+test('every talent in a tree is spelled exactly as the talent list spells it', () => {
+  const names = new Set(SW.talents.map(t => t.name));
+  const off = [];
+  for (const sp of SW.specializations) {
+    for (const t of E.treeTalentNames(sp)) if (t && !names.has(t)) off.push(`${sp.name}: ${t}`);
+  }
+  assert.deepEqual(off, [], 'a different capital letter hides what the talent does');
+});
+
+test('Secrets of the Force makes both Lore and Lightsaber career skills', () => {
+  const s = makeCharacter(app);
+  const spec = SW.specializations.find(x => x.key === 'force_sensitive_outcast');
+  const at = E.treeTalentNames(spec).indexOf('Secrets of the Force');
+  assert.ok(at >= 0);
+  s.extraSpecKeys = [spec.key];
+  s.talentPurchases = { [spec.key]: flags(at) };
+  const career = new Set(E.careerSkillSet(s));
+  for (const k of ['LORE', 'LTSABER']) assert.ok(career.has(k), k);
+});

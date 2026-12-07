@@ -1733,7 +1733,7 @@ const Wizard = (() => {
   // showing. That belongs to the character on screen, so swapping characters
   // has to forget it or the next one opens on a stale tree or mid-purchase.
   function resetTalentTabUi() {
-    _ttSpec = null; _ttPicker = false; _ttQuery = ''; _ttEdit = false;
+    _ttSpec = null; _ttPicker = false; _ttPreview = null; _ttQuery = ''; _ttEdit = false;
     _craftCat = 'melee'; _craftFinishing = null; _attachFor = null; _programFinishing = null;
   }
 
@@ -3451,7 +3451,7 @@ const Wizard = (() => {
     const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey), spec = Engine.getSpec(state.specKey);
     const line = [species && species.name, [career && career.name, spec && spec.name].filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
     const stat = (label, v) => `<div class="draft-stat"><b>${v}</b><span>${label}</span></div>`;
-    const dash = '&ndash;';
+    const dash = '-';
     const todo = creationTodo(d).filter(t => t.draft).map(t => [t.step, t.text, t.level === 'warn' ? ' warn' : '']);
     const pct = d && d.starting_xp > 0 ? Math.max(0, Math.min(100, Math.round(100 * d.xp_spent / d.starting_xp))) : 0;
     el.innerHTML = `
@@ -4181,7 +4181,7 @@ const Wizard = (() => {
       return `<div class="lg-row">
         <span class="lg-when">${when}</span>
         <span class="lg-what">${esc(e.label)}${e.note ? `<span class="lg-note">${esc(e.note)}</span>` : ''}</span>
-        <span class="lg-amt${e.amount < 0 ? ' neg' : e.amount > 0 ? ' pos' : ''}">${e.amount ? signed(e.amount) : '&ndash;'}</span>
+        <span class="lg-amt${e.amount < 0 ? ' neg' : e.amount > 0 ? ' pos' : ''}">${e.amount ? signed(e.amount) : '-'}</span>
       </div>`;
     }).join('') + (rows.length > shown.length ? `<button type="button" class="btn btn-secondary btn-sm lg-more" data-ledger-act="more">Show all ${rows.length}</button>` : '')
       : `<p class="lg-empty">${gm ? 'Nothing recorded yet.' : play ? 'Nothing recorded yet. Awards, purchases and sales made in Play mode appear here.' : 'History is kept in Play mode: awards, purchases and sales appear here once the character is in play.'}</p>`;
@@ -4816,7 +4816,7 @@ const Wizard = (() => {
           `<div class="char-pip"><abbr title="${st}">${Engine.CHAR_ABBR[st]}</abbr><strong>${sp[st] ?? '?'}</strong></div>`
         ).join('');
         const { skills, talents, named } = parseSpeciesCard(sp);
-        // Skills may be "Coordination or Negotiation" — make each word a tip-link
+        // Skills may be "Coordination or Negotiation": make each word a tip-link
         function skillTips(skillStr) {
           return skillStr.split(/\s+or\s+/).map(s => tipLink('skill', s.trim())).join(' or ') + ' 1';
         }
@@ -4959,7 +4959,7 @@ const Wizard = (() => {
           `<div class="tree-row"><div class="tree-cost">${row.cost}</div>${
             (row.talents || []).map(t =>
               t ? `<div class="tree-cell" data-tip-type="talent" data-tip-name="${t}">${t}</div>`
-                : `<div class="tree-cell empty">—</div>`
+                : `<div class="tree-cell empty">-</div>`
             ).join('')}</div>`
         ).join('');
 
@@ -5207,7 +5207,7 @@ const Wizard = (() => {
     const done = Engine.speciesPicksComplete(state);
     const hasChoice = grants.some(g => !g.skill);
     host.innerHTML = `
-      <h3>${esc(sp.name)} Species Skills${hasChoice ? ` &mdash; <span>${done ? 'chosen' : 'choose below'}</span>` : ''}</h3>
+      <h3>${esc(sp.name)} Species Skills${hasChoice ? `: <span>${done ? 'chosen' : 'choose below'}</span>` : ''}</h3>
       <p style="margin:0 0 10px;font-size:0.78rem;color:var(--muted)">Your species starts with a free rank in
       ${hasChoice ? 'the skills below; pick where the choices land' : 'each skill below'}.
       Free ranks from every source together stop at rank ${Engine.skillCreationMax(state)} while you build the character.</p>
@@ -5404,11 +5404,11 @@ const Wizard = (() => {
       <div class="skills-section" id="species-picks-host" style="margin-bottom:20px"></div>
       <div class="skills-layout">
         <div class="skills-section">
-          <h3>Career Skills &mdash; <span id="career-counter">0 / ${careerNeeded} chosen</span></h3>
+          <h3>Career Skills: <span id="career-counter">0 / ${careerNeeded} chosen</span></h3>
           <div id="career-picks"></div>
         </div>
         <div class="skills-section">
-          <h3>${spec.name} Bonus Skills${bonusNeeded ? ` &mdash; <span id="bonus-counter">0 / ${bonusNeeded} chosen</span>` : ''}</h3>
+          <h3>${spec.name} Bonus Skills${bonusNeeded ? `: <span id="bonus-counter">0 / ${bonusNeeded} chosen</span>` : ''}</h3>
           <div id="bonus-list"></div>
           ${bonusNeeded ? `<p style="margin-top:14px;font-size:0.78rem;color:var(--muted)">
             All four are career skills (cheaper to raise later); choose <strong>${wordOf(bonusNeeded)}</strong> for a free rank.
@@ -5998,16 +5998,37 @@ const Wizard = (() => {
   }
 
   // ── Signature abilities ──────────────────────────────────────────────────
-  // Attaching is permanent: "the attached ability cannot be removed or switched
-  // to a different tree" (Enter the Unknown p.34), so it asks first.
+  // Choosing one is permanent by the book (Enter the Unknown p.34), so it asks
+  // first. A GM can let their table change its mind (Optional Rules, sigSwap);
+  // a character in no campaign has no GM to ask, so that is the player's call.
+  function sigCanChange() {
+    if (!state.campaign) return true;
+    const r = campRules();
+    return !!r && r.rules.includes('sigSwap');
+  }
   function attachSignature(sigKey, specKey) {
     if (!Engine.sigCanAttach(state, sigKey, specKey)) return;
     const sig = Engine.getSignature(sigKey), sp = Engine.getSpec(specKey);
-    askConfirm('Attach ' + sig.name + ' to ' + (sp ? sp.name : specKey) + '?'
-      + String.fromCharCode(10) + String.fromCharCode(10)
-      + 'This is permanent. The ability cannot be moved to another tree later, and no other '
-      + 'signature ability can be attached to this one.', () => {
+    askConfirm(`Choose ${sig.name} for the ${sp ? sp.name : specKey} tree?\n\n`
+      + `Choosing it costs nothing. You then buy its basic form for ${sig.baseXp} XP, and its upgrades after that.\n\n`
+      + (sigCanChange() ? 'You can change it later.'
+        : 'This is permanent. It cannot be moved to another tree later, and this tree can take no other signature ability.'), () => {
       state.signatureAbilities[sigKey] = { specKey, base: false, upgrades: new Array(8).fill(false) };
+      saveState(); renderTalents(); renderHeaderXp();
+    });
+  }
+  // Back to choosing: the ability leaves its tree and all XP spent on it returns.
+  function changeSignature(sigKey) {
+    const sig = Engine.getSignature(sigKey), rec = Engine.sigState(state, sigKey);
+    if (!sig || !rec || !sigCanChange()) return;
+    const bags = Object.assign({}, state.signatureAbilities);
+    delete bags[sigKey];
+    const back = Engine.sigXpSpent(state) - Engine.sigXpSpent(Object.assign({}, state, { signatureAbilities: bags }));
+    askConfirm(`Give up ${sig.name} and choose again?`
+      + (back ? `\n\nThe ${back} XP spent on it comes back.` : '')
+      + (state.campaign ? '' : '\n\nBy the book this choice is permanent, so check with your GM if you have one.'), () => {
+      delete state.signatureAbilities[sigKey];
+      if (back && getPlayMode() === 'play') postLedger('xp', 'Gave up signature ability: ' + sig.name, back);
       saveState(); renderTalents(); renderHeaderXp();
     });
   }
@@ -6399,6 +6420,8 @@ const Wizard = (() => {
   // specialization picker has replaced it.
   let _ttSpec = null;
   let _ttPicker = false;
+  let _ttPreview = null;        // the specialization being looked over in the picker, not yet bought
+  let _ttPickAt = 0;            // where the picker was scrolled to when it opened
   let _ttQuery = '';
   let _ttEdit = false;          // routing editor open on the current tree
   let _ttSheet = null;          // { spec, idx }: the talent the phone's details sheet is showing
@@ -6473,7 +6496,7 @@ const Wizard = (() => {
       // the starting one earlier in the session and left purchases behind.
       if (state.talentPurchases) delete state.talentPurchases[key];
       if (getPlayMode() === 'play') postLedger('xp', 'Specialization: ' + sp.name, -cost);
-      _ttSpec = key; _ttPicker = false; _ttQuery = '';
+      _ttSpec = key; _ttPicker = false; _ttPreview = null; _ttQuery = '';
       saveState(); render();
     });
   }
@@ -6535,6 +6558,8 @@ const Wizard = (() => {
   // not own, grouped by what it would cost them.
   function renderSpecPicker(c, d) {
     const owned = new Set(Engine.ownedSpecKeys(state));
+    if (_ttPreview && Engine.getSpec(_ttPreview) && !owned.has(_ttPreview)) { renderSpecPreview(c, d, _ttPreview); return; }
+    _ttPreview = null;
     const q = _ttQuery.trim().toLowerCase();
     const groups = { career: [], universal: [], other: [] };
     for (const sp of (SW.specializations || [])) {
@@ -6559,7 +6584,8 @@ const Wizard = (() => {
           </div>
           <div class="spick-buy">
             <div class="spick-cost">${price}<i>XP</i></div>
-            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(sp.key)}">Buy</button>
+            <button class="btn btn-secondary btn-sm" data-preview-spec="${esc(sp.key)}" aria-label="Preview ${esc(sp.name)}">Preview</button>
+            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(sp.key)}" aria-label="Buy ${esc(sp.name)}">Buy</button>
           </div>
         </div>`;
     };
@@ -6602,8 +6628,114 @@ const Wizard = (() => {
       _ttPicker = false; _ttQuery = ''; renderTalents();
     });
     c.querySelector('.spick-list').addEventListener('click', e => {
+      const look = e.target.closest('[data-preview-spec]');
+      if (look) {
+        _ttPickAt = window.scrollY; _ttPreview = look.dataset.previewSpec;
+        renderTalents(); window.scrollTo(0, 0);
+        return;
+      }
       const b = e.target.closest('[data-buy-spec]');
       if (b) buySpec(b.dataset.buySpec);
+    });
+  }
+
+  // A specialization looked over before it is bought: its whole tree with
+  // every talent to read, what it would add to this character, and the price.
+  // Nothing here can be bought except the specialization itself.
+  function renderSpecPreview(c, d, key) {
+    const sp = Engine.getSpec(key);
+    const price = Engine.nextSpecCost(state, key);
+    const bal = d ? d.xp_remaining : 0;
+    const names = Engine.treeTalentNames(sp).slice();
+    while (names.length < 20) names.push('');
+    const conns = Engine.specConnections(sp);
+    const link = (i, j, a, b) => !!conns && (!!(conns[i] & a) || !!(conns[j] & b));
+    const free = names.map(n => !!n && Engine.talentAutoOwned(state, key, n));
+
+    // The same character with this specialization, to say what changes.
+    const probe = Object.assign({}, state, { extraSpecKeys: (state.extraSpecKeys || []).concat(key) });
+    const had = Engine.careerSkillSet(state), gets = [...Engine.careerSkillSet(probe)].filter(k => !had.has(k));
+    const listed = (sp.bonus_career_skills || []).filter(Boolean);
+    const after = Engine.derive(probe);
+    const gain = after && d ? after.force_rating - d.force_rating : 0;
+    const pick = Engine.specSkillChoice(sp);
+    const nFree = free.filter(Boolean).length;
+    const facts = [
+      listed.length ? `Its skills: ${listed.map(n => esc(cleanSkillName(n))).join(', ')}.` : 'It adds no career skills of its own.',
+      gets.length ? `New career skills for you: <strong>${gets.map(k => esc(skillName(k))).join(', ')}</strong>.`
+        : listed.length && !pick ? 'All of them are career skills for you already.' : '',
+      pick ? `You also pick one ${esc(pick.type)} skill to become a career skill.` : '',
+      gain > 0 ? `Gives you Force rating ${after.force_rating}.` : '',
+      nFree ? `You own ${nFree} of its talents already, so ${nFree === 1 ? 'it is' : 'they are'} free here.` : '',
+    ].filter(Boolean);
+
+    let cells = '';
+    for (let i = 0; i < 20; i++) {
+      const r = i >> 2, col = i & 3, name = names[i];
+      const tal = name ? Engine.getTalent(name) : null;
+      const active = tal && tal.activation && !/passive/i.test(tal.activation);
+      cells += name ? `<div class="tt-node tt-look${free[i] ? ' tt-purchased tt-auto' : ''}${active ? ' tt-active' : ''}" role="button" tabindex="0" data-look="${i}"
+          data-tip-type="talent" data-tip-name="${esc(name)}" style="grid-row:${r * 2 + 1};grid-column:${col * 2 + 1}">
+          <div class="tt-name">${esc(name)}</div>
+          <div class="tt-meta"><span class="tt-kind">${active ? 'Active' : 'Passive'}</span><span class="tt-dot"> &bull; </span><span class="tt-cost">${free[i] ? 'free' : TALENT_COSTS[r] + ' XP'}</span></div>
+        </div>` : '';
+      if (col < 3) cells += `<div class="tt-hconn" style="grid-row:${r * 2 + 1};grid-column:${col * 2 + 2}">${link(i, i + 1, 8, 4) ? '<div class="tt-hline"></div>' : ''}</div>`;
+      if (r < 4) cells += `<div class="tt-vconn" style="grid-row:${r * 2 + 2};grid-column:${col * 2 + 1}">${link(i, i + 4, 2, 1) ? '<div class="tt-vline"></div>' : ''}</div>`;
+    }
+    const blurb = SPEC_BLURBS[key] || '';
+    const careers = (sp.careers || []).join(', ');
+    c.innerHTML = `
+      <div class="step-header"><h2>${esc(sp.name)}</h2>
+        <p>A look at this specialization before you buy it. ${isPhone() ? 'Tap' : 'Click'} a talent to read it.</p></div>
+      <div class="spick-look">
+        <div class="spick-look-main">
+          <div class="spick-meta">Preview &middot; ${careers ? esc(careers) : 'Universal (any career)'} &middot; ${isPhone() ? 'tap' : 'click'} a talent to read it</div>
+          ${blurb ? `<p>${blurb}</p>` : ''}
+          <ul>${facts.map(f => `<li>${f}</li>`).join('')}</ul>
+        </div>
+        <div class="spick-look-buy">
+          <div class="spick-cost">${price}<i>XP</i></div>
+          <div class="spick-meta">${price > bal ? `You have ${bal} XP, ${price - bal} short.` : `You have ${bal} XP. This leaves ${bal - price}.`}</div>
+          <div class="spick-look-acts">
+            <button class="btn btn-secondary btn-sm" data-look-back>Back to the list</button>
+            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(key)}">Buy</button>
+          </div>
+        </div>
+      </div>
+      ${conns ? '' : '<div class="tt-unrouted">The lines between this tree\'s talents are not on file, so none are drawn.</div>'}
+      <div class="talent-tree-wrap"><div class="tt-grid" id="talent-tree-grid">${cells}</div></div>`;
+
+    c.querySelector('[data-look-back]').addEventListener('click', () => {
+      closeSheet(); _ttPreview = null;
+      renderTalents(); window.scrollTo(0, _ttPickAt);
+    });
+    c.querySelector('[data-buy-spec]').addEventListener('click', () => buySpec(key));
+    const grid = c.querySelector('#talent-tree-grid');
+    const read = i => {
+      const node = grid.querySelector(`[data-look="${i}"]`);
+      grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
+      node.classList.add('tt-armed');
+      if (!isPhone()) { showTooltip(node, tooltipContent('talent', names[i])); return; }
+      hideTooltip();
+      const tal = Engine.getTalent(names[i]);
+      const step = dir => { let j = i; do { j = (j + dir + 20) % 20; } while (!names[j]); read(j); };
+      showSheet({
+        kicker: `${esc(sp.name)} &middot; ${free[i] ? 'free' : TALENT_COSTS[i >> 2] + ' XP'}`,
+        title: names[i],
+        tags: `<span class="pf-tag">Row ${(i >> 2) + 1}</span>` + (tal ? `<span class="pf-tag">${esc(tal.activation || 'Passive')}</span><span class="pf-tag">${tal.ranked ? 'Ranked' : 'Not ranked'}</span>` : ''),
+        body: tal && tal.description ? `<p>${sym(tal.description)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>',
+        actions: [
+          { label: '&#8249;', aria: 'Previous talent', act: () => step(-1) },
+          { label: '&#8250;', aria: 'Next talent', act: () => step(1) },
+        ],
+        onClose: () => grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed')),
+      });
+      scrollClear(node);
+    };
+    grid.addEventListener('click', e => { const n = e.target.closest('[data-look]'); if (n) read(+n.dataset.look); });
+    grid.addEventListener('keydown', e => {
+      const n = (e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-look]');
+      if (n) { e.preventDefault(); read(+n.dataset.look); }
     });
   }
 
@@ -6777,10 +6909,12 @@ const Wizard = (() => {
                 <span class="pf-tag">${esc(sig.source)}</span></div>
               <div class="sig-need">Attaches through: ${need || 'no nodes'}</div>
               <div class="att-base">${sym(sig.baseText)}</div>
+              <details class="sig-ups"><summary>Its ${sig.upgrades.length} upgrades</summary>
+                <ul>${sig.upgrades.map(u => `<li><strong>${esc(u.name)}</strong> (${u.xp} XP): ${sym(u.text)}</li>`).join('')}</ul></details>
             </div>
             <div class="spick-buy">
               ${taken ? `<em>on ${esc((Engine.getSpec(taken) || {}).name || taken)}</em>`
-                : ok ? `<button class="btn btn-primary btn-sm" data-sig-attach="${esc(sig.key)}">Attach</button>`
+                : ok ? `<button class="btn btn-primary btn-sm" data-sig-attach="${esc(sig.key)}">Choose</button>`
                 : `<em>needs ${missing.map(m => esc(m.name || '?')).join(', ')}</em>`}
             </div>
           </div>`;
@@ -6788,8 +6922,8 @@ const Wizard = (() => {
         sigSection = `<div class="sig-panel">
           <div class="sig-head"><strong>Signature ability</strong>
             <span class="pf-tag">${esc((Engine.getCareer(state.careerKey) || {}).name || '')}</span></div>
-          <p class="ded-choices-note">Attach one to the bottom of this tree once you own the bottom-row
-          talents its nodes line up with. A tree takes only one, and the choice is permanent.</p>
+          <p class="ded-choices-note">Choose one for the bottom of this tree once you own the bottom-row
+          talents it attaches through. A tree takes only one${sigCanChange() ? '' : ', and the choice is permanent'}.</p>
           ${rows}
         </div>`;
         return;
@@ -6797,6 +6931,7 @@ const Wizard = (() => {
 
       const sig = Engine.getSignature(attached);
       const baseOwned = Engine.sigBaseOwned(state, attached);
+      const bal = d ? d.xp_remaining : 0;
       const cells = sig.upgrades.map((u, i) => {
         const owned = Engine.sigUpgradeOwned(state, attached, i);
         const can = Engine.sigCanBuyUpgrade(state, attached, i);
@@ -6812,16 +6947,21 @@ const Wizard = (() => {
       sigSection = `<div class="sig-panel">
         <div class="sig-head"><strong>${esc(sig.name)}</strong>
           <span class="pf-tag">signature ability</span>
-          <span class="pf-tag">${esc(sig.source)}</span></div>
+          <span class="pf-tag">${esc(sig.source)}</span>
+          ${sigCanChange() ? `<button type="button" class="btn btn-secondary btn-sm sig-change" data-sig-change="${esc(attached)}">Change</button>` : ''}</div>
         <div class="sig-base ${baseOwned ? 'owned' : 'open'}" data-sig-base="${esc(attached)}">
           <div class="sig-up-name">Basic form <span class="sig-up-xp">${sig.baseXp} XP</span>
             ${baseOwned ? '<span class="tt-check">&#10003;</span>' : ''}</div>
           <div class="sig-up-text">${sym(sig.baseText)}</div>
+          ${baseOwned ? '' : `<div class="sig-buy">
+            <button type="button" class="btn btn-primary btn-sm"${sig.baseXp > bal ? ' disabled' : ''}>Buy &middot; ${sig.baseXp} XP</button>
+            <span>${sig.baseXp > bal ? `You have ${bal} XP, ${sig.baseXp - bal} short.` : `You have ${bal} XP.`}</span></div>`}
         </div>
         <div class="sig-grid">${cells}</div>
         <p class="ded-choices-note">${baseOwned
           ? 'An upgrade can be bought once it connects to the basic form or to one you already own.'
-          : 'Buy the basic form first; the upgrades hang off it.'}</p>
+          : 'Buy the basic form first; the upgrades hang off it.'}${sigCanChange() ? ''
+          : ' This choice is permanent by the book. Your GM can allow changes under Campaign, Optional Rules.'}</p>
       </div>`;
     })();
 
@@ -6838,7 +6978,7 @@ const Wizard = (() => {
         const from = owned.length > 1 ? ` <em>(${esc((Engine.getSpec(node.specKey) || {}).name || '')})</em>` : '';
         return `<label class="ded-choice-row">
           <span>Dedication rank ${k + 1}${from}: +1 to</span>
-          <select class="ded-choice" data-ded-id="${esc(node.id)}"><option value="">&mdash; choose &mdash;</option>${opt(dedMap[node.id])}</select>
+          <select class="ded-choice" data-ded-id="${esc(node.id)}"><option value="">Choose&hellip;</option>${opt(dedMap[node.id])}</select>
         </label>`;
       });
       dedSection = `
@@ -6865,7 +7005,7 @@ const Wizard = (() => {
         }).join('');
         return `<label class="ded-choice-row">
           <span>${esc(slot.talent)}: career skill</span>
-          <select class="tsk-choice" data-tsk-id="${esc(slot.id)}"><option value="">&mdash; choose &mdash;</option>${opts}</select>
+          <select class="tsk-choice" data-tsk-id="${esc(slot.id)}"><option value="">Choose&hellip;</option>${opts}</select>
         </label>`;
       });
       skillPickSection = `
@@ -6893,7 +7033,7 @@ const Wizard = (() => {
           `<option value="${esc(o.value)}"${picks[slot.id] === o.value ? ' selected' : ''}${taken.has(o.value) ? ' disabled' : ''}>${esc(o.label)}${taken.has(o.value) ? ' (already chosen)' : ''}</option>`).join('');
         return `<label class="ded-choice-row">
           <span>${esc(slot.talent)}: ${esc(slot.label)}</span>
-          <select class="tch-choice" data-tch-id="${esc(slot.id)}"><option value="">&mdash; choose &mdash;</option>${opts}</select>
+          <select class="tch-choice" data-tch-id="${esc(slot.id)}"><option value="">Choose&hellip;</option>${opts}</select>
         </label>`;
       });
       choiceSection = `
@@ -7107,7 +7247,7 @@ const Wizard = (() => {
     c.querySelector('.tt-tabs, .tt-switch').addEventListener('click', e => {
       const t = e.target.closest('[data-tt-spec]');
       if (!t) return;
-      if (t.dataset.ttSpec === '__add') { _ttPicker = true; _ttQuery = ''; renderTalents(); return; }
+      if (t.dataset.ttSpec === '__add') { _ttPicker = true; _ttPreview = null; _ttQuery = ''; renderTalents(); return; }
       _ttSpec = t.dataset.ttSpec;
       renderTalents();
       renderHeaderXp();
@@ -7121,6 +7261,8 @@ const Wizard = (() => {
     // container that outlives the render, so handlers cannot stack up.
     c.querySelectorAll('[data-sig-attach]').forEach(b =>
       b.addEventListener('click', () => attachSignature(b.dataset.sigAttach, specKey)));
+    const sigChange = c.querySelector('[data-sig-change]');
+    if (sigChange) sigChange.addEventListener('click', () => changeSignature(sigChange.dataset.sigChange));
     const sigBase = c.querySelector('[data-sig-base]');
     if (sigBase) sigBase.addEventListener('click', () => {
       const k = sigBase.dataset.sigBase;
@@ -7473,16 +7615,16 @@ const Wizard = (() => {
   function priceNum(item) { return typeof item.price === 'number' ? item.price : null; }
   function priceLabel(item) {
     const p = priceNum(item);
-    return p === null ? (item.price || '—') : fmtCr(p);
+    return p === null ? (item.price || '-') : fmtCr(p);
   }
   function dmgDisplay(w) {
     if (w.damageText) return w.damageText;
-    if (w.damage === '' || w.damage === null || w.damage === undefined) return '—';
+    if (w.damage === '' || w.damage === null || w.damage === undefined) return '-';
     return w.damageType === 'add' ? '+' + w.damage : '' + w.damage;
   }
   function rarityLabel(item) {
     const r = typeof item.rarity === 'number' ? item.rarity : null;
-    return r === null ? '—' : String(r);
+    return r === null ? '-' : String(r);
   }
 
   function renderEquip() {
@@ -7684,7 +7826,7 @@ const Wizard = (() => {
   // A price in one of the GM's shops: its own figure, and the list price
   // struck through beside it when the two differ.
   function shopPriceHtml(price, list) {
-    if (price === null) return '<div class="eq-price">&mdash;</div>';
+    if (price === null) return '<div class="eq-price">-</div>';
     const was = typeof list === 'number' && list !== price ? `<s class="eq-was">${fmtCr(list)}</s>` : '';
     return `<div class="eq-price">${was}${Sheet.CREDIT_ICON}${fmtCr(price)}</div>`;
   }
@@ -7702,10 +7844,10 @@ const Wizard = (() => {
         `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('');
       stats = `
         ${statChip('Dmg', dmgDisplay(it))}
-        ${statChip('Crit', it.crit ?? '—')}
-        ${statChip('Range', it.range || '—')}
-        ${statChip('Enc', it.encumbrance ?? '—')}
-        ${statChip('HP', it.hp ?? '—')}
+        ${statChip('Crit', it.crit ?? '-')}
+        ${statChip('Range', it.range || '-')}
+        ${statChip('Enc', it.encumbrance ?? '-')}
+        ${statChip('HP', it.hp ?? '-')}
         ${statChip('Rarity', rarityLabel(it))}
         <span class="eq-skill">${esc(it.skill || '')}</span>
         <div class="eq-quals">${quals}</div>`;
@@ -7713,12 +7855,12 @@ const Wizard = (() => {
       stats = `
         ${statChip('Soak', '+' + (it.soak ?? 0))}
         ${statChip('Def', '+' + (it.defense ?? 0))}
-        ${statChip('Enc', it.encumbrance ?? '—')}
-        ${statChip('HP', it.hp ?? '—')}
+        ${statChip('Enc', it.encumbrance ?? '-')}
+        ${statChip('HP', it.hp ?? '-')}
         ${statChip('Rarity', rarityLabel(it))}`;
     } else {
       stats = `
-        ${statChip('Enc', it.encumbrance ?? '—')}
+        ${statChip('Enc', it.encumbrance ?? '-')}
         ${statChip('Rarity', rarityLabel(it))}
         ${it.type ? `<span class="eq-skill">${esc(it.type)}</span>` : ''}
         ${it.short ? `<div class="eq-short">${esc(glyphify(it.short))}</div>` : ''}`;
@@ -7806,7 +7948,7 @@ const Wizard = (() => {
     const cost = r => {
       const p = priceNum(r.item);
       return r.line.free ? '<span class="cart-free">FREE</span>'
-        : (p === null ? '—' : Sheet.CREDIT_ICON + fmtCr(p * r.line.qty));
+        : (p === null ? '-' : Sheet.CREDIT_ICON + fmtCr(p * r.line.qty));
     };
     const rowHtml = r => {
       const { cat, key, line, item: it } = r;
@@ -7888,7 +8030,7 @@ const Wizard = (() => {
             <div class="enc-status">${encStatus}</div>
           </div>
         </div>
-        ${restrictedOwned ? `<div class="cart-note">${restrictedOwned} restricted item${restrictedOwned > 1 ? 's' : ''} purchased &mdash; normally needs GM approval.</div>` : ''}
+        ${restrictedOwned ? `<div class="cart-note">${restrictedOwned} restricted item${restrictedOwned > 1 ? 's' : ''}. Normally needs GM approval.</div>` : ''}
         ${encOver ? `<div class="cart-note cart-note-warn">Encumbered: +${encExcess} setback to all Brawn &amp; Agility checks${encExcess >= encBrawn && encBrawn > 0 ? '; you also lose your free maneuver each turn (maneuvers cost 2 strain).' : '.'} Set something to Stowed to get back under.</div>` : ''}
         ${used > cap ? `<div class="cart-note cart-note-warn">Too many implants: ${used} installed against a cap of ${cap}. A character can only have as many cybernetics installed as their Brawn rating (EotE Core p.173), so set one to Not installed or check with your GM.</div>` : ''}
         ${d && d.credits_remaining < 0 ? '<div class="cart-note cart-note-warn">You are over budget. Remove items, or ask your GM whether any of them are free.</div>' : ''}
@@ -8160,7 +8302,7 @@ const Wizard = (() => {
     $('#veh-results').innerHTML =
       `<span>${list.length} vehicle${list.length !== 1 ? 's' : ''}${over ? `, showing first ${_VEH_CAP}` : ''}</span>`;
     $('#veh-list').innerHTML = shown.map(v => vehicleRowHtml(v)).join('') +
-      (over ? `<div class="eq-row" style="text-align:center;color:var(--muted);font-size:0.82rem;padding:10px">+${over} more &mdash; narrow your search</div>` : '');
+      (over ? `<div class="eq-row" style="text-align:center;color:var(--muted);font-size:0.82rem;padding:10px">+${over} more. Narrow your search</div>` : '');
   }
 
   // In the Market, "owned" means the merged fleet (creation ships not sold
@@ -8177,7 +8319,7 @@ const Wizard = (() => {
     // In the Market's list a ship is a row among the rest, and is bought the
     // way they are.
     const inList = _storeCtx === 'market' && !sh;
-    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
+    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '-';
     const group = vehicleGroup(v);
     // A ship row is a card: it opens in place to the full stat block. The
     // Market and the creation Hangar each remember their own open cards.
@@ -8196,11 +8338,11 @@ const Wizard = (() => {
           </div>
           <div class="veh-row-stats card-summary">
             <span class="veh-sil-badge" title="Silhouette ${v.silhouette ?? '?'}">${v.silhouette ?? '?'}</span>
-            <span class="eq-stat"><span>Spd</span><strong>${v.speed ?? '—'}</strong></span>
-            <span class="eq-stat"><span>Hdl</span><strong>${v.handling ?? '—'}</strong></span>
-            <span class="eq-stat"><span>Armor</span><strong>${v.armor ?? '—'}</strong></span>
-            <span class="eq-stat"><span>HT</span><strong>${v.hullTrauma ?? '—'}</strong></span>
-            <span class="eq-stat"><span>SS</span><strong>${v.systemStrain ?? '—'}</strong></span>
+            <span class="eq-stat"><span>Spd</span><strong>${v.speed ?? '-'}</strong></span>
+            <span class="eq-stat"><span>Hdl</span><strong>${v.handling ?? '-'}</strong></span>
+            <span class="eq-stat"><span>Armor</span><strong>${v.armor ?? '-'}</strong></span>
+            <span class="eq-stat"><span>HT</span><strong>${v.hullTrauma ?? '-'}</strong></span>
+            <span class="eq-stat"><span>SS</span><strong>${v.systemStrain ?? '-'}</strong></span>
           </div>
         </div>
         <div class="eq-row-buy">${sh ? `
@@ -8221,7 +8363,7 @@ const Wizard = (() => {
   // detail rows, features, stock weapons and description. A ship's row
   // shows it when opened.
   function vehicleDetailHtml(v) {
-    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
+    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '-';
 
     // Defense arc
     const arcCell = (val, lbl, cls) =>
@@ -8239,7 +8381,7 @@ const Wizard = (() => {
         .map(([k]) => k.charAt(0).toUpperCase() + k.slice(1)).join('/');
       return `<div class="veh-weapon-row">
         <span class="veh-weapon-name">${esc(wd.name)}${w.count > 1 ? ` &times;${w.count}` : ''}</span>
-        <span class="veh-weapon-stats">Dmg ${esc(wd.damageText || '') || (wd.damage ?? '—')} &middot; Crit ${wd.crit ?? '—'} &middot; ${esc(wd.range || '—')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
+        <span class="veh-weapon-stats">Dmg ${esc(wd.damageText || '') || (wd.damage ?? '-')} &middot; Crit ${wd.crit ?? '-'} &middot; ${esc(wd.range || '-')}${wd.personalScale ? ' &middot; <span class="wpn-scale-tag">personal scale</span>' : ''}</span>
         <span class="veh-weapon-meta">${[w.option ? `option: ${esc(w.optionLabel || '')} (fit one)` : '', w.location, w.turret ? 'turret' : '', w.retractable ? 'retractable' : '', arcs, quals].filter(Boolean).join(' &middot; ')}</span>
       </div>`;
     }).join('');
@@ -8256,7 +8398,7 @@ const Wizard = (() => {
         <div class="veh-primary-stats">
           ${[['Silhouette',v.silhouette],['Speed',v.speed],['Handling',v.handling],
              ['Armor',v.armor],['Hull Trauma',v.hullTrauma],['Sys. Strain',v.systemStrain]]
-            .map(([l,val]) => `<div class="veh-stat-big"><div class="veh-stat-big-val">${val ?? '—'}</div><div class="veh-stat-big-lbl">${l}</div></div>`).join('')}
+            .map(([l,val]) => `<div class="veh-stat-big"><div class="veh-stat-big-val">${val ?? '-'}</div><div class="veh-stat-big-lbl">${l}</div></div>`).join('')}
         </div>
 
         <div class="veh-arc-grid">
@@ -8270,15 +8412,15 @@ const Wizard = (() => {
         <div class="veh-detail-grid">
           ${v.hyperdrivePrimary ? `<div class="veh-detail-row"><span>Hyperdrive</span><strong>${esc(hyper)}</strong></div>` : ''}
           <div class="veh-detail-row"><span>NaviComputer</span><strong>${v.navicomputer ? 'Yes' : 'No'}</strong></div>
-          <div class="veh-detail-row"><span>Sensors</span><strong>${esc(v.sensorRange || '—')}</strong></div>
-          <div class="veh-detail-row"><span>Crew</span><strong>${esc(v.crew || '—')}${Sheet.crewSizeText(v.crew) ? `<span class="crew-size">${Sheet.crewSizeText(v.crew)}</span>` : ''}</strong></div>
+          <div class="veh-detail-row"><span>Sensors</span><strong>${esc(v.sensorRange || '-')}</strong></div>
+          <div class="veh-detail-row"><span>Crew</span><strong>${esc(v.crew || '-')}${Sheet.crewSizeText(v.crew) ? `<span class="crew-size">${Sheet.crewSizeText(v.crew)}</span>` : ''}</strong></div>
           ${(v.passengers ?? 0) > 0 ? `<div class="veh-detail-row"><span>Passengers</span><strong>${v.passengers}</strong></div>` : ''}
           <div class="veh-detail-row"><span>Cargo</span><strong>${v.encumbranceCapacity ?? 0} enc.</strong></div>
           ${v.consumables ? `<div class="veh-detail-row"><span>Consumables</span><strong>${esc(v.consumables)}</strong></div>` : ''}
           ${v.maxAltitude ? `<div class="veh-detail-row"><span>Max Altitude</span><strong>${esc(v.maxAltitude)}</strong></div>` : ''}
           <div class="veh-detail-row"><span>Hardpoints</span><strong>${v.hp ?? 0}</strong></div>
           <div class="veh-detail-row"><span>Price</span><strong>${typeof v.price === 'number' ? Sheet.CREDIT_ICON : ''}${cr(v.price)}${v.restricted ? ' <span class="r-badge">R</span>' : ''}</strong></div>
-          <div class="veh-detail-row"><span>Rarity</span><strong>${v.rarity ?? '—'}</strong></div>
+          <div class="veh-detail-row"><span>Rarity</span><strong>${v.rarity ?? '-'}</strong></div>
         </div>
 
         ${modsHtml}
@@ -8295,7 +8437,7 @@ const Wizard = (() => {
     const fleet = $('#veh-fleet');
     if (!fleet) return;
     const d = state.speciesKey ? Engine.derive(state) : null;
-    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '—';
+    const cr = n => typeof n === 'number' ? n.toLocaleString('en-US') : '-';
     const vehicles = state.vehicles || [];
 
     const totalCost = vehicles.filter(e => e.purchased).reduce((sum, e) => {
@@ -8323,7 +8465,7 @@ const Wizard = (() => {
           <div class="veh-fleet-card-meta">
             ${[['Sil',vd.silhouette],['Spd',vd.speed],['Hdl',vd.handling],
                ['Armor',vd.armor],['HT',vd.hullTrauma],['SS',vd.systemStrain]]
-              .map(([l,val]) => `<span class="eq-stat"><span>${l}</span><strong>${val ?? '—'}</strong></span>`).join('')}
+              .map(([l,val]) => `<span class="eq-stat"><span>${l}</span><strong>${val ?? '-'}</strong></span>`).join('')}
           </div>
           ${(vd.baseMods || []).length ? `
           <div class="veh-fleet-card-mods">
@@ -8541,7 +8683,7 @@ const Wizard = (() => {
     const rows = entries.map(e => {
       const amt = e.kind === 'xp'
         ? `${e.amount > 0 ? '+' : ''}${e.amount} XP`
-        : !e.amount ? '&ndash;'
+        : !e.amount ? '-'
           : `${e.amount > 0 ? '+' : e.amount < 0 ? '-' : ''}${Sheet.CREDIT_ICON}${fmtCr(Math.abs(e.amount))}`;
       const d = new Date(e.ts);
       const when = `${d.getMonth() + 1}/${d.getDate()}`;
@@ -9901,10 +10043,10 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const p = t.profile || {};
     const dice = craftSkillDice(t.skills, d);
     const dmgTxt = (p.damage === null || p.damage === undefined)
-      ? '—' : (p.damageType === 'add' ? '+' : '') + p.damage;
-    const stat = (k, v) => `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v ?? '—'))}</strong></div>`;
+      ? '-' : (p.damageType === 'add' ? '+' : '') + p.damage;
+    const stat = (k, v) => `<div class="eq-detail-stat"><span>${k}</span><strong>${esc(String(v ?? '-'))}</strong></div>`;
     const profile = cat.produces === 'weapon'
-      ? stat('Skill', p.skill || '—') + stat('Damage', dmgTxt) + stat('Critical', p.crit || '—') + stat('Range', p.range || '—')
+      ? stat('Skill', p.skill || '-') + stat('Damage', dmgTxt) + stat('Critical', p.crit || '-') + stat('Range', p.range || '-')
         + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
       : cat.produces === 'armor'
       ? stat('Soak', '+' + p.soak) + stat('Defense', '+' + p.defense) + stat('Encumbrance', p.encumbrance) + stat('Hard Points', p.hp)
@@ -9977,10 +10119,10 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       const dice = craftSkillDice(t.skills, d);
       const p = t.profile || {};
       const dmgTxt = (p.damage === null || p.damage === undefined)
-        ? '—' : (p.damageType === 'add' ? '+' : '') + p.damage;
+        ? '-' : (p.damageType === 'add' ? '+' : '') + p.damage;
       const stats = cat.produces === 'weapon'
-        ? `${statChip('Dmg', dmgTxt)}${statChip('Crit', p.crit || '—')}
-           ${statChip('Range', p.range || '—')}${statChip('Enc', p.encumbrance)}${statChip('HP', p.hp)}
+        ? `${statChip('Dmg', dmgTxt)}${statChip('Crit', p.crit || '-')}
+           ${statChip('Range', p.range || '-')}${statChip('Enc', p.encumbrance)}${statChip('HP', p.hp)}
            <span class="eq-skill">${esc(p.skill || '')}</span>
            ${(p.qualities || []).length ? `<div class="eq-quals">${(p.qualities || []).map(q =>
               `<span class="qual-chip" data-tip-type="quality" data-tip-name="${esc(q.key)}">${esc(q.name)}${q.count ? ' ' + q.count : ''}</span>`).join('')}</div>` : ''}`
@@ -10599,7 +10741,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const session = `
         <table class="sess-chart">
           <thead><tr><th>Character</th><th>${word}</th><th class="n">Size</th><th class="n">Range</th></tr></thead>
-          <tbody>${chart.rows.map(r => `<tr class="${hit && hit.uid === r.uid ? 'hit' : ''}"><td>${esc(r.charName)}</td><td>${esc(r.type || '—')}</td><td class="n">${r.val}</td><td class="n">${r.val ? `${r.from}&ndash;${r.to}` : '&mdash;'}</td></tr>`).join('') || '<tr><td colspan="4">Nobody has joined yet.</td></tr>'}</tbody>
+          <tbody>${chart.rows.map(r => `<tr class="${hit && hit.uid === r.uid ? 'hit' : ''}"><td>${esc(r.charName)}</td><td>${esc(r.type || '-')}</td><td class="n">${r.val}</td><td class="n">${r.val ? `${r.from}-${r.to}` : '-'}</td></tr>`).join('') || '<tr><td colspan="4">Nobody has joined yet.</td></tr>'}</tbody>
           <tfoot><tr><td colspan="2">Group total</td><td class="n">${chart.total}</td><td></td></tr></tfoot>
         </table>
         <div class="sess-ctl">
@@ -12014,7 +12156,10 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       ${CampRules.FEATURES.map(x => row(x, r.features[x.key])).join('')}
       <div class="settings-section-label">Rules from the books</div>
       <p class="cloud-note">Optional rules the books offer for groups that want them. The app does not play them for you: the ones you switch on are listed for your players, under Crew &rsaquo; Campaigns, as in force at your table.</p>
-      ${CampRules.RULES.map(x => row(x, r.rules.includes(x.key))).join('')}`;
+      ${CampRules.RULES.filter(x => !x.house).map(x => row(x, r.rules.includes(x.key))).join('')}
+      <div class="settings-section-label">House rules</div>
+      <p class="cloud-note">These go against the books. The app does follow them: switch one on and it works in your players' apps.</p>
+      ${CampRules.RULES.filter(x => x.house).map(x => row(x, r.rules.includes(x.key))).join('')}`;
   }
   function drawCampRules() {
     const host = $('#gm-rules-host');

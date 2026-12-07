@@ -1441,7 +1441,7 @@ const Dice = (() => {
         ${extras.length ? `<span class="dc-vsub">with ${extras.join(' · ')}</span>` : ''}
       </div></div>
       ${dmgBox ? '<div class="dc-dmg" id="dc-dmg"></div>' : ''}
-      ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash — nothing happens</span></div>'}
+      ${chips ? `<div class="dc-totals">${chips}</div>` : '<div class="dc-totals"><span class="dc-tchip">Wash: nothing happens</span></div>'}
       <div class="dc-perdie">${strip}</div>
       <div class="dc-hint">${forceOnly ? `Force ${t.lt} light / ${t.dk} dark` : `Successes ${t.s + t.tr} · Advantages ${t.a} · Failures ${t.f + t.de} · Threats ${t.h}${(t.lt || t.dk) ? ` · Force ${t.lt} light / ${t.dk} dark` : ''}`}</div>${callBox}`;
     // A Force power's roll puts its effect and Commit button beside the dice.
