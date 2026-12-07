@@ -3347,7 +3347,7 @@ const Sheet = (() => {
             ${tg.chev}
           </div>
           ${renamed}
-          ${saber ? '<span class="wpn-blade" aria-hidden="true"></span>' : ''}
+          ${saber ? Sabers.propHtml(state, 'wpn-saber') : ''}
           <div class="card-summary wpn-summary">${esc(w.skill || '-')} &middot; Dmg ${dmg(w)} &middot; Crit ${w.crit ?? '-'} &middot; ${esc(w.range || '-')}${(w.qualities || []).length ? `<div class="wpn-quals">${quals}</div>` : ''}</div>
           <div class="card-detail">
             ${saber ? `<div class="wpn-crystal"><span class="crystal-lbl">Kyber crystal</span><b>${Sabers.crystalLine(state)}</b><button type="button" class="btn btn-secondary btn-sm" data-open-saber>Change</button></div>` : ''}

@@ -5864,24 +5864,10 @@ html.vp-mobile .hudl-move { width: 30px; }
 .crystal:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fx-row-crystal { flex-wrap: wrap; }
 .fx-row-crystal .crystal-row { margin: 6px 0 0; }
-.wpn-blade {   /* a lightsaber weapon card's blade, in the character's crystal colours */
-  position: relative; display: block; height: 4px; margin: 8px 6px 4px 30px; border-radius: 0 3px 3px 0;
-  background: linear-gradient(to bottom, var(--kp), var(--ks) 30%, var(--ks) 70%, var(--kp));
-  box-shadow: 0 0 3px var(--kp), 0 0 8px var(--kp), 0 0 14px color-mix(in srgb, var(--kp) 55%, transparent);
-  animation: wpn-hum 2.4s ease-in-out infinite;
-}
-html.ks-black .wpn-blade { background: linear-gradient(to bottom, var(--kp), #050608 34%, #050608 66%, var(--kp)); }
-html.kp-black .wpn-blade {
-  background: linear-gradient(to bottom, #2a2e38, #07080a 20%, var(--ks) 40%, var(--ks) 60%, #07080a 80%, #2a2e38);
-  box-shadow: inset 0 0 0 1px rgba(175, 185, 205, 0.5), 0 0 6px rgba(0, 0, 0, 0.9), 0 0 12px color-mix(in srgb, var(--ks) 40%, transparent);
-}
-html.kp-black.ks-black .wpn-blade { background: linear-gradient(to bottom, #1c1f26, #020203 24%, #020203 76%, #1c1f26); }
-.wpn-blade::before {   /* the hilt */
-  content: ''; position: absolute; right: 100%; top: -3px; width: 24px; height: 10px; border-radius: 2px;
-  background: repeating-linear-gradient(90deg, #8a8f99 0 3px, #3b3e45 3px 5px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-@keyframes wpn-hum { 50% { filter: brightness(1.15); } }
-@media (prefers-reduced-motion: reduce) { .wpn-blade { animation: none; } }
+/* A lightsaber weapon card draws the character's own saber (Sabers.propHtml),
+   its blade run out across the card. */
+.saber.wpn-saber { --w: 72px; --total: 100%; display: flex; margin: 8px 0 4px; }
+.saber.wpn-saber .saber-art { flex: 1; min-width: 0; }
 /* Which crystal it holds, and a way to the Lightsaber tab to change it. */
 .wpn-crystal { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 10px; font-size: 0.8rem; }
 .wpn-crystal b { color: var(--word); font-weight: 600; }
