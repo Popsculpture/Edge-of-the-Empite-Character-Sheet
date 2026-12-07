@@ -70,6 +70,7 @@ const Sabers = (() => {
     s.crystal = l.p;
     s.crystal2 = l.s;
     s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, pattern: l.pattern };
+    if (s.moralSaber !== undefined) s.moralSaber = trackPicks(s);
     return s;
   }
   function label(k) { const c = crystal(k); return `${c[3]}, ${c[1].toLowerCase()}`; }
@@ -228,6 +229,92 @@ const Sabers = (() => {
   function flipSound(on, keep) {
     const plain = typeof document !== 'undefined' && document.documentElement.classList.contains('plain-switches');
     return plain && !keep ? 'toggle' : on ? 'ignite' : 'retract';
+  }
+
+  // ── The Morality track ─────────────────────────────────────────────────
+  // The Force and Destiny skin's tracker has hilts of its own, picked apart
+  // from the character's lightsaber (state.moralSaber), and two styles: a
+  // light blade and a dark one clashing where the score stands, or one saber
+  // that bleeds red or purifies white from the hilt up. Its blades are not
+  // the player's to set. A pick left empty follows the character's hilt.
+  // The special hilt has a flat blade of its own, so it is never offered.
+  const TRACK_HILTS = HILTS.filter(h => h.blade !== 'dark');
+  const TRACK_STYLES = [['clash', 'Clashing blades'], ['one', 'One saber']];
+  const TRACK_NOTES = {
+    clash: 'A light blade and a dark blade lock where your Morality stands.',
+    one: 'One saber. Below 50 it bleeds red from the hilt up; above 50 it purifies white.',
+  };
+  const trackId = id => (TRACK_HILTS.some(h => h.id === id) ? id : '');
+  let trackSlot = 'light';
+  function trackPicks(state) {
+    const m = (state && state.moralSaber) || {};
+    return { style: m.style === 'one' ? 'one' : 'clash', light: trackId(m.light), dark: trackId(m.dark), one: trackId(m.one) };
+  }
+  // The same, with every empty pick filled in.
+  function trackLook(state) {
+    const p = trackPicks(state), mine = trackId(look(state).hilt) || DEFAULT_HILT;
+    return { style: p.style, light: p.light || mine, dark: p.dark || mine, one: p.one || mine };
+  }
+  // How far the one saber has turned. It starts as the character's crystal
+  // colour at 50; a crystal too close to either end starts blue instead.
+  function bleed(state, score) {
+    const p = look(state).p;
+    const key = ['red', 'white', 'silver'].includes(p) ? 'blue' : p;
+    const v = Math.max(0, Math.min(100, +score));
+    return { side: v < 50 ? 'bleed' : 'pure', reach: Math.abs(v - 50) / 50, key, mid: crystal(key)[2] };
+  }
+  const trackHilt = (id, cls) => {
+    const h = hiltOf(id);
+    return `<i class="sb-hilt-pic fd-hilt${cls}${h.over ? ' fd-hilt-over' : ''}" style="--ratio:${(h.h / h.w).toFixed(4)};--s:${squash(h).toFixed(3)};--ax:${h.ax};--ay:${h.ay}">${pic(h)}</i>`;
+  };
+  function trackHtml(state, score) {
+    const t = trackLook(state), mark = (at, n) => `<u style="left:${at}%">${n}</u>`;
+    if (t.style === 'clash') {
+      return `${trackHilt(t.light, '')}<span class="fd-trk" style="--v:${score}%"><i class="fd-flare"></i>${mark(30, 30)}${mark(70, 70)}</span>${trackHilt(t.dark, ' fd-hilt-r')}`;
+    }
+    const b = bleed(state, score);
+    const turning = b.reach > 0 && b.reach < 1;
+    // 30 and 70 both stand two fifths of the way up, one on each side of 50.
+    return `${trackHilt(t.one, '')}<span class="fd-trk fd-one fd-${b.side}${b.key === 'black' ? ' fd-black' : ''}" style="--v:${+(b.reach * 100).toFixed(1)}%;--mid:${b.mid}">` +
+      `${turning ? '<i class="fd-flare"></i>' : ''}${mark(40, b.side === 'bleed' ? 30 : 70)}</span>`;
+  }
+  function trackBody(state, score) {
+    const picks = trackPicks(state);
+    const slot = picks.style === 'one' ? 'one' : trackSlot;
+    const seg = (attr, rows, cur, name) => `<div class="view-toggle sb-seg" role="group" aria-label="${name}">${rows.map(([k, n]) =>
+      `<button type="button" class="view-mode-btn${k === cur ? ' active' : ''}" data-sb-${attr}="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
+    const choice = (id, name, art, num) => `<button type="button" class="sb-hilt${id === picks[slot] ? ' on' : ''}" data-sb-mhilt="${id}" aria-pressed="${id === picks[slot]}" aria-label="${esc(name)}" title="${esc(name)}">${art}<span class="sb-hilt-num">${esc(num)}</span></button>`;
+    const art = h => `<span class="sb-hilt-pic" style="--ratio:${(h.h / h.w).toFixed(4)};--s:${squash(h).toFixed(3)}">${pic(h)}</span>`;
+    const mine = hiltOf(trackId(look(state).hilt) || DEFAULT_HILT);
+    return `<div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Style</span><span class="fx-row-note">${TRACK_NOTES[picks.style]}</span></div>${seg('mstyle', TRACK_STYLES, picks.style, 'Track style')}</div>
+            <div class="sb-track fd-clash" aria-hidden="true">${trackHtml(state, score)}</div>
+            ${picks.style === 'clash' ? seg('mslot', [['light', 'Light end hilt'], ['dark', 'Dark end hilt']], slot, 'Which hilt to change') : '<div class="sb-group-name">Hilt</div>'}
+            <div class="sb-hilts">${choice('', 'Same as my lightsaber', art(mine), 'Mine')}</div>
+            ${GROUPS.map(([g, name]) => {
+              const list = TRACK_HILTS.filter(h => h.id.startsWith(g + '-'));
+              return list.length ? `<div class="sb-group-name">${name}</div><div class="sb-hilts">${list.map(h => choice(h.id, h.name, art(h), h.name.split(' ').pop())).join('')}</div>` : '';
+            }).join('')}`;
+  }
+  // track: { score, open, hidden } for a character who has Morality, else null.
+  const trackSection = (state, track) => !track ? '' :
+    `<details class="sb-track-box" data-fd-row data-score="${+track.score}"${track.open ? ' open' : ''}${track.hidden ? ' hidden' : ''}>
+            <summary class="settings-section-label">Morality track</summary>
+            <div class="sb-track-body">${trackBody(state, +track.score)}</div>
+          </details>`;
+  function trackClick(t, state, save) {
+    const style = t.closest('[data-sb-mstyle]'), slot = t.closest('[data-sb-mslot]'), hilt = t.closest('[data-sb-mhilt]');
+    const box = t.closest('.sb-track-box');
+    if (!box || (!style && !slot && !hilt)) return false;
+    if (slot) trackSlot = slot.dataset.sbMslot;
+    else {
+      const picks = trackPicks(state);
+      if (style) picks.style = style.dataset.sbMstyle;
+      if (hilt) picks[picks.style === 'one' ? 'one' : trackSlot] = trackId(hilt.dataset.sbMhilt);
+      state.moralSaber = picks;
+      save();
+    }
+    box.querySelector('.sb-track-body').innerHTML = trackBody(state, +box.dataset.score);
+    return slot ? 'slot' : 'track';
   }
 
   // ── The Lightsaber tab in Settings ─────────────────────────────────────
@@ -450,7 +537,7 @@ const Sabers = (() => {
     const px = Math.max(1.5, SIZES.find(z => z[0] === l.size)[2] * l.beam);
     return `${px.toFixed(1).replace(/\.0$/, '')} px${Math.abs(l.beam - BEAM) < 0.002 ? ' (default)' : ''}`;
   };
-  function paneHtml(state) {
+  function paneHtml(state, track = null) {
     const l = look(state);
     const seg = (attr, rows, cur) => `<div class="view-toggle sb-seg">${rows.map(([k, name]) =>
       `<button type="button" class="view-mode-btn${k === cur ? ' active' : ''}" data-sb-${attr}="${k}" aria-pressed="${k === cur}">${name}</button>`).join('')}</div>`;
@@ -461,6 +548,7 @@ const Sabers = (() => {
         `<span class="sb-hilt-pic" style="--ratio:${(h.h / h.w).toFixed(4)};--s:${squash(h).toFixed(3)}">${pic(h)}</span><span class="sb-hilt-num">${esc(h.name.split(' ').pop())}</span></button>`).join('')}</div>` : '';
     }).join('');
     return `
+          ${trackSection(state, track)}
           <div class="sb-preview">
             <div class="fx-row-text"><span class="fx-row-name" id="sb-hilt-name">${esc(hiltOf(l.hilt).name)}</span><span class="fx-row-note">Every on/off switch in the app is this lightsaber. Tap it to try it.</span></div>
             ${switchHtml(state, { on: true, label: 'Preview', attrs: 'data-sb-preview', cls: 'saber-keep' })}
@@ -489,6 +577,8 @@ const Sabers = (() => {
   // one was the Lightsaber tab's. save(): store the character.
   function onClick(e, state, save) {
     const t = e.target;
+    const tracked = trackClick(t, state, save);
+    if (tracked) return tracked;
     const pv = t.closest('[data-sb-preview]');
     if (pv) { setOn(pv, pv.getAttribute('aria-checked') !== 'true'); return 'preview'; }
     const p = t.closest('[data-sb-p]'), s = t.closest('[data-sb-s]');
@@ -544,6 +634,6 @@ const Sabers = (() => {
     return `${esc(crystal(l.p)[3])} &middot; core ${esc(l.s === PEARL[0] ? PEARL[3] : crystal(l.s)[3])}`;
   }
 
-  return { HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, propHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
+  return { TRACK_HILTS, trackLook, trackHtml, bleed, HILTS, CRYSTALS, KEYS, EFFECTS, SIZES, BEAM, look, normalise, label, apply, switchHtml, propHtml, dress, setOn, flipSound, paneHtml, onClick, onInput, sync, crystalLine };
 })();
 if (typeof module !== 'undefined') module.exports = Sabers;

@@ -10645,7 +10645,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
       linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 0 100% / 1.5px 7px no-repeat,
       linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 7px 1.5px no-repeat, linear-gradient(var(--fd-bronze), var(--fd-bronze)) 100% 100% / 1.5px 7px no-repeat;
     /* A lightsaber hilt, emitter at the right. */
-    --fd-hilt: linear-gradient(90deg, #6d7077 0 6px, #24262b 6px 8px, #9fa3ab 8px 20px, #24262b 20px 22px, #9fa3ab 22px 24px, #24262b 24px 26px, #9fa3ab 26px 28px, #24262b 28px 30px, #9fa3ab 30px 44px, var(--fd-bronze) 44px 48px, #c8ccd3 48px);
     /* The face of a holocron: a circle held in a square. */
     --fd-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%237CC4FF' stroke-width='1.1'%3E%3Ccircle cx='30' cy='30' r='16.5'/%3E%3Cpath d='M7 7L18.3 18.3M53 7L41.7 18.3M7 53L18.3 41.7M53 53L41.7 41.7' stroke-opacity='.8'/%3E%3Cpath d='M30 4v6M30 50v6M4 30h6M50 30h6' stroke-opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
     /* The winged mark in the top bar (a stand-in until the owner's emblem). */
@@ -10734,9 +10733,22 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .fd-mor-say small { font: 500 0.68rem/1 var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fd-muted); }
   html[data-skin="fad"] .fd-mor-say b { font: 600 1.25rem/1 var(--font-display); color: var(--fd-ivory); }
   html[data-skin="fad"] .fd-mor-say em { font: 500 0.72rem/1 var(--font-display); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fd-blade); }
-  html[data-skin="fad"] .fd-clash { display: flex; align-items: center; gap: 3px; }
-  html[data-skin="fad"] .fd-hilt { flex: none; width: 34px; height: 9px; border-radius: 2px 1px 1px 2px; background: var(--fd-hilt); background-size: 58px 100%; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.45); }
-  html[data-skin="fad"] .fd-hilt-r { transform: scaleX(-1); filter: brightness(0.5) sepia(0.6) hue-rotate(-30deg); }
+  html[data-skin="fad"] .fd-clash { display: flex; align-items: center; }
+  html[data-skin="fad"] #fd-mor { cursor: pointer; }
+  html[data-skin="fad"] #fd-mor:focus-visible { outline: 2px solid var(--fd-gilt); outline-offset: -2px; }
+  /* The track's hilts are the real drawings. --ax and --ay say where the blade
+     leaves each one, so the blade starts at its emitter. */
+  html[data-skin="fad"] .sb-hilt-pic.fd-hilt {
+    --hw: 66px; position: relative; z-index: 2; flex: none; font-style: normal; max-height: none;
+    width: calc(var(--hw) * var(--s)); height: calc(var(--hw) * var(--s) * var(--ratio));
+    margin-right: calc((var(--ax) - 1) * var(--hw) * var(--s));
+    transform: translateY(calc((0.5 - var(--ay)) * var(--hw) * var(--s) * var(--ratio)));
+  }
+  html[data-skin="fad"] .sb-hilt-pic.fd-hilt-r {
+    margin-right: 0; margin-left: calc((var(--ax) - 1) * var(--hw) * var(--s));
+    transform: translateY(calc((0.5 - var(--ay)) * var(--hw) * var(--s) * var(--ratio))) scaleX(-1);
+  }
+  html[data-skin="fad"] .sb-hilt-pic.fd-hilt-over { z-index: 0; }
   html[data-skin="fad"] .fd-trk { position: relative; flex: 1; height: 4px; --v: 50%; }
   html[data-skin="fad"] .fd-trk::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--v); background: #fff; box-shadow: 0 0 5px 1px #BFE3FF, 0 0 14px 3px #7CC4FF; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
   html[data-skin="fad"] .fd-trk::after { content: ''; position: absolute; right: 0; top: 0; height: 100%; width: calc(100% - var(--v)); background: #fff; box-shadow: 0 0 5px 1px #FFB3A8, 0 0 14px 3px #FF4A3D; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -10782,6 +10794,18 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .fd-hsaber[aria-checked="true"] .saber-blade { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.03s; }
   /* On a fallen sheet the red blade in the Morality lock crackles. */
   html[data-skin="fad"][data-fd-side="dark"] .fd-trk::after { animation: fd-crackle 0.13s steps(2) infinite; }
+  /* One saber: the whole blade in the crystal's colour, and over it, from the
+     hilt up, the red it has bled or the white it has been purified to. */
+  html[data-skin="fad"] .fd-trk.fd-one::before { width: 100%; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--mid) 60%, #fff); box-shadow: 0 0 5px 1px var(--mid), 0 0 14px 3px color-mix(in srgb, var(--mid) 75%, transparent); }
+  html[data-skin="fad"] .fd-trk.fd-one.fd-black::before { background: #05060a; box-shadow: 0 0 0 1px rgba(200, 208, 228, 0.7), 0 0 12px 3px rgba(140, 150, 185, 0.6); }
+  html[data-skin="fad"] .fd-trk.fd-one::after { left: 0; right: auto; width: var(--v); }
+  html[data-skin="fad"] .fd-trk.fd-bleed::after { background: #ffd9d4; box-shadow: 0 0 5px 1px #FF4A3D, 0 0 14px 3px #E01607; }
+  html[data-skin="fad"] .fd-trk.fd-pure::after { background: #fff; box-shadow: 0 0 6px 2px #fff, 0 0 18px 5px rgba(214, 232, 255, 0.85); }
+  html[data-skin="fad"] .sb-track { margin: 10px 0 22px; padding: 18px 12px 24px; background: #070b16; border: 1px solid rgba(205, 170, 96, 0.35); }
+  html[data-skin="fad"] .sb-track-box summary { cursor: pointer; }
+  html[data-skin="fad"] .sb-track-body .sb-seg { margin-bottom: 8px; }
+  html[data-skin="fad"] .sb-track-body .fx-row { flex-wrap: wrap; }
+  html[data-skin="fad"] .sb-track-body .fx-row-text { flex: 1 1 220px; }
   html[data-skin="fad"] .step-header h2::after {
     content: var(--fd-hdr, ''); content: var(--fd-hdr, '') / ""; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; text-shadow: none;
     font: 400 0.55rem/2 'Aurebesh AF', var(--font-display); letter-spacing: 0.3em; text-transform: lowercase; color: var(--fd-bronze); opacity: 0.85; white-space: nowrap; overflow: hidden;
@@ -11665,7 +11689,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   @media (max-width: 640px) {
     html[data-skin="fad"] #fd-mor:not([hidden]) { grid-template-columns: minmax(0, 1fr); row-gap: 10px; padding-bottom: 20px; }
     html[data-skin="fad"] .fd-mor-say { justify-content: center; }
-    html[data-skin="fad"] .fd-clash { width: 100%; box-sizing: border-box; padding: 0 4px; }
+    html[data-skin="fad"] #fd-mor .fd-clash { width: 100%; box-sizing: border-box; padding: 0 4px; }
+    html[data-skin="fad"] .sb-hilt-pic.fd-hilt { --hw: 52px; }
     html[data-skin="fad"] .step-header > .fd-hsaber { left: 2%; right: 2%; --w: min(var(--saber-w), 56px); }
     html[data-skin="fad"] .home-head > .fd-hsaber { left: 8%; right: 8%; }
     html[data-skin="fad"] body.play-mode #step-content::after, html[data-skin="fad"] .home-inner::after { height: 130px; background-size: auto, auto 96px; letter-spacing: 0.3em; font-size: 0.62rem; }

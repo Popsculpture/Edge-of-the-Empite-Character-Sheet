@@ -672,9 +672,12 @@ const Wizard = (() => {
       if (!header) return false;
       if (!mor) {
         mor = document.createElement('div');
-        mor.id = 'fd-mor'; mor.hidden = true; mor.setAttribute('role', 'img');
+        mor.id = 'fd-mor'; mor.hidden = true; mor.setAttribute('role', 'button'); mor.tabIndex = 0;
+        const edit = () => { _sbTrackOpen = true; localStorage.setItem(SET_TAB_KEY, 'saber'); openThemePanel(); };
+        mor.addEventListener('click', edit);
+        mor.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } });
         mor.innerHTML = '<span class="fd-mor-say"><small>Morality</small><b></b><em></em></span>' +
-          '<span class="fd-clash"><i class="fd-hilt"></i><span class="fd-trk"><i class="fd-flare"></i><u style="left:30%">30</u><u style="left:70%">70</u></span><i class="fd-hilt fd-hilt-r"></i></span>';
+          '<span class="fd-clash"></span>';
         header.insertAdjacentElement('afterend', mor);
       }
       return true;
@@ -723,14 +726,14 @@ const Wizard = (() => {
       mor.hidden = !(m && m.play);
       if (m && m.play) {
         const say = m.score >= 70 ? 'Light side paragon' : m.score <= 30 ? 'The dark side has you' : m.score >= 50 ? 'The light holds' : 'The dark pulls';
-        const is = `${m.score}|${say}`;
+        const is = `${m.score}|${say}|${JSON.stringify(Sabers.trackLook(state))}|${state.crystal}`;
         if (mor.dataset.is !== is) {
           mor.dataset.is = is;
           mor.querySelector('b').textContent = m.score;
           mor.querySelector('em').textContent = say;
-          mor.querySelector('.fd-trk').style.setProperty('--v', m.score + '%');
+          mor.querySelector('.fd-clash').innerHTML = Sabers.trackHtml(state, m.score);
           mor.setAttribute('aria-label', `Morality ${m.score} of 100: ${say}.`);
-          mor.title = `Morality ${m.score}. The dark side takes you at 30 or less; at 70 or more you are a light side paragon.`;
+          mor.title = `Morality ${m.score}. The dark side takes you at 30 or less; at 70 or more you are a light side paragon. Tap to change the track.`;
         }
       }
       // The page title again, for the Aurebesh under it.
@@ -1376,6 +1379,15 @@ const Wizard = (() => {
     if (_swipeIndicatorEl) _swipeIndicatorEl.classList.remove('visible', 'committed');
   }
 
+  // The Morality track's settings, for a character who has one. It is drawn
+  // by the Force and Destiny skin, so the section hides under any other.
+  let _sbTrackOpen = false;
+  function trackSettings() {
+    const open = _sbTrackOpen;
+    _sbTrackOpen = false;
+    if (!hasCharacter() || Engine.activeMechanic(state) !== 'morality' || !state.morality) return null;
+    return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), open, hidden: document.documentElement.dataset.skin !== 'fad' };
+  }
   function openThemePanel() {
     const modal = $('#theme-modal');
     // Drop any handler from a previous open so re-opening never stacks listeners.
@@ -1488,7 +1500,7 @@ const Wizard = (() => {
         </section>
 
         <section class="set-pane" data-set-pane="saber"${setTab === 'saber' ? '' : ' hidden'}>
-          ${Sabers.paneHtml(state)}
+          ${Sabers.paneHtml(state, trackSettings())}
         </section>
 
         <section class="set-pane" data-set-pane="theme"${setTab === 'theme' ? '' : ' hidden'}>
@@ -1548,6 +1560,8 @@ const Wizard = (() => {
         modal.querySelectorAll('[data-nar-row]').forEach(el => { el.hidden = !nar; });
         const aor = THEMES[resolveTheme(sw.dataset.theme)].skin === 'aor';
         modal.querySelectorAll('[data-ar-row]').forEach(el => { el.hidden = !aor; });
+        const fad = THEMES[resolveTheme(sw.dataset.theme)].skin === 'fad';
+        modal.querySelectorAll('[data-fd-row]').forEach(el => { el.hidden = !fad; });
       }
       const nb = e.target.closest('[data-neon-level]');
       if (nb) { setNeon(nb.dataset.neonLevel); return; }
@@ -1561,7 +1575,8 @@ const Wizard = (() => {
           Sound.play(Sabers.flipSound(!!pv && pv.getAttribute('aria-checked') === 'true', true));
         } else {
           applyCrystal();
-          Sound.play(sb === 'crystal' ? 'ignite' : 'toggle');
+          FdSkin.sync();
+          if (sb !== 'slot') Sound.play(sb === 'crystal' ? 'ignite' : 'toggle');
         }
         return;
       }

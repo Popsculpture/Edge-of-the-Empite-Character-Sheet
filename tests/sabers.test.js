@@ -108,3 +108,22 @@ test('every crystal has a colour and a name', () => {
     assert.ok(colour && name, k);
   }
 });
+
+test('the Morality track has hilts of its own and never offers the special one', () => {
+  assert.ok(S.HILTS.some(h => h.id === 'special-01'));
+  assert.ok(!S.TRACK_HILTS.some(h => h.id === 'special-01'));
+  // Unpicked ends follow the character's hilt, unless it is the special one.
+  assert.equal(S.trackLook({ saber: { hilt: 'classic-02' } }).light, 'classic-02');
+  assert.equal(S.trackLook({ saber: { hilt: 'special-01' } }).dark, 'minimalist-01');
+  const t = S.trackLook({ saber: { hilt: 'classic-02' }, moralSaber: { light: 'vintage-03', dark: 'special-01', style: 'nonsense' } });
+  assert.deepEqual([t.style, t.light, t.dark, t.one], ['clash', 'vintage-03', 'classic-02', 'classic-02']);
+});
+
+test('one saber bleeds below 50, purifies above it, and starts as the crystal', () => {
+  const at = (score, crystal) => { const b = S.bleed({ crystal }, score); return [b.side, b.reach, b.key]; };
+  assert.deepEqual(at(50, 'green'), ['pure', 0, 'green']);
+  assert.deepEqual(at(30, 'green'), ['bleed', 0.4, 'green']);
+  assert.deepEqual(at(70, 'purple'), ['pure', 0.4, 'purple']);
+  assert.deepEqual(at(0, 'red'), ['bleed', 1, 'blue']);
+  assert.deepEqual(at(100, 'white'), ['pure', 1, 'blue']);
+});
