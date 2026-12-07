@@ -711,7 +711,7 @@ const Reference = (() => {
           'Most ships carry a slow <strong>backup hyperdrive</strong> for when the main one fails.',
           'Plotting the jump is an <strong>Astrogation</strong> check. A poor result, old charts or a troubled route can add time.',
         ])}
-        ${app('On the Galaxy Map (the compass in the header), tap a world to plot a jump from where you are. The jump plan estimates the distance from the map, takes the hyperdrive from a ship in your Hangar, and shows the time. You can change either. Logging the jump writes the time into the journal.')}` },
+        ${app('On the Galaxy Map (Crew, then Galaxy Map), press Plot a jump and tap a world, or open a world and press Plot a jump here. The jump plan estimates the distance from the map, takes the hyperdrive from a ship in your Hangar, and shows the time. You can change either. Logging the jump writes the time into the journal. The Hyperspace map style shows the trade routes and the worlds on them.')}` },
     { id: 'shipcombat', group: 'ships', title: 'Vehicle Combat & Damage', tags: 'vehicle combat gunnery silhouette critical hit hull trauma breach crippled',
       body: `
         ${lead('Shooting from a vehicle is a Gunnery check. The difficulty comes from comparing sizes, not from range.')}

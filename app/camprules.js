@@ -19,7 +19,7 @@ const CampRules = (() => {
   const FEATURES = [
     { key: 'holonet', name: 'HoloNet', about: 'Messages at the table: a channel for everyone and a private line between any two people.' },
     { key: 'jobs', name: 'Job Board', about: 'The jobs you post, on a tab of their own in each player\'s app.' },
-    { key: 'map', name: 'Galaxy Map', about: 'Each character\'s map of the galaxy, with their jumps and star logs.' },
+    { key: 'map', name: 'Galaxy Map', about: 'Each character\'s map of the galaxy, with their jumps, their star logs and the points and pings you send from GM mode.' },
     { key: 'market', name: 'Open market', about: 'The whole catalogue in each player\'s Market. Switched off, they buy only from the shops you open to them.' },
   ];
   const RULES = [

@@ -7,7 +7,8 @@
 //                                shops (the saved storefronts)
 //                                (localStorage sw_gm_lib)
 //                  a desk        one campaign's own: encounters, notes, the
-//                                job log, scenes (sw_gm_desk_<campaign>, or
+//                                job log, scenes, points on the Galaxy
+//                                Map (sw_gm_desk_<campaign>, or
 //                                sw_gm_desk_none for prep with no campaign)
 //                The desk in use follows the campaign Game Master mode runs
 //                (useDesk). In memory the two are one object, as before the
@@ -51,7 +52,7 @@ const GM = (() => {
   const OLD = 'sw_gm_v1', BACKUP = 'sw_gm_backup', LIB = 'sw_gm_lib', SPLIT = 'sw_gm_split';
   const deskKey = id => 'sw_gm_desk_' + (id || 'none');
   const deskDoc = id => 'desk_' + (id || 'none');
-  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene', 'liveScene', 'rolls', 'drawings'];
+  const LIB_FIELDS = ['npcs', 'shops'], DESK_FIELDS = ['encounters', 'active', 'live', 'notes', 'jobs', 'draft', 'scenes', 'scene', 'liveScene', 'rolls', 'drawings', 'points'];
   let data = null, hooks = {};
   // Which desk is in memory, and each part's stamp and what was last kept.
   let deskId = null;
@@ -61,7 +62,7 @@ const GM = (() => {
   const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 
   // ── The store ──────────────────────────────────────────────────────────
-  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '', liveScene: '', rolls: [], drawings: [] }; }
+  function blank() { return { npcs: [], shops: [], encounters: [], active: '', live: '', notes: '', jobs: [], draft: null, scenes: [], scene: '', liveScene: '', rolls: [], drawings: [], points: [] }; }
   const LIST_KEYS = ['adv', 'ally', 'npc'];
   // A portrait: a small picture, nothing else.
   const okFace = f => typeof f === 'string' && f.length <= 24000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f);
@@ -122,12 +123,14 @@ const GM = (() => {
     out.rolls = typeof Calls !== 'undefined' ? Calls.tidyLog(d.rolls) : (Array.isArray(d.rolls) ? d.rolls : []);
     // Drawing pages beside the typed notes (app/drawing.js).
     out.drawings = typeof Drawing !== 'undefined' ? Drawing.tidy(d.drawings) : (Array.isArray(d.drawings) ? d.drawings : []);
+    // Points of interest on the Galaxy Map (app/gmmap.js).
+    out.points = typeof GMMap !== 'undefined' ? GMMap.tidy(d.points) : (Array.isArray(d.points) ? d.points : []);
     return out;
   }
   function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function keep(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }
   const pick = (d, fields) => { const o = {}; fields.forEach(k => { o[k] = d[k]; }); return o; };
-  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length && !(d.scenes || []).length && !(d.drawings || []).length;
+  const isBlank = d => !(d.npcs || []).length && !(d.shops || []).length &&!(d.encounters || []).length && !d.notes && !(d.jobs || []).length && !(d.scenes || []).length && !(d.drawings || []).length && !(d.points || []).length;
   // The single store of before, split once: its library becomes the
   // library and the rest the desk of the campaign then picked. Each keeps
   // the old stamp, so two devices that held the same copy agree.
@@ -244,7 +247,7 @@ const GM = (() => {
     const fresh = lib.npcs.filter(r => !have.has(r.id));
     const haveShop = new Set(get().shops.map(s => s.id)), freshShops = lib.shops.filter(s => !haveShop.has(s.id));
     return { desk, fresh, freshShops, name: str(obj.campaign && obj.campaign.name, 60),
-      counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, drawings: desk.drawings.length, npcs: lib.npcs.length, fresh: fresh.length } };
+      counts: { encounters: desk.encounters.length, jobs: desk.jobs.length, notes: !!desk.notes, drawings: desk.drawings.length, points: desk.points.length, npcs: lib.npcs.length, fresh: fresh.length } };
   }
   // Replace this desk with the file's, and add the file's library entries
   // that are not already in this one. Gives how many were added.
@@ -1371,7 +1374,7 @@ const GM = (() => {
           const info = readFile(obj);
           if (!info) { hooks.notice('That file is not a campaign export from this app.'); return; }
           const c = info.counts, here = deskId ? `${(hooks.deskName && hooks.deskName(deskId)) || 'this campaign'}'s` : 'the no-campaign';
-          const what = [`${c.encounters} ${c.encounters === 1 ? 'encounter' : 'encounters'}`, `${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'}`, c.notes ? 'session notes' : 'no session notes'].concat(c.drawings ? [`${c.drawings} drawing ${c.drawings === 1 ? 'page' : 'pages'}`] : []).join(', ');
+          const what = [`${c.encounters} ${c.encounters === 1 ? 'encounter' : 'encounters'}`, `${c.jobs} ${c.jobs === 1 ? 'job' : 'jobs'}`, c.notes ? 'session notes' : 'no session notes'].concat(c.drawings ? [`${c.drawings} drawing ${c.drawings === 1 ? 'page' : 'pages'}`] : [], c.points ? [`${c.points} map ${c.points === 1 ? 'point' : 'points'}`] : []).join(', ');
           hooks.ask(`Replace ${here} notes, drawings, encounters and job log with the file's${info.name ? ` (from "${info.name}")` : ''}: ${what}? ${c.fresh ? `${c.fresh} of its ${c.npcs} dossiers are new to you and are added.` : 'Its dossiers are all in yours already.'}`, () => {
             const added = importFile(obj);
             hooks.notice(`Imported.${added > 0 ? ` ${added} ${added === 1 ? 'dossier' : 'dossiers'} added.` : ''}${added < c.fresh ? ' Your dossiers are full (300), so some were left out.' : ''}`);

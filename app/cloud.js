@@ -40,7 +40,9 @@
 //                                    dark}, initiative {round, cur}, session
 //                                    {roll, at} (the Obligation or Duty roll),
 //                                    rules {features, rules, at} (what the GM
-//                                    switched on or off: app/camprules.js)
+//                                    switched on or off: app/camprules.js),
+//                                    map and pings {list, at} (the points of
+//                                    interest the GM has shown: app/gmmap.js)
 //   tables/{code}/initiative/{id}  one slot each: a player's own (id = uid)
 //                                    or one the GM added
 //   tables/{code}/vehicles/{id}    a ship a player shares (id = uid_entry):
@@ -855,6 +857,20 @@ const Cloud = (() => {
       await backend.setShared(table.id, 'state', 'shops', { list: shops, at: Date.now() }, false);
     }
 
+    // ── The Galaxy Map ──
+    // The points of interest the GM has shown (app/gmmap.js knows their
+    // shape): all of them at once, in state/map. Hidden ones, and the GM's
+    // own notes, are never sent. Pings go in state/pings, a few at a time.
+    async function putMap(list) {
+      if (!isGm()) throw new Error('Only the GM puts points on the map.');
+      const points = GMMap.outgoing((Array.isArray(list) ? list : []).map(p => Object.assign({}, p, { shown: true })));
+      await backend.setShared(table.id, 'state', 'map', { list: points, at: Date.now() }, false);
+    }
+    async function putPings(list) {
+      if (!isGm()) throw new Error('Only the GM pings the map.');
+      await backend.setShared(table.id, 'state', 'pings', { list: GMMap.tidyPings(list), at: Date.now() }, false);
+    }
+
     // ── Posted jobs ──
     // The GM's copy for the crew: only what the players are meant to read.
     async function putJob(id, doc) {
@@ -1027,7 +1043,7 @@ const Cloud = (() => {
     return {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
       openSheet, stop, award, cancelAward, callCheck, answerCall, dropCall,
-      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules, putShops,
+      setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules, putShops, putMap, putPings,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage, putFace,
       view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages, calls,
         invite: isGm() ? invite : '', blocks: isGm() ? blocks : [] }),
@@ -1619,6 +1635,8 @@ const Cloud = (() => {
     sessionEnd: act(t => t.sessionEnd()),
     setRules: act((t, r) => t.setRules(r)),
     putShops: act((t, list) => t.putShops(list)),
+    putMap: act((t, list) => t.putMap(list)),
+    putPings: act((t, list) => t.putPings(list)),
     sendMessage: act((t, to, text, as) => t.sendMessage(to, text, as)),
     putFace: act((t, npc, name, face) => t.putFace(npc, name, face)),
     shipLive: act((t, id, p) => t.shipLive(id, p)),

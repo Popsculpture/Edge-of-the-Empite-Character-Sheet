@@ -5889,30 +5889,6 @@ html.kp-black.ks-black .wpn-blade { background: linear-gradient(to bottom, #1c1f
 /* ── Galaxy map journal (Profile) ─────────────────────────────────────── */
 .journal-summary { font-size: 0.82rem; color: var(--muted); }
 .journal-summary b { color: var(--accent); }
-.gmap-wrap { max-width: 460px; margin: 4px auto 12px; cursor: default; }
-.gmap { display: block; width: 100%; height: auto; border: 1px solid var(--border); background: #03050b; }
-.gm-bg { fill: #04060d; }
-.gm-stars circle { fill: #cfe0ff; opacity: 0.55; }
-.gm-arm { fill: none; stroke: #a9c0ff; stroke-width: 9; stroke-linecap: round; opacity: 0.16; }
-.gm-arm.faint { stroke-width: 6; opacity: 0.08; }
-.gm-grid { stroke: var(--accent); stroke-width: 0.15; opacity: 0.25; fill: none; }
-.gm-ring { fill: none; stroke: #9fb8ff; stroke-width: 0.25; stroke-dasharray: 1 1.4; opacity: 0.4; }
-.gm-ring-lbl, .gm-unk-lbl { fill: #9fb8ff; opacity: 0.5; font: 600 3.2px/1 var(--font-display, sans-serif); letter-spacing: 0.3px; text-anchor: middle; text-transform: uppercase; }
-.gm-axis text { fill: var(--muted); font: 600 3px/1 var(--font-display, sans-serif); text-anchor: middle; opacity: 0.8; }
-.gm-planet { cursor: pointer; }
-.gm-planet circle:not(.gm-hit) { fill: #9fb8ff; opacity: 0.55; }
-.gm-planet:hover circle:not(.gm-hit) { fill: #fff; opacity: 1; }
-.gm-hit { fill: transparent; }
-.gm-visit { cursor: pointer; }
-.gm-visit circle:not(.gm-hit) { fill: var(--accent); filter: drop-shadow(0 0 1.5px var(--accent)); }
-.gm-visit text { fill: var(--text); font: 700 4.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1.2px; }
-.gm-route { fill: none; stroke: var(--accent); stroke-width: 0.7; stroke-dasharray: 2.2 1.4; opacity: 0.85; animation: gm-route 2.5s linear infinite; }
-@keyframes gm-route { to { stroke-dashoffset: -7.2; } }
-.gm-here { fill: none; stroke: var(--accent); stroke-width: 0.6; transform-box: fill-box; transform-origin: center; animation: gm-here 1.8s ease-out infinite; }
-@keyframes gm-here { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
-.gmap.jumped { animation: gm-jump 0.7s ease-out; }
-@keyframes gm-jump { 0% { filter: brightness(2.4) blur(1px); } 100% { filter: none; } }
-@media (prefers-reduced-motion: reduce) { .gm-route, .gm-here, .gmap.jumped { animation: none; } }
 .journal-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ji-in-planet { flex: 0 1 170px; min-width: 120px; }
 .ji-in-note { flex: 1 1 220px; min-width: 0; }
@@ -5925,7 +5901,6 @@ html.kp-black.ks-black .wpn-blade { background: linear-gradient(to bottom, #1c1f
 .ji-grid { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; }
 .ji-note { font-size: 0.82rem; color: var(--text); margin-top: 2px; overflow-wrap: anywhere; }
 .ji-date { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
-.ji-del { flex: none; }
 
 /* ── Aurebesh decoder (Holocron) ──────────────────────────────────────── */
 .aure-io { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
@@ -5986,12 +5961,6 @@ html.vp-mobile .ji-in-planet { flex: 1 1 100%; }
 html.vp-mobile .destiny-panel:not(.open) .destiny-mini { order: 100; flex: 0 0 100%; margin: 8px 0 0; }
 
 /* ── Galaxy map: the character's own planets and space stations ────────── */
-.gmap { cursor: crosshair; }
-.gm-planet.custom .gm-mark { fill: var(--accent); opacity: 0.85; }
-.gm-custom-lbl { fill: var(--muted); font: 600 3.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1px; pointer-events: none; }
-.gm-visit .gm-mark { fill: var(--accent); filter: drop-shadow(0 0 1.5px var(--accent)); }
-.gm-pick { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 0.6; pointer-events: none; animation: tx-blink 1s steps(1) infinite; }
-@media (prefers-reduced-motion: reduce) { .gm-pick { animation: none; } }
 .place-add { margin-top: 10px; border: 1px dashed var(--border); padding: 8px 10px; cursor: default; }
 .place-add[open] { border-color: var(--accent-border); }
 .place-add summary { cursor: pointer; font: 700 0.78rem/1.4 var(--font-display, inherit); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
@@ -6491,16 +6460,7 @@ html.vp-mobile .ded-choice, html.vp-mobile .tch-choice, html.vp-mobile .tsk-choi
 .ship-shield-reset { font-size: 0.66rem; }
 @media (prefers-reduced-motion: reduce) { .ship-zone.src .ship-arc, .ship-zone.src .ship-arc-glow { animation: none; } }
 
-/* ── Jump plan on the galaxy map (Sheet.jumpPlanHtml / jumpPlanSvg) ──────── */
-.gm-plan { pointer-events: none; }
-.gm-plan-line { stroke: #fff; stroke-width: 0.8; stroke-linecap: round; stroke-dasharray: 0.4 2; opacity: 0.95; animation: gm-plan 1.2s linear infinite; }
-@keyframes gm-plan { to { stroke-dashoffset: -4.8; } }
-.gm-plan-ring { fill: none; stroke: #fff; stroke-width: 0.55; }
-.gm-plan-ring.to { stroke-dasharray: 1.6 1; transform-box: fill-box; transform-origin: center; animation: gm-plan-spin 6s linear infinite; }
-@keyframes gm-plan-spin { to { transform: rotate(360deg); } }
-.gm-plan-lbl { fill: #fff; font: 600 3.6px var(--font-display, inherit); paint-order: stroke; stroke: #03050b; stroke-width: 0.9; }
-@media (prefers-reduced-motion: reduce) { .gm-plan-line, .gm-plan-ring.to { animation: none; } }
-[data-jump-plan] { max-width: 460px; margin: 0 auto 12px; }
+/* ── Jump plan on the galaxy map (Sheet.jumpPlanHtml) ──────── */
 .jump-plan { border: 1px solid var(--accent-border); background: var(--accent-bg); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .jump-plan.empty { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; border-style: dashed; background: transparent; font-size: 0.8rem; color: var(--muted); }
 .jump-plan.empty b { color: var(--text); }
@@ -6650,8 +6610,8 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
   .dsheet { border-radius: var(--panel-radius, 0) var(--panel-radius, 0) 0 0; overflow: hidden; }
   /* Tier 2: boxes inside a page or a pop-up. */
   :is(.tt-sum-cell, .tt-tools, .fp-howto, .fp-basic, .lg-sum, .jump-plan, .bounty, .ref-sec, .ref-app, .place-add,
-      .sess-result, .dsheet-note, .aure-out, .droid-opt, .gmap, .hdr-ledger) { border-radius: var(--card-radius, 0); }
-  :is(.lg-sum, .ref-sec, .gmap) { overflow: hidden; }
+      .sess-result, .dsheet-note, .aure-out, .droid-opt, .smap-stage, .hdr-ledger) { border-radius: var(--card-radius, 0); }
+  :is(.lg-sum, .ref-sec) { overflow: hidden; }
   /* Tier 3: small parts. */
   :is(.lg-bar, .moral-bar, .bounty-face, .place-chip, .aure-key) { border-radius: var(--ctl-radius, 2px); }
   .lg-bar { overflow: hidden; }
@@ -6909,14 +6869,19 @@ html.vp-mobile .crew-in { min-height: 40px; }
 /* ── Crew totals (sheet.js crewSizeText) ─────────────────────────────────── */
 .crew-size { display: block; margin-top: 2px; font-size: 0.72rem; font-weight: 600; color: var(--accent); }
 
-/* ── Datafile under the galaxy map (sheet.js datafileHtml) ───────────────── */
-[data-datafile] { max-width: 460px; margin: 0 auto 12px; }
-[data-datafile]:empty { display: none; }
+/* ── Datafile beside the galaxy map (sheet.js mapInfoHtml) ───────────────── */
 .datafile { border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--surface2); padding: 10px 12px; border-radius: var(--card-radius, 0); }
 .df-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .df-kicker { font: 700 0.58rem var(--font-display, inherit); letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
 .df-name { flex: 1 1 auto; min-width: 0; font: 800 1rem var(--font-display, inherit); color: var(--text); }
-.df-close { flex: none; }
+/* The small x that closes a card or takes a line away. */
+:is(.df-close, .ji-del, .map-toast .contact-del, .smap-card-h .contact-del) {
+  flex: none; width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center;
+  border: 0; background: none; color: var(--muted); font: 400 1.35rem/1 sans-serif; cursor: pointer;
+}
+:is(.df-close, .ji-del, .map-toast .contact-del, .smap-card-h .contact-del):hover { color: var(--text); }
+:is(.df-close, .ji-del, .map-toast .contact-del, .smap-card-h .contact-del):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+html.vp-mobile :is(.df-close, .ji-del, .map-toast .contact-del, .smap-card-h .contact-del) { width: 40px; height: 40px; }
 .df-rows { display: grid; gap: 3px; margin-bottom: 8px; }
 .df-row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; font-size: 0.8rem; }
 .df-row span { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; padding-top: 2px; }
@@ -7043,77 +7008,200 @@ html.vp-mobile .init-add select, html.vp-mobile .init-add input { min-height: 40
 html.vp-mobile .init-in-label { order: -1; flex: 1 1 100%; }
 html.vp-mobile .init-add .btn { margin-left: auto; }
 
-/* ── Galaxy map: tools, zoom and star logs ─────────────────────────────────
-   Markers sit in .gm-s groups that sheet.js places and scales, so the rules
-   here draw each one around its own origin. .z2 and .z3 (on the map, from
-   the zoom) switch on what only fits once zoomed in: every world's name and
-   the star logs' badges, then the logs' titles. */
-.gmap-wrap { position: relative; }
-.gmap { cursor: default; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.gmap.zoomed { touch-action: none; cursor: grab; }
-.gmap.m-jump, .gmap.m-place, .gmap.m-log { cursor: crosshair; }
-.gmap-wrap.editing .gmap { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--accent-bg); }
-.gm-mark { fill: #9fb8ff; opacity: 0.6; }
-.gm-planet:hover .gm-mark, .gm-planet.sel .gm-mark { fill: #fff; opacity: 1; }
-.gm-planet.custom .gm-mark { fill: var(--accent); opacity: 0.85; }
-.gm-visit .gm-mark { fill: var(--accent); opacity: 1; filter: drop-shadow(0 0 1.5px var(--accent)); }
-:is(.gm-planet, .gm-visit).sel .gm-hit { fill: rgba(255, 255, 255, 0.08); stroke: #fff; stroke-width: 0.5; }
-.gm-lbl { display: none; fill: #cfd9ee; font: 600 3.4px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1px; pointer-events: none; }
-.gm-lbl.own, .gmap.z2 .gm-lbl, .gm-planet.sel .gm-lbl { display: inline; }
-.gm-visit-lbl { fill: var(--text); font: 700 4.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1.2px; pointer-events: none; }
-.gmap.z2 .gm-plan-lbl { display: none; }
-/* The trail of logged jumps: dots, drifting the way you travelled. */
-.gm-route { fill: none; stroke: var(--accent); stroke-width: 0.9; stroke-linecap: round; stroke-dasharray: 0.01 2; opacity: 0.9; animation: gm-trail 2.4s linear infinite; }
-@keyframes gm-trail { to { stroke-dashoffset: -8.04; } }
-/* Where you are now: the pulse, and a pointer that bobs above it. */
-.gm-here-ptr { animation: gm-bob 1.6s ease-in-out infinite; pointer-events: none; }
-.gm-here-ptr path { fill: var(--accent); stroke: #03050b; stroke-width: 0.5; filter: drop-shadow(0 0 1.5px var(--accent)); }
-.gm-here-lbl { fill: var(--accent); font: 800 3.1px/1 var(--font-display, sans-serif); letter-spacing: 0.3px; text-transform: uppercase; text-anchor: middle; paint-order: stroke; stroke: #03050b; stroke-width: 1px; }
-@keyframes gm-bob { 50% { transform: translateY(-1.4px); } }
-/* Star log pins. */
-.gm-pin { cursor: pointer; }
-.gm-pin-dot { fill: var(--pin); stroke: #03050b; stroke-width: 0.6; }
-.gm-pin-badge { display: none; }
-.gm-pin-badge circle { fill: #05080d; stroke: var(--pin); stroke-width: 0.8; }
-.gm-pin-badge path { fill: none; stroke: var(--pin); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
-.gmap.z2 .gm-pin-badge { display: inline; }
-.gmap.z2 .gm-pin-dot { display: none; }
-.gm-pin-lbl { display: none; fill: var(--pin); font: 700 3.6px/1 var(--font-display, sans-serif); paint-order: stroke; stroke: #03050b; stroke-width: 1.1px; pointer-events: none; }
-.gmap.z3 .gm-pin-lbl, .gm-pin.sel .gm-pin-lbl { display: inline; }
-.gm-pin.sel .gm-hit { fill: rgba(255, 255, 255, 0.08); stroke: var(--pin); stroke-width: 0.6; }
-.gm-pin.draft { pointer-events: none; animation: tx-blink 1s steps(1) infinite; }
-.gm-pin.draft .gm-pin-badge { display: inline; }
-.gm-pin.draft .gm-pin-dot { display: none; }
-/* With a tool on, taps go to the map, not to the pins. */
-.gmap.m-place .gm-s, .gmap.m-log .gm-s, .gmap.m-jump .gm-pin { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .gm-route, .gm-here-ptr, .gm-pin.draft { animation: none; } }
-/* Zoom buttons, on the map's corner. */
-.gmap-zoom { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
-.gmap-zoom button {
-  width: 32px; height: 32px; padding: 0; border: 1px solid var(--border); background: rgba(5, 8, 13, 0.82); color: var(--text);
-  font: 700 1.05rem/1 var(--font-display, inherit); border-radius: var(--ctl-radius, 2px); cursor: pointer;
+/* ── Galaxy map (app/starmap.js) ───────────────────────────────────────────
+   A bar of controls, the map (.smap-stage, three canvases), and a panel of
+   what is being read or written: beside the map where there is room, under
+   it on a phone. The map draws its own colors; only its frame is dressed
+   here. The style buttons are ordinary tabs (.equip-tab), so each skin's own
+   tabs dress them. */
+.map-slot { grid-column: 1 / -1; min-width: 0; }
+.smap { --smap-h: min(78vh, 860px); display: flex; flex-direction: column; gap: 8px; color: var(--text); container-type: inline-size; }
+.smap-ico { flex: none; width: 18px; height: 18px; }
+.smap-bar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.smap-find { position: relative; flex: 1 1 220px; min-width: 0; display: flex; align-items: center; }
+.smap-find > .smap-ico { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.smap-q {
+  width: 100%; min-height: 40px; padding: 6px 10px 6px 36px; border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+  font: 600 0.9rem/1.2 inherit; font-family: inherit; border-radius: var(--ctl-radius, 2px);
 }
-.gmap-zoom button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.gmap-zoom button:disabled { opacity: 0.35; cursor: default; }
-.gmap-banner {
-  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 56px); padding: 4px 9px; pointer-events: none;
-  background: var(--accent); color: #05080d; font: 800 0.62rem/1.3 var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase;
-  border-radius: var(--ctl-radius, 2px);
+.smap-q::placeholder { color: var(--muted); opacity: 1; }
+.smap-q:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.smap-hits {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); border: 1px solid var(--accent-border); background: var(--surface);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5); border-radius: var(--ctl-radius, 2px); max-height: 340px; overflow: auto;
 }
-/* The three tools, and the open tool's panel. */
-[data-map-area] { max-width: 460px; margin: 0 auto 12px; }
-[data-map-area] .gmap-wrap { margin: 4px 0 8px; max-width: none; }
-.map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
-.map-tool { padding-left: 4px; padding-right: 4px; white-space: normal; line-height: 1.2; }
-.map-tool.on { border-color: var(--accent); background: var(--accent); color: #05080d; }
-.map-hint { font-size: 0.74rem; color: var(--muted); margin-bottom: 10px; }
-.map-mode { margin-bottom: 10px; }
+.smap-hit { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 12px; cursor: pointer; }
+.smap-hit + .smap-hit { border-top: 1px solid var(--border); }
+.smap-hit b { font: 700 0.9rem/1.2 var(--font-display, inherit); color: var(--text); }
+.smap-hit span { font-size: 0.74rem; color: var(--muted); text-align: right; }
+.smap-hit:is(.on, :hover) { background: var(--accent-bg); }
+.smap-hit:is(.on, :hover) b { color: var(--accent); }
+.smap-none { padding: 10px 12px; font-size: 0.82rem; color: var(--muted); }
+.smap-styles { display: flex; gap: 4px; }
+.smap-styles .equip-tab { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin: 0; padding: 4px 13px; white-space: nowrap; }
+.smap-lay-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; }
+.smap-lay-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.smap-layers { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 8px 12px; border: 1px solid var(--border); background: var(--surface2); border-radius: var(--ctl-radius, 2px); }
+.smap [hidden] { display: none !important; }
+.smap-layers label, .mpt-show { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 0.86rem; color: var(--text); cursor: pointer; }
+.smap-layers input, .mpt-show input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.smap-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.smap-tools:empty { display: none; }
+.map-tool { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; }
+
+.smap-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.smap-stage {
+  position: relative; overflow: hidden; height: min(var(--smap-h), 118cqw); border: 1px solid var(--border); background: #03050b;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; border-radius: var(--card-radius, 0);
+}
+.smap.zoomed .smap-stage, .smap.full .smap-stage { touch-action: none; }
+.smap-stage.over { cursor: pointer; }
+.smap-stage.moving { cursor: grabbing; }
+.smap.aiming .smap-stage { cursor: crosshair; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.smap-stage:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.smap-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.smap-fade { opacity: 0; transition: opacity 0.45s ease-out; }
+.smap-ctl { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; border: 1px solid #56657a; border-radius: var(--ctl-radius, 2px); overflow: hidden; background: #0b111a; cursor: default; }
+.smap-ctl button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #eef2f8; cursor: pointer; }
+.smap-ctl button + button { border-top: 1px solid #364254; }
+.smap-ctl button:hover:not(:disabled) { background: #24334a; color: #fff; }
+.smap-ctl button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.smap-ctl button:disabled { color: #6f7d92; cursor: default; }
+.smap-read {
+  position: absolute; left: 8px; bottom: 8px; padding: 4px 9px; background: #0b111a; border: 1px solid #364254; color: #e6ecf6; pointer-events: none;
+  font: 600 0.74rem/1.3 var(--font-readout, inherit); border-radius: var(--ctl-radius, 2px); max-width: calc(100% - 70px);
+}
+.smap-banner {
+  position: absolute; left: 50%; top: 24px; transform: translateX(-50%); max-width: calc(100% - 48px); padding: 7px 13px; pointer-events: none; text-align: center;
+  background: #f2b33d; color: #12100a; font: 800 0.84rem/1.25 var(--font-display, inherit); border-radius: var(--ctl-radius, 2px);
+}
+
+/* Beside the map: what is being read, the tool in use, the route key. */
+.smap-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.smap-side:empty { display: none; }
+.smap-side > * { margin: 0; }
+@container (min-width: 820px) {
+  .smap-main:has(> .smap-side:not(:empty)) { grid-template-columns: minmax(0, 1fr) clamp(280px, 30cqw, 370px); }
+  .smap-side { position: sticky; top: calc(var(--sticky-h, 60px) + 8px); max-height: min(var(--smap-h), 100vh - var(--sticky-h, 60px) - 24px); overflow: auto; overscroll-behavior: contain; }
+  .smap-stage { height: min(var(--smap-h), 100cqw); }
+}
+.map-hint { padding: 12px 14px; border: 1px dashed var(--border); background: var(--surface2); font-size: 0.86rem; line-height: 1.5; color: var(--muted); border-radius: var(--card-radius, 0); }
+.map-hint b { display: block; color: var(--text); }
+.smap-card { border: 1px solid var(--border); background: var(--surface2); padding: 10px 12px; border-radius: var(--card-radius, 0); }
+.smap-card p { margin: 4px 0 8px; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.smap-card summary, .smap-card-h { display: flex; align-items: center; gap: 10px; font: 700 0.95rem/1.2 var(--font-display, inherit); color: var(--text); }
+.smap-card summary { cursor: pointer; }
+.smap-card-h b { flex: 1 1 auto; min-width: 0; }
+.smap-key ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 10px; }
+.smap-key ul.lesser { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.smap-key button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 3px 2px; border: 0; background: transparent; color: var(--text); font: 600 0.8rem/1.2 inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.smap-key button:hover { background: var(--accent-bg); }
+.smap-line { flex: none; width: 24px; height: 4px; background: var(--line); outline: 1px solid rgba(0, 0, 0, 0.35); }
+.smap-line.major { height: 7px; }
+.smap-line.risky { background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 9px); outline: 0; }
+.smap-key-n { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-size: 0.74rem; color: var(--muted); }
+.smap-stops { list-style: none; margin: 0; padding: 0; }
+.smap-stops li { position: relative; padding-left: 24px; }
+.smap-stops li::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 5px; background: var(--line); }
+.smap-stops li:first-child::before { top: 50%; }
+.smap-stops li:last-child::before { bottom: 50%; }
+.smap-stops li::after { content: ''; position: absolute; left: 4px; top: calc(50% - 4.5px); width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0a0c11; }
+.smap-stops button { width: 100%; min-height: 32px; padding: 4px 6px; border: 0; background: transparent; color: var(--text); font: 600 0.84rem/1.2 inherit; font-family: inherit; text-align: left; cursor: pointer; }
+.smap-stops button:hover { color: var(--accent); background: var(--accent-bg); }
+
+/* Filling the screen: the map takes what the bar and the panel leave. */
+html.smap-open, html.smap-open body { overflow: hidden; }
+.smap.full { position: fixed; inset: 0; z-index: 950; padding: 10px; background: var(--bg, #0a0d13); }
+.smap.full .smap-main { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.smap.full .smap-stage { height: 100%; }
+.smap.full .smap-side { position: static; max-height: 100%; overflow: auto; }
+
+/* ── The map's panels: datafiles, star logs, points and their forms ─────── */
+.df-globe { margin: 0 0 10px; background: #03050b; border: 1px solid var(--border); display: grid; place-items: center; }
+.df-globe canvas { display: block; width: 200px; height: 200px; max-width: 100%; }
+.df-points { display: grid; gap: 4px; margin-bottom: 8px; }
+.ji-planet { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.ji-planet:hover { color: var(--accent); text-decoration: underline; }
 .map-mode > .jump-plan { margin: 0; }
 .map-mode:not(:has(> .jump-plan)) { border: 1px solid var(--accent-border); background: var(--accent-bg); padding: 10px 12px; border-radius: var(--card-radius, 0); }
-.map-mode-h { font: 700 0.64rem var(--font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+/* Text stands on a solid panel: the tint lies over the surface, not the page. */
+.smap-side :is(.jump-plan, .map-mode:not(:has(> .jump-plan))) { background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--surface); }
+.smap-side .jump-plan.empty { background: var(--surface2); }
+.smap-side .jp-ctl { grid-template-columns: 1fr; }
+.map-mode-h { font: 700 0.95rem/1.25 var(--font-display, inherit); color: var(--accent); margin-bottom: 8px; }
 .map-mode .place-form { margin-top: 0; }
 .map-mode-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.map-mode [data-jump-plan], [data-map-area] [data-datafile] { max-width: none; margin: 0; }
+/* A GM's point of interest is a solid six-sided badge. */
+.pin-ico .mpt-b { fill: var(--pin); stroke: none; }
+.mpt-ico path:not(.mpt-b) { stroke: #05080d; }
+.mpt-card { border-left-color: var(--pin); }
+.mpt-card .df-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+.mpt-card .df-name { grid-column: 1 / -1; grid-row: 2; }
+.mpt-card .slog-kind { color: var(--text); }
+.mpt-state { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.mpt-state.on { color: var(--accent); }
+.mpt-secret { margin: 0 0 8px; padding: 8px 10px; border: 1px dashed var(--accent-border); background: var(--surface); }
+.mpt-secret b { display: block; font-size: 0.72rem; color: var(--accent); }
+.mpt-secret p { margin: 2px 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--text); }
+.mpt-f { display: block; margin-bottom: 8px; }
+.mpt-f > span { display: block; margin-bottom: 3px; font-size: 0.76rem; font-weight: 600; color: var(--text); }
+.mpt-f > :is(input, textarea) { display: block; width: 100%; margin: 0; }
+.mpt-h { margin: 0 0 6px; font: 700 0.95rem/1.25 var(--font-display, inherit); color: var(--text); }
+.mpt-h span { color: var(--muted); font-weight: 600; }
+.mpt-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.mpt-list:last-child { margin-bottom: 0; }
+.mpt-list + .mpt-h { margin-top: 14px; }
+.mpt-row { display: flex; align-items: stretch; gap: 6px; }
+.mpt-row .slog-row { flex: 1 1 auto; min-width: 0; }
+.mpt-row .btn { flex: none; min-width: 62px; }
+
+/* A ping or a point arriving, on whatever page is open. */
+.map-toast {
+  position: fixed; z-index: 960; left: 50%; top: 14px; transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--accent-border); border-left: 4px solid #ff4d5e; background: var(--surface); color: var(--text); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); border-radius: var(--card-radius, 0);
+  animation: map-toast 0.25s ease-out;
+}
+.map-toast.point { border-left-color: #f2b33d; }
+.map-toast > div { flex: 1 1 auto; min-width: 0; }
+.map-toast b { display: block; font: 700 0.92rem/1.25 var(--font-display, inherit); }
+.map-toast span { display: block; font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.map-toast .btn { flex: none; }
+.map-toast-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #ff4d5e; animation: map-ping 1.3s ease-out infinite; }
+.map-toast.point .map-toast-dot { background: #f2b33d; animation: none; }
+@keyframes map-toast { from { opacity: 0; transform: translate(-50%, -14px); } }
+@keyframes map-ping { from { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.85); } to { box-shadow: 0 0 0 13px rgba(255, 77, 94, 0); } }
+@media (prefers-reduced-motion: reduce) { .map-toast, .map-toast-dot { animation: none; } .smap-fade { transition: none; } }
+@media print { .smap, .map-toast { display: none; } }
+
+html.vp-mobile .smap { --smap-h: 70vh; }
+html.vp-mobile .smap-find { flex: 1 1 0; min-width: 0; }
+html.vp-mobile .smap-q { min-height: 44px; font-size: 16px; }
+html.vp-mobile .smap-styles { order: 2; flex: 1 1 100%; min-width: 0; }
+html.vp-mobile .smap .smap-styles .equip-tab.equip-tab { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 4px; font-size: 0.78rem; letter-spacing: 0; }
+html.vp-mobile .smap-styles .smap-ico { display: none; }
+html.vp-mobile .smap-lay-btn { min-height: 44px; padding: 4px 10px; }
+html.vp-mobile .smap-lay-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html.vp-mobile .smap-layers { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+html.vp-mobile .smap-layers label { min-height: 40px; }
+html.vp-mobile .smap-tools { flex-wrap: nowrap; gap: 6px; }
+html.vp-mobile .map-tool { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 4px; font-size: 0.74rem; letter-spacing: 0; line-height: 1.15; white-space: normal; gap: 5px; }
+/* The buttons lie along the foot of the map, clear of the galaxy. */
+html.vp-mobile .smap-stage { height: min(var(--smap-h), 100cqw + 46px); }
+html.vp-mobile .smap-stage canvas { height: calc(100% - 46px); }
+html.vp-mobile .smap-ctl { left: 0; right: 0; bottom: 0; flex-direction: row; border-width: 1px 0 0; border-radius: 0; }
+html.vp-mobile .smap-ctl button { flex: 1 1 0; width: auto; height: 44px; }
+html.vp-mobile .smap-ctl button + button { border-top: 0; border-left: 1px solid #364254; }
+html.vp-mobile .smap-read { top: 8px; bottom: auto; max-width: calc(100% - 16px); }
+html.vp-mobile .smap:is(.aiming, :not(.zoomed)) .smap-read { display: none; }
+html.vp-mobile .smap-banner { top: 8px; width: max-content; max-width: calc(100% - 16px); }
+html.vp-mobile :is(.smap-key, .smap-stops) button { min-height: 40px; }
+html.vp-mobile .smap.full { padding: 6px; gap: 6px; }
+html.vp-mobile .smap.full .smap-main { display: flex; flex-direction: column; gap: 6px; }
+html.vp-mobile .smap.full .smap-stage { flex: 1 1 60%; height: auto; min-height: 44vh; }
+html.vp-mobile .smap.full .smap-side { flex: 0 1 auto; max-height: 40vh; }
+html.vp-mobile .smap.full .map-hint { display: none; }
+html.vp-mobile .map-toast { flex-wrap: wrap; }
+
 /* The star log form. */
 .slog-where { font-size: 0.8rem; color: var(--text); margin-bottom: 8px; }
 .slog-where:not(.set) { color: var(--accent); font-weight: 700; }
@@ -7123,14 +7211,13 @@ html.vp-mobile .init-add .btn { margin-left: auto; }
   border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: 600 0.74rem/1.2 var(--font-display, inherit);
   border-radius: var(--ctl-radius, 2px);
 }
-.slog-kind-btn.on { border-color: var(--pin); box-shadow: inset 0 0 0 1px var(--pin); }
+.slog-kind-btn.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .pin-ico { flex: none; width: 20px; height: 20px; }
 .pin-ico circle { fill: #05080d; stroke: var(--pin); stroke-width: 0.8; }
 .pin-ico path { fill: none; stroke: var(--pin); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }
 .slog-title, .slog-text { display: block; width: 100%; margin-bottom: 8px; }
 .slog-text { resize: vertical; min-height: 64px; font: inherit; line-height: 1.4; }
-/* A star log, open under the map. */
-[data-map-area] .datafile { margin-bottom: 10px; }
+/* A star log being read. */
 .slog-card { border-left-color: var(--pin); }
 /* The kind sits on its own line above the title, with the close button beside it. */
 .slog-card .df-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
@@ -7152,8 +7239,6 @@ html.vp-mobile .init-add .btn { margin-left: auto; }
 .slog-row:hover { border-color: var(--pin); }
 .slog-row-t { flex: 1 1 auto; min-width: 0; font: 700 0.84rem var(--font-display, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slog-row-m { flex: none; font-size: 0.68rem; color: var(--muted); }
-html.vp-mobile .gmap-zoom button { width: 38px; height: 38px; }
-html.vp-mobile .map-tool { font-size: 0.74rem; letter-spacing: 0; white-space: nowrap; }
 html.vp-mobile .slog-title, html.vp-mobile .slog-kind-btn { min-height: 40px; }
 
 /* ── Job board (sheet.js jobsBlock) ──────────────────────────────────────── */
@@ -8133,8 +8218,6 @@ html.vp-mobile .home-ico-svg { width: 32.5px; height: 32.5px; }
 html.vp-mobile .home-tile .home-ico { grid-column: 1; grid-row: 1 / span 2; }
 /* The Galaxy Map page: the map has the room, and its summary stays in view. */
 .map-page .journal-panel .card-summary { display: block; margin-bottom: 8px; }
-.map-page [data-map-area] { max-width: min(100%, 78vh); margin: 0 auto; }
-.map-page [data-map-area] .gmap-wrap { max-width: none; margin: 4px auto 10px; }
 
 /* ── Crew Manifest (Manage Characters) ─────────────────────────────────── */
 .crew-modal { align-items: flex-start; }
@@ -10578,14 +10661,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html.vp-mobile[data-skin="aor"] .hn-page .hn-page-inner::after { content: none; }
   html[data-skin="aor"] .hn-thread.gone { opacity: 1; border-style: dashed; background: var(--ar-card2); color: #4A5166; box-shadow: none; }
 
-  /* The galaxy chart is a screen, so it keeps its dark and takes light
-     lettering of its own, in a grey bezel like the other instruments. */
-  html[data-skin="aor"] .gmap-wrap {
-    --text: #EEF2F8; --muted: #B4BFCF; --accent: #F2B33D; --accent-border: rgba(242, 179, 61, 0.6); --accent-bg: rgba(242, 179, 61, 0.14);
-    --border: #4A586C; --surface: #0D1520; --surface2: #17293B; --bg: #0D1520;
-    color: #EEF2F8; margin: 8px; box-shadow: 0 0 0 6px #94989B, 0 0 0 7px #6E7276, 0 3px 0 7px var(--ar-under);
-  }
-  html[data-skin="aor"] .gmap-zoom button { color: #EEF2F8; border-color: #56657A; }
+  /* The galaxy map sits in a gray bezel like the other instruments. */
+  html[data-skin="aor"] .smap-stage { border: 1px solid #6E7276; border-radius: 2px; margin: 7px; box-shadow: 0 0 0 6px #94989B, 0 0 0 7px #6E7276; }
+  html[data-skin="aor"] .smap.aiming .smap-stage { border-color: var(--ar-blue-d); box-shadow: inset 0 0 0 2px var(--ar-blue-d), 0 0 0 6px #94989B, 0 0 0 7px #6E7276; }
   html[data-skin="aor"] .notes-preview, html[data-skin="aor"] .notes-preview i { opacity: 1; color: var(--ar-ink2); }
   /* A phone's pinned instrument has five narrow cells: smaller figures, and
      the Force die's key stays on the full instrument. */
@@ -11731,9 +11809,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .skill-pick-rank { color: var(--fd-gilt); }
 
   /* The galaxy chart and the table pages. */
-  html[data-skin="fad"] .gmap-wrap { padding: 8px; background: var(--fd-corners-sm), var(--fd-well); }
-  html[data-skin="fad"] .gmap-zoom button { border-radius: 0; border-color: var(--fd-bronze-dim); background: var(--fd-panel); color: var(--fd-ivory); }
-  html[data-skin="fad"] .gmap-zoom button:hover:not(:disabled) { border-color: var(--fd-holo); color: #fff; }
+  html[data-skin="fad"] .smap-stage { border: 1px solid var(--fd-bronze); border-radius: 0; }
+  html[data-skin="fad"] .smap-ctl { border-radius: 0; border-color: var(--fd-bronze); }
   html[data-skin="fad"] .tb-page .tb-page-inner { border: 0; border-radius: 0; background: var(--fd-corners), var(--fd-panel); }
   html[data-skin="fad"] .cloud-note { color: var(--fd-muted); }
   html[data-skin="fad"] body.gm-mode #step-content :is(p.cloud-note, .cart-empty):not(.tb-page-inner *, .hn-inner *, .tb-tool *, .sheet-panel *) {

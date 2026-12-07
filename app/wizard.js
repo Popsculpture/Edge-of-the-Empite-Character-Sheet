@@ -1183,7 +1183,7 @@ const Wizard = (() => {
   // strip of tabs with no Back/Next, so the two share that machinery
   // (stripIds); what they show is entirely separate.
   // In the order a GM works: set up, prep, run, reward, talk, look it up.
-  const GM_TAB_IDS = ['gm-campaign', 'gm-dossiers', 'gm-adventure', 'gm-table', 'gm-logistics', 'gm-holonet', 'reference'];
+  const GM_TAB_IDS = ['gm-campaign', 'gm-dossiers', 'gm-adventure', 'gm-table', 'gm-map', 'gm-logistics', 'gm-holonet', 'reference'];
   // Tabs of the strip before it: a save or a link that names one lands on
   // the tab that holds its work now.
   const GM_TAB_MOVED = { 'gm-encounter': 'gm-table', 'gm-adversaries': 'gm-dossiers', 'gm-jobs': 'gm-adventure' };
@@ -2561,6 +2561,8 @@ const Wizard = (() => {
     // APPEND: the character's campaign and party, a page of Play's Crew tab
     // (it was a pop-up behind its own button).
     { id: 'campaign',       label: 'Campaigns',   tab: 'Campaigns',   valid: () => true, mode: 'play' },
+    // APPEND: the Galaxy Map in Game Master mode, with the GM's points and pings.
+    { id: 'gm-map',         label: 'Galaxy Map',  tab: 'Galaxy Map',  valid: () => true, mode: 'gm' },
   ];
   // Creation's steps, as STEPS indices in on-screen order. The order is a
   // list of ids, not the array order above (which is frozen: see APPEND), and
@@ -3532,6 +3534,7 @@ const Wizard = (() => {
     'gm-dossiers':    ['Dossiers',    'Enemies, allies, NPCs'],
     'gm-adventure':   ['Adventure',   'Encounters, scenes, jobs'],
     'gm-table':       ['Table',       'Run the session'],
+    'gm-map':         ['Galaxy Map',  'Points and pings'],
     'gm-logistics':   ['Rewards',     'Payouts and shops'],
     'gm-holonet':     ['HoloNet',     'Message your players'],
   };
@@ -3561,6 +3564,8 @@ const Wizard = (() => {
     'gm-dossiers':    '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 28c0-12 9-20 20-20s20 8 20 20v14l-8 14H20l-8-14z"/><path d="M19 32l9 4M45 32l-9 4M27 48h10"/></g></svg>',
     'gm-adventure':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14l16-6 16 6 16-6v42l-16 6-16-6-16 6z"/><path d="M24 8v42M40 14v42"/><path d="M14 40l6-8 8 4 6-10 8 6" stroke-dasharray="1 5"/><circle cx="48" cy="26" r="3"/></g></svg>',
     'gm-logistics':   '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 6l10 16 10-16M16 6h12M36 6h12"/><circle cx="32" cy="40" r="16"/><path d="M32 30l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.6-6.2 3.6 1.4-7-5.2-4.8 7-.8z"/></g></svg>',
+    // The galaxy: two arms about a bright middle.
+    'gm-map':         '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><circle cx="32" cy="32" r="5.5"/><path d="M32 18c12-2 20 6 18 17-1 6-5 11-11 14M32 46c-12 2-20-6-18-17 1-6 5-11 11-14"/><path d="M53 14v.1M11 50v.1M50 54v.1"/></g></svg>',
     'gm-holonet':     '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="28" r="5"/><path d="M32 33v23M22 56h20M20 40a16 16 0 0 1 0-24M44 16a16 16 0 0 1 0 24M12 48a27 27 0 0 1 0-40M52 8a27 27 0 0 1 0 40"/></g></svg>',
     'reference':  '<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M128 16 232 76V190L128 248 24 190V76Z M24 76 128 136 232 76 M128 136V248"/><path d="M128 35 214 84 M128 35 42 84 M128 16V35 M128 35 187 69 128 104 69 69Z"/><path d="M24 76H58L128 117 198 76H232 M128 117V136"/><ellipse cx="128" cy="69" rx="25" ry="15"/><path d="M40 101 111 142V220L40 180Z M145 142 216 101V180L145 220Z"/><path d="M40 140 73 121 111 182 78 201Z M145 182 183 121 216 140 178 201Z"/><ellipse cx="76" cy="162" rx="15" ry="24" transform="rotate(-30 76 162)"/><ellipse cx="180" cy="162" rx="15" ry="24" transform="rotate(30 180 162)"/></g></svg>',
     // Settings: the data port.
@@ -3728,6 +3733,7 @@ const Wizard = (() => {
     // every one of them closes on; its close button if it stays.
     const pops = [...document.querySelectorAll('[aria-modal="true"], [role="alertdialog"], #droid-thread')].filter(shownEl);
     const top = pops[pops.length - 1];
+    if (!top && typeof StarMap !== 'undefined' && StarMap.shut()) return true;   // the galaxy map filling the screen
     if (top) {
       top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       if (top.isConnected && shownEl(top) && !top.closest('.closing')) {
@@ -4619,13 +4625,15 @@ const Wizard = (() => {
                   'play-fleet': renderPlayFleet, companions: renderCompanions,
                   crafting: renderCrafting, force: renderForcePowers, social: renderSocial, map: renderMapPage, jobs: renderJobsPage, campaign: renderCampaignPage,
                   'gm-campaign': renderGmCampaign, 'gm-table': renderGmTab, 'gm-dossiers': renderGmTab, 'gm-jobs': renderGmTab, 'gm-adventure': renderGmTab,
-                  'gm-logistics': renderGmLogistics, 'gm-holonet': renderGmHolonet,
+                  'gm-logistics': renderGmLogistics, 'gm-holonet': renderGmHolonet, 'gm-map': renderGmMap,
                   'gm-encounter': renderGmTab, 'gm-adversaries': renderGmTab, review: renderReview };
     // The sheet a GM was reading closes when they leave the Campaign tab.
     if (STEPS[state.step].id !== 'gm-campaign' && _tb.sheet && $('#table-modal') && $('#table-modal').classList.contains('hidden')) closeTableSheet();
     // The HoloNet goes back to being a pop-up away from its tab.
     if (STEPS[state.step].id !== 'gm-holonet' && typeof Holonet !== 'undefined') Holonet.mount(null);
     fns[STEPS[state.step].id]();
+    // A galaxy map left filling the screen goes with its page.
+    if (typeof StarMap !== 'undefined') StarMap.shut(true);
     playSubnav();
   }
 
@@ -10338,6 +10346,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   function renderMapPage() {
     const c = $('#step-content');
     Sheet.renderMap(c, state);
+    placeMap();
     const root = c.querySelector('.social-root');
     if (root) initTipListeners(root);
   }
@@ -11348,6 +11357,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       gmDesk();
       drawTable();
       const now = v.table ? v.table.id + v.table.role : '';
+      mapNews(v);
       const strip = $('#step-content [data-party-strip]');
       const applied = v.table ? applyTableSession(v) : false;
       const jobsNow = v.table ? JSON.stringify((v.shared && v.shared.jobs) || []) : '';
@@ -11371,6 +11381,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
         if (tab === 'gm-campaign' && _campSub === 'rules' && !typing) drawCampRules();
         if (tab === 'gm-logistics' && _logSub === 'shops' && shopsMoved && !typing) drawGmShops();
+        if (tab === 'gm-map' && !typing) GMMap.redraw();
         if ((tab === 'play-fleet' || tab === 'companions' || tab === 'gm-table' || tab === 'gm-adventure' || ((tab === 'social' || tab === 'jobs') && jobsMoved) || (tab === 'market' && shopsMoved)) && !typing) {
           const y = window.scrollY;
           render();
@@ -12250,6 +12261,22 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       render();
     });
   }
+  function renderGmMap() {
+    const c = $('#step-content');
+    c.innerHTML = `
+      <div class="step-header map-head"><h2>Galaxy Map</h2>
+        <p>Mark points of interest in secret, show them to your players when the time comes, and ping a spot to point it out.</p></div>
+      ${featureOn('map') ? '' : '<div class="gm-note">The Galaxy Map is switched off for your players, under Campaign &rsaquo; Optional Rules. They see none of this until you switch it back on.</div>'}
+      ${GM.get().points.length || gmTable() ? '' : '<div class="gm-note">No campaign is open. You can still place points; they can be shown once one is.</div>'}
+      <div class="map-slot" data-map-slot></div>`;
+    GMMap.render($('#step-content [data-map-slot]'));
+    if (typeof Cloud !== 'undefined') Cloud.warm();
+  }
+  // The table this device runs, when the prep on the desk is its own.
+  function gmTable() {
+    const tv = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    return tv && tv.table && tv.table.role === 'gm' && GM.desk() === tv.table.id ? tv : null;
+  }
   function renderGmHolonet() {
     const c = $('#step-content');
     c.innerHTML = `
@@ -12338,6 +12365,11 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         const typing = document.activeElement && document.activeElement.matches && document.activeElement.matches('#step-content input, #step-content textarea, #step-content select');
         if (getPlayMode() === 'gm' && !typing) { const y = window.scrollY; render(); window.scrollTo(0, y); }
       },
+    });
+    if (typeof GMMap !== 'undefined') GMMap.init({
+      lib: () => GM.get(), save: () => GM.save(), table: gmTable,
+      put: list => Cloud.table.putMap(list), putPings: list => Cloud.table.putPings(list),
+      ask: askConfirm, notice: askNotice, genId, sound: n => Sound.play(n),
     });
     if (typeof GMShops !== 'undefined') GMShops.init({
       lib: () => GM.get(), save: () => GM.save(),
@@ -13032,7 +13064,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       // that gesture cleanly first.
       if (_axisLocked === 'swipe') settleSwipe(_shownDir || 1, false);
       _touchActive = !_swipeAnimating && fxOn('swipe') && getPlayMode() !== 'creation' && e.touches.length === 1 &&
-        !e.target.closest('input, textarea, select, .gmap');
+        !e.target.closest('input, textarea, select, .smap');
       _axisLocked = null;
       _shownDir = 0;
       if (!_touchActive) return;
@@ -13282,12 +13314,8 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         if (box) box.value = draft.text;
         return;
       }
-      // The galaxy map journal (Profile): log or remove a jump, or tap a
-      // world on the map to pick it.
-      const jz = e.target.closest('[data-journal-act]');
-      if (jz) { journalAct(jz); return; }
-      const gmz = e.target.closest('.gmap');
-      if (gmz) { mapTap(gmz, e); return; }
+      // The galaxy map and its journal listen for themselves (initMap).
+      if (e.target.closest('[data-journal-act], .smap')) return;
       // Session checks (Obligation, Duty, Morality) on the HUD.
       const sz = e.target.closest('[data-sess]');
       if (sz) { sessAct(sz); return; }
@@ -13354,12 +13382,6 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     });
     // The journal's boxes log the jump on Enter; the decoder redraws as you type.
     $('#step-content').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-place="name"], [data-place="region"]')) {
-        e.preventDefault();
-        const b = $('#step-content [data-journal-act="place-add"]');
-        if (b) b.click();
-        return;
-      }
       if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-journal]')) {
         e.preventDefault();
         const b = $('#step-content [data-journal-act="log"]');
@@ -14063,36 +14085,39 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   function journalAct(btn) {
     if (!Array.isArray(state.journal)) state.journal = [];
     const act = btn.dataset.journalAct;
-    if (act === 'log') {
+    if (act === 'log' || act === 'visit') {
+      // From the boxes under the map, or from a world's own panel beside it.
       const pin = $('#step-content [data-journal="planet"]');
       const nin = $('#step-content [data-journal="note"]');
-      const planet = ((pin && pin.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      const said = act === 'visit' ? Sheet.route.visit : nin && nin.value;
+      const planet = ((act === 'visit' ? Sheet.route.file : pin && pin.value) || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!planet) { askNotice('Name the world you jumped to.'); return; }
       const known = (SW.planets || []).find(p => p.name.toLowerCase() === planet.toLowerCase());
       // A course plotted to this world is written beside the jump, then cleared.
       const trip = Sheet.jumpTrip(state, planet);
-      state.journal.push({ id: genId(), planet: known ? known.name : planet, note: ((nin && nin.value) || '').trim().slice(0, 160), t: Date.now(),
+      state.journal.push({ id: genId(), planet: known ? known.name : planet, note: String(said || '').trim().slice(0, 160), t: Date.now(),
                            ...(trip ? { trip } : {}) });
       if (state.journal.length > 200) state.journal.shift();
-      Object.assign(Sheet.route, { from: '', to: '', band: '', pick: '', mode: 'view', draft: null, file: '', log: '' });
+      Object.assign(Sheet.route, { from: '', to: '', band: '', pick: '', mode: 'view', draft: null, file: '', log: '', point: '', visit: '' });
       saveState();
       Sound.play('jump');
       hyperStreak();
       redrawJournalPage();
-      const map = $('#step-content .gmap');
-      if (map) map.classList.add('jumped');
+      const map = StarMap.mounts.get('play');
+      if (map && map.posOf(planet)) map.flyTo(...map.posOf(planet), Math.max(2.5, map.view.z));
       setTimeout(() => droidSay('jump', 0.5), 900);
     } else if (act === 'place-add') {
       if (!Array.isArray(state.places)) state.places = [];
-      const val = k => { const el = $(`#step-content [data-place="${k}"]`); return el ? el.value : ''; };
+      const val = k => String((Sheet.route.place || {})[k] || '');
       const name = val('name').replace(/\s+/g, ' ').trim().slice(0, 40);
       if (!name) { askNotice('Give the place a name.'); return; }
       const taken = (SW.planets || []).concat(state.places).some(p => p.name.toLowerCase() === name.toLowerCase());
       if (taken) { askNotice(`${name} is already on the map.`); return; }
       if (state.places.length >= 100) { askNotice('The map holds up to 100 places of your own.'); return; }
-      state.places.push({ id: genId(), name, kind: val('kind') === 'station' ? 'station' : 'planet',
-        grid: `${val('col') || 'L'}-${val('row') || '10'}`, region: val('region').trim().slice(0, 30) });
-      Object.assign(Sheet.route, { mode: 'view', place: null, file: name, log: '' });
+      const col = val('col') || 'L', row = val('row') || '10';
+      state.places.push({ id: genId(), name, kind: val('kind') === 'station' ? 'station' : 'planet', grid: `${col}-${row}`,
+        region: val('region').trim().slice(0, 30) || StarMap.regionAt(StarMap.COLS.indexOf(col) * 10 + 5, row * 10 - 5) });
+      Object.assign(Sheet.route, { mode: 'view', place: null, file: name, log: '', point: '' });
       saveState();
       Sound.play('ignite');
       redrawSocialKeep();
@@ -14201,125 +14226,109 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     });
   }
 
-  // ── Galaxy map: tools, zoom and star logs (Profile) ───────────────────
-  // The map is drawn by Sheet.mapAreaHtml from Sheet.route, which holds what
-  // is not saved: the tool in use (route.mode), the zoom and where the view
-  // is centred, the jump being plotted, the place or star log being written,
-  // and which datafile or log is open. With no tool on, a tap only reads: a
-  // world opens its datafile, a pin its star log. Changing anything starts
-  // with a button (Plot a jump, Add a place, Add a star log), so a stray
-  // tap never edits the map.
-  function drawMap() {
-    const box = $('#step-content [data-map-area]');
-    if (box) box.innerHTML = Sheet.mapAreaHtml(state);
+  // ── Galaxy map: the Player's page ─────────────────────────────────────
+  // app/starmap.js draws the map and works its zoom, styles and search;
+  // Sheet says what is on it and what stands beside it, from Sheet.route,
+  // which holds what is not saved: the tool in use (route.mode), the jump
+  // being plotted, the place or star log being written, and what is being
+  // read. With no tool on, a tap only reads. Changing anything starts with a
+  // button, so a stray tap never edits the map.
+  const _pingWatch = typeof GMMap !== 'undefined' ? GMMap.pingWatch() : null;
+  let _pings = [];
+  // What the GM has put on this player's map: {points, pings}. Nothing when
+  // they are at no table, or the campaign has its map switched off.
+  function mapShared() {
+    const v = typeof Cloud !== 'undefined' && Cloud.table ? Cloud.table.view() : null;
+    if (!v || !v.table || v.table.role !== 'player' || !featureOn('map') || typeof GMMap === 'undefined') return { points: [], pings: [] };
+    return { points: GMMap.incoming((v.shared.state || {}).map), pings: _pings.filter(p => p.until > Date.now()) };
   }
-  // A full redraw of the Profile that keeps what is typed in the journal's
-  // own boxes (the lists under the map change when a place or log is saved).
+  function placeMap() {
+    const slot = $('#step-content [data-map-slot]');
+    if (!slot) return;
+    StarMap.mount('play', {
+      scene: () => Sheet.mapScene(state, mapShared()), side: () => Sheet.mapSideHtml(state, mapShared()),
+      tools: () => Sheet.mapToolsHtml(state), banner: () => Sheet.mapBanner(state), tap: mapTap,
+      shut: () => { if (Sheet.route.mode === 'view') Object.assign(Sheet.route, { file: '', log: '', point: '' }); },
+      layers: { trail: 'Where you have been', logs: 'Star logs', points: 'Points from your GM' },
+      sound: n => Sound.play(n),
+    }).put(slot);
+  }
+  function drawMap() {
+    const m = StarMap.mounts.get('play');
+    if (m && m.root.isConnected) m.refresh();
+  }
+  // A full redraw of the page that keeps what is typed in the journal's own
+  // boxes (the lists under the map change when a place or log is saved).
   function redrawSocialKeep() {
     const keep = ['planet', 'note'].map(k => { const el = $(`#step-content [data-journal="${k}"]`); return el ? el.value : ''; });
     redrawJournalPage();
     ['planet', 'note'].forEach((k, i) => { const el = $(`#step-content [data-journal="${k}"]`); if (el && keep[i]) el.value = keep[i]; });
   }
-  // Where on the map a click or touch landed, in map units (0 to 210).
-  function mapPoint(svg, e) {
-    const ctm = svg.getScreenCTM();
-    if (!ctm) return null;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX; pt.y = e.clientY;
-    const p = pt.matrixTransform(ctm.inverse());
-    return { x: Math.max(0, Math.min(210, p.x)), y: Math.max(0, Math.min(210, p.y)) };
-  }
-  // Put the zoom and position in Sheet.route onto the map as it stands: the
-  // viewBox, the classes that switch names and badges on, each marker's own
-  // scale, and the zoom buttons. No redraw, so it can run on every frame of
-  // a pinch or a drag.
-  function applyMapView() {
-    const svg = $('#step-content .gmap');
-    if (!svg) return;
-    const v = Sheet.mapView();
-    svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.w}`);
-    svg.classList.toggle('zoomed', v.z > 1);
-    svg.classList.toggle('z2', v.z >= 2);
-    svg.classList.toggle('z3', v.z >= 3.2);
-    const k = v.k.toFixed(3);
-    svg.querySelectorAll('.gm-s').forEach(g => g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`));
-    const wrap = svg.closest('.gmap-wrap');
-    if (wrap) {
-      const set = (act, off) => { const b = wrap.querySelector(`[data-map-act="${act}"]`); if (b) b.disabled = off; };
-      set('zoom-in', v.z >= 6); set('zoom-out', v.z <= 1); set('zoom-reset', v.z <= 1);
-    }
-  }
-  // Zoom to z, keeping the map point (ax, ay) where it is on screen (the
-  // middle of the view when none is given).
-  function mapZoomTo(z, ax, ay) {
-    const R = Sheet.route, v0 = Sheet.mapView();
-    const z1 = Math.max(1, Math.min(6, z));
-    if (ax == null) { ax = v0.x + v0.w / 2; ay = v0.y + v0.w / 2; }
-    const fx = (ax - v0.x) / v0.w, fy = (ay - v0.y) / v0.w, w1 = 210 / z1;
-    R.zoom = z1; R.cx = ax - fx * w1 + w1 / 2; R.cy = ay - fy * w1 + w1 / 2;
-    applyMapView();
-  }
-  // A drag or pinch ends in a click the map must not act on.
-  let _mapMoved = false;
-  function mapTap(svg, e) {
-    if (_mapMoved) { _mapMoved = false; return; }
-    const R = Sheet.route;
-    const pt = mapPoint(svg, e);
-    if (!pt) return;
-    const planetEl = e.target.closest('[data-planet]'), pinEl = e.target.closest('[data-star-log]');
+  // A tap on the map: hit is what was tapped, if anything, and at is where.
+  function mapTap(hit, at) {
+    const R = Sheet.route, world = hit && hit.type === 'world' ? hit.id : '';
     if (R.mode === 'jump') {
-      if (!planetEl) return;
-      const name = planetEl.dataset.planet;
-      const log = Array.isArray(state.journal) ? state.journal : [];
+      if (!world) return;
       // The start of the course: asked for, or (with nothing logged yet) the first world tapped.
-      if (R.pick === 'from' || (!log.length && !R.from)) {
-        R.from = name; R.pick = ''; R.band = '';
-        if (R.to && R.to.toLowerCase() === name.toLowerCase()) R.to = '';
-      } else {
-        R.to = name; R.band = '';
-        const inp = $('#step-content [data-journal="planet"]');
-        if (inp) inp.value = name;
-      }
+      if (R.pick === 'from' || (!(state.journal || []).length && !R.from)) {
+        R.from = world; R.pick = ''; R.band = '';
+        if (R.to && R.to.toLowerCase() === world.toLowerCase()) R.to = '';
+      } else { R.to = world; R.band = ''; }
+      const e = [R.from || ((state.journal || [])[state.journal.length - 1] || {}).planet, R.to], m = StarMap.mounts.get('play');
+      if (e[0] && e[1] && m) { drawMap(); m.fit(e.map(m.posOf)); }
     } else if (R.mode === 'place') {
       if (!R.place) R.place = {};
-      R.place.col = String.fromCharCode(65 + Math.min(20, Math.floor(pt.x / 10)));
-      R.place.row = String(Math.min(21, Math.floor(pt.y / 10) + 1));
+      R.place.col = StarMap.COLS[Math.min(20, Math.floor(at.x / 10))];
+      R.place.row = String(Math.min(21, Math.floor(at.y / 10) + 1));
     } else if (R.mode === 'log') {
       if (!R.draft) R.draft = { kind: 'note', title: '', note: '' };
-      R.draft.x = Math.round(pt.x * 10) / 10;
-      R.draft.y = Math.round(pt.y * 10) / 10;
-    } else if (pinEl) { R.log = pinEl.dataset.starLog; R.file = ''; }
-    else if (planetEl) { R.file = planetEl.dataset.planet; R.log = ''; }
-    else {
-      if (!R.file && !R.log) return;   // nothing open, nothing to close
-      R.file = ''; R.log = '';
+      R.draft.x = at.x; R.draft.y = at.y;
+    } else {
+      if (!hit && !R.file && !R.log && !R.point && R.mode === 'view') return;   // nothing open, nothing to close
+      Object.assign(R, { mode: 'view', file: world, log: hit && hit.type === 'log' ? hit.id : '', point: hit && hit.type === 'point' ? hit.id : '' });
     }
     Sound.play('tab');
     drawMap();
+  }
+  // Read a world, a star log or a point, with the map brought to it.
+  function mapOpen(what, x, y, z) {
+    Object.assign(Sheet.route, { mode: 'view', draft: null, file: '', log: '', point: '' }, what);
+    const m = StarMap.mounts.get('play');
+    drawMap();
+    if (!m || !m.root.isConnected) return;
+    if (Number.isFinite(x)) m.flyTo(x, y, z || Math.max(4, m.view.z));
+    if (!m.full) m.root.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   // The buttons around the map.
   function mapAct(b) {
     const R = Sheet.route, act = b.dataset.mapAct;
     if (!Array.isArray(state.starLogs)) state.starLogs = [];
-    if (act === 'zoom-in') { mapZoomTo(R.zoom * 1.6); return; }
-    if (act === 'zoom-out') { mapZoomTo(R.zoom / 1.6); return; }
-    if (act === 'zoom-reset') { mapZoomTo(1); return; }
     if (act === 'mode') {
       const m = ['jump', 'place', 'log'].includes(b.dataset.mode) ? b.dataset.mode : 'view';
+      // Backing out of an edit goes back to the star log itself.
+      const back = m === 'view' && R.mode === 'log' && R.draft && R.draft.id;
+      const stay = m === 'view' && R.mode === 'visit' ? R.file : '';
       R.mode = m; R.pick = '';
       R.draft = m === 'log' ? { kind: 'note', title: '', note: '' } : null;
       if (m === 'place' && !R.place) R.place = { name: '', kind: 'planet', col: 'L', row: '10', region: '' };
-      if (m !== 'view') { R.file = ''; R.log = ''; }
-    } else if (act === 'info-close') { R.file = ''; R.log = ''; }
+      Object.assign(R, { file: stay, log: back || '', point: '' });
+    } else if (act === 'info-close') Object.assign(R, { file: '', log: '', point: '' });
     else if (act === 'file-jump') {
-      R.mode = 'jump'; R.pick = ''; R.to = R.file; R.band = ''; R.file = '';
-      const inp = $('#step-content [data-journal="planet"]');
-      if (inp) inp.value = R.to;
-    } else if (act === 'file-log') {
-      const inp = $('#step-content [data-journal="planet"]'), nt = $('#step-content [data-journal="note"]');
-      if (inp) inp.value = R.file;
-      if (nt) { nt.scrollIntoView({ block: 'center', behavior: 'smooth' }); nt.focus({ preventScroll: true }); }
+      Object.assign(R, { mode: 'jump', pick: '', to: R.file, band: '', file: '' });
+      const m = StarMap.mounts.get('play'), last = (state.journal || [])[(state.journal || []).length - 1];
+      if (m && (R.from || last)) m.fit([m.posOf(R.from || last.planet), m.posOf(R.to)]);
+    } else if (act === 'file-log') Object.assign(R, { mode: 'visit', visit: '' });
+    else if (act === 'plan-log') Object.assign(R, { mode: 'visit', visit: '', file: R.to });
+    else if (act === 'world-open') {
+      const q = Sheet.planetXY(b.dataset.worldName, Sheet.mapPlaces(state));
       Sound.play('tab');
+      mapOpen({ file: b.dataset.worldName }, q.x, q.y);
+      return;
+    } else if (act === 'point-open') {
+      const p = mapShared().points.find(x => x.id === b.dataset.id);
+      if (!p) return;
+      Sound.play('tab');
+      mapOpen({ point: p.id }, p.x, p.y);
       return;
     } else if (act === 'log-kind') {
       if (R.draft) R.draft.kind = b.dataset.kind;
@@ -14336,7 +14345,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         d.id = genId();
         state.starLogs.push({ id: d.id, kind: d.kind, title, note, x: d.x, y: d.y, t: Date.now() });
       }
-      Object.assign(R, { mode: 'view', draft: null, log: d.id, file: '' });
+      Object.assign(R, { mode: 'view', draft: null, log: d.id, file: '', point: '' });
       saveState();
       Sound.play('ignite');
       redrawSocialKeep();
@@ -14344,7 +14353,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     } else if (act === 'log-edit') {
       const l = state.starLogs.find(x => x.id === b.dataset.id);
       if (!l) return;
-      Object.assign(R, { mode: 'log', draft: { id: l.id, kind: l.kind, title: l.title, note: l.note, x: l.x, y: l.y }, log: '', file: '' });
+      Object.assign(R, { mode: 'log', draft: { id: l.id, kind: l.kind, title: l.title, note: l.note, x: l.x, y: l.y }, log: '', file: '', point: '' });
     } else if (act === 'log-del') {
       const l = state.starLogs.find(x => x.id === b.dataset.id);
       if (!l) return;
@@ -14358,20 +14367,69 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     } else if (act === 'log-open') {
       const l = state.starLogs.find(x => x.id === b.dataset.id);
       if (!l) return;
-      Object.assign(R, { mode: 'view', draft: null, log: l.id, file: '' });
-      // Bring the pin into view when the map is zoomed in elsewhere.
-      if (R.zoom > 1) { R.cx = l.x; R.cy = l.y; }
-      drawMap();
-      const map = $('#step-content .gmap-wrap');
-      if (map) map.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       Sound.play('tab');
+      mapOpen({ log: l.id }, l.x, l.y);
       return;
     } else return;
     Sound.play('tab');
     drawMap();
   }
+
+  // ── The GM's pings and points arriving ──
+  // A ping, or a point newly shown, says so on whatever page is open, with a
+  // button that goes to it. The map itself shows both at once.
+  let _mapSeen = null, _mapSince = 0, _mapTable = '', _pingDoc = '';
+  function mapNews(v) {
+    if (!_pingWatch) return;
+    const on = v && v.table && v.table.role === 'player' && featureOn('map') && getPlayMode() === 'play';
+    const st = (v && v.table && v.shared && v.shared.state) || {};
+    const stale = live => { const t = document.getElementById('map-toast'); if (t && !live.includes(t.dataset.id)) t.remove(); };
+    if (!on) { stale([]); if (_mapTable) { _mapTable = ''; _pingWatch.reset(); _pings = []; _mapSeen = null; _pingDoc = ''; drawMap(); } return; }
+    if (_mapTable !== v.table.id) { _mapTable = v.table.id; _mapSince = Date.now(); _pingWatch.reset(); _pings = []; _mapSeen = null; _pingDoc = ''; }
+    const now = Date.now(), r = _pingWatch.read(st.pings, now), doc = JSON.stringify([st.map || null, st.pings || null]);
+    _pings = r.live;
+    // The table's state arrives a moment after the table itself: the points
+    // that come with it were shown before, so only later ones are news.
+    if (!_mapSeen && now - _mapSince > 15000) _mapSeen = new Set();
+    const points = GMMap.incoming(st.map), fresh = _mapSeen ? points.filter(p => !_mapSeen.has(p.id)) : [];
+    if (st.map || _mapSeen) _mapSeen = new Set(points.map(p => p.id));
+    if (doc !== _pingDoc) { _pingDoc = doc; stale(points.concat(_pings).map(p => p.id)); drawMap(); }   // cleared or hidden again: the notice goes too
+    const at = p => p.world || 'grid ' + StarMap.gridOf(p.x, p.y);
+    if (r.fresh.length) {
+      const p = r.fresh[r.fresh.length - 1];
+      mapToast('ping', 'Ping from your GM', p.label ? `${p.label}, ${at(p)}` : at(p), p.until - now, p, {});
+    } else if (fresh.length) {
+      const p = fresh[fresh.length - 1];
+      mapToast('point', 'New on the Galaxy Map', fresh.length > 1 ? `${fresh.length} points of interest` : `${p.title}, ${at(p)}`, 14000, p, { point: p.id });
+    }
+  }
+  function mapToast(kind, title, text, ms, p, open) {
+    const old = document.getElementById('map-toast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.id = 'map-toast'; t.dataset.id = p.id; t.className = 'map-toast ' + kind; t.setAttribute('role', 'status');
+    t.innerHTML = `<i class="map-toast-dot" aria-hidden="true"></i><div><b>${esc(title)}</b><span>${esc(text)}</span></div>
+      <button type="button" class="btn btn-primary btn-sm">Show on map</button><button type="button" class="contact-del" aria-label="Close">&times;</button>`;
+    const [goBtn, closeBtn] = t.querySelectorAll('button');
+    const shut = () => { clearTimeout(timer); t.remove(); };
+    const timer = setTimeout(shut, ms);
+    closeBtn.addEventListener('click', shut);
+    goBtn.addEventListener('click', () => {
+      shut();
+      const ix = stepIx('map');
+      if (STEPS[state.step].id !== 'map') { if (ix < 0) return; goToStep(ix); }
+      mapOpen(open, p.x, p.y, 4);
+    });
+    document.body.appendChild(t);
+    Sound.play('comm');
+  }
+
   function initMap() {
     document.addEventListener('click', e => {
+      // Its panel may stand outside the page (the map filling the screen), so
+      // these are listened for on the whole document.
+      const j = e.target.closest('[data-journal-act]');
+      if (j) { journalAct(j); return; }
       const m = e.target.closest('[data-map-act]');
       if (m) { mapAct(m); return; }
       // The jump plan's own buttons.
@@ -14394,6 +14452,13 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       // A new place's grid square, chosen from its lists: move the outline.
       if (e.target.matches && e.target.matches('[data-place="col"], [data-place="row"]')) drawMap();
     });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-place="name"], [data-place="region"]')) {
+        e.preventDefault();
+        const b = e.target.closest('.map-mode').querySelector('[data-journal-act="place-add"]');
+        if (b) b.click();
+      }
+    });
     // What is typed into a tool's form is kept in Sheet.route, so a tap on
     // the map (which redraws the form) does not lose it.
     document.addEventListener('input', e => {
@@ -14403,73 +14468,11 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (t.matches('[data-log-in]')) {
         if (!R.draft) R.draft = { kind: 'note', title: '', note: '' };
         R.draft[t.dataset.logIn === 'title' ? 'title' : 'note'] = t.value;
-      } else if (t.matches('[data-place]')) {
+      } else if (t.matches('[data-visit-in]')) R.visit = t.value;
+      else if (t.matches('[data-place]')) {
         if (!R.place) R.place = {};
         R.place[t.dataset.place] = t.value;
       }
-    });
-
-    // Zoom and move. One finger (or the mouse) drags a zoomed map; two
-    // fingers pinch it; Ctrl + wheel (a trackpad pinch) zooms, as does the
-    // plain wheel once zoomed in; a double click zooms in on that spot.
-    const ptrs = new Map();
-    let g = null;
-    const dist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    document.addEventListener('pointerdown', e => {
-      const svg = e.target.closest && e.target.closest('.gmap');
-      if (!svg) return;
-      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const R = Sheet.route;
-      if (ptrs.size === 1) g = { svg, type: 'pan', sx: e.clientX, sy: e.clientY, cx: R.cx, cy: R.cy, moved: false };
-      else if (ptrs.size === 2) {
-        const [a, b] = [...ptrs.values()];
-        const mid = mapPoint(svg, { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
-        g = { svg, type: 'pinch', d0: dist() || 1, z0: R.zoom, ax: mid ? mid.x : null, ay: mid ? mid.y : null };
-        _mapMoved = true;
-      }
-    });
-    document.addEventListener('pointermove', e => {
-      if (!g || !ptrs.has(e.pointerId)) return;
-      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const R = Sheet.route;
-      if (g.type === 'pinch') {
-        if (ptrs.size < 2) return;
-        mapZoomTo(g.z0 * dist() / g.d0, g.ax, g.ay);
-        return;
-      }
-      if (R.zoom <= 1) return;
-      const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
-      if (!g.moved && Math.hypot(dx, dy) < 6) return;
-      g.moved = true; _mapMoved = true;
-      const rect = g.svg.getBoundingClientRect();
-      const per = (210 / R.zoom) / (rect.width || 1);   // map units per screen pixel
-      R.cx = g.cx - dx * per; R.cy = g.cy - dy * per;
-      applyMapView();
-    });
-    const lift = e => {
-      if (!ptrs.has(e.pointerId)) return;
-      ptrs.delete(e.pointerId);
-      if (!ptrs.size || g && g.type === 'pinch') g = null;
-      // The click that follows a drag is swallowed by mapTap; if none comes
-      // (a cancelled touch), do not swallow the next real tap.
-      if (_mapMoved) setTimeout(() => { _mapMoved = false; }, 350);
-    };
-    document.addEventListener('pointerup', lift);
-    document.addEventListener('pointercancel', lift);
-    document.addEventListener('wheel', e => {
-      const svg = e.target.closest && e.target.closest('.gmap');
-      if (!svg) return;
-      const R = Sheet.route;
-      if (!(e.ctrlKey || e.metaKey) && R.zoom <= 1) return;   // the plain wheel still scrolls the page
-      e.preventDefault();
-      const pt = mapPoint(svg, e);
-      mapZoomTo(R.zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2), pt && pt.x, pt && pt.y);
-    }, { passive: false });
-    document.addEventListener('dblclick', e => {
-      const svg = e.target.closest && e.target.closest('.gmap');
-      if (!svg) return;
-      const pt = mapPoint(svg, e);
-      mapZoomTo(Sheet.route.zoom >= 6 ? 1 : Sheet.route.zoom * 2, pt && pt.x, pt && pt.y);
     });
   }
   // Star streaks for a jump to lightspeed (the same streak a tab change can
