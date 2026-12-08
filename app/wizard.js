@@ -105,7 +105,7 @@ const Wizard = (() => {
     document.documentElement.dataset.skin = t.skin || '';
     document.documentElement.dataset.neon = neonLevel();
     document.documentElement.dataset.squadron = squadron();
-    NarSky.sync(); NarPlates.sync(); EoSkin.sync(); ArSkin.sync(); FdSkin.sync();
+    NarSky.sync(); NarPlates.sync(); EoSkin.sync(); EoEnd.sync(); ArSkin.sync(); FdSkin.sync();
     const r = document.documentElement.style;
     r.setProperty('--bg',            t.bg);
     r.setProperty('--surface',       t.surface);
@@ -455,24 +455,48 @@ const Wizard = (() => {
       <rect x="138.5" y="42" width="2.5" height="9" fill="#5a554d"/><rect x="133" y="50" width="14" height="23" rx="2.5" fill="#3a3632" stroke="#5a554d"/>
       <circle class="eo-fob" cx="140" cy="58.5" r="2.8" fill="#ff3b2f"/><path d="M136.5 66h7M136.5 69h7" stroke="#5a554d"/>
     </svg>`;
-    // The window in the top bar: dusk on an Outer Rim world, in flat bands of
-    // the skin's colours. Twin suns, mesas, the ship on her struts with one
-    // running light, her pilot and a moisture vaporator.
+    // The window in the top bar: the end of a hunt, in the flat bands of the
+    // end card's scenes. The quarry rides a hover sled out of town, the hunter
+    // behind it against the big sun, to the ship with her ramp down. The bar
+    // crops the sides when it is narrow, so the ship and the hunter stand in
+    // the middle.
     const VIEW = `<svg viewBox="0 0 560 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <rect width="560" height="76" fill="#121B1B"/><rect y="15" width="560" height="61" fill="#1B302F"/><rect y="27" width="560" height="49" fill="#2C5450"/>
-      <rect y="37" width="560" height="39" fill="#5F9A8C"/><rect y="44" width="560" height="32" fill="#DDA42E"/><rect y="50" width="560" height="26" fill="#DB5A3C"/>
-      <g fill="#EADFC8"><circle cx="38" cy="7" r=".9"/><circle cx="121" cy="10" r=".7"/><circle cx="214" cy="5" r=".9"/><circle cx="402" cy="8" r=".8"/><circle cx="486" cy="11" r=".7"/><circle cx="534" cy="4" r=".9"/></g>
-      <circle cx="338" cy="42" r="11" fill="#F4E7C6"/><circle cx="369" cy="31" r="6.5" fill="#F2B95C"/>
-      <path d="M36 57L50 40H86L96 57ZM118 57L128 47H192L204 57ZM408 57L417 33H427L433 45H452L460 57ZM478 57L490 42H560V57Z" fill="#7A3323"/>
-      <path d="M0 61L60 55L140 59L230 54L330 58L420 53L500 57L560 54V76H0Z" fill="#2B1814"/>
-      <path d="M0 68L90 64L200 67L300 63L400 67L560 62V76H0Z" fill="#0B0907"/>
-      <g fill="#0B0907" stroke="#0B0907">
-        <path d="M186 53H198V59H186ZM198 61L206 51L224 47L230 42H246L252 47L262 48L272 52L276 57L266 61Z" stroke="none"/>
-        <path d="M212 61V66M258 61V66M238 61L248 67" fill="none" stroke-width="2.2"/>
-        <path d="M290 66L291 57H294L295 66ZM291 58L286 65H291Z" stroke="none"/><circle cx="292.5" cy="55" r="1.7" stroke="none"/><path d="M294 59L301 55" fill="none" stroke-width="1.1"/>
-        <path d="M470 65V43M464.5 47H475.5M466 51.5H474" fill="none" stroke-width="2"/><rect x="468" y="40" width="4" height="4" stroke="none"/>
+      <rect width="560" height="76" fill="#0C1726"/>
+      <g fill="#EADFC8"><circle cx="38" cy="5" r=".8"/><circle cx="121" cy="14" r=".7"/><circle cx="166" cy="6" r=".9"/><circle cx="432" cy="6" r=".8"/><circle cx="524" cy="13" r=".9"/><circle cx="546" cy="30" r=".7"/></g>
+      <path d="M0 9H430a5 5 0 0 1 0 10H0Z" fill="#173247"/><path d="M0 19H496a5 5 0 0 1 0 10H0Z" fill="#2C4152"/><path d="M0 29H462a4.5 4.5 0 0 1 0 9H0Z" fill="#7A3536"/>
+      <path d="M0 38H522a4.5 4.5 0 0 1 0 9H0Z" fill="#B6462F"/><path d="M0 47H486a4.5 4.5 0 0 1 0 9H0Z" fill="#D96C2C"/><path d="M0 56H530a5 5 0 0 1 0 10H0Z" fill="#ECA43A"/>
+      <circle cx="341" cy="43" r="23" fill="#FBE6AD"/><circle cx="391" cy="21" r="7" fill="#E8843A"/>
+      <path d="M0 66V52L14 51L22 43H62L70 53L84 55L96 64H140L152 57L176 56L190 66Z" fill="#7A3536"/><path d="M50 43H62L70 53L84 55L96 64H74L62 53Z" fill="#5A2C30"/>
+      <g fill="#33202A"><path d="M404 66V55H410C411 48 417 45 423 45S435 48 436 55H442V58H450C451 54 455 52 459 52S467 54 468 58H474V66Z"/><path d="M486 66L487.5 46H490.5L492 66ZM483 51H495V52.5H483ZM484 57H494V58.5H484ZM422 37H424V46H422Z"/></g>
+      <path d="M412 57H416V61H412ZM421 57H425V61H421ZM457 59H461V62H457ZM487.8 43H490.2V46H487.8Z" fill="#F6B84B"/><path d="M431 66V60C431 57 436 57 436 60V66Z" fill="#FBE6AD"/>
+      <path d="M0 63C90 60 150 66 260 64C360 62 450 66 534 64a6 6 0 0 1 0 12H0Z" fill="#F0C878"/>
+      <path d="M0 68C60 65 120 69 190 69C150 72 70 71 0 73ZM376 70C430 66 480 69 536 69a3 3 0 0 1 0 5H430C410 73 396 72 376 70Z" fill="#C4602F"/>
+      <path d="M0 72C80 70 160 75 250 73C340 72 420 75 500 75V76H0Z" fill="#1D1620"/>
+      <path d="M205 67.5L285 66.6L366 67.4L330 69.4L230 69.6Z" fill="#A8512F"/>
+      <g transform="translate(171 -36) scale(.185)">
+        <path d="M290 462H340L346 478H334V526L356 550H280L306 524V478ZM375 462H416L420 478H410V522L428 545H362L386 520V478Z" fill="#1D1620"/>
+        <path d="M360 292L470 310L476 301L512 306L640 302L678 345L622 372L597 396L500 368L370 310Z" fill="#1D1620"/>
+        <path d="M372 298L470 310L476 301L512 306L628 302L624 312L516 326L440 316Z" fill="#C9703A"/>
+        <path d="M318 262C360 252 415 266 445 280C460 289 470 297 476 303L470 314L380 302L330 305Z" fill="#8F452E"/>
+        <path d="M240 308C236 284 246 264 270 257C285 248 300 246 312 248C345 252 374 264 382 300L345 306Z" fill="#F4CF7C"/>
+        <path d="M241 308C237 284 247 264 271 257C286 249 300 247 312 249C345 253 373 265 381 300M262 306C264 280 278 258 302 249M300 306C300 280 306 262 318 250M342 300C344 280 334 260 314 249" fill="none" stroke="#1D1620" stroke-width="8"/>
+        <path d="M290 310L380 303L517 372L597 395L580 421L541 492L512 478L418 470L384 478L340 474L290 462Z" fill="#5E3338"/><path d="M517 372L597 395L580 421L541 492L517 480Z" fill="#33202A"/>
+        <path d="M404 316L442 338L500 364V398L419 470L343 472C372 450 398 400 404 316Z" fill="#F0B950"/>
+        <path d="M241 440L300 436L380 444L350 475L264 459Z" fill="#1D1620"/><path d="M241 308L252 304L338 302L325 340V441H241Z" fill="#C9703A"/><path d="M241 308L251 305V441H241Z" fill="#FBE6AD"/><path d="M258 316H284V430H258Z" fill="#1D1620"/><path d="M262 376H280V410H262Z" fill="#FBE6AD"/>
+        <path d="M180 322L241 333V350L210 342L180 334ZM298 303L330 310L346 298L382 318V342L360 348L330 332L298 316Z" fill="#1D1620"/>
+        <path d="M660 221C700 214 735 232 752 254C774 282 772 310 752 330C740 345 715 355 700 352L664 341Z" fill="#1D1620"/><ellipse cx="660" cy="280" rx="46" ry="60" fill="#C9703A"/><path d="M660 220C635 220 614 247 614 280C614 313 635 340 660 340C640 334 625 312 625 280C625 248 640 226 660 220Z" fill="#FBE6AD"/><ellipse cx="661" cy="280" rx="33" ry="46" fill="#1D1620"/><circle cx="661" cy="279" r="13" fill="#F0B950"/>
+        <path d="M413 472V395L429 380H463L491 396V476Z" fill="#FBE6AD"/><path d="M424 470V400L434 391H457L480 404V476Z" fill="#F6B84B"/>
+        <path d="M418 470L555 555L524 552L424 490Z" fill="#1D1620"/><path d="M420 470L494 474L634 548L570 555Z" fill="#5E3338"/><path d="M418 468L438 470L580 549L572 556H554ZM486 473L502 474L636 546L616 550Z" fill="#F0B950"/>
+        <circle class="eo-nav" cx="706" cy="222" r="10" fill="#FF3B2F"/>
+        <g transform="translate(652 553) scale(1.4) translate(-603 -553)">
+          <path d="M620 512H742L752 549H610Z" fill="#F0B950"/><path d="M606 486H758V508H606Z" fill="#1D1620"/><path d="M622 506H650V513H622ZM666 506H694V513H666ZM713 506H741V513H713Z" fill="#FFF6DA"/>
+          <path d="M622 478C624 471 632 469 640 473L650 474C660 467 680 464 692 468L722 475C730 468 742 468 746 476C748 481 747 484 745 487H625Z" fill="#B9D6D2"/>
+          <path d="M812 510L824 503L850 522L858 538L866 543V553H845L849 545L825 528ZM806 420L812 433L813 458H806L803 432Z" fill="#1D1620"/>
+          <path d="M793 456C805 449 816 452 821 463C827 477 846 496 876 506L868 520L858 527L835 518L812 500L798 475Z" fill="#B6462F"/>
+          <path d="M786 461L797 456L808 470L821 496L820 513L798 520L799 553H774L776 548L785 543L781 513L799 500L789 486L760 492L746 489L750 482L778 477Z" fill="#1D1620"/>
+          <path d="M770 446C771 437 779 432 786 433C796 434 799 444 797 456L785 462L777 466L772 459Z" fill="#33202A"/><path d="M771 448L791 444V449L778 452L780 464L777 465L772 459Z" fill="#FBE6AD"/>
+        </g>
       </g>
-      <rect x="233" y="44" width="9" height="1.8" fill="#F2B95C"/><circle class="eo-nav" cx="188" cy="54" r="1.3" fill="#FF3B2F"/>
     </svg>`;
     let view = null;
     function build() {
@@ -550,6 +574,89 @@ const Wizard = (() => {
       // The burns
       const hurt = !f ? 0 : f.wt && f.wounds > f.wt ? 3 : (f.crits || (f.wt && f.wounds >= f.wt / 2)) ? 2 : f.wounds > 0 ? 1 : 0;
       root.dataset.eoHurt = String(hurt);
+    }
+    return { sync };
+  })();
+
+  // ── The end card at the foot of a page (Edge of the Empire skin) ────────────
+  // #eo-end: a scene from the Outer Rim (img/eote-end/) with a parting word
+  // on the dark side of the picture. Each page opened deals another scene and
+  // another saying, both shuffled, so none comes round again until the rest
+  // have had their turn. It is one element, kept last on whichever page is
+  // open (Home, Play and Game Master; Creation has none), and put back when a
+  // page redraws itself.
+  const EoEnd = (() => {
+    // file, what it shows, and how far to enlarge it past its empty sky
+    const SCENES = [
+      ['sandcrawler', 'A sandcrawler crossing the dunes under two suns', 1.2],
+      ['cantina-door', 'The door of the Twin Suns Cantina', 1.2],
+      ['landspeeder', 'A landspeeder racing over the flats', 1.18],
+      ['moisture-farm', 'A moisture farm under a full moon', 1],
+      ['bounty-board', 'Wanted posters on a board under a lamp', 1],
+      ['bounty-hunter-ship', 'A bounty hunter loading a prisoner aboard', 1],
+      ['hangar-freighter', 'A freighter being refueled in a hangar', 1],
+      ['asteroid-field', 'A freighter slipping through an asteroid field', 1],
+      ['hyperspace-fighter', 'A starfighter in hyperspace', 1],
+    ];
+    const SAYINGS = [
+      'Keep your head down, spacer', 'Clear skies, spacer', 'Watch your back trail, spacer', 'Every debt comes due, spacer',
+      'Get paid up front', 'Sit facing the door', 'Keep the engines warm', 'Trust your gut, not the client',
+      'Fuel is cheap. Favors are not', 'Nobody asks questions this far out', 'Never spend it all in one port',
+    ];
+    const src = scene => `img/eote-end/${scene[0]}.svg`;
+    const root = document.documentElement;
+    // Deals a list in a random order, then shuffles it and starts again.
+    const dealer = list => {
+      let pile = [], last = null;
+      return () => {
+        if (!pile.length) {
+          pile = list.slice();
+          for (let i = pile.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pile[i], pile[j]] = [pile[j], pile[i]]; }
+          if (pile[pile.length - 1] === last) pile.unshift(pile.pop());   // never the same one twice running
+        }
+        return (last = pile.pop());
+      };
+    };
+    const nextScene = dealer(SCENES), nextSaying = dealer(SAYINGS);
+    let card = null, page = null, turn = 0, warmed = false;
+    const wanted = () => root.dataset.skin === 'eote' && (_home || document.body.classList.contains('play-mode'));
+    function build() {
+      card = document.createElement('div');
+      card.id = 'eo-end';
+      card.innerHTML = '<div class="eo-end-pic"></div><p></p>';
+      // A page that redraws itself drops the card: put it back at the foot.
+      const mo = new MutationObserver(place);
+      [document.querySelector('#step-content'), document.querySelector('#home')].forEach(el => el && mo.observe(el, { childList: true }));
+    }
+    // The last scene stays up until the new one is ready, and for good if it
+    // cannot be fetched.
+    async function deal() {
+      const mine = ++turn, scene = nextScene();
+      card.querySelector('p').textContent = nextSaying() + '\u2026';
+      const img = new Image();
+      img.alt = scene[1];
+      img.draggable = false;
+      img.style.setProperty('--z', scene[2]);
+      img.src = src(scene);
+      try { await img.decode(); } catch (e) { return; }
+      if (mine !== turn) return;
+      card.querySelector('.eo-end-pic').replaceChildren(img);
+      // The rest are small: fetch them now, so they are there offline too.
+      if (!warmed) { warmed = true; SCENES.forEach(x => { new Image().src = src(x); }); }
+    }
+    function place() {
+      if (!card) return;
+      const host = !wanted() ? null : document.querySelector(_home ? '#home .home-inner' : '#step-content');
+      if (!host) { card.remove(); return; }
+      if (host.lastElementChild !== card) host.append(card);
+    }
+    function sync() {
+      if (!wanted()) { page = null; if (card) card.remove(); return; }
+      if (!card) build();
+      place();
+      const tab = document.querySelector('.progress-step.active');
+      const is = _home ? 'home' : `${getPlayMode()}|${tab ? tab.textContent.trim() : ''}`;
+      if (is !== page) { page = is; deal(); }
     }
     return { sync };
   })();
@@ -3190,6 +3297,7 @@ const Wizard = (() => {
     renderHeaderCredits();
     renderDraft();
     EoSkin.sync();   // after the tabs are drawn: it reads which one is open
+    EoEnd.sync();
     ArSkin.sync();
     FdSkin.sync();
     // Arriving on a tab (not every re-render of it) plays the readout motion.

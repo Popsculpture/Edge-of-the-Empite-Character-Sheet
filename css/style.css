@@ -8366,7 +8366,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    and sets data-eo-hurt on <html> for the blaster burns. Decoration stays in
    margins and frames; text always sits on a flat colour. It sits last in the
    file so it wins over the base rules it re-tunes. */
-#eo-puck, #eo-ticker, #eo-view { display: none; }
+#eo-puck, #eo-ticker, #eo-view, #eo-end { display: none; }
 @media screen {
   html[data-skin="eote"] {
     --eo-must: #DDA42E; --eo-brick: #DB5A3C; --eo-teal: #5DB5AB; --eo-teal-text: #7CCFC5; --eo-bone: #EADFC8;
@@ -8682,12 +8682,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
      hologram-blue edge with a soft glow outside the frame. */
   html[data-skin="eote"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: rgba(159, 216, 255, 0.4); border-top: 3px solid var(--eo-holo); box-shadow: 0 0 26px -6px rgba(159, 216, 255, 0.5), 0 10px 30px rgba(0, 0, 0, 0.6); }
 
-  /* The foot of every page signs off, small and to the right. */
-  html[data-skin="eote"] body.play-mode #step-content::after {
-    content: 'Keep your head down, spacer\2026'; display: block; margin: 34px 2px 0; text-align: right; pointer-events: none;
-    font: 700 0.62rem/1.4 var(--font-readout); letter-spacing: 0.16em; text-transform: uppercase; color: var(--eo-dim); opacity: 0.8;
-  }
-
   /* ── Depth and setting ─────────────────────────────────────────────────
      The second pass. The ship has three levels: the deck (the page), plates
      bolted over it (panels) and wells sunk into the plates (fields, lists).
@@ -8703,8 +8697,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="eote"] #sticky-top { box-shadow: 0 14px 26px -14px rgba(0, 0, 0, 0.9); }
   html[data-skin="eote"] #progress-track { background: linear-gradient(180deg, #1C1814, #120F0C); }
 
-  /* The window (EoSkin): dusk outside, in flat bands of the skin's own
-     colours, cut on the slant and sunk into the bar. It takes whatever room
+  /* The window (EoSkin): the end of a hunt, in flat bands like the
+     end card's scenes, cut on the slant and sunk into the bar. It takes whatever room
      the name leaves, and goes when there is too little. */
   html[data-skin="eote"] #eo-view {
     display: block; position: relative; flex: 1 1 0; min-width: 0; max-width: 560px; align-self: stretch; margin: -14px 14px -14px auto;
@@ -8812,20 +8806,23 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   }
   html[data-skin="eote"] :is(.tt-sum-cell, .draft-char, .draft-stat, .char-pip) { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55); }
 
-  /* The end card at the foot of a page: open space, and the sign-off. */
-  html[data-skin="eote"] body.play-mode #step-content::after {
-    display: flex; align-items: flex-end; justify-content: flex-end; box-sizing: border-box; height: 112px; margin: 44px 0 0; padding: 0 18px 13px;
-    border: 1px solid var(--eo-line); border-top-color: #5E5243; opacity: 1; color: var(--eo-bone);
-    font: 400 1.05rem/1 var(--font-poster); letter-spacing: 0.14em;
-    background:
-      var(--eo-endcard) left bottom / auto 100% no-repeat,
-      linear-gradient(180deg, #0C1114, #10161A);
-    box-shadow: inset 0 10px 14px -8px rgba(0, 0, 0, 0.9), 0 2px 0 var(--eo-under);
+  /* The end card at the foot of a page: a scene from the Outer Rim and a
+     parting word (wizard.js, EoEnd). Each picture fades to #0C1726 on its
+     right, which is the card's own colour, so the words stand on clear ground
+     at any width. --z enlarges a picture past its empty sky. */
+  html[data-skin="eote"] #eo-end {
+    display: block; position: relative; box-sizing: border-box; margin: 44px 0 0; overflow: hidden; container: eo-end / inline-size;
+    border: 1px solid var(--eo-line); border-top-color: #5E5243; background: #0C1726; box-shadow: 0 2px 0 var(--eo-under);
   }
-
-  /* The end card's drawing, 460 by 112, shared by Play and Home. */
-  html[data-skin="eote"] {
-    --eo-endcard: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='112' viewBox='0 0 460 112'%3E%3Cg fill='%23EADFC8'%3E%3Ccircle cx='22' cy='18' r='1'/%3E%3Ccircle cx='70' cy='44' r='.8'/%3E%3Ccircle cx='118' cy='14' r='1.2'/%3E%3Ccircle cx='160' cy='58' r='.8'/%3E%3Ccircle cx='205' cy='26' r='1'/%3E%3Ccircle cx='262' cy='12' r='.8'/%3E%3Ccircle cx='300' cy='70' r='1'/%3E%3Ccircle cx='345' cy='22' r='.8'/%3E%3Ccircle cx='392' cy='50' r='1.1'/%3E%3Ccircle cx='430' cy='16' r='.7'/%3E%3Ccircle cx='48' cy='78' r='.7'/%3E%3C/g%3E%3Ccircle cx='60' cy='176' r='104' fill='%23DB5A3C'/%3E%3Cpath d='M-44 176a104 104 0 0 1 60-94l10 20a82 82 0 0 0-48 74z' fill='%23B8452B'/%3E%3Cpath d='M-30 120q90-34 190 10' fill='none' stroke='%237A2E1D' stroke-width='5'/%3E%3Cg fill='none' stroke='%235DB5AB' stroke-width='3'%3E%3Cellipse cx='286' cy='52' rx='13' ry='34'/%3E%3Cellipse cx='300' cy='52' rx='9' ry='24' stroke-opacity='.75'/%3E%3Cellipse cx='311' cy='52' rx='6' ry='16' stroke-opacity='.5'/%3E%3C/g%3E%3Cpath d='M214 55l26-7 8 4 12 1-12 3-8 3z' fill='%23EADFC8'/%3E%3Cpath d='M214 55h-34' stroke='%23DDA42E' stroke-width='2'/%3E%3Cpath d='M176 55h-18' stroke='%23DDA42E' stroke-width='2' stroke-opacity='.5'/%3E%3C/svg%3E");
+  html[data-skin="eote"] .eo-end-pic { position: relative; height: 266px; overflow: hidden; }
+  html[data-skin="eote"] .eo-end-pic img { position: absolute; left: 0; bottom: 0; width: auto; max-width: none; height: calc(100% * var(--z, 1)); pointer-events: none; }
+  html[data-skin="eote"] #eo-end p {
+    position: absolute; right: 22px; bottom: 20px; max-width: 340px; margin: 0; text-align: right; text-wrap: balance;
+    font: 400 1.25rem/1.3 var(--font-poster); letter-spacing: 0.12em; text-transform: uppercase; color: var(--eo-bone);
+  }
+  /* No clear room beside the picture: the words go on a strip under it. */
+  @container eo-end (max-width: 850px) {
+    html[data-skin="eote"] #eo-end p { position: static; max-width: none; padding: 13px 16px 12px; border-top: 1px solid var(--eo-line); }
   }
 
   /* ── What a card costs you ─────────────────────────────────────────────
@@ -8986,14 +8983,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="eote"] .home-char i { color: var(--eo-dim); }
   html[data-skin="eote"] .home-char em { padding: 6px 12px; background: #3A332B; color: var(--eo-bone); font-family: var(--font-display); letter-spacing: 0.14em; }
   html[data-skin="eote"] .home-char:hover em { background: var(--eo-must); color: var(--eo-ink); }
-  html[data-skin="eote"] .home-inner::after {
-    content: 'Clear skies, spacer\2026'; display: flex; align-items: flex-end; justify-content: flex-end; box-sizing: border-box; height: 112px; margin: 44px 0 0; padding: 0 18px 13px;
-    border: 1px solid var(--eo-line); border-top-color: #5E5243; color: var(--eo-bone); pointer-events: none;
-    font: 400 1.05rem/1 var(--font-poster); letter-spacing: 0.14em; text-transform: uppercase;
-    background: var(--eo-endcard) left bottom / auto 100% no-repeat, linear-gradient(180deg, #0C1114, #10161A);
-    box-shadow: inset 0 10px 14px -8px rgba(0, 0, 0, 0.9), 0 2px 0 var(--eo-under);
-  }
-
   /* ── The GM's deck ─────────────────────────────────────────────────────
      A GM page is a long run of lists and tools, so each kind of thing gets a
      look of its own: headings are cargo labels, tools are bolted plates, a
@@ -9416,8 +9405,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html.vp-mobile[data-skin="eote"] #site-header::before { width: 50px; -webkit-mask-size: auto, 34px 32px; mask-size: auto, 34px 32px; }
   html.vp-mobile[data-skin="eote"] :is(.site-title, body.play-mode .site-title) { font-size: 1.35rem; }
   html.vp-mobile[data-skin="eote"] :is(#eo-puck, #eo-view) { display: none; }
-  /* A phone's end card has no clear room beside the drawing, so it goes without words. */
-  html.vp-mobile[data-skin="eote"] :is(body.play-mode #step-content, .home-inner)::after { content: ''; }
+  html.vp-mobile[data-skin="eote"] #eo-end { margin-top: 34px; }
+  html.vp-mobile[data-skin="eote"] .eo-end-pic { height: 190px; }
+  html.vp-mobile[data-skin="eote"] #eo-end p { padding: 11px 12px 10px; font-size: 0.95rem; letter-spacing: 0.08em; }
   html.vp-mobile[data-skin="eote"] .home-inner { padding: 26px 14px 40px; }
   html.vp-mobile[data-skin="eote"] .home-continue { padding-right: 84px; background: linear-gradient(var(--eo-slant), transparent calc(100% - 62px), #17130F calc(100% - 61.5px)), var(--m); }
   html.vp-mobile[data-skin="eote"] .home-continue em { right: 18px; }
