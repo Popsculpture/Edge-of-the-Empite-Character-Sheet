@@ -10756,8 +10756,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     /* A lightsaber hilt, emitter at the right. */
     /* The face of a holocron: a circle held in a square. */
     --fd-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%237CC4FF' stroke-width='1.1'%3E%3Ccircle cx='30' cy='30' r='16.5'/%3E%3Cpath d='M7 7L18.3 18.3M53 7L41.7 18.3M7 53L18.3 41.7M53 53L41.7 41.7' stroke-opacity='.8'/%3E%3Cpath d='M30 4v6M30 50v6M4 30h6M50 30h6' stroke-opacity='.55'/%3E%3C/g%3E%3C/svg%3E");
-    /* The winged mark in the top bar (a stand-in until the owner's emblem). */
-    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58'%3E%3Cg fill='%23C9A45C'%3E%3Cpath d='M53 46C35 46 17 36 6 15C20 27 36 32.5 54 33Z'/%3E%3Cpath d='M52 29C39 28 27 21 20 8C30 16.5 41 20 53 21Z'/%3E%3Cpath d='M67 46C85 46 103 36 114 15C100 27 84 32.5 66 33Z'/%3E%3Cpath d='M68 29C81 28 93 21 100 8C90 16.5 79 20 67 21Z'/%3E%3C/g%3E%3Cpath d='M60 1L63.5 31L60 57L56.5 31Z' fill='%23fff'/%3E%3C/svg%3E");
+    /* The owner's two emblems for the top bar: the Jedi Order's, until Morality
+       falls far enough for the sheet to turn, then the Sith Empire's. */
+    --fd-crest: url("../icons/fd-jedi.svg");
     scrollbar-color: #3A4660 #090C16;
   }
   /* Fallen: obsidian, iron and red, and the holocron becomes a pyramid. */
@@ -10768,7 +10769,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     --fd-holo: #FF4A3D; --fd-blade: #FFB3A8; --fd-holo-rgb: 255, 74, 61;
     --danger: #FFC06A;
     --fd-face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='none' stroke='%23FF4A3D' stroke-width='1.2'%3E%3Cpath d='M30 7L53 50H7Z'/%3E%3Cpath d='M30 7V2M7 50L3 56M53 50L57 56' stroke-opacity='.8'/%3E%3Cpath d='M18.5 28.5H9M41.5 28.5H51' stroke-opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
-    --fd-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 58'%3E%3Cg fill='%239A8078'%3E%3Cpath d='M53 46L6 15L40 26L54 33Z'/%3E%3Cpath d='M52 29L20 8L44 16L53 21Z'/%3E%3Cpath d='M67 46L114 15L80 26L66 33Z'/%3E%3Cpath d='M68 29L100 8L76 16L67 21Z'/%3E%3C/g%3E%3Cpath d='M60 1L64.5 31L60 57L55.5 31Z' fill='%23FFB3A8'/%3E%3C/svg%3E");
+    --fd-crest: url("../icons/fd-sith.svg");
     scrollbar-color: #5A3A38 #0D0708;
   }
   /* The theme's own colours are set on <html> by the app; from <body> down
@@ -10808,8 +10809,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     100% { opacity: 0.5; background-position: 0 -80px, 7px 85px, 100% -80px, calc(100% - 7px) 85px; }
   }
 
-  /* The top bar: no bar at all. The winged mark, the name beneath it in
-     carved capitals, and the buttons out at the edge. */
+  /* The top bar: no bar at all. The emblem, the name beside it in carved
+     capitals, and the buttons out at the edge. */
   html[data-skin="fad"] #sticky-top { background: var(--fd-night); box-shadow: 0 12px 20px -16px #000; }
   html[data-skin="fad"] :is(#site-header, body.play-mode #site-header) {
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 8px 16px 6px;
@@ -10818,7 +10819,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] :is(#site-header, body.play-mode #site-header)::after { content: none; }
   html[data-skin="fad"] #site-header .header-inner { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; justify-content: center; text-align: left; min-width: 0; }
   html[data-skin="fad"] #site-header .header-inner::before {
-    content: ''; grid-column: 1; grid-row: 1 / span 3; width: 78px; height: 38px; pointer-events: none;
+    content: ''; grid-column: 1; grid-row: 1 / span 3; width: 54px; height: 54px; pointer-events: none;
     background: var(--fd-crest) center / contain no-repeat; filter: drop-shadow(0 0 7px rgba(var(--fd-holo-rgb), 0.6));
   }
   html[data-skin="fad"] #site-header .header-inner > * { grid-column: 2; }
