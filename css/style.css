@@ -11245,23 +11245,21 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .sell-lock:is(:hover, :focus-visible) { border-color: var(--fd-holo); color: var(--fd-ivory); }
   html[data-skin="fad"] :is(.sell-lock.on, .sell-lock.on:hover) { border-color: var(--fd-holo); background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); color: #fff; box-shadow: 0 0 12px -3px var(--fd-holo); }
 
-  /* The foot of every page: the temple on the horizon under two moons, and
-     a line carved beneath it. On a fallen sheet the temple is a pyramid
-     between obelisks. The drawing has the foot of the page to itself. */
-  html[data-skin="fad"] body.play-mode #step-content::after {
-    content: 'Trust in the Force'; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 150px; margin: 50px 0 0; padding: 0 0 2px; pointer-events: none;
-    border-bottom: 1px solid var(--fd-bronze-dim); color: var(--fd-bronze);
-    font: 600 0.72rem/1 var(--font-title); letter-spacing: 0.5em; text-transform: uppercase; white-space: nowrap; text-indent: 0.5em;
-    background: radial-gradient(46% 90% at 50% 100%, rgba(var(--fd-holo-rgb), 0.2), transparent 70%), var(--fd-foot) center bottom 19px / auto 118px no-repeat;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent);
+  /* The foot of every page: a scene in the skin's bronze corners with a line
+     carved into the ground beneath it. The Jedi Temple at moonrise, its
+     guards at either hand and two robes going in at the door; on a fallen
+     sheet, a Sith temple under a broken sun, stone lords along the way and
+     one adrift before the gate. The middle of the drawing holds on a phone. */
+  html[data-skin="fad"] { --fd-foot: url("../img/fad-foot/jedi.svg"); }
+  html[data-skin="fad"][data-fd-side="dark"] { --fd-foot: url("../img/fad-foot/sith.svg"); }
+  html[data-skin="fad"] body.play-mode #step-content::after, html[data-skin="fad"] .home-inner::after {
+    content: 'Trust in the Force'; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 282px; margin: 50px 0 0; padding: 0 12px 13px; pointer-events: none;
+    color: var(--fd-gilt); font: 600 0.78rem/1 var(--font-title); letter-spacing: 0.5em; text-transform: uppercase; white-space: nowrap; text-indent: 0.5em;
+    background: var(--fd-corners), var(--fd-foot) center bottom / cover no-repeat var(--fd-well);
+    box-shadow: 0 0 0 1px rgba(var(--fd-holo-rgb), 0.16), 0 22px 30px -24px #000;
   }
   html[data-skin="fad"][data-fd-side="dark"] body.play-mode #step-content::after { content: 'The dark side calls'; }
-  html[data-skin="fad"] {
-    --fd-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='118' viewBox='0 0 620 118'%3E%3Cg fill='%23EDE8DA'%3E%3Ccircle cx='62' cy='22' r='1'/%3E%3Ccircle cx='118' cy='48' r='.8'/%3E%3Ccircle cx='171' cy='14' r='1'/%3E%3Ccircle cx='222' cy='38' r='.7'/%3E%3Ccircle cx='418' cy='30' r='.8'/%3E%3Ccircle cx='476' cy='56' r='1'/%3E%3Ccircle cx='566' cy='16' r='.9'/%3E%3Ccircle cx='598' cy='62' r='.7'/%3E%3Ccircle cx='24' cy='66' r='.8'/%3E%3C/g%3E%3Ccircle cx='512' cy='30' r='11' fill='%23BFE3FF' fill-opacity='.85'/%3E%3Ccircle cx='544' cy='48' r='4.500' fill='%237CC4FF' fill-opacity='.7'/%3E%3Cpath d='M0 118V104l40-6 50 4 44-8 46 6 40-4h180l40 4 46-6 44 8 50-4 40 6v14z' fill='%23111A2E'/%3E%3Cg fill='%231B2946'%3E%3Cpath d='M196 118V98h18V84h22V72h148v12h22v14h18v20z'/%3E%3Cpath d='M301 72V30l9-18 9 18v42z'/%3E%3Cpath d='M250 72V50l5-11 5 11v22zM272 72V56l4-9 4 9v16zM340 72V56l4-9 4 9v16zM360 72V50l5-11 5 11v22z'/%3E%3C/g%3E%3Cg fill='none' stroke='%237CC4FF' stroke-opacity='.75' stroke-width='1'%3E%3Cpath d='M196 98h18V84h22V72h148v12h22v14h18'/%3E%3Cpath d='M301 72V30l9-18 9 18v42M250 72V50l5-11 5 11v22M360 72V50l5-11 5 11v22'/%3E%3C/g%3E%3Cpath d='M310 12V2' stroke='%23fff' stroke-width='1.500'/%3E%3Cg fill='%237CC4FF'%3E%3Cpath d='M306 86h8v32h-8z' fill-opacity='.8'/%3E%3Cpath d='M238 92h3v6h-3zM262 92h3v6h-3zM355 92h3v6h-3zM379 92h3v6h-3z' fill-opacity='.6'/%3E%3C/g%3E%3C/svg%3E");
-  }
-  html[data-skin="fad"][data-fd-side="dark"] {
-    --fd-foot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='118' viewBox='0 0 620 118'%3E%3Cg fill='%23E9CFC6'%3E%3Ccircle cx='62' cy='22' r='1'/%3E%3Ccircle cx='171' cy='14' r='1'/%3E%3Ccircle cx='476' cy='56' r='1'/%3E%3Ccircle cx='566' cy='16' r='.9'/%3E%3C/g%3E%3Ccircle cx='512' cy='30' r='11' fill='%23FF4A3D' fill-opacity='.8'/%3E%3Cpath d='M0 118V106l60-8 70 6 60-4h240l60 4 70-6 60 8v12z' fill='%231A0C0D'/%3E%3Cg fill='%23301A1B'%3E%3Cpath d='M210 118L310 18l100 100z'/%3E%3Cpath d='M150 118V58l7-12 7 12v60zM456 118V58l7-12 7 12v60zM96 118V80l5-9 5 9v38zM514 118V80l5-9 5 9v38z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23FF4A3D' stroke-opacity='.8' stroke-width='1'%3E%3Cpath d='M210 118L310 18l100 100M310 18v100M260 68h100M235 93h150'/%3E%3Cpath d='M150 118V58l7-12 7 12v60M456 118V58l7-12 7 12v60'/%3E%3C/g%3E%3Cpath d='M304 92h12v26h-12z' fill='%23FF4A3D' fill-opacity='.85'/%3E%3C/svg%3E");
-  }
+  html[data-skin="fad"] .home-inner::after { content: 'There is no ignorance, there is knowledge'; letter-spacing: 0.26em; text-indent: 0.26em; }
 
   /* Small print on tablets: chips, tags and notes, each in a colour that
      reads on night. */
@@ -11448,12 +11446,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .home-char i { color: var(--fd-muted); font-style: normal; letter-spacing: 0.06em; }
   html[data-skin="fad"] .home-char em { padding: 6px 12px 5px; border: 1px solid var(--fd-bronze-dim); color: var(--fd-gilt); font: 600 0.72rem/1 var(--font-display); font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; }
   html[data-skin="fad"] .home-char:hover em { border-color: var(--fd-holo); color: #fff; background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); box-shadow: 0 0 12px -3px var(--fd-holo); }
-  html[data-skin="fad"] .home-inner::after {
-    content: 'There is no ignorance, there is knowledge'; display: flex; align-items: flex-end; justify-content: center; box-sizing: border-box; height: 150px; margin: 50px 0 0; padding: 0 0 2px;
-    border-bottom: 1px solid var(--fd-bronze-dim); color: var(--fd-bronze); font: 600 0.68rem/1 var(--font-title); letter-spacing: 0.4em; text-transform: uppercase; white-space: nowrap;
-    background: radial-gradient(46% 90% at 50% 100%, rgba(var(--fd-holo-rgb), 0.2), transparent 70%), var(--fd-foot) center bottom 19px / auto 118px no-repeat;
-    -webkit-mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
-  }
 
   /* ── The GM's archive ──────────────────────────────────────────────────
      A GM page is a long run of lists and tools, so each kind of thing has a
@@ -11809,8 +11801,12 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     html[data-skin="fad"] .sb-hilt-pic.fd-hilt { --hw: 52px; }
     html[data-skin="fad"] .step-header > .fd-hsaber { left: 2%; right: 2%; --w: min(var(--saber-w), 56px); }
     html[data-skin="fad"] .home-head > .fd-hsaber { left: 8%; right: 8%; }
-    html[data-skin="fad"] body.play-mode #step-content::after, html[data-skin="fad"] .home-inner::after { height: 130px; background-size: auto, auto 96px; letter-spacing: 0.3em; font-size: 0.62rem; }
-    html[data-skin="fad"] .home-inner::after { letter-spacing: 0.14em; white-space: normal; text-align: center; }
+    html[data-skin="fad"] body.play-mode #step-content::after, html[data-skin="fad"] .home-inner::after { height: 218px; padding-bottom: 9px; letter-spacing: 0.3em; text-indent: 0.3em; font-size: 0.64rem; }
+    html[data-skin="fad"] .home-inner::after { padding: 0 4px 10px; letter-spacing: 0.02em; text-indent: 0; font-size: 0.6rem; }
+    /* Home: the emblem and the app's name at the left, clear of the buttons. */
+    html[data-skin="fad"] body.home-open #site-header .header-inner { grid-column: 1 / -1; justify-content: start; padding-right: 92px; }
+    html[data-skin="fad"] body.home-open #site-header .header-inner::before { grid-row: 1; }
+    html[data-skin="fad"] body.home-open .site-title { letter-spacing: 0.1em; }
     html[data-skin="fad"] .home-continue { padding: 18px 96px 18px 20px; }
     html[data-skin="fad"] .home-continue em { right: 16px; width: 58px; height: 58px; margin-top: -29px; }
     html[data-skin="fad"] .home-continue b { font-size: 1.45rem; }
