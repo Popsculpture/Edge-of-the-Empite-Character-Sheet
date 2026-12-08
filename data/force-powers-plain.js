@@ -30,7 +30,7 @@
           'The power also works on solid ground: packed earth, stone or ice.',
           'Spend [FORCEPOINT][FORCEPOINT]: a patch of ground inside the area, up to 3 meters across, becomes impassable while the power lasts. You can do this again for another patch.',
           'Spend [FORCEPOINT][FORCEPOINT]: the air in a spot up to 3 meters across inside the area turns corrosive while the power lasts, with a rating equal to your Force rating. You can do this again for another spot.',
-          'Spend [FORCEPOINT][FORCEPOINT]: upgrade the difficulty of every check your opponents make inside the area once.',
+          'Spend [FORCEPOINT][FORCEPOINT]: upgrade the difficulty of every check your opponents make inside the area once. You can pay for this only once per check.',
         ],
         Range: RANGE2,
         Duration: 'After the power works, commit [FORCE] to keep the effect going for as long as you stay in range of the area.',
@@ -40,7 +40,7 @@
     },
     fp_battle_meditation: {
       summary: 'Link your allies\' minds so they fight as one.',
-      base: 'Spend [FORCEPOINT]: choose engaged allies, up to your Presence. Each adds one automatic [SUCCESS] to every check until the end of your next turn. If you used any dark side pips, each of them has Willpower 1 lower (minimum 1) for the rest of the encounter.',
+      base: 'Spend [FORCEPOINT]: choose engaged allies, up to your Presence (you are not one of them). Each adds one automatic [SUCCESS] to every check until the end of your next turn. If you used any dark side pips, each of them has Willpower 1 lower (minimum 1) for the rest of the encounter.',
       up: {
         Magnitude: 'Spend [FORCEPOINT]: affect more allies, as many again as your Presence for each Magnitude upgrade you own.',
         Range: RANGE,
@@ -70,7 +70,7 @@
     },
     fp_conjure: {
       summary: 'Call a weapon or a tool out of thin air.',
-      base: 'Spend [FORCEPOINT]: a spectral Brawl or Melee weapon appears near you (within short range by the write-up, within reach by the tree). It has Damage +3, Critical 3, Range Engaged and Cortosis, and works like a normal weapon. It vanishes at the end of your next turn, or at once if it goes beyond short range of you. If the GM agrees, you can make a simple low-tech tool or item of encumbrance 1 or less instead.',
+      base: 'Spend [FORCEPOINT]: a spectral Brawl or Melee weapon appears within engaged range of you. It has Damage +3, Critical 3, Range Engaged and Cortosis, and works like a normal weapon. It vanishes at the end of your next turn, or at once if it goes beyond short range of you. If the GM agrees, you can make a simple low-tech tool or item of encumbrance 1 or less instead.',
       up: {
         Duration: 'After the power works, commit [FORCE]: one conjured item for each Duration upgrade you own stays in existence for as long as it remains within short range of you. Any that goes further vanishes.',
         Number: 'Spend [FORCEPOINT][FORCEPOINT]: create one more identical copy for each Number upgrade you own.',
@@ -80,7 +80,7 @@
           'Spend [FORCEPOINT]: one conjured weapon gains Burn 3, Pierce 3 or Vicious 3. You can do this again for a different one of these qualities, but not the same one twice.',
         ],
         Range: 'Spend [FORCEPOINT]: conjure and keep the item one range band further away, out to extreme.',
-        Mastery: 'Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: conjure a creature of silhouette 1 or smaller instead of an item, using the profile of a minion of your choice. It obeys you until the end of your next turn; spend a maneuver to have it take an action and a maneuver. If you have a corpse of silhouette 1 or smaller, you can animate it instead with its own profile, but you gain 7 Conflict (the tree box says it then lasts the whole encounter, the full text says until the end of your next turn).',
+        Mastery: 'Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: conjure a creature of silhouette 1 or smaller instead of an item, using the profile of a minion of your choice. It obeys you until the end of your next turn; spend a maneuver to have it take an action and a maneuver. If you have a corpse of silhouette 1 or smaller, you can animate it instead with its own profile, and it then lasts until the end of the encounter, but you gain 7 Conflict.',
       },
     },
     fp_ebb_flow: {
@@ -88,9 +88,9 @@
       base: 'Roll this together with any skill check, choosing Ebb or Flow. Ebb: spend [FORCEPOINT] to suffer 1 strain and deal 1 strain to everyone else engaged with you. Flow: spend [FORCEPOINT] to recover 1 strain. Either can be done only once per check.',
       up: {
         Magnitude: 'Spend [FORCEPOINT]: leave out one target for each Magnitude upgrade you own, so your friends are spared.',
-        Range: 'Spend [FORCEPOINT][FORCEPOINT]: affect everyone within short range, not only those engaged with you.',
+        Range: 'Spend [FORCEPOINT][FORCEPOINT]: affect everyone within short range, not only those engaged with you. This widens the strain only: the Threat and Failure upgrades still reach engaged opponents.',
         Strength: [
-          'Spend [FORCEPOINT]: the strain dealt or recovered goes up by 1.',
+          'Spend [FORCEPOINT]: the strain dealt or recovered goes up by 1. The strain you suffer yourself from Ebb stays at 1.',
           'Spend [FORCEPOINT]: the [THREAT] or [ADVANTAGE] added by the upgrade before this one goes up by 1.',
           'Spend [FORCEPOINT]: the [SUCCESS] or [FAILURE] added by the upgrade before this one goes up by 1.',
         ],
@@ -101,7 +101,7 @@
           'Commit [FORCE] for the rest of the encounter: roll a Force die with every skill check. Each pip, light or dark, adds [SUCCESS] or [ADVANTAGE]. Each dark pip also costs you 1 strain and 1 Conflict.',
         ],
         // Printed as Control on the tree; the write-up and the community read it as Mastery.
-        Mastery: 'Once per session. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character\'s next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check.',
+        Mastery: 'Once per session for each side. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character\'s next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check.',
       },
     },
     fp_endure: {
@@ -109,7 +109,7 @@
       base: 'When you suffer a Critical Injury of Easy ([DIFFICULTY]) severity, you can commit [FORCE] at once, even out of turn, to ignore it: it has no effect and does not add +10 to later injury rolls. When you take the die back, the injury hits you in full, unless it has been treated.',
       up: {
         Strength: [
-          'Endure works on injuries one severity step worse for each Strength upgrade you own.',
+          'Endure works on injuries one severity step worse for each Strength upgrade you own. The Dead result box is not one of these steps.',
           'Endure can also hold off a Dead result, but only until the end of the encounter or until you take the die back. A Dead result can\'t be treated or healed.',
         ],
         Control: 'Commit one more [FORCE] to ignore one more Critical Injury, once for each Control upgrade you own.',
@@ -131,8 +131,8 @@
           'Enhance also works with Brawl checks.',
           'Force Leap can go straight up as well as across.',
           'Enhance also works with Piloting (Space) checks.',
-          'Commit [FORCE]: your Brawn is 1 higher (up to 6) for as long as you hold it.',
-          'Commit [FORCE]: your Agility is 1 higher (up to 6) for as long as you hold it.',
+          'Commit [FORCE]: your Brawn is 1 higher (up to 6) for as long as you hold it. It adds to other bonuses, but not to itself.',
+          'Commit [FORCE]: your Agility is 1 higher (up to 6) for as long as you hold it. It adds to other bonuses, but not to itself.',
           'Force Leap takes a maneuver instead of an action.',
         ],
         Range: 'Spend [FORCEPOINT]: Force Leap reaches one range band further for each Range upgrade you own.',
@@ -147,7 +147,7 @@
           'Spend [FORCEPOINT]: see through one object within medium range.',
           'Spend [FORCEPOINT]: make out fine detail on one object within medium range.',
           'Roll this together with a Vigilance or Perception check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] to it.',
-          'After the power works, commit [FORCE]: you gain 1 rank in Perception (to a maximum of 5) for as long as you hold the die.',
+          'After the power works, commit [FORCE]: you gain 1 rank in Perception (to a maximum of 5) for as long as you hold the die. It adds to other bonuses, but not to itself.',
           'Spend [FORCEPOINT][FORCEPOINT]: see in every direction at once.',
         ],
         Duration: 'Spend [FORCEPOINT]: the sight lasts one more round (or minute) for each Duration upgrade you own.',
@@ -165,7 +165,7 @@
           'When rolled with initiative, spend [FORCEPOINT]: everyone affected takes one free maneuver before the first round starts.',
         ],
         Strength: 'Spend [FORCEPOINT]: pick out one specific detail for each Strength upgrade you own.',
-        Magnitude: 'Spend [FORCEPOINT]: share the benefit with one engaged ally for each Magnitude upgrade you own.',
+        Magnitude: 'Spend [FORCEPOINT]: share the benefit with one engaged ally for each Magnitude upgrade you own. They get everything it gives you, the vision included.',
         Range: 'Spend [FORCEPOINT]: reach allies one range band further away for each Range upgrade you own.',
         Duration: 'Spend [FORCEPOINT]: see one more day ahead for each Duration upgrade you own.',
       },
@@ -188,7 +188,7 @@
     },
     fp_imbue: {
       summary: 'Lend an ally your strength for a moment.',
-      base: 'Spend [FORCEPOINT][FORCEPOINT]: raise one characteristic of another engaged character by 1 (up to 6) until the end of your next turn. Once per character per encounter. If you used dark side pips, raise a second characteristic too, but you and the target each suffer 3 strain.',
+      base: 'Spend [FORCEPOINT][FORCEPOINT]: raise one characteristic of another engaged character by 1 (up to 6) until the end of your next turn. One character per check, and each character once per encounter. If you used dark side pips, raise a second characteristic too, but you and the target each suffer 3 strain.',
       up: {
         Strength: 'With no dark side pips: Critical Injuries the target suffers or deals roll 10 lower for each Strength upgrade you own. With no light side pips: they roll 10 higher instead.',
         Control: 'Spend [FORCEPOINT]: while the boost lasts, the target counts as having your ranks in one skill that uses the characteristic you raised.',
@@ -250,7 +250,7 @@
     },
     fp_move: {
       summary: 'Lift, push and throw things without touching them.',
-      base: 'Spend [FORCEPOINT]: move one object of silhouette 0 (something a person could carry) that is within short range to anywhere within the power\'s range. The range starts at short.',
+      base: 'Spend [FORCEPOINT]: move one object of silhouette 0 (something a person could carry) that is within short range to anywhere within the power\'s range. The range starts at short. This can be done once per check; Magnitude moves more.',
       up: {
         Magnitude: 'Spend [FORCEPOINT]: move one more object for each Magnitude upgrade you own.',
         Strength: 'Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own.',
