@@ -4,22 +4,9 @@ const Wizard = (() => {
   // ── Themes ────────────────────────────────────────────────────────────────
   const THEMES = {
     crawl:    { title:'Opening Crawl', sub:'(Default)',               bg:'#080b12', surface:'#111724', surface2:'#192030', border:'#263348', text:'#d8e4f0', muted:'#6a80a0', accent:'#ffe81f', accentBg:'rgba(255,232,31,0.08)',   accentBorder:'rgba(255,232,31,0.4)'   },
-    phantom:  { title:'Episode I',     sub:'The Phantom Menace',      bg:'#060201', surface:'#1a0e09', surface2:'#271510', border:'#4a2318', text:'#E0BEA4', muted:'#7C5341', accent:'#E2422D', accentBg:'rgba(226,66,45,0.08)',    accentBorder:'rgba(226,66,45,0.4)'    },
-    clones:   { title:'Episode II',    sub:'Attack of the Clones',    bg:'#0d0812', surface:'#1a1030', surface2:'#251848', border:'#133054', text:'#F9D98C', muted:'#5C85B3', accent:'#AD73B1', accentBg:'rgba(173,115,177,0.08)', accentBorder:'rgba(173,115,177,0.4)'  },
-    sith:     { title:'Episode III',   sub:'Revenge of the Sith',     bg:'#0c0503', surface:'#1c0d06', surface2:'#2c1508', border:'#4E200E', text:'#D5BD85', muted:'#A4A27E', accent:'#F3934C', accentBg:'rgba(243,147,76,0.08)',  accentBorder:'rgba(243,147,76,0.4)'   },
-    newhope:  { title:'Episode IV',    sub:'A New Hope',              bg:'#080810', surface:'#0e1020', surface2:'#151828', border:'#213165', text:'#ECE8D6', muted:'#1F72B8', accent:'#B99D31', accentBg:'rgba(185,157,49,0.08)',  accentBorder:'rgba(185,157,49,0.4)'   },
-    empire:   { title:'Episode V',     sub:'The Empire Strikes Back', bg:'#0d1015', surface:'#171f28', surface2:'#202c38', border:'#495363', text:'#D9D2C9', muted:'#715A62', accent:'#F49D67', accentBg:'rgba(244,157,103,0.08)', accentBorder:'rgba(244,157,103,0.4)'  },
-    jedi:     { title:'Episode VI',    sub:'Return of the Jedi',      bg:'#0c0e0b', surface:'#141e10', surface2:'#1c2c18', border:'#364A5C', text:'#DDD7D8', muted:'#418A45', accent:'#80B972', accentBg:'rgba(128,185,114,0.08)', accentBorder:'rgba(128,185,114,0.4)'  },
-    force:    { title:'The Force Awakens', sub:'Episode VII',         bg:'#020202', surface:'#0e0808', surface2:'#180e0e', border:'#2d1010', text:'#EBE6E9', muted:'#ABA49E', accent:'#CC463C', accentBg:'rgba(204,70,60,0.08)',   accentBorder:'rgba(204,70,60,0.4)'    },
-    lastjedi: { title:'The Last Jedi', sub:'Episode VIII',            bg:'#050405', surface:'#130808', surface2:'#1f0f0f', border:'#761F14', text:'#FFFFFF', muted:'#79808C', accent:'#C03927', accentBg:'rgba(192,57,39,0.08)',   accentBorder:'rgba(192,57,39,0.4)'    },
-    rogueone: { title:'Rogue One',     sub:'A Star Wars Story',       bg:'#0c1215', surface:'#141e25', surface2:'#1c2c35', border:'#2C4E61', text:'#DFDDD4', muted:'#73A9C7', accent:'#5FC2EC', accentBg:'rgba(95,194,236,0.12)',  accentBorder:'rgba(95,194,236,0.5)'   },
-    solo:     { title:'Solo',          sub:'A Star Wars Story',       bg:'#0d0810', surface:'#180e20', surface2:'#221530', border:'#3d1a50', text:'#EFD34B', muted:'#DF7DAF', accent:'#783891', accentBg:'rgba(120,56,145,0.08)',  accentBorder:'rgba(120,56,145,0.4)'   },
     // Faction skins. Beyond colours, `skin` switches on a look of its own
     // (panel shapes, title markers, typeface, backdrop): it becomes
     // data-skin on <html>, and style.css does the rest ("Faction skins").
-    skinFringe: { skin:'fringe',   title:'The Fringe',      sub:'Worn amber terminal',    bg:'#0a0805', surface:'#14100a', surface2:'#1d170d', border:'#5a4520', text:'#ecd29a', muted:'#a08552', accent:'#ffb300', accentBg:'rgba(255,179,0,0.09)',  accentBorder:'rgba(255,179,0,0.45)'  },
-    skinRebel:  { skin:'rebel',    title:'Rebel Alliance',  sub:'Clean orange and white', bg:'#0d1014', surface:'#161b22', surface2:'#1f262f', border:'#55606c', text:'#f4f1ea', muted:'#9aa7b5', accent:'#ff7f1e', accentBg:'rgba(255,127,30,0.10)', accentBorder:'rgba(255,127,30,0.5)'  },
-    skinJedi:   { skin:'jedi',     title:'Jedi Order',      sub:'Calm holocron blue',     bg:'#070a14', surface:'#0e1424', surface2:'#151d33', border:'#2f4270', text:'#e8e6dc', muted:'#8795b8', accent:'#d9b25a', accentBg:'rgba(217,178,90,0.10)', accentBorder:'rgba(217,178,90,0.45)' },
     // The Edge of the Empire skin: the hunter's ship. Warm soot and matte
     // plates, flat blocks of mustard, brick and teal cut on the slant, beskar
     // bars for the characteristics and a bounty puck in the top bar
@@ -64,7 +51,9 @@ const Wizard = (() => {
   // theme that means right now.
   function getThemePref() {
     const v = localStorage.getItem('sw_theme') || 'crawl';
-    return v === 'skinEmpire' ? 'skinFirstOrder' : v;   // the retired Galactic Empire skin
+    if (v === 'skinEmpire') return 'skinFirstOrder';   // the retired Galactic Empire skin
+    // A saved theme that has since been removed opens as the default.
+    return v === 'auto' || THEMES[v] ? v : 'crawl';
   }
   function resolveTheme(pref) {
     if (pref !== 'auto') return THEMES[pref] ? pref : 'crawl';

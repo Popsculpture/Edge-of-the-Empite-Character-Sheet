@@ -4658,80 +4658,10 @@ html.vp-xnarrow {
 /* The hologram treatment lives in css/hologram.css, a stylesheet of its own,
    so Settings > Effects can switch it off by disabling that one sheet. */
 
-/* ── Faction skins ──────────────────────────────────────────────────────────
-   A skin is a colour theme (see THEMES in wizard.js) that also sets
-   data-skin on <html>, which switches on a look of its own here. Each one
-   re-tunes the same handful of things: the corner cuts and rounding of the
-   three shape tiers (--panel-cut, --card-cut, --panel-radius, --card-radius,
-   --ctl-radius), the display typeface, the marker in front of panel titles,
-   the panel frame, and the page backdrop. Holograms stay blue in every skin.
-     fringe    worn amber terminal: deep cuts, monospace, CRT scanlines
-     rebel     clean orange and white: soft corners, orange top rule, hazard tab
-     jedi      calm holocron: rounded, serif, gold hairline, blue glow
-   The Edge of the Empire skin (eote) has a section of its own at the end of
-   the file, as do the newer full skins after it (aor, fad, firstorder). */
-@media screen {
-
-  /* The Fringe ------------------------------------------------------------ */
-  html[data-skin="fringe"] {
-    --panel-cut: 22px; --card-cut: 12px;
-    --font-display: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
-  }
-  html[data-skin="fringe"] body { background-image: radial-gradient(ellipse at 50% 0%, rgba(255, 179, 0, 0.08), transparent 60%); background-attachment: fixed; }
-  /* The whole screen is an old tube: fine dark scanlines and dim corners. */
-  html[data-skin="fringe"] body::after {
-    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2000;
-    background:
-      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.17) 0, rgba(0, 0, 0, 0.17) 1px, transparent 1px, transparent 3px),
-      radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.42));
-  }
-  html[data-skin="fringe"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { box-shadow: inset 0 2px 0 rgba(255, 179, 0, 0.16); }
-  html[data-skin="fringe"] :is(h2, h3, .sheet-panel-title, .strip-cell-char, .derived-cell-val, .talent-name, .mnav-name) { text-shadow: 0 0 8px rgba(255, 179, 0, 0.32); }
-  html[data-skin="fringe"] .sheet-panel-title { letter-spacing: 0.1em; }
-  html[data-skin="fringe"] .sheet-panel-title::before {
-    content: '>'; width: auto; height: auto; background: none; clip-path: none;
-    color: var(--accent); font-weight: 700; margin-right: 8px;
-  }
-  html[data-skin="fringe"] .sheet-panel-title[data-aure]::after { padding-left: 17px; }
-  /* A terminal cursor blinks after each page heading. */
-  html[data-skin="fringe"] .step-header h2::after { content: '_'; margin-left: 3px; color: var(--accent); animation: skin-cursor 1.1s steps(1) infinite; }
-  @keyframes skin-cursor { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { html[data-skin="fringe"] .step-header h2::after { animation: none; } }
-  /* The cursor follows the title; the fold chevron comes after it. */
-  html[data-skin="fringe"] .step-header h2:has(.hdr-chev) { display: flex; align-items: center; }
-  html[data-skin="fringe"] .step-header h2 .hdr-chev { order: 1; margin-left: 8px; }
-
-  /* Rebel Alliance -------------------------------------------------------- */
-  html[data-skin="rebel"] {
-    --panel-cut: 0px; --card-cut: 0px;
-    --panel-radius: 5px; --card-radius: 4px; --ctl-radius: 4px; --radius: 4px;
-  }
-  html[data-skin="rebel"] body { background-image: linear-gradient(180deg, rgba(255, 127, 30, 0.06), transparent 240px); }
-  html[data-skin="rebel"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { border-color: rgba(244, 241, 234, 0.34); border-top: 3px solid var(--accent); }
-  html[data-skin="rebel"] :is(.talent-card, .wpn-card, .fp-card, .fp-up, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: rgba(244, 241, 234, 0.22); }
-  html[data-skin="rebel"] .sheet-panel-title { border-bottom-color: rgba(244, 241, 234, 0.3); }
-  /* Hazard stripes lead each panel title. */
-  html[data-skin="rebel"] .sheet-panel-title::before {
-    width: 24px; height: 10px; clip-path: none; margin-right: 10px;
-    background: repeating-linear-gradient(-45deg, var(--accent) 0, var(--accent) 4px, #f4f1ea 4px, #f4f1ea 8px);
-  }
-  html[data-skin="rebel"] .sheet-panel-title[data-aure]::after { padding-left: 34px; }
-
-  /* Jedi Order ------------------------------------------------------------ */
-  html[data-skin="jedi"] {
-    --panel-cut: 0px; --card-cut: 0px;
-    --panel-radius: 14px; --card-radius: 9px; --ctl-radius: 7px; --radius: 7px;
-    --font-display: Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
-  }
-  html[data-skin="jedi"] body { background-image: radial-gradient(ellipse at 50% -10%, rgba(80, 130, 255, 0.17), transparent 55%); background-attachment: fixed; }
-  /* A gold hairline along the top of each panel. */
-  html[data-skin="jedi"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { box-shadow: inset 0 1px 0 rgba(217, 178, 90, 0.5); }
-  html[data-skin="jedi"] .sheet-panel-title { font-weight: 400; letter-spacing: 0.22em; }
-  /* A kyber-crystal diamond leads each panel title. */
-  html[data-skin="jedi"] .sheet-panel-title::before { width: 10px; height: 10px; margin-right: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-  html[data-skin="jedi"] .sheet-panel-title[data-aure]::after { padding-left: 20px; }
-  html[data-skin="jedi"] :is(h1, h2, h3) { font-weight: 400; letter-spacing: 0.04em; }
-}
+/* ── Faction skins ──
+   A skin is a theme (see THEMES in wizard.js) that also sets data-skin on
+   <html>. Each skin (eote, aor, fad, nar, firstorder) has a section of its
+   own at the end of the file. */
 
 /* ── Dice drama ─────────────────────────────────────────────────────────────
    A roll plays out instead of just appearing (dice.js sets the timing):
@@ -4864,8 +4794,6 @@ html.vp-xnarrow {
       467px 467px,
       100% 100%;
   }
-  html[data-skin="fringe"] body::before { opacity: 0.4; }
-  html[data-skin="rebel"] body::before { opacity: 0.7; }
 
   .hyper-streak {
     position: fixed; inset: -25%; z-index: 58; pointer-events: none; mix-blend-mode: screen;
@@ -6588,9 +6516,7 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
 
 /* ── Faction skins: the newer screens ─────────────────────────────────────
    Pop-ups, the details sheet and the boxes added after the skins were drawn
-   take the same three shape tiers, so a rounded skin (Rebel, Jedi) rounds
-   them too. The Fringe keeps its square corners here, since a cut corner
-   would clip a scrolling pop-up. */
+   take the same three shape tiers, so a rounded skin rounds them too. */
 @media screen {
   /* Tier 1: pop-ups. The details sheet rises from the bottom edge, so only
      its top corners round. */
@@ -6603,14 +6529,6 @@ html.vp-mobile .bounty-face { width: 46px; height: 46px; }
   /* Tier 3: small parts. */
   :is(.lg-bar, .moral-bar, .bounty-face, .place-chip, .aure-key) { border-radius: var(--ctl-radius, 2px); }
   .lg-bar { overflow: hidden; }
-
-  /* Each skin's panel mark, on the pop-ups too. */
-  html[data-skin="fringe"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: var(--accent); }
-  html[data-skin="rebel"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: rgba(244, 241, 234, 0.34); border-top: 3px solid var(--accent); }
-  html[data-skin="jedi"] :is(.rule-pop, .ledger-pop, .dsheet) { border-top-color: rgba(217, 178, 90, 0.7); }
-  /* The Rebel hazard stripe and the Jedi crystal lead the posting, as they lead a panel title. */
-  html[data-skin="rebel"] .bounty { border-left-width: 4px; }
-  html[data-skin="jedi"] :is(.bounty-kicker, .jp-kicker) { letter-spacing: 0.26em; font-weight: 400; }
 }
 
 /* ── The odds (dice.js renderOdds) ───────────────────────────────────────── */
