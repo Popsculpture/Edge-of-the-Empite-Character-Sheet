@@ -11380,6 +11380,17 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .contacts-add-btn { border: 1px solid var(--fd-bronze-dim); border-radius: 0; background: transparent; color: var(--fd-gilt); font-family: var(--font-display); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
   html[data-skin="fad"] .contacts-add-btn:hover { border-color: var(--fd-holo); color: #fff; background: color-mix(in srgb, var(--fd-holo) 20%, var(--fd-panel)); }
 
+  /* Phones: the crest goes behind the character's name, species and
+     specialization, centred and faint, and the words keep a dark edge so they
+     read over it. The home screen keeps the crest beside the app's name. */
+  html.vp-mobile[data-skin="fad"] body:not(.home-open) #site-header .header-inner { position: relative; isolation: isolate; display: block; text-align: center; }
+  html.vp-mobile[data-skin="fad"] body:not(.home-open) #site-header .header-inner::before {
+    position: absolute; z-index: -1; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%, -50%);
+    opacity: 0.34; filter: none;
+  }
+  html.vp-mobile[data-skin="fad"] body:not(.home-open) #site-header .header-inner > * { text-shadow: 0 0 3px var(--fd-night), 0 0 8px var(--fd-night), 0 1px 2px var(--fd-night); }
+  html.vp-mobile[data-skin="fad"] body:not(.home-open) #site-header :is(.site-subtitle, .site-specs) { color: color-mix(in srgb, var(--fd-ivory) 55%, var(--fd-muted)); }
+
   /* A paragon of the light: the crest and the six faces stand in a white
      halo, and the word under the name is written in gold. */
   html[data-skin="fad"][data-fd-side="light"] #site-header .header-inner::before { filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.85)) drop-shadow(0 0 18px var(--fd-holo)); }
@@ -12664,6 +12675,12 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   .theme-swatch[data-theme="skinAor"] .theme-swatch-colors::after {
     content: ''; position: absolute; left: 10px; top: 50%; width: 26px; height: 26px; margin-top: -13px; pointer-events: none;
     background: url("../icons/aor-emblem.svg") center / contain no-repeat;
+  }
+  /* Force and Destiny's swatch carries the owner's Jedi Order emblem. */
+  .theme-swatch[data-theme="skinFad"] .theme-swatch-colors { position: relative; }
+  .theme-swatch[data-theme="skinFad"] .theme-swatch-colors::after {
+    content: ''; position: absolute; left: 8px; top: 50%; width: 32px; height: 32px; margin-top: -16px; pointer-events: none;
+    background: url("../icons/fd-jedi.svg") center / contain no-repeat;
   }
   /* Edge of the Empire's swatch carries the owner's emblem in amber. */
   .theme-swatch[data-theme="skinEote"] .theme-swatch-colors { position: relative; }
