@@ -3,7 +3,10 @@
 const Wizard = (() => {
   // ── Themes ────────────────────────────────────────────────────────────────
   const THEMES = {
-    crawl:    { title:'Opening Crawl', sub:'(Default)',               bg:'#080b12', surface:'#111724', surface2:'#192030', border:'#263348', text:'#d8e4f0', muted:'#6a80a0', accent:'#ffe81f', accentBg:'rgba(255,232,31,0.08)',   accentBorder:'rgba(255,232,31,0.4)'   },
+    // The default: the first ten seconds of a film. Black space, gold
+    // lettering, no boxes, a planet's rim at the foot (style.css "Opening
+    // Crawl skin"). The character's own crawl plays when opened from Home.
+    crawl:    { skin:'crawl', title:'Opening Crawl', sub:'The title card', bg:'#000000', surface:'#070B12', surface2:'#0B111B', border:'#3B361C', text:'#DCEBF5', muted:'#8FA6BA', accent:'#FFD93B', accentBg:'rgba(255,217,59,0.10)', accentBorder:'rgba(255,217,59,0.45)' },
     // Faction skins. Beyond colours, `skin` switches on a look of its own
     // (panel shapes, title markers, typeface, backdrop): it becomes
     // data-skin on <html>, and style.css does the rest ("Faction skins").
@@ -140,6 +143,7 @@ const Wizard = (() => {
     skyanim: { key: 'sw_fx_skyanim', label: 'Animated background', note: 'The Nar Shaddaa skyline comes alive: ships cross, signs flicker and beacons blink. Off shows the skyline standing still, with no traffic', offByDefault: true },
     rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline', offByDefault: true },
     dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you, or drop it on the X to put it away', offByDefault: true },
+    crawlopen: { key: 'sw_fx_crawlopen', label: 'Crawl on opening', note: 'Your character’s opening crawl plays when you open them from Home, once each visit' },
     swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab', offByDefault: true },
   };
   function fxOn(name) {
@@ -1519,6 +1523,7 @@ const Wizard = (() => {
     // only while that skin is on.
     const narRows = THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden';
     const arRows = THEMES[resolveTheme(current)].skin === 'aor' ? '' : ' hidden';
+    const crawlRows = THEMES[resolveTheme(current)].skin === 'crawl' ? '' : ' hidden';
     const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
           <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
             <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
@@ -1573,6 +1578,7 @@ const Wizard = (() => {
           </div>
           ${fxRow('dice')}
           ${fxRow('swipe')}
+          ${fxRow('crawlopen', null, ` data-crawl-row${crawlRows}`)}
           ${fxRow('skyanim', null, ` data-nar-row${narRows}`)}
           ${fxRow('rain', null, ` data-nar-row${narRows}`)}
           <div class="fx-row" data-nar-row${narRows}>
@@ -1613,10 +1619,6 @@ const Wizard = (() => {
             <div class="settings-section-label">${SQUAD_NAME}</div>
             <div class="view-toggle-note">${SQUAD_NOTE}</div>
             ${squadPickHtml()}
-          </div>
-          <div class="settings-section-label">Color theme</div>
-          <div class="theme-swatches">
-            ${themeEntries.filter(([, t]) => !t.skin).map(([key, t]) => swatch(key, t)).join('')}
           </div>
         </section>
 
@@ -1661,6 +1663,8 @@ const Wizard = (() => {
         modal.querySelectorAll('[data-ar-row]').forEach(el => { el.hidden = !aor; });
         const fad = THEMES[resolveTheme(sw.dataset.theme)].skin === 'fad';
         modal.querySelectorAll('[data-fd-row]').forEach(el => { el.hidden = !fad; });
+        const crawl = THEMES[resolveTheme(sw.dataset.theme)].skin === 'crawl';
+        modal.querySelectorAll('[data-crawl-row]').forEach(el => { el.hidden = !crawl; });
       }
       const mo = e.target.closest('[data-morality-on]');
       if (mo) {
@@ -2861,7 +2865,21 @@ const Wizard = (() => {
     //    long list does not queue up a second of delays.
     const vh = window.innerHeight;
     let i = 0, below = 0;
-    for (const el of root.querySelectorAll(READOUT_SEL)) {
+    // The Opening Crawl skin brings the whole page up from the distance
+    // instead of powering its blocks on one by one.
+    const tilt = document.documentElement.dataset.skin === 'crawl';
+    if (tilt) {
+      root.classList.remove('crawl-arrive');
+      void root.offsetWidth;
+      root.classList.add('crawl-arrive');
+      const landed = e => {
+        if (e.target !== root) return;
+        root.removeEventListener('animationend', landed);
+        root.classList.remove('crawl-arrive');
+      };
+      root.addEventListener('animationend', landed);
+    }
+    for (const el of tilt ? [] : root.querySelectorAll(READOUT_SEL)) {
       if (i >= 28 || below >= 12) break;
       if (el.parentElement.closest(READOUT_SEL)) continue;
       const r = el.getBoundingClientRect();
@@ -2879,10 +2897,12 @@ const Wizard = (() => {
     }
     // 2. One scanline sweep down the page.
     for (const old of document.querySelectorAll('.readout-scan')) old.remove();
-    const scan = document.createElement('div');
-    scan.className = 'readout-scan';
-    scan.addEventListener('animationend', () => scan.remove());
-    document.body.appendChild(scan);
+    if (!tilt) {
+      const scan = document.createElement('div');
+      scan.className = 'readout-scan';
+      scan.addEventListener('animationend', () => scan.remove());
+      document.body.appendChild(scan);
+    }
     //    ...and a hyperspace jump: star streaks rush outward from the middle
     //    of the screen for half a second (see .hyper-streak in style.css).
     //    It has its own switch in Settings > Effects.
@@ -3276,6 +3296,12 @@ const Wizard = (() => {
         specsLine.textContent = '';
       }
     }
+    // The Opening Crawl skin prints the episode over the character's name.
+    const headText = $('#site-header .header-inner');
+    if (headText) {
+      if (inPlay && !_home) headText.dataset.ep = 'Episode ' + Sheet.crawlContent(state).episode;
+      else delete headText.dataset.ep;
+    }
     syncTopPortrait(inPlay && !_home);
     syncAlerts(inPlay && !_home);
     syncHeld(inPlay && !_home);
@@ -3389,11 +3415,24 @@ const Wizard = (() => {
     if (MODES.includes(saved) && (saved === 'gm' || characterStarted(state))) return saved;
     return characterStarted(state) ? (creationBlocked() ? 'creation' : 'play') : null;
   }
+  // Under the Opening Crawl skin a finished character's crawl plays when they
+  // are opened from Home, once each visit.
+  const CRAWL_SEEN_KEY = 'sw_crawl_seen';
+  function crawlOnOpen() {
+    if (document.documentElement.dataset.skin !== 'crawl' || !fxOn('crawlopen')) return;
+    if (_home || getPlayMode() !== 'play') return;
+    let seen = [];
+    try { seen = JSON.parse(sessionStorage.getItem(CRAWL_SEEN_KEY)) || []; } catch (e) { /* start afresh */ }
+    if (seen.includes(state.id)) return;
+    sessionStorage.setItem(CRAWL_SEEN_KEY, JSON.stringify([...seen, state.id]));
+    playCrawl(Sheet.crawlContent(state));
+  }
   // Open a saved character: in Play if it is finished, else back in Creation.
   function openCharacter(id) {
     const open = () => {
       if (id !== state.id) loadFromRoster(id);
       enterCharacter();
+      crawlOnOpen();
     };
     // The working character only lives in the autosave until it is saved to
     // the roster, so loading over it gets the same warning Settings gives.
@@ -3408,6 +3447,7 @@ const Wizard = (() => {
     if (act === 'continue') {
       if (canResume()) setHome(false);
       else enterCharacter();   // no usable saved mode: go where the character belongs
+      crawlOnOpen();
     }
     else if (act === 'gm') setPlayMode('gm');
     else if (act === 'join') openTablePanel();
