@@ -5288,7 +5288,9 @@ html[data-blade-fx="flow"] .saber[aria-checked="true"] .db-body { fill-opacity: 
 html[data-blade-fx="sputter"] .saber[aria-checked="true"] .saber-beam { animation: sb-sputter 3.2s linear calc(var(--d, 0) * -3.2s) infinite; }
 /* The two earned effects. Each draws two flecked layers round the blade, half
    a cycle apart: Devour pulls them into a black core, Radiance lets them rise. */
-html[data-blade-fx="devour"] .saber[aria-checked="true"] .saber-blade .saber-beam { background: linear-gradient(var(--dir), var(--kp), #050002 24%, #050002 76%, var(--kp)); }
+/* The black core stays while the blade retracts, or it would flash to its
+   crystal's colour. The flat blade draws its own body, so it goes without. */
+html[data-blade-fx="devour"] .saber:not(.saber-dark) .saber-blade .saber-beam { background: linear-gradient(var(--dir), var(--kp), #050002 24%, #050002 76%, var(--kp)); }
 html[data-blade-fx="devour"] .saber[aria-checked="true"] .saber-blade .saber-beam::before,
 html[data-blade-fx="devour"] .saber[aria-checked="true"] .saber-blade .saber-beam::after,
 html[data-blade-fx="radiance"] .saber[aria-checked="true"] .saber-blade .saber-beam::before,
