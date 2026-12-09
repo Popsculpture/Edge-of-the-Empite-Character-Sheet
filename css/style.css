@@ -7882,13 +7882,6 @@ html.vp-mobile .jb-target-fields { grid-template-columns: minmax(0, 1fr); width:
 
 @media screen {
   body.create-mode #progress-track { display: none; }
-  body.create-mode #workbench {
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
-
   /* The step counter (narrow screens): tap it and the rail drops down. */
   body.create-mode #create-stepper {
     display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 12px;
@@ -9199,7 +9192,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   /* ── Creation ──────────────────────────────────────────────────────────
      The same ship, set out as a build bench: a manifest down the left, the
      draft on a plate at the right. Nothing is drawn behind loose text. */
-  html[data-skin="eote"] body.create-mode #workbench { background-image: none; }
   html[data-skin="eote"] body.create-mode::after { content: none; }
   html[data-skin="eote"] #create-rail { background: linear-gradient(90deg, #1D1915, #171411); border-right: 1px solid var(--eo-line); box-shadow: 2px 0 0 var(--eo-under), 12px 0 22px -14px rgba(0, 0, 0, 0.9); }
   html[data-skin="eote"] .rail-head { color: var(--eo-dim); letter-spacing: 0.2em; }
@@ -10378,7 +10370,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
      boxes down a clipboard on the left, the record so far is a card on the
      right. A card you can choose has its name on an ink bar; the one you
      chose turns flight orange and is ticked. */
-  html[data-skin="aor"] body.create-mode #workbench { background-image: none; }
   html[data-skin="aor"] #create-rail { background: var(--ar-card2); border-right: 1.5px solid var(--ar-ink); box-shadow: 3px 0 0 var(--ar-under); }
   html[data-skin="aor"] .rail-head { color: var(--ar-ink); font-family: var(--font-display); font-weight: 700; letter-spacing: 0.2em; }
   html[data-skin="aor"] .rail-step { color: var(--ar-ink2); border-left: 0; }
@@ -11604,7 +11595,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
      done, burning white where you stand, dark where you have not been. The
      choices are tablets; the one you chose is lit from within and its
      corners close into a full frame. */
-  html[data-skin="fad"] body.create-mode #workbench { background-image: none; }
   html[data-skin="fad"] #create-rail { background: var(--fd-well); border-right: 1px solid var(--fd-bronze-dim); }
   html[data-skin="fad"] .rail-head { color: var(--fd-bronze); font: 600 0.72rem/1.3 var(--font-title); letter-spacing: 0.22em; }
   html[data-skin="fad"] .rail-head-2 { border-top-color: var(--fd-hair); }
@@ -11921,15 +11911,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="nar"] .form-section-title.ns-in-end { border-bottom: 0; }
   /* Everything on a page shares the heading's edges. */
   html[data-skin="nar"] :is(.ref-root, .ref-search-row, .ledger) { max-width: none; }
-  /* The bench's drawing grid lies under the glass, not over it. */
-  html[data-skin="nar"] body.create-mode #workbench { position: relative; background-image: none; }
-  html[data-skin="nar"] body.create-mode #workbench::before {
-    content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in srgb, var(--border) 38%, transparent) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
   html[data-skin="nar"] .ns-plate-big {
     background:
       var(--ns-post) 4px 4px / 7px 7px no-repeat,
@@ -12289,256 +12270,325 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
 }
 
 /* ── First Order skin ───────────────────────────────────────────────────────
-   An official military command terminal (THEMES.skinFirstOrder in wizard.js
-   sets data-skin="firstorder"). Everything has an assigned place: a strict
-   grid, identical fitted plates, one alignment, and almost no decoration.
-   Roughly 80% black and graphite, 15% white and grey, 5% red:
-     Command Black  #101216  the page
-     Warship Graphite #23272D panels, cards, fields
-     Gunmetal Gray  #48515C  edges, dividers, things switched off
-     Officer Silver #AAB3BD  secondary text and labels
-     Armor White    #F0F2F4  text, headings, highlights (the app --accent)
-     Order Crimson  #C92C3A  the main action, selected markers, the insignia
+   Regime banners over a polished black deck (THEMES.skinFirstOrder in
+   wizard.js sets data-skin="firstorder"). Two voices share it. The big
+   moments speak as recruitment posters: Home is a red ray burst under the
+   emblem, headings are heavy block capitals, the header carries a crimson
+   pennant. The working panels are a warship's deck: black plates lit by a
+   white strip down their left edge, red title slabs cut on a slant, and the
+   characteristics as white armor tiles. Roughly 65% black, 15% white, 20% red:
+     Deck Black     #0C0E11  the page
+     Plate          #181B20  panels, cards, fields
+     Seam           #2C323A  edges and dividers
+     Officer Silver #A3ACB6  secondary text and labels
+     Armor White    #F1F3F5  text, highlights, light strips (the app --accent)
+     Order Crimson  #C1121F  banners, title slabs, actions, what is chosen
      Alert Scarlet  #FF6B75  warnings only, always with a warning mark
-   Crimson never carries small text: highlights read in white, and red marks
-   what is chosen or commanded. Panels are smooth graphite plates with
-   registration ticks at their corners and a module number stamped at the
-   foot; page headings carry a clearance line and the First Order
-   emblem (icons/fo-emblem*.svg, from the owner's own drawing). Motion is short and
-   exact. Holograms and lightsaber switches keep their own looks. Printing
-   gets a white sheet with crimson rules (see the end of this section). */
+   Crimson is a field for white lettering, never small text on black. The
+   emblem is the owner's own drawing (icons/fo-emblem.svg in crimson,
+   fo-emblem-black.svg for banners). Holograms and lightsaber switches keep
+   their own looks. Printing gets a white sheet (see the end of this section). */
 @media screen {
   html[data-skin="firstorder"] {
-    --fo-black: #101216; --fo-graphite: #23272D; --fo-plate: #1A1D22; --fo-gunmetal: #48515C;
-    --fo-silver: #AAB3BD; --fo-white: #F0F2F4; --fo-crimson: #C92C3A; --fo-scarlet: #FF6B75;
-    --fo-well: #0C0E11;                           /* the recess behind fields */
-    --fo-edge: rgba(72, 81, 92, 0.95);            /* plate edges */
-    --fo-tick: rgba(240, 242, 244, 0.62);         /* registration ticks */
+    --fo-black: #060708; --fo-deck: #0C0E11; --fo-plate: #14171B; --fo-plate2: #1B1F24; --fo-gunmetal: #2C323A;
+    --fo-silver: #A3ACB6; --fo-white: #F1F3F5; --fo-crimson: #C1121F; --fo-deep: #8E0B15; --fo-dark: #5E060D; --fo-scarlet: #FF6B75;
+    --fo-well: #08090B;                           /* the recess behind fields */
+    --fo-edge: #2C323A;                           /* plate edges */
+    --fo-strip: rgba(241, 243, 245, 0.5);         /* the glow off a light strip */
     --danger: var(--fo-scarlet);
     --success: #9CC8B4;                           /* a cold green: healing, things going well */
     --panel-cut: 0px; --card-cut: 0px;
     --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
-    --fo-command: 'Michroma', 'Segoe UI', system-ui, sans-serif;
+    --fo-command: 'Big Shoulders Display', 'Anton', Impact, 'Arial Narrow', sans-serif;
     --fo-mono: 'Share Tech Mono', ui-monospace, Consolas, 'Courier New', monospace;
     --fo-mark: url("../icons/fo-emblem.svg");
-    --fo-ghost: url("../icons/fo-emblem-ghost.svg");
-    scrollbar-color: #48515C #101216;
+    --fo-mark-black: url("../icons/fo-emblem-black.svg");
+    --fo-cloth: linear-gradient(180deg, var(--fo-crimson), var(--fo-deep));
+    scrollbar-color: #3A424C #060708;
   }
-  html[data-skin="firstorder"] ::selection { background: var(--fo-crimson); color: var(--fo-white); }
+  html[data-skin="firstorder"] ::selection { background: var(--fo-crimson); color: #fff; }
 
-  /* The page: broad black under stark white light from above, ruled by a
-     faint precision grid, with the insignia drawn large and faint at its
-     centre. The starfield is almost gone. */
+  /* The page: a black deck under one hard white light from above. The
+     starfield is almost gone. */
   html[data-skin="firstorder"] body {
-    counter-reset: fo-mod;
+    background-color: var(--fo-deck);
     background-image:
-      radial-gradient(ellipse 75% 38% at 50% -6%, rgba(240, 242, 244, 0.085), transparent 70%),
-      radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5)),
-      var(--fo-ghost),
-      linear-gradient(rgba(240, 242, 244, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(240, 242, 244, 0.035) 1px, transparent 1px),
-      linear-gradient(rgba(240, 242, 244, 0.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(240, 242, 244, 0.018) 1px, transparent 1px);
-    background-size: auto, auto, min(620px, 72vw) min(620px, 72vw), 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-    background-position: 0 0, 0 0, center 58%, center top, center top, center top, center top;
-    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat;
+      radial-gradient(ellipse 70% 36% at 50% -4%, rgba(241, 243, 245, 0.11), transparent 70%),
+      linear-gradient(180deg, #101317 0%, var(--fo-deck) 45%, #050607 100%);
     background-attachment: fixed;
   }
-  /* On a phone the insignia would sit behind the text: keep the grid. */
-  html.vp-mobile[data-skin="firstorder"] body { background-size: auto, auto, 0 0, 120px 120px, 120px 120px, 24px 24px, 24px 24px; }
-  html[data-skin="firstorder"] body::before { opacity: 0.08; }
-
-  /* The top bar: a black command strip, closed by a white hairline with a
-     crimson segment at its exact centre. */
-  html[data-skin="firstorder"] #site-header { background: #0A0B0E; border-bottom-color: #1C2025; }
-  html[data-skin="firstorder"] .site-title { font-family: var(--fo-command); font-weight: 400; font-size: 1rem; letter-spacing: 0.28em; color: var(--fo-white); }
-  html[data-skin="firstorder"] .site-title::before {
-    content: ''; display: inline-block; width: 1.15em; height: 1.15em; margin-right: 0.6em; vertical-align: -0.2em;
-    background: var(--fo-mark) center / contain no-repeat;
+  html[data-skin="firstorder"] body::before { opacity: 0.05; }
+  /* A wide screen has bare walls either side of the sheet: hang a banner on
+     each. They stay put while the sheet scrolls. */
+  @media (min-width: 1380px) {
+    html[data-skin="firstorder"]:not(.vp-mobile) body.play-mode:not(.home-open) {
+      background-image:
+        var(--fo-mark-black), var(--fo-mark-black),
+        linear-gradient(90deg, transparent 9px, rgba(0, 0, 0, 0.5) 9px 14px, transparent 14px 70px, rgba(0, 0, 0, 0.5) 70px 75px, transparent 75px),
+        linear-gradient(90deg, transparent 9px, rgba(0, 0, 0, 0.5) 9px 14px, transparent 14px 70px, rgba(0, 0, 0, 0.5) 70px 75px, transparent 75px),
+        linear-gradient(180deg, var(--fo-crimson), var(--fo-deep) 70%, var(--fo-dark)),
+        linear-gradient(180deg, var(--fo-crimson), var(--fo-deep) 70%, var(--fo-dark)),
+        radial-gradient(ellipse 70% 36% at 50% -4%, rgba(241, 243, 245, 0.11), transparent 70%),
+        linear-gradient(180deg, #101317 0%, var(--fo-deck) 45%, #050607 100%);
+      background-size: 48px 56px, 48px 56px, 84px 100%, 84px 100%, 84px 100%, 84px 100%, auto, auto;
+      background-position: left 18px top 196px, right 18px top 196px, left top, right top, left top, right top, 0 0, 0 0;
+      background-repeat: no-repeat;
+    }
   }
-  html[data-skin="firstorder"] :is(.site-subtitle, .site-specs) { font-family: var(--fo-mono); letter-spacing: 0.16em; color: var(--fo-silver); }
-  html[data-skin="firstorder"] #progress-track { background: #0E1013; border-bottom: 0; position: relative; }
-  html[data-skin="firstorder"] #progress-track::after {
-    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
-    background:
-      linear-gradient(var(--fo-crimson), var(--fo-crimson)) center / 96px 1px no-repeat,
-      linear-gradient(90deg, transparent, rgba(240, 242, 244, 0.32) 12%, rgba(240, 242, 244, 0.32) 88%, transparent);
+  /* Creation: a faint red ray burst in the top corner, fading into the deck. */
+  html[data-skin="firstorder"]:not(.vp-mobile) body.create-mode {
+    background-image:
+      radial-gradient(circle at 100% 0, transparent 0, var(--fo-deck) 560px),
+      repeating-conic-gradient(from 0deg at 100% 0, rgba(193, 18, 31, 0.26) 0 5.625deg, transparent 5.625deg 11.25deg),
+      linear-gradient(180deg, #101317 0%, var(--fo-deck) 45%, #050607 100%);
   }
 
-  /* Main tabs: small spaced capitals, all alike. The open one is white over
-     a crimson marker bar. */
-  html[data-skin="firstorder"] .progress-step { font-size: 0.6rem; letter-spacing: 0.14em; color: var(--fo-silver); border-bottom: 2px solid transparent; }
-  html[data-skin="firstorder"] .progress-step.active { color: var(--fo-white); border-bottom-color: var(--fo-crimson); background: linear-gradient(0deg, rgba(240, 242, 244, 0.07), transparent); }
-  html[data-skin="firstorder"] .progress-step.clickable:hover { color: var(--fo-white); border-bottom-color: var(--fo-gunmetal); }
-  html[data-skin="firstorder"] .progress-step.active.clickable:hover { border-bottom-color: var(--fo-crimson); }
-
-  /* Page headings: a classification line, the insignia and the title in
-     wide monumental capitals, then a rule that starts in crimson. The
-     classification line is decoration only: screen readers skip it. */
-  html[data-skin="firstorder"] .step-header { margin-bottom: 26px; }
-  html[data-skin="firstorder"] .step-header::before {
-    content: 'CLASSIFIED  //  CLEARANCE 3  //  ACCESS LOGGED' / ''; display: block; margin-bottom: 8px; white-space: pre;
-    font: 400 0.64rem/1 var(--fo-mono); letter-spacing: 0.22em; color: var(--fo-silver); opacity: 0.8;
-    overflow: hidden; text-overflow: ellipsis;
+  /* The top bar: black, closed by a lit white strip. A crimson pennant with
+     the emblem hangs from its left end, a little past the strip. */
+  html[data-skin="firstorder"] #site-header {
+    background: var(--fo-black); border-bottom: 2px solid var(--fo-white); z-index: 3;
+    box-shadow: 0 2px 16px rgba(241, 243, 245, 0.26);
   }
+  html[data-skin="firstorder"] #site-header::before {
+    content: ''; position: absolute; left: 20px; top: 0; width: 60px; height: calc(100% + 14px); pointer-events: none;
+    background: var(--fo-mark-black) center 42% / 34px 40px no-repeat, var(--fo-cloth);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+  }
+  html[data-skin="firstorder"] #site-header .header-inner { margin-left: 74px; }
+  html[data-skin="firstorder"] .site-title { font-family: var(--fo-command); font-weight: 900; font-size: 1.75rem; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fo-white); }
+  html[data-skin="firstorder"] :is(.site-subtitle, .site-specs) { font-family: var(--fo-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--fo-silver); }
+  html.vp-mobile[data-skin="firstorder"] #site-header::before { left: 10px; width: 44px; height: calc(100% + 5px); background-size: 26px 30px, auto; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%); }
+  html.vp-mobile[data-skin="firstorder"] #site-header .header-inner { margin-left: 50px; }
+  html.vp-mobile[data-skin="firstorder"] .site-title { font-size: 1.35rem; }
+
+  /* Main tabs: block capitals. The open one is a red slab cut on a slant. */
+  html[data-skin="firstorder"] #progress-track { background: var(--fo-black); border-bottom: 1px solid var(--fo-gunmetal); }
+  html[data-skin="firstorder"]:not(.vp-mobile) #progress-track { padding-left: 96px; }
+  html[data-skin="firstorder"] .progress-step {
+    font-family: var(--fo-command); font-weight: 700; font-size: 0.98rem; line-height: 1; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--fo-silver); border-bottom: 0;
+  }
+  html[data-skin="firstorder"] .progress-step.active { color: #fff; background: var(--fo-crimson); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+  html[data-skin="firstorder"] .progress-step.clickable:hover { color: var(--fo-white); background: rgba(241, 243, 245, 0.08); }
+
+  /* Page headings: poster lettering behind a slanted crimson block that
+     carries the emblem, over a white rule. */
+  html[data-skin="firstorder"] .step-header { margin-bottom: 24px; }
   html[data-skin="firstorder"] .step-header h2 {
-    font-family: var(--fo-command); font-weight: 400; font-size: 1.5rem; line-height: 1.25;
-    text-transform: uppercase; letter-spacing: 0.1em; color: var(--fo-white);
+    font-family: var(--fo-command); font-weight: 900; font-size: 3rem; line-height: 0.95;
+    text-transform: uppercase; letter-spacing: 0.03em; color: var(--fo-white);
   }
   html[data-skin="firstorder"] .step-header h2::before {
-    content: ''; display: inline-block; width: 0.95em; height: 0.95em; margin-right: 0.55em; vertical-align: -0.08em;
-    background: var(--fo-mark) center / contain no-repeat;
+    content: ''; display: inline-block; width: 1.05em; height: 0.86em; margin-right: 0.3em; vertical-align: -0.06em;
+    background: var(--fo-mark-black) center / auto 72% no-repeat, var(--fo-crimson);
+    clip-path: polygon(0.18em 0, 100% 0, calc(100% - 0.18em) 100%, 0 100%);
   }
   html[data-skin="firstorder"] .step-header::after {
-    content: ''; display: block; height: 2px; margin-top: 14px;
-    background:
-      linear-gradient(var(--fo-crimson), var(--fo-crimson)) left top / 56px 2px no-repeat,
-      linear-gradient(90deg, rgba(240, 242, 244, 0.4), rgba(240, 242, 244, 0.12) 70%, transparent) left bottom / 100% 1px no-repeat;
+    content: ''; display: block; height: 3px; margin-top: 12px;
+    background: linear-gradient(90deg, var(--fo-white) 0 calc(100% - 120px), var(--fo-crimson) calc(100% - 120px));
   }
   html[data-skin="firstorder"] .step-header p { color: var(--fo-silver); max-width: 72ch; margin-top: 8px; }
-  html.vp-mobile[data-skin="firstorder"] .step-header h2 { font-size: 1.12rem; letter-spacing: 0.06em; }
-  html.vp-mobile[data-skin="firstorder"] .step-header::before { font-size: 0.56rem; letter-spacing: 0.14em; }
-  html[data-skin="firstorder"] :is(h1, h3) { letter-spacing: 0.06em; }
+  html.vp-mobile[data-skin="firstorder"] .step-header h2 { font-size: 2rem; }
+  html[data-skin="firstorder"] :is(h1, h3) { letter-spacing: 0.04em; }
 
-  /* Panels: smooth graphite plates, precisely fitted. A light edge along the
-     top, white registration ticks at the four corners, and a module number
-     stamped at the foot, counted down the page. */
+  /* Panels: black plates. A white light strip runs down the left edge and
+     throws a little glow onto the deck. No corner marks. */
   html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
       .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) {
     clip-path: none; border-color: var(--fo-edge);
-    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.07), 0 14px 28px -18px rgba(0, 0, 0, 0.9);
+    box-shadow: inset 3px 0 0 var(--fo-white), -7px 0 16px -8px var(--fo-strip), 0 14px 28px -18px rgba(0, 0, 0, 0.9);
   }
   html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
       .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner):not(.alert-panel) {
-    background-image: linear-gradient(180deg, rgba(240, 242, 244, 0.035), transparent 110px);
+    background-image: linear-gradient(180deg, var(--fo-plate2), var(--fo-plate));
   }
-  /* The skill trainer has no fill of its own; give it one. */
   html[data-skin="firstorder"] .sk-train { background-color: var(--surface); }
   html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec) { counter-increment: fo-mod; }
-  /* The corner ticks ride on the corner-line pseudo-element, here spanning
-     the whole plate. */
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before,
   html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after {
-    inset: -1px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
-    background:
-      linear-gradient(var(--fo-tick), var(--fo-tick)) left top / 9px 1px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) left top / 1px 9px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) right top / 9px 1px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) right top / 1px 9px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) left bottom / 9px 1px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) left bottom / 1px 9px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) right bottom / 9px 1px no-repeat,
-      linear-gradient(var(--fo-tick), var(--fo-tick)) right bottom / 1px 9px no-repeat;
-  }
-  /* The module number, in the plate's bottom padding. */
-  html[data-skin="firstorder"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail,
-      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before {
-    content: 'MOD-' counter(fo-mod, decimal-leading-zero) / '';
-    left: auto; top: auto; right: 14px; bottom: 4px; width: auto; height: auto; border: 0; transform: none; z-index: 1;
-    font: 400 0.5rem/1 var(--fo-mono); letter-spacing: 0.2em; color: var(--fo-silver); opacity: 0.5;
-  }
-  /* The two stat strips have no padding to stamp a number in. */
-  html[data-skin="firstorder"] :is(.char-strip, .derived-strip) { counter-increment: none; }
-  html[data-skin="firstorder"] :is(.char-strip, .derived-strip)::before { content: none; }
+      .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { content: none; }
 
-  /* Cards: the same plates, smaller, with the same light top edge. */
+  /* The characteristics: six white armor tiles standing on the deck. */
+  html[data-skin="firstorder"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 8px; overflow: visible; }
+  html[data-skin="firstorder"] .char-strip .strip-cell {
+    background: linear-gradient(180deg, #FFFFFF, #D9DDE2); border: 0;
+    box-shadow: inset 0 -4px 0 #A9B0B8;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+  html[data-skin="firstorder"] .char-strip .strip-cell-char { font-family: var(--fo-command); font-weight: 900; font-size: 2.7rem; color: #000; margin: 0 0 2px; }
+  html[data-skin="firstorder"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) {
+    font-family: var(--fo-mono); text-transform: uppercase; letter-spacing: 0.16em; color: #23272D; text-decoration-color: #8A929B;
+  }
+  html[data-skin="firstorder"] .char-strip .strip-cell-name[data-tip-type]:hover { color: #000; }
+  html.vp-mobile[data-skin="firstorder"] .char-strip { gap: 5px; }
+  html.vp-mobile[data-skin="firstorder"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; }
+  html[data-skin="firstorder"] .char-strip .enh { color: #0A6A45; }
+  html[data-skin="firstorder"] .char-strip .derived-strip-label { background: var(--fo-plate); border: 1px solid var(--fo-edge); }
+
+  /* Cards: darker wells in the plate, lit along the top. */
   html[data-skin="firstorder"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card,
       .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w,
       .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card,
       .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) {
-    border-color: rgba(72, 81, 92, 0.85);
-    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.05);
+    border-color: var(--fo-edge);
+    box-shadow: inset 0 2px 0 rgba(241, 243, 245, 0.42);
+  }
+  html[data-skin="firstorder"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected {
+    box-shadow: inset 0 3px 0 var(--fo-crimson), 0 0 0 1px var(--fo-crimson), 0 0 26px rgba(193, 18, 31, 0.35);
   }
 
-  /* Section titles: wide capitals in Armor White, led by a narrow crimson
-     bar, over a gunmetal rule. */
+  /* Section titles: white block capitals on a crimson slab, cut on a slant.
+     A title with no label of its own gets a small slanted block instead. */
   html[data-skin="firstorder"] .sheet-panel-title {
-    font-family: var(--fo-command); font-weight: 400; font-size: 0.64rem; letter-spacing: 0.2em; line-height: 1.6;
-    color: var(--fo-white); border-bottom-color: rgba(72, 81, 92, 0.9); padding-bottom: 9px;
+    font-family: var(--fo-command); font-weight: 900; font-size: 1.12rem; letter-spacing: 0.14em; line-height: 1.15;
+    color: var(--fo-white); border-bottom-color: var(--fo-edge); padding-bottom: 9px;
   }
-  html[data-skin="firstorder"] .sheet-panel-title::before {
-    width: 3px; height: 11px; margin-right: 11px; vertical-align: -1px; clip-path: none; background: var(--fo-crimson);
+  html[data-skin="firstorder"] .sheet-panel-title::before { content: none; }
+  html[data-skin="firstorder"] :is(.sheet-panel-title, .step-header h2, .pg-sec-title) .fold-lbl { font-family: var(--fo-command); }
+  html[data-skin="firstorder"] .pg-sec-title { font-family: var(--fo-command); font-weight: 900; font-size: 1.12rem; letter-spacing: 0.14em; color: var(--fo-white); }
+  html[data-skin="firstorder"] .sheet-panel-title > .fold-lbl {
+    display: inline-block; background: var(--fo-crimson); color: #fff; padding: 4px 26px 3px 12px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  }
+  html[data-skin="firstorder"] .sheet-panel-title:not(:has(> .fold-lbl))::before {
+    content: ''; display: inline-block; width: 16px; height: 0.8em; margin-right: 10px; vertical-align: -0.04em; background: var(--fo-crimson);
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  }
+  html[data-skin="firstorder"] .sheet-panel-title :is(.crit-status, .sess-status, .destiny-count, span[style]) {
+    font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0.1em; color: var(--fo-silver);
   }
   html[data-skin="firstorder"] .sheet-panel-title[data-aure]::after { padding-left: 14px; color: var(--fo-silver); opacity: 0.32; }
-  html[data-skin="firstorder"] .cart-section-title { font-family: var(--fo-command); font-weight: 400; font-size: 0.62rem; letter-spacing: 0.18em; color: var(--fo-white); }
+  html[data-skin="firstorder"] .cart-section-title { font-family: var(--fo-command); font-weight: 900; font-size: 1rem; letter-spacing: 0.14em; color: var(--fo-white); }
   html[data-skin="firstorder"] .cart-section-title[data-aure]::after { color: var(--fo-silver); opacity: 0.32; }
-  html[data-skin="firstorder"] .settings-section-label { font-family: var(--fo-command); font-size: 0.64rem; letter-spacing: 0.2em; color: var(--fo-silver); }
-  html[data-skin="firstorder"] .theme-modal-header h3 { font-family: var(--fo-command); font-weight: 400; font-size: 0.95rem; letter-spacing: 0.22em; text-transform: uppercase; }
+  html[data-skin="firstorder"] .settings-section-label { font-family: var(--fo-command); font-weight: 700; font-size: 1rem; letter-spacing: 0.16em; color: var(--fo-silver); }
+  html[data-skin="firstorder"] .theme-modal-header h3 { font-family: var(--fo-command); font-weight: 900; font-size: 1.5rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  html[data-skin="firstorder"] .form-section-title { font-family: var(--fo-command); font-weight: 900; font-size: 1.12rem; letter-spacing: 0.14em; color: var(--fo-white); }
 
-  /* Numbers in white; their labels are technical tags in mono. */
-  html[data-skin="firstorder"] :is(.derived-cell-val, .strip-cell-char, .char-box-value, .derived-box-value) { color: var(--fo-white); font-variant-numeric: tabular-nums; }
-  html[data-skin="firstorder"] :is(.derived-strip-label, .derived-cell-label, .strip-cell-abbr, .char-box-label, .derived-box-label) {
+  /* Numbers in heavy white capitals; their labels are tags in mono. */
+  html[data-skin="firstorder"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { font-family: var(--fo-command); font-weight: 900; color: var(--fo-white); font-variant-numeric: tabular-nums; }
+  html[data-skin="firstorder"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) {
     font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0.16em; color: var(--fo-silver);
   }
   html[data-skin="firstorder"] .derived-strip-label { background: var(--fo-plate); }
-  html[data-skin="firstorder"] :is(.header-xp, .header-credits) { background: #121418; border-bottom-color: #1C2025; }
+  /* Wounds fill in crimson, strain in white. */
+  html[data-skin="firstorder"] .derived-cell:has([data-track="woundCur"]) .track-bar.track-segs { --seg: #D81E2C !important; background: #2A2F36; }
+  html[data-skin="firstorder"] .derived-cell:has([data-track="strainCur"]) .track-bar.track-segs { --seg: var(--fo-white) !important; background: #2A2F36; }
+  html[data-skin="firstorder"] :is(.header-xp, .header-credits) { background: var(--fo-black); border-bottom-color: var(--fo-gunmetal); }
   html[data-skin="firstorder"] :is(.header-xp, .header-credits) span { font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0.16em; }
-  html[data-skin="firstorder"] :is(.header-xp, .header-credits) strong { font-family: var(--fo-mono); font-weight: 400; color: var(--fo-white); font-size: 1.05rem; }
+  html[data-skin="firstorder"] :is(.header-xp, .header-credits) strong { font-family: var(--fo-command); font-weight: 900; color: var(--fo-white); font-size: 1.3rem; }
 
-  /* Controls: square graphite keys with a hairline edge. The main action is
-     solid Order Crimson with white capitals. */
+  /* Controls: outlined keys in block capitals. The main action is a solid
+     crimson slab cut on a slant. */
   html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) {
-    background: var(--fo-plate); border-color: rgba(170, 179, 189, 0.34); color: var(--fo-white);
-    box-shadow: inset 0 1px 0 rgba(240, 242, 244, 0.06);
+    background: rgba(6, 7, 8, 0.6); border-color: rgba(241, 243, 245, 0.55); color: var(--fo-white);
   }
-  html[data-skin="firstorder"] .btn { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.8rem; }
-  html[data-skin="firstorder"] .btn-sm { font-size: 0.72rem; }
+  html[data-skin="firstorder"] .btn { font-family: var(--fo-command); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 1rem; }
+  html[data-skin="firstorder"] .btn-sm { font-size: 0.9rem; }
   html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) {
-    background: #2C3138; border-color: var(--fo-white); color: var(--fo-white);
+    background: var(--fo-white); border-color: var(--fo-white); color: #000;
   }
-  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { background: var(--fo-black); box-shadow: none; }
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):active:not(:disabled) { background: #C9CED4; }
   html[data-skin="firstorder"] :is(.btn-primary, .dc-roll) {
-    background: var(--fo-crimson); border-color: var(--fo-crimson); color: var(--fo-white);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    background: var(--fo-crimson); border-color: var(--fo-crimson); color: #fff; font-weight: 900;
   }
-  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: #DA3444; border-color: #DA3444; color: #FFFFFF; filter: none; }
-  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):active:not(:disabled) { background: #A9222F; border-color: #A9222F; }
+  html[data-skin="firstorder"] .btn-primary { clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); padding-left: 1.3em; padding-right: 1.3em; }
+  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: #DC2433; border-color: #DC2433; color: #fff; filter: none; }
+  html[data-skin="firstorder"] :is(.btn-primary, .dc-roll):active:not(:disabled) { background: var(--fo-deep); border-color: var(--fo-deep); }
   html[data-skin="firstorder"] .btn-settings:hover { color: var(--fo-white); }
-  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn, .view-mode-btn, .equip-tab):focus-visible { outline: 1px solid var(--fo-white); outline-offset: 2px; }
+  html[data-skin="firstorder"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn, .view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--fo-white); outline-offset: 2px; }
 
-  /* Subtabs: a row of identical keys. The open one stands lit, white on
-     raised graphite, over a crimson marker. */
+  /* Subtabs: a row of keys. The open one is a crimson slab. */
   html[data-skin="firstorder"] .equip-tab {
-    background: var(--fo-plate); border-color: rgba(72, 81, 92, 0.9); color: var(--fo-silver);
-    text-transform: uppercase; letter-spacing: 0.1em;
+    background: var(--fo-black); border-color: var(--fo-edge); color: var(--fo-silver);
+    font-family: var(--fo-command); font-weight: 700; font-size: 0.98rem; text-transform: uppercase; letter-spacing: 0.12em;
   }
   html[data-skin="firstorder"] .equip-tab:hover { color: var(--fo-white); border-color: var(--fo-silver); }
-  html[data-skin="firstorder"] .equip-tab.active {
-    background: #2C3138; border-color: rgba(170, 179, 189, 0.6); color: var(--fo-white);
-    box-shadow: inset 0 -2px 0 var(--fo-crimson);
-  }
+  html[data-skin="firstorder"] .equip-tab.active { background: var(--fo-crimson); border-color: var(--fo-crimson); color: #fff; }
   html[data-skin="firstorder"] .equip-tab-count { font-family: var(--fo-mono); background: var(--fo-well); color: var(--fo-silver); }
-  html[data-skin="firstorder"] .equip-tab.active .equip-tab-count { background: var(--fo-crimson); color: var(--fo-white); }
+  html[data-skin="firstorder"] .equip-tab.active .equip-tab-count { background: #000; color: #fff; }
 
-  /* Two- to four-way switches: a segmented bar. The one that is on is a
-     white plate with a crimson marker at its left edge. */
-  html[data-skin="firstorder"] .view-toggle { border-color: rgba(72, 81, 92, 0.9); background: var(--fo-well); }
-  html[data-skin="firstorder"] .view-mode-btn { background: var(--fo-plate); color: var(--fo-silver); letter-spacing: 0.08em; }
-  html[data-skin="firstorder"] .view-mode-btn + .view-mode-btn { border-left-color: rgba(72, 81, 92, 0.9); }
+  /* Two- to four-way switches: the one that is on is a white armor plate. */
+  html[data-skin="firstorder"] .view-toggle { border-color: rgba(241, 243, 245, 0.55); background: var(--fo-well); }
+  html[data-skin="firstorder"] .view-mode-btn { background: var(--fo-black); color: var(--fo-silver); font-family: var(--fo-command); font-weight: 700; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  html[data-skin="firstorder"] .view-mode-btn + .view-mode-btn { border-left-color: var(--fo-edge); }
   html[data-skin="firstorder"] .view-mode-btn:hover { color: var(--fo-white); }
-  html[data-skin="firstorder"] .view-mode-btn.active { background: var(--fo-white); color: var(--fo-black); box-shadow: inset 3px 0 0 var(--fo-crimson); }
+  html[data-skin="firstorder"] .view-mode-btn.active { background: var(--fo-white); color: #000; }
 
   /* Fields: black recesses; focus draws a white hairline. */
   html[data-skin="firstorder"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
-    background-color: var(--fo-well); border-color: var(--fo-gunmetal); color: var(--fo-white);
+    background-color: var(--fo-well); border-color: #48515C; color: var(--fo-white);
   }
   html[data-skin="firstorder"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus {
-    border-color: var(--fo-white); outline: none; box-shadow: 0 0 0 1px rgba(240, 242, 244, 0.22);
+    border-color: var(--fo-white); outline: none; box-shadow: 0 0 0 1px rgba(241, 243, 245, 0.3);
   }
   html[data-skin="firstorder"] :is(input, textarea)::placeholder { color: #87909A; }
 
   /* Links: white, underlined in crimson. Rule links are silver tags. */
   html[data-skin="firstorder"] a { color: var(--fo-white); text-decoration-color: var(--fo-crimson); }
   html[data-skin="firstorder"] .tip-link:hover { color: var(--fo-white); text-decoration-color: var(--fo-crimson); }
-  html[data-skin="firstorder"] .rule-link { border-color: rgba(170, 179, 189, 0.5); color: var(--fo-silver); }
-  html[data-skin="firstorder"] .rule-link:hover { color: var(--fo-white); border-color: var(--fo-white); background: rgba(240, 242, 244, 0.08); }
+  html[data-skin="firstorder"] .rule-link { border-color: rgba(163, 172, 182, 0.5); color: var(--fo-silver); font-family: var(--fo-mono); font-weight: 400; letter-spacing: 0; }
+  html[data-skin="firstorder"] .rule-link:hover { color: var(--fo-white); border-color: var(--fo-white); background: rgba(241, 243, 245, 0.08); }
 
-  /* Phone navigation and Settings > Theme: the open one carries the crimson
-     marker. */
-  html[data-skin="firstorder"] .mnav-tile.active { border-color: var(--fo-silver); box-shadow: inset 3px 0 0 var(--fo-crimson); }
+  /* Creation's build order: block capitals; the open step is a crimson slab. */
+  html[data-skin="firstorder"] #create-rail { background: var(--fo-black); border-right-color: var(--fo-gunmetal); }
+  html[data-skin="firstorder"] .rail-step.active { background: var(--fo-crimson); color: #fff; border-left-color: var(--fo-crimson); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  html[data-skin="firstorder"] .rail-step.active .rail-n { border-color: #fff; background: #fff; color: #000; }
+  html[data-skin="firstorder"] .rail-step.active * { color: #fff; }
+  html[data-skin="firstorder"] .rail-step.active .rail-n { color: #000; }
+  html[data-skin="firstorder"] .rail-step.done .rail-n { border-color: var(--fo-white); color: var(--fo-white); }
+  html[data-skin="firstorder"] #wizard-nav { background: var(--fo-black); border-top: 2px solid var(--fo-white); box-shadow: 0 -2px 14px rgba(241, 243, 245, 0.2); }
+
+  /* Home: the recruitment poster. A red ray burst under the black emblem,
+     sinking into black; white block lettering with a hard shadow. */
+  html[data-skin="firstorder"] body.home-open {
+    background-color: #000;
+    background-image:
+      var(--fo-mark-black),
+      linear-gradient(180deg, transparent 46%, rgba(0, 0, 0, 0.86) 78%, #000 100%),
+      repeating-conic-gradient(from -5.625deg at 50% 250px, #C1121F 0 11.25deg, #A40E1A 11.25deg 22.5deg);
+    background-size: 232px 270px, auto, auto;
+    background-position: center 92px, 0 0, 0 0;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+  html[data-skin="firstorder"] body.home-open #site-header { box-shadow: none; }
+  html[data-skin="firstorder"] .home-inner { padding-top: 264px; }
+  html[data-skin="firstorder"] .home-head { text-align: center; }
+  html[data-skin="firstorder"] .home-head h1 {
+    font-family: var(--fo-command); font-weight: 900; font-size: 5.4rem; line-height: 0.9; letter-spacing: 0.02em; text-transform: uppercase;
+    color: #fff; text-shadow: 5px 5px 0 #000;
+  }
+  html[data-skin="firstorder"] .home-head p { color: #fff; }
+  html[data-skin="firstorder"] .home-continue { background: var(--fo-white); border: 2px solid var(--fo-white); color: #000; box-shadow: 6px 6px 0 #000; }
+  html[data-skin="firstorder"] .home-continue:hover { background: #fff; filter: none; }
+  html[data-skin="firstorder"] .home-continue .home-kicker { font-family: var(--fo-mono); font-weight: 400; color: var(--fo-deep); letter-spacing: 0.2em; }
+  html[data-skin="firstorder"] .home-continue b { font-family: var(--fo-command); font-weight: 900; font-size: 2rem; line-height: 1; letter-spacing: 0.05em; text-transform: uppercase; color: #000; }
+  html[data-skin="firstorder"] .home-continue :is(i, em) { color: #23272D; }
+  html[data-skin="firstorder"] .home-tile { background: rgba(0, 0, 0, 0.8); border: 2px solid var(--fo-white); }
+  html[data-skin="firstorder"] .home-tile b { font-family: var(--fo-command); font-weight: 900; font-size: 1.45rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  html[data-skin="firstorder"] .home-tile > span:last-child { font-family: var(--fo-mono); letter-spacing: 0.04em; color: var(--fo-silver); }
+  html[data-skin="firstorder"] .home-tile:hover { background: var(--fo-white); border-color: var(--fo-white); color: #000; }
+  html[data-skin="firstorder"] .home-tile:hover :is(.home-ico, span:last-child) { color: #000; }
+  html[data-skin="firstorder"] .home-section {
+    display: inline-block; background: var(--fo-white); color: #000; padding: 4px 22px 3px 12px;
+    font-family: var(--fo-command); font-weight: 900; font-size: 1.05rem; letter-spacing: 0.22em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  }
+  html[data-skin="firstorder"] .home-char { background: rgba(8, 9, 11, 0.9); border-color: var(--fo-edge); box-shadow: inset 3px 0 0 var(--fo-white); }
+  html[data-skin="firstorder"] .home-char:hover { background: #1B1F24; border-color: var(--fo-white); }
+  html[data-skin="firstorder"] .home-empty { color: var(--fo-white); }
+  html.vp-mobile[data-skin="firstorder"] body.home-open {
+    background-image: var(--fo-mark-black), linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.86) 72%, #000 100%),
+      repeating-conic-gradient(from -5.625deg at 50% 162px, #C1121F 0 11.25deg, #A40E1A 11.25deg 22.5deg);
+    background-size: 150px 175px, auto, auto; background-position: center 74px, 0 0, 0 0;
+  }
+  html.vp-mobile[data-skin="firstorder"] .home-inner { padding-top: 168px; }
+  html.vp-mobile[data-skin="firstorder"] .home-head h1 { font-size: 3.4rem; text-shadow: 3px 3px 0 #000; }
+
+  /* Phone navigation and Settings > Theme: the open one is marked in crimson. */
+  html[data-skin="firstorder"] .mnav-tile.active { border-color: var(--fo-crimson); box-shadow: inset 0 3px 0 var(--fo-crimson); }
   html[data-skin="firstorder"] .mnav-tile.active .mnav-name { color: var(--fo-white); }
-  html[data-skin="firstorder"] .theme-swatch.ts-active { border-color: var(--fo-crimson); box-shadow: inset 0 -2px 0 var(--fo-crimson); }
+  html[data-skin="firstorder"] .theme-swatch.ts-active { border-color: var(--fo-crimson); box-shadow: inset 0 3px 0 var(--fo-crimson); }
   html[data-skin="firstorder"] .theme-swatch.ts-active .theme-swatch-title { color: var(--fo-white); }
 
   /* Warnings: Alert Scarlet, always with a warning mark, so they never read
@@ -12554,9 +12604,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="firstorder"] .r-badge { background: var(--fo-scarlet); color: var(--fo-black); }
   @keyframes fo-blink { 0%, 64% { opacity: 1; } 65%, 100% { opacity: 0.15; } }
 
-  /* Pop-ups and the details sheet: a gunmetal frame under a crimson top
-     bar. */
-  html[data-skin="firstorder"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fo-edge); border-top: 2px solid var(--fo-crimson); }
+  /* Pop-ups and the details sheet: a plate under a crimson top bar. */
+  html[data-skin="firstorder"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--fo-edge); border-top: 3px solid var(--fo-crimson); }
 
   /* Motion: panels lock into place, short and exact, with no flicker; the
      scan line is a single thin white pass. */
@@ -12567,8 +12616,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     100% { opacity: 1; transform: translateY(0); }
   }
   html[data-skin="firstorder"] .readout-scan {
-    height: 1px; box-shadow: 0 0 8px 1px rgba(240, 242, 244, 0.3);
-    background: linear-gradient(90deg, transparent, rgba(240, 242, 244, 0.85) 15%, rgba(240, 242, 244, 0.85) 85%, transparent);
+    height: 1px; box-shadow: 0 0 8px 1px rgba(241, 243, 245, 0.3);
+    background: linear-gradient(90deg, transparent, rgba(241, 243, 245, 0.85) 15%, rgba(241, 243, 245, 0.85) 85%, transparent);
   }
 }
 @media screen and (prefers-reduced-motion: reduce) {
@@ -12614,14 +12663,14 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="firstorder"] {
     --bg: #FFFFFF !important; --surface: #FFFFFF !important; --surface2: #F2F3F5 !important; --border: #AAB3BD !important;
     --text: #101216 !important; --muted: #48515C !important; --accent: #101216 !important;
-    --accent-bg: rgba(201, 44, 58, 0.08) !important; --accent-border: #C92C3A !important;
+    --accent-bg: rgba(193, 18, 31, 0.08) !important; --accent-border: #C1121F !important;
   }
   html[data-skin="firstorder"] body { background: #FFFFFF; color: #101216; }
   html[data-skin="firstorder"] :is(h1, h2, h3, h4) { color: #23272D; }
   html[data-skin="firstorder"] .sheet-panel { border: 1px solid #AAB3BD; }
   html[data-skin="firstorder"] .sheet-panel-title {
     color: #23272D; font-weight: 700; letter-spacing: 0.16em;
-    border-bottom: 1px solid #23272D; border-left: 3px solid #C92C3A; padding-left: 7px;
+    border-bottom: 1px solid #23272D; border-left: 3px solid #C1121F; padding-left: 7px;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   html[data-skin="firstorder"] :is(.char-box, .derived-box) { background: #F2F3F5; border-color: #AAB3BD; }

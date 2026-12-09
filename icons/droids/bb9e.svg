@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;">
+    <g transform="matrix(1,0,0,1,0,20)">
+        <path d="M64,492L64,435C64,334 145,290 256,290C367,290 448,334 448,435L448,492L64,492Z" style="fill:rgb(48,59,66);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:4px;"/>
+        <g>
+            <clipPath id="_clip1">
+                <path d="M64,492L64,435C64,334 145,290 256,290C367,290 448,334 448,435L448,492L64,492Z"/>
+            </clipPath>
+            <g clip-path="url(#_clip1)">
+                <path d="M279,287C347,338 365,409 340,505L455,505L455,320L279,287Z" style="fill:rgb(23,33,39);fill-rule:nonzero;"/>
+                <path d="M76,486C67,382 115,326 183,306C129,346 109,420 120,499L76,486Z" style="fill:rgb(71,86,94);fill-rule:nonzero;"/>
+                <g transform="matrix(0.951057,-0.309017,0.309017,0.951057,-114.838269,124.939708)">
+                    <ellipse cx="337" cy="425" rx="91" ry="108" style="fill:rgb(121,138,144);stroke:rgb(36,43,50);stroke-width:3px;"/>
+                </g>
+                <g transform="matrix(0.951057,-0.309017,0.309017,0.951057,-114.838269,124.939708)">
+                    <ellipse cx="337" cy="425" rx="70" ry="83" style="fill:rgb(23,34,43);stroke:rgb(36,43,50);stroke-width:3px;"/>
+                </g>
+                <g>
+                    <clipPath id="_clip2">
+                        <path d="M311.352,346.062C348.095,334.124 389.418,359.802 403.574,403.369C417.73,446.936 399.392,491.999 362.648,503.938C325.905,515.876 284.582,490.198 270.426,446.631C256.27,403.064 274.608,358.001 311.352,346.062Z"/>
+                    </clipPath>
+                    <g clip-path="url(#_clip2)">
+                        <path d="M299,346L316,417L286,478M360,342L343,399L383,468M330,352L359,476" style="fill:none;fill-rule:nonzero;stroke:rgb(70,86,101);stroke-width:6px;"/>
+                        <path d="M293,387L302,398M298,383L308,394" style="fill:none;fill-rule:nonzero;stroke:rgb(255,105,119);stroke-width:5px;"/>
+                        <path d="M338,415L348,430M347,412L356,427M355,409L364,423" style="fill:none;fill-rule:nonzero;stroke:rgb(183,232,255);stroke-width:4px;"/>
+                        <path d="M257,359L410,340M251,372L415,352M246,385L421,364M245,398L425,376M244,411L428,389M247,424L430,402M249,437L432,415M253,450L432,429M258,463L431,443M264,476L428,456M274,488L423,469M287,500L415,482" style="fill:none;fill-rule:nonzero;stroke:rgb(183,196,199);stroke-width:4px;"/>
+                        <path d="M327,337L350,510" style="fill:none;fill-rule:nonzero;stroke:rgb(141,157,163);stroke-width:4px;"/>
+                    </g>
+                </g>
+                <g>
+                    <path d="M281,357L304,379L292,396L269,382L281,357Z" style="fill:rgb(135,151,156);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+                    <path d="M391,370L374,393L390,406L410,387L391,370Z" style="fill:rgb(135,151,156);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+                    <path d="M287,468L312,450L323,467L302,490L287,468Z" style="fill:rgb(135,151,156);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+                    <path d="M393,457L373,444L365,465L385,479L393,457Z" style="fill:rgb(135,151,156);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+                </g>
+                <g>
+                    <circle cx="289" cy="380" r="5" style="fill:rgb(72,90,99);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                    <circle cx="391" cy="389" r="5" style="fill:rgb(72,90,99);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                    <circle cx="306" cy="468" r="5" style="fill:rgb(72,90,99);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                    <circle cx="382" cy="462" r="5" style="fill:rgb(72,90,99);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                </g>
+                <g transform="matrix(0.707107,0.707107,-0.707107,0.707107,293.927453,12.396357)">
+                    <ellipse cx="132" cy="361" rx="64" ry="94" style="fill:rgb(126,144,151);stroke:rgb(36,43,50);stroke-width:3px;"/>
+                </g>
+                <g transform="matrix(0.707107,0.707107,-0.707107,0.707107,293.927453,12.396357)">
+                    <ellipse cx="132" cy="361" rx="48" ry="76" style="fill:rgb(27,39,48);stroke:rgb(36,43,50);stroke-width:3px;"/>
+                </g>
+                <g>
+                    <clipPath id="_clip3">
+                        <path d="M185.74,307.26C204.473,325.993 195.601,365.281 165.941,394.941C136.281,424.601 96.993,433.473 78.26,414.74C59.527,396.007 68.399,356.719 98.059,327.059C127.719,297.399 167.007,288.527 185.74,307.26Z"/>
+                    </clipPath>
+                    <g clip-path="url(#_clip3)">
+                        <path d="M95,328L150,394M125,310L165,350" style="fill:none;fill-rule:nonzero;stroke:rgb(89,97,124);stroke-width:7px;"/>
+                        <path d="M71,304L219,335M63,316L209,348M54,328L198,361M48,341L187,374M43,354L176,387M40,367L165,400M40,380L154,413M44,394L142,425" style="fill:none;fill-rule:nonzero;stroke:rgb(181,195,200);stroke-width:4px;"/>
+                    </g>
+                </g>
+                <path d="M161,307L148,337L167,344L185,321L161,307Z" style="fill:rgb(131,150,157);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+                <circle cx="165" cy="328" r="5" style="fill:rgb(66,89,99);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                <path d="M157,443L172,417L197,421L210,465L191,488L170,488L157,443Z" style="fill:rgb(44,56,63);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+                <circle cx="221" cy="363" r="8" style="fill:rgb(38,50,58);stroke:rgb(36,43,50);stroke-width:2px;"/>
+                <circle cx="221" cy="363" r="3" style="fill:rgb(83,101,110);"/>
+            </g>
+        </g>
+        <path d="M189,265L323,265L338,307C283.333,321 228.667,321 174,307L189,265Z" style="fill:rgb(23,34,41);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:4px;"/>
+        <path d="M186,294C232.667,303.333 279.333,303.333 326,294" style="fill:none;fill-rule:nonzero;stroke:rgb(82,98,108);stroke-width:3px;"/>
+        <path d="M222,150L222,95L230,95L230,150M300,150L300,108L309,108L309,150" style="fill:rgb(169,185,191);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+        <path d="M226,101L226,127M304,114L304,133" style="fill:none;fill-rule:nonzero;stroke:rgb(224,232,229);stroke-width:2px;"/>
+        <path d="M139,151C217,144.333 295,144.333 373,151L407,252C306.333,270.667 205.667,270.667 105,252L139,151Z" style="fill:rgb(55,69,76);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:4px;"/>
+        <path d="M141,158L184,154L161,259L110,250L141,158Z" style="fill:rgb(82,98,106);fill-rule:nonzero;"/>
+        <path d="M332,150L373,156L401,250L364,257L332,150Z" style="fill:rgb(32,45,53);fill-rule:nonzero;"/>
+        <path d="M139,151C217,144.333 295,144.333 373,151L377,159C296.333,153.667 215.667,153.667 135,159L139,151Z" style="fill:rgb(174,189,192);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+        <path d="M108,242C206.667,255.333 305.333,255.333 404,242L409,264C307,282 205,282 103,264L108,242Z" style="fill:rgb(170,185,189);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+        <path d="M108,250C206.667,264 305.333,264 404,250" style="fill:none;fill-rule:nonzero;stroke:rgb(224,231,227);stroke-width:4px;"/>
+        <path d="M109,270C207,287.333 305,287.333 403,270L397,280C303,296 209,296 115,280L109,270Z" style="fill:rgb(25,38,46);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:3px;"/>
+        <path d="M148,171L211,168L208,189L142,191L148,171Z" style="fill:rgb(141,160,167);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+        <path d="M136,203L145,203L136,233L127,232L136,203ZM152,202L163,202L157,235L145,234L152,202Z" style="fill:rgb(41,58,68);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+        <circle cx="192" cy="220" r="11" style="fill:rgb(33,48,57);stroke:rgb(185,199,202);stroke-width:2px;"/>
+        <path d="M321,166L348,168L354,191L325,190L321,166Z" style="fill:rgb(28,50,74);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+        <path d="M329,173L334,173L337,184L332,184L329,173ZM340,173L345,174L348,185L343,185L340,173Z" style="fill:rgb(200,244,255);fill-rule:nonzero;stroke:rgb(124,187,242);stroke-width:1.5px;"/>
+        <path d="M330,205L345,205L351,230L335,231L330,205Z" style="fill:rgb(139,159,166);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+        <path d="M359,169L369,170L389,232L375,234L359,169Z" style="fill:rgb(113,135,143);fill-rule:nonzero;stroke:rgb(36,43,50);stroke-width:2px;"/>
+        <circle cx="266" cy="207" r="44" style="fill:rgb(16,27,35);stroke:rgb(189,200,200);stroke-width:3px;"/>
+        <circle cx="266" cy="207" r="35" style="fill:rgb(36,49,58);stroke:rgb(16,27,35);stroke-width:2px;"/>
+        <path d="M242,182L249,189M280,178L276,189M291,198L301,198M288,221L297,226M266,232L266,241M243,224L236,230M232,204L242,204" style="fill:none;fill-rule:nonzero;stroke:rgb(17,28,36);stroke-width:4px;"/>
+        <circle cx="266" cy="207" r="12" style="fill:rgb(93,38,55);stroke:rgb(17,28,36);stroke-width:2px;"/>
+        <path d="M267,201C268.656,201 270,202.344 270,204L270,211C270,212.656 268.656,214 267,214L265,214C263.344,214 262,212.656 262,211L262,204C262,202.344 263.344,201 265,201L267,201Z" style="fill:rgb(240,79,105);"/>
+        <path d="M264,204L268,204M264,210L268,210" style="fill:none;fill-rule:nonzero;stroke:rgb(255,227,220);stroke-width:3px;"/>
+    </g>
+</svg>

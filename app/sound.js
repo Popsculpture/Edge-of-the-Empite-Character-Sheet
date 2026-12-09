@@ -242,10 +242,56 @@ const Sound = (() => {
       noise({ f: 900, f2: 240, q: 2, dur: 0.3, vol: 0.12 });
     },
     // A droid piping up, each in its own voice: an R2's quick chirps and
-    // whistles, a T3's lower, measured trills, and for the talkers a short
-    // electronic murmur under the words (HK-47 smooth, B1 thin and nasal,
-    // B2 a low growl with a clank).
+    // whistles, a T3's lower, measured trills, an R5's unsteady warble that
+    // ends in a falling whimper, BB-9E's low harsh buzzes, the Gonk droid's
+    // two honks, and for the talkers a short electronic murmur under the
+    // words (HK-47 smooth, K-2SO deeper and slower, B1 thin and nasal, B2 a
+    // low growl with a clank).
     droid({ who = 'r2' } = {}) {
+      // The pit droids: two or three thin, fast voices chattering over each other.
+      if (who === 'pit') {
+        const voices = 2 + Math.floor(Math.random() * 2);
+        for (let v = 0; v < voices; v++) {
+          let at = v * rand(0.04, 0.09);
+          const base = rand(1100, 1700), n = 6 + Math.floor(Math.random() * 4);
+          for (let i = 0; i < n; i++) {
+            const f = base * rand(0.75, 1.5), d = rand(0.03, 0.06);
+            tone({ type: 'square', f, f2: f * rand(0.8, 1.3), at, dur: d, vol: 0.022, filter: { type: 'bandpass', f: rand(1800, 3200) } });
+            at += d + rand(0.008, 0.03);
+          }
+        }
+        return;
+      }
+      if (who === 'gonk') {
+        [0, 0.3].forEach((at, i) => {
+          tone({ type: 'sawtooth', f: i ? 98 : 112, f2: i ? 70 : 82, at, dur: 0.22, vol: 0.13, attack: 0.02, filter: { type: 'lowpass', f: 460 } });
+          tone({ type: 'square', f: i ? 196 : 224, f2: i ? 140 : 164, at, dur: 0.2, vol: 0.025, filter: { type: 'lowpass', f: 700 } });
+        });
+        return;
+      }
+      if (who === 'bb9e') {
+        let at = 0;
+        const n = 4 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const f = rand(150, 430), d = rand(0.05, 0.11);
+          tone({ type: 'square', f, f2: f * rand(0.8, 1.05), at, dur: d, vol: 0.05, filter: { type: 'lowpass', f: 1300 } });
+          at += d + rand(0.02, 0.06);
+        }
+        noise({ type: 'bandpass', f: 700, q: 4, at, dur: 0.12, vol: 0.06 });
+        return;
+      }
+      if (who === 'r5') {
+        let at = 0;
+        const n = 4 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const f = rand(650, 1900), d = rand(0.05, 0.12);
+          tone({ type: 'sine', f, f2: f * rand(0.8, 1.25), at, dur: d, vol: 0.07 });
+          tone({ type: 'sine', f: f * 1.06, f2: f * rand(0.8, 1.25), at: at + 0.02, dur: d, vol: 0.03 });
+          at += d + rand(0.02, 0.07);
+        }
+        tone({ type: 'triangle', f: 1500, f2: 520, at, dur: 0.3, vol: 0.07 });
+        return;
+      }
       if (who === 't3') {
         let at = 0;
         const n = 3 + Math.floor(Math.random() * 3);
@@ -257,8 +303,11 @@ const Sound = (() => {
         for (let j = 0; j < 8; j++) tone({ f: j % 2 ? 900 : 760, at: at + j * 0.035, dur: 0.035, vol: 0.05 });
         return;
       }
-      if (who === 'hk47' || who === 'b1' || who === 'b2') {
+      if (who === 'hk47' || who === 'k2' || who === 'c3po' || who === 'c3px' || who === 'b1' || who === 'b2') {
         const v = { hk47: { f: 118, fm: [700, 1500], n: 6, d: 0.075, vol: 0.05 },
+                    k2:   { f: 92,  fm: [450, 1000], n: 5, d: 0.1,  vol: 0.05 },
+                    c3po: { f: 172, fm: [1000, 2100], n: 8, d: 0.055, vol: 0.045 },
+                    c3px: { f: 150, fm: [600, 1250], n: 5, d: 0.09, vol: 0.045 },
                     b1:   { f: 225, fm: [1300, 2300], n: 7, d: 0.06, vol: 0.04 },
                     b2:   { f: 72,  fm: [380, 700],  n: 4, d: 0.11, vol: 0.07 } }[who];
         let at = 0;

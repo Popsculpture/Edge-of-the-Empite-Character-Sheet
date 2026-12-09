@@ -1419,7 +1419,7 @@ const Dice = (() => {
       const dice = {};
       perDie.forEach(p => { dice[p.d] = (dice[p.d] || 0) + 1; });
       window.dispatchEvent(new CustomEvent('sw-roll', { detail: { ctx: ctxType, s: netS, a: netA, tr: t.tr || 0, de: t.de || 0,
-        lt: t.lt || 0, dk: t.dk || 0, force: forceOnly, label: labelText, dice, vehicle: !!(hit && hit.vehicle) } }));
+        lt: t.lt || 0, dk: t.dk || 0, force: forceOnly, label: labelText, skill: ctxSkill, dice, vehicle: !!(hit && hit.vehicle) } }));
     }
     critTimes = 1; critRes = null;
     // A roll that answers the GM's call: what goes back, and the button.

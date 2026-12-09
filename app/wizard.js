@@ -34,34 +34,27 @@ const Wizard = (() => {
     // The Nar Shaddaa skin: the smugglers' moon after dark. Neon-tube panels
     // in hot pink, cyan, gold and lime, marquee bulbs, sabacc chips and a
     // rain-wet skyline (style.css "Nar Shaddaa skin"). A setting skin, so
-    // Match the Game never picks it. How brightly it glows and moves is a
+    // No game line brings it in. How brightly it glows and moves is a
     // setting of its own (NEON_KEY), and narIntro introduces its settings.
     skinNar:    { skin:'nar',      title:'Nar Shaddaa', sub:'Neon, sabacc and scum', bg:'#120A1F', surface:'#1E1330', surface2:'#170E27', border:'#54407A', text:'#F6EEFF', muted:'#C9BADF', accent:'#FF4FB0', accentBg:'rgba(255,79,176,0.13)', accentBorder:'rgba(255,79,176,0.55)' },
-    // The First Order skin: an official military command terminal of black
-    // armour plates, stark white light and a few decisive crimson markers
-    // (style.css "First Order skin"). It replaced the older Galactic Empire
-    // skin, whose saved choice now opens this one (getThemePref). Its accent
-    // is Armor White, so every highlight reads cleanly as text; Order Crimson
-    // tints selections (accentBg, accentBorder) and the swatch, and the CSS
-    // keeps it for actions, markers and the insignia.
-    skinFirstOrder: { skin:'firstorder', title:'First Order', sub:'Command terminal', bg:'#101216', surface:'#23272D', surface2:'#1A1D22', border:'#48515C', text:'#F0F2F4', muted:'#AAB3BD', accent:'#F0F2F4', swatchAccent:'#C92C3A', accentBg:'rgba(201,44,58,0.14)', accentBorder:'rgba(201,44,58,0.75)' },
+    // The First Order skin: regime banners over a polished black deck
+    // (style.css "First Order skin"): poster lettering, a crimson pennant,
+    // white armor tiles. It replaced the older Galactic Empire skin, whose
+    // saved choice now opens this one (getThemePref). Its accent is Armor
+    // White, so every highlight reads cleanly as text; Order Crimson tints
+    // selections (accentBg, accentBorder) and the swatch, and the CSS uses it
+    // as a field for white lettering.
+    skinFirstOrder: { skin:'firstorder', title:'First Order', sub:'Banners and armor', bg:'#0C0E11', surface:'#181B20', surface2:'#111317', border:'#2C323A', text:'#F1F3F5', muted:'#A3ACB6', accent:'#F1F3F5', swatchAccent:'#C1121F', accentBg:'rgba(193,18,31,0.16)', accentBorder:'rgba(193,18,31,0.8)' },
   };
-  // "Match the game" (the saved preference 'auto') picks the skin that suits
-  // the open character's game line.
+  // The skin each game line brings in when it is chosen for a character.
   const GAME_SKIN = { eote: 'skinEote', aor: 'skinAor', fad: 'skinFad' };
 
-  // The saved preference is a theme key or 'auto'; resolveTheme says which
-  // theme that means right now.
+  // The saved preference is a theme key.
   function getThemePref() {
     const v = localStorage.getItem('sw_theme') || 'crawl';
     if (v === 'skinEmpire') return 'skinFirstOrder';   // the retired Galactic Empire skin
     // A saved theme that has since been removed opens as the default.
-    return v === 'auto' || THEMES[v] ? v : 'crawl';
-  }
-  function resolveTheme(pref) {
-    if (pref !== 'auto') return THEMES[pref] ? pref : 'crawl';
-    const game = (typeof state !== 'undefined' && state && state.game) || '';
-    return GAME_SKIN[game] || 'skinEote';
+    return THEMES[v] ? v : 'crawl';
   }
   // Settings > Display > Neon intensity: how brightly the Nar Shaddaa skin's
   // signs glow and how much they flicker ('heavy', the default, 'medium' or
@@ -77,16 +70,14 @@ const Wizard = (() => {
   const SQUADS = ['red', 'gold', 'blue', 'green'];
   function squadron() { const v = localStorage.getItem(SQUAD_KEY); return SQUADS.includes(v) ? v : 'red'; }
   let _appliedTheme = null;
-  function applyTheme(pref) {
-    localStorage.setItem('sw_theme', pref);
-    paintTheme(resolveTheme(pref));
+  function applyTheme(key) {
+    localStorage.setItem('sw_theme', key);
+    paintTheme(THEMES[key] ? key : 'crawl');
   }
-  // Called on every render: under 'auto' the skin follows the character, so a
-  // different character (or picking a game line) can change it.
-  function syncAutoTheme() {
-    if (getThemePref() !== 'auto') return;
-    const key = resolveTheme('auto');
-    if (key !== _appliedTheme) paintTheme(key);
+  // The retired "Match the Game" choice settles on the skin of whichever
+  // character is open, once that character has loaded (first render).
+  function settleAutoTheme() {
+    if (localStorage.getItem('sw_theme') === 'auto') applyTheme(GAME_SKIN[state.game] || 'crawl');
   }
   function paintTheme(key) {
     const t = THEMES[key] || THEMES.crawl;
@@ -111,7 +102,9 @@ const Wizard = (() => {
   }
 
   function initTheme() {
-    applyTheme(getThemePref());
+    // 'auto' is left in storage for settleAutoTheme, which needs the character.
+    if (localStorage.getItem('sw_theme') === 'auto') paintTheme('crawl');
+    else applyTheme(getThemePref());
   }
 
   // -- Effects ---------------------------------------------------------------
@@ -1510,7 +1503,6 @@ const Wizard = (() => {
               </div>
             </div>`;
     const themeEntries = Object.entries(THEMES);
-    const autoKey = resolveTheme('auto');
     const viewMode = getViewMode();
     const playMode = _home ? 'home' : getPlayMode();
     // Settings comes in tabs; the last one open opens again.
@@ -1521,9 +1513,9 @@ const Wizard = (() => {
     // sits under it, and dims while that one is off. attrs: more attributes.
     // The Nar Shaddaa rows (Animated background, Rain, Neon intensity) show
     // only while that skin is on.
-    const narRows = THEMES[resolveTheme(current)].skin === 'nar' ? '' : ' hidden';
-    const arRows = THEMES[resolveTheme(current)].skin === 'aor' ? '' : ' hidden';
-    const crawlRows = THEMES[resolveTheme(current)].skin === 'crawl' ? '' : ' hidden';
+    const narRows = THEMES[current].skin === 'nar' ? '' : ' hidden';
+    const arRows = THEMES[current].skin === 'aor' ? '' : ' hidden';
+    const crawlRows = THEMES[current].skin === 'crawl' ? '' : ' hidden';
     const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
           <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
             <div class="fx-row-text"><span class="fx-row-name">${f.label}</span><span class="fx-row-note">${f.note}</span></div>
@@ -1611,10 +1603,9 @@ const Wizard = (() => {
         <section class="set-pane" data-set-pane="theme"${setTab === 'theme' ? '' : ' hidden'}>
           <div class="settings-section-label">Faction skin</div>
           <div class="theme-swatches">
-            ${swatch('auto', { ...THEMES[autoKey], title: 'Match the Game', sub: 'Now: ' + THEMES[autoKey].title })}
             ${themeEntries.filter(([, t]) => t.skin).map(([key, t]) => swatch(key, t)).join('')}
           </div>
-          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Match the Game picks the Edge of the Empire skin for Edge of the Empire, the Age of Rebellion skin for Age of Rebellion and the Force and Destiny skin for Force and Destiny.</div>
+          <div class="view-toggle-note">A skin changes the whole look, not just the colours. Choosing a game for a character switches to that game’s skin; you can pick any other here.</div>
           <div class="sq-sec" data-ar-row${arRows}>
             <div class="settings-section-label">${SQUAD_NAME}</div>
             <div class="view-toggle-note">${SQUAD_NOTE}</div>
@@ -1630,8 +1621,8 @@ const Wizard = (() => {
           ${fxRow('droid')}
           ${fxRow('tips', 'droid')}
           <div class="fx-row fx-row-droid fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
-            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat and skill checks, and B1 and B2 bring the comedy. Tap one to bring it aboard or send it off.</span></div>
-            <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
+            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat, K-2SO skill checks and their odds, the R5 whatever breaks, BB-9E Obligation, Duty, Morality and Destiny, and B1 and B2 bring the comedy. C-3PO coaches social checks, and C-3PX initiative, stealth and deceit. The pit droids crew the workbench, and the GNK droid knows gear, if your character has Speaks Binary. Tap one to bring it aboard or send it off.</span></div>
+            <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid|droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
             </div>
           </div>
         </section>
@@ -1657,13 +1648,13 @@ const Wizard = (() => {
         applyTheme(sw.dataset.theme);
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
-        const nar = THEMES[resolveTheme(sw.dataset.theme)].skin === 'nar';
+        const nar = THEMES[sw.dataset.theme].skin === 'nar';
         modal.querySelectorAll('[data-nar-row]').forEach(el => { el.hidden = !nar; });
-        const aor = THEMES[resolveTheme(sw.dataset.theme)].skin === 'aor';
+        const aor = THEMES[sw.dataset.theme].skin === 'aor';
         modal.querySelectorAll('[data-ar-row]').forEach(el => { el.hidden = !aor; });
-        const fad = THEMES[resolveTheme(sw.dataset.theme)].skin === 'fad';
+        const fad = THEMES[sw.dataset.theme].skin === 'fad';
         modal.querySelectorAll('[data-fd-row]').forEach(el => { el.hidden = !fad; });
-        const crawl = THEMES[resolveTheme(sw.dataset.theme)].skin === 'crawl';
+        const crawl = THEMES[sw.dataset.theme].skin === 'crawl';
         modal.querySelectorAll('[data-crawl-row]').forEach(el => { el.hidden = !crawl; });
       }
       const mo = e.target.closest('[data-morality-on]');
@@ -3268,7 +3259,7 @@ const Wizard = (() => {
     if (typeof GMCalls !== 'undefined') GMCalls.update();
     document.body.classList.toggle('bench-full', ['talents', 'force', 'sheet', 'reference', 'equip', 'vehicle', 'review'].includes(STEPS[state.step].id));
     if (inPlay || inGm) setBenchOpen(null);
-    syncAutoTheme();
+    settleAutoTheme();
     applyCrystal();
     // Creation is a tool ("STAR WARS RPG / Character Creator"). Play is about
     // the character, so the top bar carries their name and species with their
@@ -3440,6 +3431,12 @@ const Wizard = (() => {
       askConfirm('Open this character? Your current character has not been saved to the roster and will be lost.', open);
     } else open();
   }
+  const GM_WELCOME_KEY = 'sw_gm_welcome';
+  function gmWelcome() {
+    if (localStorage.getItem(GM_WELCOME_KEY)) return;
+    localStorage.setItem(GM_WELCOME_KEY, 'seen');
+    askNotice('Welcome, Game Master. Have a look in Settings to explore the app’s options and themes.');
+  }
   function homeAct(e) {
     const b = e.target.closest('[data-home]');
     if (!b) return;
@@ -3449,7 +3446,7 @@ const Wizard = (() => {
       else enterCharacter();   // no usable saved mode: go where the character belongs
       crawlOnOpen();
     }
-    else if (act === 'gm') setPlayMode('gm');
+    else if (act === 'gm') { setPlayMode('gm'); gmWelcome(); }
     else if (act === 'join') openTablePanel();
     else if (act === 'settings') openThemePanel();
     else if (act === 'open') openCharacter(b.dataset.id);
@@ -3842,7 +3839,9 @@ const Wizard = (() => {
     const apply = () => {
       _rollNotes = {};
       state.step = target; persistState(); render(); window.scrollTo(0, 0);
-      droidSay(STEPS[target] && STEPS[target].id, 0.12);
+      const tabId = STEPS[target] && STEPS[target].id;
+      const gearTip = { 'play-gear': 'gear', market: 'gear-market', crafting: 'craft', social: 'social-check' }[tabId];
+      droidSayFirst(...(gearTip ? [[gearTip, 0.3]] : []), [tabId, 0.12]);
     };
     const canWipe = transitionMode() === 'wipe' && typeof document.startViewTransition === 'function'
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !_wiping;
@@ -4493,7 +4492,7 @@ const Wizard = (() => {
       rolled = true;
     } else return;
     if (flipped >= 0) Sound.play('flip');
-    else if (rolled) { Sound.play('tokens', { n: state.destiny.length }); setTimeout(() => droidSay('destiny', 0.4), 900); }
+    else if (rolled) { Sound.play('tokens', { n: state.destiny.length }); setTimeout(() => droidSayFirst(['destiny-tip', 0.3], ['destiny', 0.4]), 900); }
     else Sound.play('toggle');
     saveState();
     renderSheet();
@@ -4819,6 +4818,7 @@ const Wizard = (() => {
           state.specKey = null; state.freeCareerSkillPicks = []; state.specBonusSkillPicks = [];
           clearExtraSpecs();   // a different game line means a different set of trees
         }
+        applyTheme(GAME_SKIN[id]);
         saveState(); render();
       });
       $('#game-cards').appendChild(card);
@@ -4844,7 +4844,7 @@ const Wizard = (() => {
     const on = !!state.knightLevel, saber = state.knightGear === 'saber';
     const pill = (attr, val, label, active) => `<span class="arch-pill${active ? ' active' : ''}" ${attr}="${val}">${label}</span>`;
     host.innerHTML = `
-      <div class="form-group" style="margin-top:18px;max-width:760px">
+      <div class="form-group" style="margin-top:18px">
         <div class="form-section-title">Starting Level</div>
         <p class="oms-note">Knight-level play starts everyone as seasoned characters. It comes from Force and Destiny (Core, p.104) and is the group's choice, with the GM.</p>
         <div class="arch-pills" id="knight-pills">${pill('data-knight', '0', 'Standard', !on)}${pill('data-knight', '1', 'Knight-level', on)}</div>
@@ -4885,7 +4885,7 @@ const Wizard = (() => {
     ).join('');
     const plus = Engine.canAddMorality(state);
     host.innerHTML = `
-      <div class="form-group" style="margin-top:8px;max-width:760px">
+      <div class="form-group" style="margin-top:8px">
         <div class="form-section-title">Campaign Mechanic</div>
         <p style="margin:4px 0 12px;font-size:0.82rem;color:var(--muted)">Your line uses <strong>${MECH_META[native].label}</strong> by default. For a mixed-line party that wants everyone on one mechanic, choose a different one here.${active !== native ? ` This character will use the <strong>${MECH_META[active].label}</strong> rules for session events and the starting-resource tradeoff.` : ''}</p>
         <div class="arch-pills" id="mech-pills">${pills}${plus ? moralityPill() : ''}</div>
@@ -13758,7 +13758,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (n) state.sessMod[duty ? 'wound' : 'strain'] = duty ? n : -n;
       Sound.play('dice', { n: 2 });
       if (triggered) setTimeout(() => Sound.play(duty ? 'triumph' : 'despair'), 250);
-      setTimeout(() => droidSay('session', 0.5), 1200);
+      setTimeout(() => droidSayFirst(['oms-' + mech, 0.5], ['session', 0.5]), 1200);
     } else if (act === 'clear') {
       ['roll', 'triggered', 'mine', 'doubles'].forEach(k => delete s[k]);
       state.sessMod = {};
@@ -13766,6 +13766,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     } else if (act === 'conflict') {
       state.conflict = Math.max(0, Math.min(99, (state.conflict || 0) + (+btn.dataset.d || 0)));
       Sound.play(+btn.dataset.d > 0 ? 'hit' : 'toggle');
+      if (+btn.dataset.d > 0) setTimeout(() => droidSay('oms-morality', 0.3), 900);
     } else if (act === 'engaged') {
       state.moralityEngaged = !state.moralityEngaged;
       Sound.play('toggle');
@@ -13785,6 +13786,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       state.moralityEngaged = false;
       Sound.play('dice', { n: 1 });
       setTimeout(() => Sound.play(change < 0 ? 'despair' : 'force'), 250);
+      setTimeout(() => droidSay('oms-morality', 0.5), 1400);
     } else return;
     saveState();
     renderSheet();
@@ -14687,7 +14689,14 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   const DROIDS = {
     r2: { name: 'R2 astromech', img: 'icons/droids/r2.svg', beeps: true, beat: 'Ships' },
     t3: { name: 'T3 astromech', img: 'icons/droids/t3.svg', beeps: true, beat: 'Ships' },
+    r5: { name: 'R5 astromech', img: 'icons/droids/r5.svg', beeps: true, beat: 'Damage' },
+    bb9e: { name: 'BB-9E', img: 'icons/droids/bb9e.svg', beeps: true, beat: 'Your file' },
     hk47: { name: 'HK-47', img: 'icons/droids/hk47.svg', beat: 'Combat' },
+    k2: { name: 'K-2SO', img: 'icons/droids/k2.svg', beat: 'Skill checks' },
+    c3po: { name: 'C-3PO', img: 'icons/droids/c3po.svg', beat: 'Social' },
+    c3px: { name: 'C-3PX', img: 'icons/droids/c3px.svg', beat: 'Initiative' },
+    gonk: { name: 'GNK droid', img: 'icons/droids/gonk.svg', beeps: true, binary: true, beat: 'Gear' },
+    pit: { name: 'Pit droids', img: 'icons/droids/pit.svg', beeps: true, beat: 'Crafting' },
     b1: { name: 'B1 battle droid', img: 'icons/droids/b1.svg', beat: 'Comedy' },
     b2: { name: 'B2 super battle droid', img: 'icons/droids/b2.svg', beat: 'Comedy' },
   };
@@ -14703,9 +14712,16 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // Flavour waits half a minute after anything; a tip, on its beat, only
   // waits for the last tip, so a passing quip never crowds one out.
   let _droidAt = 0, _tipAt = 0;
-  const droidLineHtml = (who, line) => DROIDS[who].beeps
-    ? `<span class="droid-cue">${esc(line[0])}</span><span class="droid-tr"><span class="droid-tag">Translation</span> &ldquo;${esc(line[1])}&rdquo;</span>`
-    : `<span class="droid-tr">&ldquo;${esc(line)}&rdquo;</span>`;
+  // The Gonk droid (binary: true) is only understood by a character with a
+  // rank of Speaks Binary: everyone else hears "Gonk." and nothing more.
+  function speaksBinary() {
+    if (getPlayMode() === 'gm' || !hasCharacter() || !state.speciesKey) return false;
+    try { return ((Engine.derive(state) || {}).talents || []).some(t => !t.inert && t.name === 'Speaks Binary' && (t.rank || 1) >= 1); }
+    catch (e) { return false; }
+  }
+  const droidLineHtml = (who, line) => !DROIDS[who].beeps ? `<span class="droid-tr">&ldquo;${esc(line)}&rdquo;</span>`
+    : DROIDS[who].binary && !speaksBinary() ? `<span class="droid-tr">&ldquo;${esc(line[0])}&rdquo;</span>`
+    : `<span class="droid-cue">${esc(line[0])}</span><span class="droid-tr"><span class="droid-tag">Translation</span> &ldquo;${esc(line[1])}&rdquo;</span>`;
   // One bubble. below: the bubble it answers, so it sits under it; reply
   // nudges it across, so the two voices alternate sides.
   function droidBubble(who, line, below, reply) {
@@ -14825,24 +14841,27 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
 
   // force: show it now, whatever the chance, the cooldown or the switch
   // (used when the player brings a droid aboard in Settings, to hear it).
-  function droidSay(topic, chance, force, whoOverride) {
-    if (!topic) return;
+  // given: {lines, tip} to say as it stands (K-2SO's odds). Returns true
+  // when something was said.
+  function droidSay(topic, chance, force, whoOverride, given) {
+    if (!topic) return false;
     const tipTopic = !!DroidTalk.OWNERS[topic];
     if (!force) {
-      if (!fxOn('droid')) return;
-      if (chance != null && Math.random() > chance) return;
-      if (Date.now() - (tipTopic ? _tipAt : _droidAt) < (tipTopic ? 20000 : 30000)) return;
+      if (!fxOn('droid')) return false;
+      if (chance != null && Math.random() > chance) return false;
+      if (Date.now() - (tipTopic ? _tipAt : _droidAt) < (tipTopic ? 20000 : 30000)) return false;
     }
     let said;
-    if (whoOverride) {
+    if (given) said = given;
+    else if (whoOverride) {
       const l = DroidTalk.hello(whoOverride);
       said = l && { lines: [{ who: whoOverride, line: l }], tip: false };
     } else said = DroidTalk.pick(topic, droidCrew(), Math.random, _droidHeard, { noTips: !fxOn('tips') });
-    if (!said || !said.lines.length) return;
+    if (!said || !said.lines.length) return false;
     _droidAt = Date.now();
     if (tipTopic) _tipAt = _droidAt;
     document.querySelectorAll('.droid-bubble').forEach(b => b.remove());
-    if (said.tip) { popTip(said.lines[0].who, said.lines[0].line); return; }
+    if (said.tip) { popTip(said.lines[0].who, said.lines[0].line); return true; }
     const els = [];
     let gone = false;
     const bye = () => {
@@ -14862,14 +14881,37 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       at += i < said.lines.length - 1 ? GAP : readMs(l.line, DROIDS[l.who].beeps);
     });
     setTimeout(() => { if (!gone) bye(); }, at);
+    return true;
   }
+  // The first of these topics that anyone aboard answers: a beat's tip, or
+  // failing that the ordinary flavour.
+  const droidSayFirst = (...tries) => tries.some(([topic, chance]) => droidSay(topic, chance));
   // Rolls in the dice tray (app/dice.js) bring the right droid in with a tip.
   window.addEventListener('sw-roll', e => {
     const r = e.detail || {};
     if (r.force) return;   // Force dice on their own: nothing to say
     let topic = null;
-    if (r.ctx === 'combat') topic = r.vehicle ? 'shipattack' : r.de ? 'despair' : r.s > 0 ? 'attack-hit' : 'attack-miss';
-    else if (r.ctx === 'skill') topic = r.de ? 'despair' : r.tr ? 'triumph' : r.s <= 0 ? 'skill-fail' : r.a >= 2 ? 'skill-adv' : null;
+    if (r.ctx === 'craft') topic = r.s > 0 ? 'craft-win' : 'craft-fail';
+    else if (r.ctx === 'init') topic = 'init';
+    else if (r.ctx === 'combat') topic = r.vehicle ? 'shipattack' : r.de ? 'despair' : r.s > 0 ? 'attack-hit' : 'attack-miss';
+    else if (r.ctx === 'skill') topic = r.de ? 'despair' : r.tr ? 'skill-triumph' : r.s <= 0 ? 'skill-fail' : r.a >= 2 ? 'skill-adv' : r.a <= -2 ? 'threat' : null;
+    // Half the social checks go to C-3PO, and half the stealthy ones to
+    // C-3PX (Deception is both), when they are aboard.
+    if (r.ctx === 'skill' && !r.de) {
+      const lbl = (r.skill || '') + ' ' + (r.label || ''), crew = droidCrew(), mine = [];
+      if (crew.includes('c3po') && /\b(Charm|Negotiation|Coercion|Leadership|Deception)\b/.test(lbl)) mine.push('social-check');
+      if (crew.includes('c3px') && /\b(Stealth|Skulduggery|Deception)\b/.test(lbl)) mine.push('sneak');
+      if (mine.length && Math.random() < 0.5) {
+        const mineTopic = mine[Math.floor(Math.random() * mine.length)];
+        setTimeout(() => droidSay(mineTopic, 0.6), 2200);
+        return;
+      }
+    }
+    // Now and then K-2SO gives the check's real odds in place of a tip.
+    if (r.ctx === 'skill' && !r.de && droidCrew().includes('k2') && Math.random() < 0.3) {
+      const line = DroidTalk.oddsLine(r.dice, r.s > 0, Math.random, _droidHeard);
+      if (line) { setTimeout(() => droidSay('skill-odds', 0.6, false, null, { lines: [{ who: 'k2', line }], tip: false }), 2200); return; }
+    }
     if (topic) setTimeout(() => droidSay(topic, 0.45), 2200);
   });
 
