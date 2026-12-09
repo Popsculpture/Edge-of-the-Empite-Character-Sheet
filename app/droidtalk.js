@@ -266,6 +266,13 @@ const DroidTalk = (() => {
     },
   };
 
+  // A talking droid who steps in to translate a beeping droid's tip for a
+  // character without Speaks Binary: how each one opens.
+  const TRANSLATES = {
+    c3po: 'Allow me. That means:', k2: 'I will translate, since nobody else will:', hk47: 'Translation:',
+    c3px: 'Permit me. That means:', b1: 'Uh, I think that means:', b2: 'Means:',
+  };
+
   // With K-2SO away, HK-47 covers a skill check's Triumph as he does any other.
   TIPS.hk47['skill-triumph'] = TIPS.hk47.triumph;
 
@@ -796,6 +803,6 @@ const DroidTalk = (() => {
   // A droid's own hello, for the Settings preview.
   const hello = who => ((FLAVOR[who] || {}).hello || [])[0] || null;
 
-  return { CAST, BEEPS, TIPS, DUO, PAIRS, FLAVOR, OWNERS, FALLBACK, EVENT_TOPICS, pick, hello, successChance, oddsLine };
+  return { CAST, BEEPS, TRANSLATES, TIPS, DUO, PAIRS, FLAVOR, OWNERS, FALLBACK, EVENT_TOPICS, pick, hello, successChance, oddsLine };
 })();
 if (typeof module !== 'undefined') module.exports = DroidTalk;

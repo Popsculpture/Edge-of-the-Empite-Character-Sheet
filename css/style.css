@@ -5936,7 +5936,10 @@ html.vp-mobile .place-name, html.vp-mobile .place-region { flex-basis: 100%; }
 .ch-head.new { animation: droid-head-in 0.4s cubic-bezier(.2, .9, .3, 1.4) backwards; }
 .ch-head img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 .ch-head.ch-droid { padding: 4px; }
-.ch-head.ch-droid img { border-radius: 0; object-fit: contain; }
+.ch-head.ch-droid img { border-radius: 0; object-fit: contain; transform: translateY(4px); clip-path: circle(25px at 50% calc(50% - 4px)); }   /* sat on the bottom of the ring so the portrait's cut edge is hidden, and masked to the ring */
+/* The ring is drawn again over the portrait, so art that reaches the edge sits under it. */
+.ch-head::after { content: ''; position: absolute; inset: -2px; z-index: 1; border-radius: 50%; border: 2px solid var(--accent-border); pointer-events: none; }
+.ch-head.open::after, .ch-head.talking::after { border-color: var(--accent); }
 .ch-head > i { font: 800 1.05rem/1 var(--font-display, inherit); font-style: normal; letter-spacing: 0.04em; color: var(--accent); pointer-events: none; }
 .ch-head.person { background: #05080d; }
 .ch-mark {

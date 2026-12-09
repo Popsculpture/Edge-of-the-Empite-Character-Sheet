@@ -1621,7 +1621,7 @@ const Wizard = (() => {
           ${fxRow('droid')}
           ${fxRow('tips', 'droid')}
           <div class="fx-row fx-row-droid fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
-            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat, K-2SO skill checks and their odds, the R5 whatever breaks, BB-9E Obligation, Duty, Morality and Destiny, and B1 and B2 bring the comedy. C-3PO coaches social checks, and C-3PX initiative, stealth and deceit. The pit droids crew the workbench, and the GNK droid knows gear, if your character has Speaks Binary. Tap one to bring it aboard or send it off.</span></div>
+            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat, K-2SO skill checks and their odds, the R5 whatever breaks, BB-9E Obligation, Duty, Morality and Destiny, and B1 and B2 bring the comedy. C-3PO coaches social checks, and C-3PX initiative, stealth and deceit. The pit droids crew the workbench, and the GNK droid knows gear. A character needs Speaks Binary to follow the beeping droids' chatter; a talking droid aboard translates their tips, though nobody translates for the GNK droid. Tap one to bring it aboard or send it off.</span></div>
             <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid|droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
             </div>
           </div>
@@ -14712,16 +14712,35 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // Flavour waits half a minute after anything; a tip, on its beat, only
   // waits for the last tip, so a passing quip never crowds one out.
   let _droidAt = 0, _tipAt = 0;
-  // The Gonk droid (binary: true) is only understood by a character with a
-  // rank of Speaks Binary: everyone else hears "Gonk." and nothing more.
+  // The beeping droids are only understood by a character with a rank of
+  // Speaks Binary (the GM is treated as having it). Everyone else gets the
+  // sound alone: the other droids understand and answer, but do not bother
+  // to translate their chatter. A tip is different: a talking droid aboard
+  // steps in to translate it. Nobody translates for the GNK droid
+  // (binary: true), so without the talent its tips are lost.
   function speaksBinary() {
-    if (getPlayMode() === 'gm' || !hasCharacter() || !state.speciesKey) return false;
+    if (getPlayMode() === 'gm') return true;
+    if (!hasCharacter() || !state.speciesKey) return false;
     try { return ((Engine.derive(state) || {}).talents || []).some(t => !t.inert && t.name === 'Speaks Binary' && (t.rank || 1) >= 1); }
     catch (e) { return false; }
   }
-  const droidLineHtml = (who, line) => !DROIDS[who].beeps ? `<span class="droid-tr">&ldquo;${esc(line)}&rdquo;</span>`
-    : DROIDS[who].binary && !speaksBinary() ? `<span class="droid-tr">&ldquo;${esc(line[0])}&rdquo;</span>`
-    : `<span class="droid-cue">${esc(line[0])}</span><span class="droid-tr"><span class="droid-tag">Translation</span> &ldquo;${esc(line[1])}&rdquo;</span>`;
+  // Who translates this tip: the same talking droid each time it is shown.
+  function droidTranslator(line) {
+    const talkers = droidCrew().filter(k => DroidTalk.TRANSLATES[k]);
+    if (!talkers.length) return null;
+    let h = 0;
+    for (const c of String(line[1])) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return talkers[h % talkers.length];
+  }
+  function droidLineHtml(who, line, tip) {
+    const d = DROIDS[who];
+    if (!d.beeps) return `<span class="droid-tr">&ldquo;${esc(line)}&rdquo;</span>`;
+    const sound = d.binary ? `<span class="droid-tr">&ldquo;${esc(line[0])}&rdquo;</span>` : `<span class="droid-cue">${esc(line[0])}</span>`;
+    if (speaksBinary()) return `${d.binary ? '' : sound}${d.binary ? `<span class="droid-cue">${esc(line[0])}</span>` : ''}<span class="droid-tr"><span class="droid-tag">Translation</span> &ldquo;${esc(line[1])}&rdquo;</span>`;
+    const by = tip && !d.binary ? droidTranslator(line) : null;
+    if (!by) return sound;
+    return `${sound}<span class="droid-tr"><span class="droid-tag">${esc(DROIDS[by].name)} translates</span> &ldquo;${esc(DroidTalk.TRANSLATES[by])} ${esc(line[1])}&rdquo;</span>`;
+  }
   // One bubble. below: the bubble it answers, so it sits under it; reply
   // nudges it across, so the two voices alternate sides.
   function droidBubble(who, line, below, reply) {
@@ -14784,7 +14803,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     p.setAttribute('aria-label', DROIDS[who].name + ' tips');
     p.innerHTML = `<div class="droid-thread-head"><span class="droid-name">${DROIDS[who].name}<span class="droid-tipmark">Tips</span></span>
         <button type="button" class="droid-thread-x" data-droid-drop="${who}">Dismiss</button></div>
-      <div class="droid-thread-list">${t.tips.map(l => `<div class="droid-thread-tip">${droidLineHtml(who, l)}</div>`).join('')}</div>`;
+      <div class="droid-thread-list">${t.tips.map(l => `<div class="droid-thread-tip">${droidLineHtml(who, l, true)}</div>`).join('')}</div>`;
     document.body.appendChild(p);
     tipStack.beside(p, who);
     const list = p.querySelector('.droid-thread-list');
@@ -14820,7 +14839,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const el = document.createElement('div');
     el.className = 'ch-pop droid-pop droid-' + who;
     el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="droid-text"><span class="droid-name">${DROIDS[who].name}<span class="droid-tipmark">Tip</span></span>${droidLineHtml(who, line)}</div>`;
+    el.innerHTML = `<div class="droid-text"><span class="droid-name">${DROIDS[who].name}<span class="droid-tipmark">Tip</span></span>${droidLineHtml(who, line, true)}</div>`;
     document.body.appendChild(el);
     tipStack.beside(el, who);
     tipStack.flag(who, 'talking', true);
