@@ -3527,6 +3527,9 @@ html.vp-mobile .spick-look-acts .btn { flex: 1; }
   text-decoration: underline dotted var(--fold-gold);
   text-decoration-thickness: 2px; text-underline-offset: 0.3em; text-decoration-skip-ink: none;
 }
+/* Not on the HUD's panel titles: every one of them folds, so the mark told
+   nobody anything and crowded the Aurebesh line beneath. */
+.hud-slot > .sheet-panel > .sheet-panel-title > .fold-lbl { text-decoration: none; }
 
 /* ── Collapsible cards that hold their own controls ─────────────────────
    Sheet weapon cards, Gear tab rows and Market rows. Closed, a card shows
@@ -4638,7 +4641,7 @@ html.vp-xnarrow {
   :is(.sheet-panel-title, .cart-section-title)[data-aure]::after {
     content: attr(data-aure); content: attr(data-aure) / "";
     display: block; box-sizing: border-box; margin-top: 5px;
-    font-family: 'Aurebesh AF', var(--font-display); font-size: 0.5rem; font-weight: 400;
+    font-family: 'Aurebesh AF', var(--font-display); font-size: 0.66rem; font-weight: 400;
     letter-spacing: 0.3em; line-height: 1; text-transform: uppercase; white-space: nowrap;
     overflow: hidden; color: var(--accent); opacity: 0.5; pointer-events: none;
   }
@@ -4648,6 +4651,12 @@ html.vp-xnarrow {
      ornament takes a full row of its own beneath, instead of joining the row. */
   :is(.sheet-panel-title, .cart-section-title)[data-aure] { flex-wrap: wrap; }
   :is(.sheet-panel-title, .cart-section-title)[data-aure]::after { flex: 0 0 100%; order: 99; }
+  /* The row gap of those flex titles (4 to 10px) used to stack on the
+     ornament's own 5px, leaving it adrift. It sits 5px under every title now;
+     phones keep a little row gap for titles that really do wrap. The two
+     skins that set the ornament beside the words are left alone. */
+  html:not([data-skin="aor"], [data-skin="fad"]) :is(.sheet-panel-title, .cart-section-title)[data-aure] { row-gap: 0; }
+  html.vp-mobile:not([data-skin="aor"], [data-skin="fad"]) .hud-fold > .sheet-panel-title[data-aure] { row-gap: 3px; }
   /* The Contacts title spaces its name and Add button apart; with the accent
      tab as a third item the name drifted to the middle. Keep it at the left. */
   .contacts-title-row { justify-content: flex-start; }
@@ -8401,7 +8410,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="eote"] .step-header[data-hdr]::before {
     content: attr(data-hdr); content: attr(data-hdr) / "";
     display: block; margin: 0 0 6px 2px; overflow: hidden; white-space: nowrap; pointer-events: none;
-    font: 400 0.6rem/1 'Aurebesh AF', var(--font-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--eo-teal);
+    font: 400 0.74rem/1 'Aurebesh AF', var(--font-display); letter-spacing: 0.26em; text-transform: uppercase; color: var(--eo-teal);
   }
   html[data-skin="eote"] .step-header h2 {
     display: flex; align-items: stretch; gap: 12px; padding-bottom: 8px; border-bottom: 4px solid var(--eo-bone);
@@ -9542,7 +9551,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="aor"] .step-header[data-hdr]::after {
     content: attr(data-hdr); content: attr(data-hdr) / "";
     position: absolute; right: 0; top: 21px; left: auto; bottom: auto; width: auto; height: auto; max-width: 40%; overflow: hidden; white-space: nowrap; pointer-events: none; background: none;
-    font: 400 0.54rem/1.3 'Aurebesh AF', var(--font-display); letter-spacing: 0.18em; text-transform: lowercase; color: var(--ar-sq);
+    font: 400 0.64rem/1.3 'Aurebesh AF', var(--font-display); letter-spacing: 0.18em; text-transform: lowercase; color: var(--ar-sq);
   }
   html[data-skin="aor"] .step-header h2 {
     padding-right: 120px; padding-left: 13px; border-left: 9px solid var(--ar-sq);
@@ -9582,7 +9591,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="aor"] .sheet-panel-title > * { order: 1; }
   html[data-skin="aor"] .sheet-panel-title > .fold-lbl { order: 0; }
   html[data-skin="aor"] .sheet-panel-title::before { order: -1; }
-  html[data-skin="aor"] .sheet-panel-title[data-aure]::after { order: 0; flex: 0 1 auto; width: auto; min-width: 0; overflow: hidden; white-space: nowrap; margin: 0 0 0 2px; padding: 0; color: var(--ar-amber); opacity: 0.9; font-size: 0.5rem; letter-spacing: 0.16em; }
+  html[data-skin="aor"] .sheet-panel-title[data-aure]::after { order: 0; flex: 0 1 auto; width: auto; min-width: 0; overflow: hidden; white-space: nowrap; margin: 0 0 0 2px; padding: 0; color: var(--ar-amber); opacity: 0.9; font-size: 0.62rem; letter-spacing: 0.16em; }
   html[data-skin="aor"] .sheet-panel-title :is(span:not(.fold-lbl, .enh), small, b, em, .card-summary, .hdr-chev, .card-chev, .crit-status) { color: color-mix(in srgb, var(--bar-ink) 84%, var(--bar)); }
   html[data-skin="aor"] .sheet-panel-title .destiny-count .dd { color: #FFB1A6; }
   html[data-skin="aor"] .crit-panel.has-crits .sheet-panel-title .crit-status { color: #fff; }
@@ -10853,7 +10862,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .sb-track-body .fx-row-text { flex: 1 1 220px; }
   html[data-skin="fad"] .step-header h2::after {
     content: var(--fd-hdr, ''); content: var(--fd-hdr, '') / ""; position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; text-shadow: none;
-    font: 400 0.55rem/2 'Aurebesh AF', var(--font-display); letter-spacing: 0.3em; text-transform: lowercase; color: var(--fd-bronze); opacity: 0.85; white-space: nowrap; overflow: hidden;
+    font: 400 0.68rem/1.7 'Aurebesh AF', var(--font-display); letter-spacing: 0.3em; text-transform: lowercase; color: var(--fd-bronze); opacity: 0.85; white-space: nowrap; overflow: hidden;
   }
   html[data-skin="fad"] .step-header p { margin-top: 6px; color: var(--fd-muted); }
   html[data-skin="fad"] :is(h3, h4) { font-family: var(--font-display); letter-spacing: 0.04em; }
@@ -10887,7 +10896,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="fad"] .sheet-panel-title :is(.hdr-chev, .card-chev) { color: var(--fd-muted); }
   html[data-skin="fad"] .sheet-panel-title .card-chev:hover { color: var(--fd-blade); }
   html[data-skin="fad"] .sheet-panel-title .fold-lbl { text-decoration-color: transparent; }
-  html[data-skin="fad"] .sheet-panel-title[data-aure]::after { flex: 0 1 auto; order: 0; width: auto; min-width: 0; overflow: hidden; white-space: nowrap; margin: 0; padding: 0; color: var(--fd-bronze); opacity: 0.6; font-size: 0.5rem; letter-spacing: 0.2em; }
+  html[data-skin="fad"] .sheet-panel-title[data-aure]::after { flex: 0 1 auto; order: 0; width: auto; min-width: 0; overflow: hidden; white-space: nowrap; margin: 0; padding: 0; color: var(--fd-bronze); opacity: 0.6; font-size: 0.62rem; letter-spacing: 0.2em; }
   html[data-skin="fad"] .sheet-panel-title > * { order: 1; }
   html[data-skin="fad"] .sheet-panel-title > .fold-lbl { order: 0; }
   html[data-skin="fad"] .sheet-panel-title::before { order: -1; }
