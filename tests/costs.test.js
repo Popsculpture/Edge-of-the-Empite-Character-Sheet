@@ -121,3 +121,34 @@ test('skill display names resolve to keys despite punctuation and wiki markup', 
   assert.equal(E.nameToKey(''), null);
   assert.equal(E.nameToKey('Basket Weaving'), null);
 });
+
+test("a group's mentor takes 5 XP off a basic Force power bought in play, never off upgrades", () => {
+  const s = makeCharacter(app);
+  const p = app.SW.forcePowers.find(x => x.key === 'fp_bind');
+  // No mentor: full price, in creation or in play.
+  assert.equal(E.fpBaseCost(s, 'fp_bind', true), p.baseXp);
+  s.groupResource = { key: 'mentor' };
+  assert.equal(E.fpBaseCost(s, 'fp_bind', false), p.baseXp, 'creation pays full price');
+  assert.equal(E.fpBaseCost(s, 'fp_bind', true), p.baseXp - 5, 'play pays 5 less');
+  // Owned at full price (bought in creation): it stays at what was paid.
+  s.forcePowers = { fp_bind: { base: true, upgrades: p.cells.map(() => false) } };
+  assert.equal(E.fpBaseCost(s, 'fp_bind', true), p.baseXp);
+  assert.equal(E.fpXpSpent(s), p.baseXp);
+  // Owned with the discount: 5 less, and an upgrade still costs its full XP.
+  s.forcePowers.fp_bind.mentor = true;
+  assert.equal(E.fpXpSpent(s), p.baseXp - 5);
+  s.forcePowers.fp_bind.upgrades[0] = true;
+  assert.equal(E.fpXpSpent(s), p.baseXp - 5 + p.cells[0].xp);
+  // The discount that was paid is kept even if the group resource changes.
+  s.groupResource = null;
+  assert.equal(E.fpBaseCost(s, 'fp_bind', true), p.baseXp - 5);
+});
+
+test("a group's Jedi holocron lists its two skills for the sheet", () => {
+  const s = makeCharacter(app);
+  assert.deepEqual(plain(E.derive(s).group_skill_keys), []);
+  s.groupResource = { key: 'holocron', skills: ['LORE', 'LTSABER'] };
+  assert.deepEqual(plain(E.derive(s).group_skill_keys), ['LORE', 'LTSABER']);
+  s.groupResource = { key: 'mentor' };
+  assert.deepEqual(plain(E.derive(s).group_skill_keys), []);
+});

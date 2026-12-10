@@ -1332,12 +1332,29 @@ const Engine = (() => {
     for (let n = 1; n <= p.cells.length; n++) if (owned(n) && !seen.has(n)) return false;
     return true;
   }
+  // A group's mentor takes 5 XP off the basic form of a Force power bought
+  // once play has begun; upgrades cost what they cost (FaD Core p.109).
+  const MENTOR_DISCOUNT = 5;
+  function hasMentor(state) {
+    const gr = state && state.groupResource;
+    return !!(gr && gr.key === 'mentor');
+  }
+  // What a power's basic form costs. One already owned costs what was paid
+  // (its record keeps mentor: true when the discount was used); one not yet
+  // owned gets the discount only when inPlay says play has begun.
+  function fpBaseCost(state, key, inPlay) {
+    const p = getForcePower(key);
+    if (!p) return 0;
+    const full = p.baseXp || 0, r = fpRec(state, key);
+    const off = (r && r.base) ? !!r.mentor : !!(inPlay && hasMentor(state));
+    return off ? Math.max(0, full - MENTOR_DISCOUNT) : full;
+  }
   function fpXpSpent(state) {
     let total = 0;
     for (const p of forcePowerList()) {
       const r = fpRec(state, p.key);
       if (!r || !r.base) continue;
-      total += p.baseXp || 0;
+      total += fpBaseCost(state, p.key);
       (p.cells || []).forEach((c, i) => { if (fpUpgradeOwned(state, p.key, i)) total += c.xp || 0; });
     }
     return total;
@@ -2117,6 +2134,8 @@ const Engine = (() => {
       enc_threshold_bonus:   encThresholdBonus,
       worn_armor:        wornArmor ? wornArmor.key : null,
       career_skill_keys: careerSkillKeys,
+      // The two skills a group's Jedi holocron makes career skills.
+      group_skill_keys: (state.groupResource && state.groupResource.key === 'holocron' ? (state.groupResource.skills || []).filter(Boolean) : []),
       bonus_skill_keys:  bonusSkillKeys,
       primary_bonus_skill_keys: primaryBonusSkillKeys,
       skill_ranks:       skillRanks,
@@ -2384,7 +2403,7 @@ const Engine = (() => {
     treeConnected, refundIsSafe, treeRoutingKnown, specConnections, setRouting, isConnArray,
     strandedTalents, normalizeConns,
     forcePowerList, getForcePower, fpRec, fpBaseOwned, fpUpgradeOwned, fpAdjacency,
-    fpNodeOwned, fpCanBuyBase, fpCanBuyUpgrade, fpRefundSafe, fpXpSpent,
+    fpNodeOwned, fpCanBuyBase, fpCanBuyUpgrade, fpRefundSafe, fpXpSpent, fpBaseCost, hasMentor, MENTOR_DISCOUNT,
     signatureList, getSignature, signaturesForCareer, sigState, sigAttachedSpec, sigOnSpec,
     sigRequiredTalents, sigMissingTalents, sigCanAttach, sigBaseOwned, sigUpgradeOwned,
     sigAdjacency, sigCanBuyUpgrade, sigRefundSafe, sigXpSpent,

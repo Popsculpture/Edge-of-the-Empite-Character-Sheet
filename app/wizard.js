@@ -6430,9 +6430,12 @@ const Wizard = (() => {
   function buyForcePowerBase(key) {
     const d = Engine.derive(state), p = Engine.getForcePower(key);
     if (!p || !Engine.fpCanBuyBase(state, key, d.force_rating)) return;
-    if ((p.baseXp || 0) > d.xp_remaining) return;
+    const play = getPlayMode() === 'play';
+    const cost = Engine.fpBaseCost(state, key, play), mentor = cost < (p.baseXp || 0);
+    if (cost > d.xp_remaining) return;
     state.forcePowers[key] = { base: true, upgrades: p.cells.map(() => false) };
-    if (getPlayMode() === 'play') postLedger('xp', 'Force power: ' + p.name, -(p.baseXp || 0));
+    if (mentor) state.forcePowers[key].mentor = true;   // paid 5 XP less: see Engine.fpBaseCost
+    if (play) postLedger('xp', 'Force power: ' + p.name + (mentor ? ' (mentor, 5 XP off)' : ''), -cost);
     _fpOpenSet.add(key);
     saveState(); renderForcePowers(); renderHeaderXp();
   }
@@ -6440,9 +6443,10 @@ const Wizard = (() => {
     const rec = Engine.fpRec(state, key);
     if (!rec || !rec.base) return;
     if ((rec.upgrades || []).some(Boolean)) return;   // upgrades hang off the basic power
+    const paid = Engine.fpBaseCost(state, key);   // what was paid, read before the record goes
     delete state.forcePowers[key];
     const gone = Engine.getForcePower(key);
-    if (gone && getPlayMode() === 'play') postLedger('xp', 'Refunded Force power: ' + gone.name, gone.baseXp || 0);
+    if (gone && getPlayMode() === 'play') postLedger('xp', 'Refunded Force power: ' + gone.name, paid);
     saveState(); renderForcePowers(); renderHeaderXp();
   }
   function toggleForceUpgrade(key, i) {
@@ -6491,7 +6495,9 @@ const Wizard = (() => {
       const open = _fpOpenSet.has(p.key);
       const meets = rating >= (p.prereqRating || 1);
       const upOwned = p.cells.filter((cc, i) => Engine.fpUpgradeOwned(state, p.key, i)).length;
-      const spent = owned ? (p.baseXp || 0) + p.cells.reduce((n, cc, i) =>
+      const baseCost = Engine.fpBaseCost(state, p.key, getPlayMode() === 'play');
+      const mentorOff = baseCost < (p.baseXp || 0);
+      const spent = owned ? baseCost + p.cells.reduce((n, cc, i) =>
         n + (Engine.fpUpgradeOwned(state, p.key, i) ? (cc.xp || 0) : 0), 0) : 0;
       let body = '';
       if (open) {
@@ -6511,13 +6517,14 @@ const Wizard = (() => {
           <div class="fp-basic${owned ? ' owned' : ''}">
             <div class="fp-basic-head"><span class="fp-basic-lbl">Basic power${owned ? ' &#10003;' : ''}</span>
               ${owned
-                ? `<button class="btn btn-secondary btn-sm" data-fp-sell="${esc(p.key)}"${upOwned ? ' disabled title="Refund its upgrades first"' : ''}>Refund ${p.baseXp} XP</button>`
+                ? `<button class="btn btn-secondary btn-sm" data-fp-sell="${esc(p.key)}"${upOwned ? ' disabled title="Refund its upgrades first"' : ''}>Refund ${baseCost} XP</button>`
                 : meets
-                  ? `<button class="btn btn-primary btn-sm" data-fp-buy="${esc(p.key)}"${p.baseXp > bal ? ' disabled' : ''}>Buy &middot; ${p.baseXp} XP</button>`
+                  ? `<button class="btn btn-primary btn-sm" data-fp-buy="${esc(p.key)}"${baseCost > bal ? ' disabled' : ''}>Buy &middot; ${baseCost} XP</button>`
                   : `<em class="fp-need">needs Force rating ${p.prereqRating}</em>`}
             </div>
             <div class="fp-base">${sym(p.baseText)}</div>
-            ${!owned && meets && p.baseXp > bal ? `<div class="fp-short">You have ${bal} XP, which is ${p.baseXp - bal} short.</div>` : ''}
+            ${mentorOff ? `<div class="fp-mentor">${owned ? 'Bought' : 'Costs'} 5 XP less than the usual ${p.baseXp}: the group's mentor.</div>` : ''}
+            ${!owned && meets && baseCost > bal ? `<div class="fp-short">You have ${bal} XP, which is ${baseCost - bal} short.</div>` : ''}
             ${owned && upOwned ? '<div class="fp-short">To refund the basic power, refund its upgrades first.</div>' : ''}
           </div>
           <div class="fp-up-title">Upgrades <span>${owned ? `${upOwned} of ${p.cells.length} owned` : 'buy the basic power first'}</span></div>
@@ -6535,7 +6542,7 @@ const Wizard = (() => {
           <span class="fp-name"><strong>${esc(p.name)}</strong><span class="fp-sum">${esc(p.summary || '')}</span></span>
           <span class="fp-tags">${owned
             ? `<span class="pf-tag owned-tag">${spent} XP &middot; ${upOwned}/${p.cells.length}</span>`
-            : `<span class="pf-tag${meets ? '' : ' fp-tag-no'}">${meets ? p.baseXp + ' XP' : 'Force rating ' + p.prereqRating}</span>`}</span>
+            : `<span class="pf-tag${meets ? '' : ' fp-tag-no'}">${meets ? baseCost + ' XP' : 'Force rating ' + p.prereqRating}</span>`}</span>
           <span class="fp-chev" aria-hidden="true">&#9662;</span>
         </button>
         ${body}
@@ -8805,7 +8812,7 @@ const Wizard = (() => {
     fad: { title: 'Group Resource', source: 'Force and Destiny Core, p.109', list: [
       { key: 'holocron', name: 'Jedi holocron', note: 'Two skills become career skills for everyone in the group.' },
       { key: 'G9RIGGER', ship: 'G9RIGGER', name: 'Starship', note: 'A G-9 Rigger light freighter. Or swap it below for another ship of 70,000 credits or less that carries everyone.' },
-      { key: 'mentor', name: 'Mentor', note: 'Once play begins, the basic version of a Force power costs 5 XP less (upgrades do not). Take the 5 XP back with the XP ledger when you buy one.' },
+      { key: 'mentor', name: 'Mentor', note: 'Once play begins, the basic version of a Force power costs 5 XP less (upgrades do not). The app takes the 5 XP off when you buy one in Play mode.' },
     ] },
   };
   function groupResourceDef() {
@@ -8813,6 +8820,38 @@ const Wizard = (() => {
     return (set && gr && set.list.find(o => o.key === gr.key)) || null;
   }
   const squadronSize = () => Math.ceil((state.partySize || 4) / 2);
+  // What the group chose in Creation and what it gives a character. Shown on
+  // Play's Crew tab for the character in hand, and (forGm) above a player's
+  // sheet when the GM reads it, from that player's own data. Nothing for a
+  // game with no group resource.
+  function groupResourceCrewHtml(st, forGm) {
+    st = st || state;
+    const set = GROUP_RESOURCES[st.game];
+    if (!set) return '';
+    const gr = st.groupResource || {};
+    const def = set.list.find(o => o.key === gr.key) || null;
+    let body;
+    if (!def) body = `<p class="cloud-note">${forGm ? 'This player has not chosen one. It is picked on the Hangar step in Creation mode.' : 'None chosen. Pick one on the Hangar step in Creation mode.'}</p>`;
+    else {
+      let gives;
+      if (def.key === 'holocron') {
+        const names = (gr.skills || []).map(k => ((SW.skills || []).find(sk => sk.key === k) || {}).name).filter(Boolean);
+        gives = names.length ? `${names.join(' and ')} are career skills for everyone in the group. They are tagged Holocron in the skill list.`
+          : `Two skills become career skills for everyone in the group. The pair has not been chosen yet: ${forGm ? 'it is picked' : 'pick it'} on the Hangar step in Creation mode.`;
+      } else if (def.key === 'mentor') {
+        gives = `The basic version of a Force power costs 5 XP less (upgrades do not). The app takes it off when ${forGm ? 'the player buys' : 'you buy'} one in Play mode.`;
+      } else if (def.key === 'base') {
+        gives = 'A safe haven in place of a ship. The 1,000 extra credits are already in this character\'s starting credits.';
+      } else if (def.ship) {
+        const v = (st.vehicles || []).find(e => e.group && e.key === def.ship);
+        const squad = Math.ceil((st.partySize || 4) / 2);
+        gives = `${def.key === 'ywings' ? `A squadron of ${squad} BTL-S3 Y-wings` : esc((v && v.nickname) || def.name)}: in the Hangar, marked Group resource.`;
+      } else gives = esc(def.note);
+      body = `<div class="group-crew-card"><b>${esc(def.name)}</b><span>${gives}</span></div>`;
+    }
+    return `<div class="group-crew"><div class="settings-section-label">${esc(set.title)}</div>${body}
+        <p class="cloud-note">${forGm ? 'Chosen by this player in Creation and kept with their character: each player picks their own' : 'Chosen in Creation and kept with this character'} (${esc(set.source)}).</p></div>`;
+  }
   // Keep the Hangar's group craft matching the chosen resource.
   function syncGroupShips() {
     const def = groupResourceDef();
@@ -11148,7 +11187,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const s = Cloud.status(), v = Cloud.table.view();
     const page = where !== 'modal', play = where === 'play';
     const shut = page ? '' : '<button class="theme-close-btn" data-table-act="shut" aria-label="Close">&#x2715;</button>';
-    const head = title => play ? '' : page ? `<div class="tb-page-title">${title}</div>` : `<div class="theme-modal-header"><h3>${title}</h3>${shut}</div>`;
+    const head = title => play ? groupResourceCrewHtml() : page ? `<div class="tb-page-title">${title}</div>` : `<div class="theme-modal-header"><h3>${title}</h3>${shut}</div>`;
     const err = _tb.err ? `<div class="tb-err" role="alert">${esc(_tb.err)}</div>` : '';
     const dis = _tb.busy ? ' disabled' : '';
     if (!s.user) {
@@ -11339,7 +11378,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       Engine.setJuryRig(view);
       const dv = Engine.derive(view);
       if (extra) {
-        extra.innerHTML = safeHtml(tableSheetExtras(view, dv));
+        extra.innerHTML = safeHtml(groupResourceCrewHtml(view, true) + tableSheetExtras(view, dv));
         extra.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
           if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
         }));

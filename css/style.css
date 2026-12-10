@@ -4842,6 +4842,13 @@ html.vp-xnarrow {
 
 /* ── Destiny pool (Play mode HUD) ─────────────────────────────────────── */
 .destiny-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+/* A skill's source tag (the group's Jedi holocron), the Crew tab's Group
+   Resource card, and the Force Powers note for the group's mentor. */
+.skill-src-tag { display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--accent-border); border-radius: 3px; font-size: 0.58rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); vertical-align: 1px; white-space: nowrap; }
+.group-crew { margin-bottom: 18px; }
+.group-crew-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 3px; }
+.group-crew-card span { font-size: 0.84rem; color: var(--muted); line-height: 1.45; }
+.fp-mentor { margin-top: 6px; font-size: 0.78rem; color: var(--accent); }
 .destiny-count { margin-left: auto; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); }
 .destiny-count b { font-weight: 800; }
 .destiny-count .dl { color: #e9f1ff; }

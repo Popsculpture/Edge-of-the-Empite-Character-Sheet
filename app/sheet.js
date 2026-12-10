@@ -1732,6 +1732,7 @@ const Sheet = (() => {
     const careerKeys = derived.career_skill_keys || [];
     const bonusKeys  = derived.bonus_skill_keys  || [];
     const talentKeys = derived.talent_skill_keys || [];
+    const groupKeys  = derived.group_skill_keys  || [];
     const ranks      = derived.skill_ranks        || {};
     const setbackOut = derived.skill_setback_removed || {};
     const boostIn    = derived.skill_boost_added     || {};
@@ -1766,7 +1767,9 @@ const Sheet = (() => {
         const isCareer = careerKeys.includes(skill.key);
         const isBonus  = bonusKeys.includes(skill.key);
         const isTalent = talentKeys.includes(skill.key);
-        const nameCol  = (isCareer || isBonus || isTalent) ? 'color:var(--accent)' : '';
+        const isGroup  = groupKeys.includes(skill.key);
+        const nameCol  = (isCareer || isBonus || isTalent || isGroup) ? 'color:var(--accent)' : '';
+        const holoTag  = isGroup ? '<span class="skill-src-tag" title="A career skill from the group\'s Jedi holocron">Holocron</span>' : '';
         const zebra    = (zi++ % 2 === 1) ? ' zebra' : '';
         const c = Math.max(0, charVal), r = Math.max(0, rank);
         const prof = Math.min(c, r), abil = Math.max(c, r) - prof;   // dice pool for the roller
@@ -1778,7 +1781,7 @@ const Sheet = (() => {
         if (adv) seeds.push(`${adv} automatic Advantage`);
         html += `
           <div class="sheet-skill-row${zebra}">
-            <span class="sheet-skill-name" style="${nameCol}" data-tip-type="skill" data-tip-name="${esc(skill.name)}">${skill.name}<span class="sheet-skill-char${charOver[skill.key] ? ' swapped' : ''}"${charOver[skill.key] ? ` title="Rolled off ${esc(useChar)} instead of ${esc(skill.characteristic)}"` : ''}>${(charOver[skill.key] || skill.characteristic).slice(0,3).toUpperCase()}</span>${gearRanks[skill.key] ? `<span class="skill-from-gear" title="${gearRanks[skill.key]} rank(s) from equipped gear">+${gearRanks[skill.key]} gear</span>` : ''}${namedBy[skill.key] ? `<span class="skill-named-by" title="${esc(namedBy[skill.key].join(', '))}">${esc(namedBy[skill.key][0])}</span>` : ''}</span>
+            <span class="sheet-skill-name" style="${nameCol}" data-tip-type="skill" data-tip-name="${esc(skill.name)}">${skill.name}${holoTag}<span class="sheet-skill-char${charOver[skill.key] ? ' swapped' : ''}"${charOver[skill.key] ? ` title="Rolled off ${esc(useChar)} instead of ${esc(skill.characteristic)}"` : ''}>${(charOver[skill.key] || skill.characteristic).slice(0,3).toUpperCase()}</span>${gearRanks[skill.key] ? `<span class="skill-from-gear" title="${gearRanks[skill.key]} rank(s) from equipped gear">+${gearRanks[skill.key]} gear</span>` : ''}${namedBy[skill.key] ? `<span class="skill-named-by" title="${esc(namedBy[skill.key].join(', '))}">${esc(namedBy[skill.key][0])}</span>` : ''}</span>
             <span class="sheet-skill-rank${rank ? '' : ' none'}">Rank ${rank}</span>
             <button class="skill-dice skill-dice-btn" data-dice-ability="${abil}" data-dice-prof="${prof}" data-dice-boost="${boost}" data-dice-adv="${adv}" data-dice-note="${esc(note)}" data-dice-label="${esc(skill.name)} check" data-dice-context="skill" data-dice-skill="${esc(skill.name)}"${optsAttr(derived, skill.name, { seeded: true })} title="Send ${seeds.join(' + ')} to the dice pool" aria-label="Roll ${esc(skill.name)}: ${seeds.join(' + ')}">${dicePool(charVal, rank, setbackOut[skill.key], boost, adv)}</button>
           </div>`;
