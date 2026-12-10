@@ -4384,6 +4384,10 @@ html.vp-mobile {
   .mnav-ico { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--accent); }
   .mnav-ico svg { width: 30px; height: 30px; display: block; }
   .mnav-bar .mnav-ico svg { width: 28px; height: 28px; }
+  /* A tall, narrow drawing (the Rewards medal) is let out past its box so it
+     weighs the same as the square ones beside it. */
+  .mnav-ico svg.sw-icon-tall { transform: scale(1.25); }
+  .mnav-bar .mnav-ico svg.sw-icon-tall { transform: scale(1.12); }
   .mnav-tile:not(.active) .mnav-ico { opacity: 0.8; }
   .mnav-bar .mnav-ico { width: 36px; height: 36px; border: 1px solid var(--accent-border); background: var(--accent-bg); }
   .mnav-tile:active, .mnav-dice:active { filter: brightness(1.2); }
