@@ -12819,11 +12819,10 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    data-skin="mando"; the helmet chosen sets data-clan, see MANDOS there).
    They share nothing but this plumbing: each clan sets the --md- values and
    then builds its own furniture.
-     boba    A retro poster built from his armor: a helmet for the top bar, chest
-             plates, kill stripes, the jetpack rocket, carbonite, two suns. Under it,
-             cream paper, green ink and sunbursts,
-             rounded cards with hard offset shadows, Anton capitals. Teal,
-             maroon and navy carry lettering; orange and mustard are paint.
+     boba    Battle-worn plate: his armor's paints on a dark flight suit,
+             scraped to bare steel, stencilled in Saira Stencil One. The top
+             bar is the helmet, the tabs sit in the visor, the characteristics
+             are six plates.
      din     Beskar: black, brushed steel, chamfered plates, wide-tracked
              Chakra Petch, one orange accent. The characteristics are ingots.
      sabine  Spray paint on a dark wall: magenta, purple, orange, yellow and
@@ -12888,198 +12887,165 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   }
   html.vp-mobile[data-skin="mando"] .home-head::before { transform: scale(0.72); transform-origin: center bottom; margin-top: -40px; }
 
-  /* ---- Boba Fett: the travel poster ------------------------------------ */
+  /* ---- Boba Fett: battle-worn plate ------------------------------------- */
+  /* The whole app is his armor, the way Sabine's is her paint: plates in his
+     paints (helmet green, gauntlet maroon, shoulder yellow, jetpack
+     blue-grey, rust), scraped back to bare steel
+     (icons/mando/bf-scrape-*.svg), bolted over a dark flight suit. Stencilled
+     lettering, hard shadows, nothing quite straight. His own marks decorate:
+     the dent and kill stripes on the helmet top bar, the maroon brow over a
+     black visor that holds the tabs, tallies under each heading. Home has
+     the helmet itself, the owner's crest, and a framed scene of the hunter
+     watching a homestead burn (icons/mando/bf-homestead.svg). */
   html[data-skin="mando"][data-clan="boba"] {
-    --bf-cream: #EEE6C4; --bf-paper: #F6F0D6; --bf-ink: #16281E; --bf-teal: #3E6B45; --bf-sage: #7FA06F; --bf-orange: #D8402C; --bf-maroon: #9B2A22; --bf-mustard: #F2B90F;
-    --md-head: 'Anton', Impact, 'Arial Narrow', sans-serif; --md-num: 'Anton', Impact, sans-serif; --md-key: 'Jost', 'Libre Franklin', sans-serif;
-    --md-title: #FFF6DC; --md-mark-ink: #FFF6DC; --md-home-ink: #FFF6DC; --md-ship-ink: var(--bf-maroon); --md-ship-o: 0.85;
-    --md-pop: var(--bf-maroon); --md-pop-hi: #A5371F; --md-pop-ink: #FFF6DC; --md-focus: var(--bf-ink);
-    --md-wound: var(--bf-maroon); --md-strain: var(--bf-teal); --md-trough: #CFD3AC;
-    --danger: #A8201A; --success: var(--bf-teal);
-    --panel-radius: 14px; --card-radius: 10px; --ctl-radius: 8px; --radius: 10px;
-    scrollbar-color: #7FA06F #DDD9B4;
+    --bf-ground: #111416; --bf-plate: #1D2326; --bf-plate2: #242B2E; --bf-deep: #161A1C; --bf-edge: #3A4448; --bf-ink: #0B0D0E;
+    --bf-green: #4F8259; --bf-green-d: #2F5639; --bf-maroon: #96302A; --bf-red: #E0685E; --bf-yellow: #E3A829; --bf-rust: #D9722F; --bf-blue: #6D8795;
+    --bf-steel: #CFD6D2; --bf-cream: #F3EAD2; --bf-dim: #A9B4B6;
+    --md-home-w: 190px; --md-home-h: 210px;
+    --md-head: 'Saira Stencil One', 'Anton', Impact, sans-serif; --md-num: 'Saira Stencil One', 'Anton', Impact, sans-serif; --md-key: 'Barlow Condensed', 'Oswald', sans-serif;
+    --md-title: var(--bf-cream); --md-mark-ink: var(--bf-cream); --md-home-ink: var(--bf-cream);
+    --md-pop: var(--bf-yellow); --md-pop-hi: #F2BD4A; --md-pop-ink: var(--bf-ink); --md-focus: var(--bf-yellow);
+    --md-wound: #C8473F; --md-strain: var(--bf-yellow); --md-trough: var(--bf-ink);
+    --danger: #F0786E; --success: #8CCB96;
+    --panel-radius: 3px; --card-radius: 2px; --ctl-radius: 2px; --radius: 2px;
+    scrollbar-color: #4F8259 #111416;
   }
-  html[data-skin="mando"][data-clan="boba"] body {
-    background-color: var(--bf-cream);
-    background-image: radial-gradient(circle at 50% -120px, rgba(62, 107, 69, 0.34), transparent 560px), linear-gradient(180deg, #F0EBCB, #E4E2BC);
-    background-attachment: fixed;
+  html[data-skin="mando"][data-clan="boba"] body { background-color: var(--bf-ground); background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.19) 0 2px, transparent 2px 5px); background-attachment: fixed; }
+  /* The top bar is the helmet: a scraped green dome with its dent, closed by
+     the maroon brow. The tab strip under it is the black visor. */
+  html[data-skin="mando"][data-clan="boba"] #site-header, html[data-skin="mando"][data-clan="boba"] body.home-open #site-header {
+    background: radial-gradient(circle at calc(100% - 268px) 42%, #1A2A1E 0 7px, var(--bf-steel) 7.5px 10px, var(--bf-green-d) 10.5px 13px, transparent 14px),
+      url("../icons/mando/bf-scrape-a.svg") -30px -20px / 190px auto no-repeat, url("../icons/mando/bf-scrape-b.svg") right 300px top -8px / 170px auto no-repeat, linear-gradient(180deg, #5A9164, #3F6E49);
+    border-bottom: 7px solid var(--bf-maroon); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.2);
   }
-  /* The top bar: an armor-green sunburst round a red sun, closed by an ink rule. */
-  html[data-skin="mando"][data-clan="boba"] #site-header {
-    background: radial-gradient(circle at 50% 160%, var(--bf-orange) 0 22%, transparent 22.5%),
-      repeating-conic-gradient(from -6deg at 50% 160%, #3E6B45 0 6deg, #4D7D54 6deg 12deg);
-    border-bottom: 4px solid var(--bf-ink); box-shadow: none;
-  }
-  html[data-skin="mando"][data-clan="boba"] .site-title { font-size: 1.7rem; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
-  html[data-skin="mando"][data-clan="boba"] :is(.site-subtitle, .site-specs) { color: #FFF6DC; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
-  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings { color: #FFF6DC; opacity: 1; }
-  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings:hover { color: var(--bf-mustard); }
-  html[data-skin="mando"][data-clan="boba"] #progress-track { background: var(--bf-ink); border-bottom: 0; }
-  html[data-skin="mando"][data-clan="boba"] .progress-step { font-family: var(--md-head); font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #DDE5C2; border-bottom: 0; }
-  html[data-skin="mando"][data-clan="boba"] .progress-step.active { background: var(--bf-cream); color: var(--bf-ink); border-radius: 10px 10px 0 0; }
-  html[data-skin="mando"][data-clan="boba"] .progress-step.clickable:hover { color: #fff; background: rgba(241, 228, 191, 0.14); }
-  html[data-skin="mando"][data-clan="boba"] .progress-step.active.clickable:hover { color: var(--bf-ink); background: var(--bf-paper); }
-  html[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 3rem; line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .step-header::after { content: ''; display: block; height: 10px; margin-top: 10px; border-radius: 5px;
-    background: linear-gradient(90deg, var(--bf-teal) 0 58%, var(--bf-sage) 58% 76%, var(--bf-mustard) 76% 88%, var(--bf-orange) 88%); }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 2.1rem; }
-  /* Panels: paper cards with a hard offset shadow. */
-  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { clip-path: none; background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--bf-teal); }
-  html[data-skin="mando"][data-clan="boba"] .sheet-panel.alert-panel { background: #F4D6C8; }
-  html[data-skin="mando"][data-clan="boba"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border: 2px solid var(--bf-ink); border-radius: 10px; box-shadow: 3px 3px 0 rgba(22, 40, 30, 0.85); background-color: #FBF5E2; }
-  html[data-skin="mando"][data-clan="boba"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { box-shadow: 5px 5px 0 var(--bf-teal); border-color: var(--bf-ink); background-color: #DCE8C4; }
-  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-size: 1.3rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bf-ink); border-bottom: 2px solid var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .sheet-panel-title > .fold-lbl { display: inline-block; background: var(--bf-mustard); color: var(--bf-ink); padding: 3px 16px 2px; border: 2px solid var(--bf-ink); border-radius: 999px; }
-  html[data-skin="mando"][data-clan="boba"] .settings-section-label { font-family: var(--md-head); font-size: 1.05rem; letter-spacing: 0.12em; color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .theme-modal-header h3 { font-size: 1.6rem; letter-spacing: 0.06em; text-transform: uppercase; }
-  /* The characteristics: six poster stamps, armor green with two in visor red. */
+  /* The kill stripes: two rows of yellow tallies by the buttons. */
+  html[data-skin="mando"][data-clan="boba"] #site-header::after { content: ''; position: absolute; inset: 50% 132px auto auto; width: 92px; height: 30px; transform: translateY(-60%) rotate(-3deg); pointer-events: none;
+    background: repeating-linear-gradient(100deg, var(--bf-yellow) 0 4px, transparent 4px 9px) left top / 92px 12px no-repeat, repeating-linear-gradient(100deg, var(--bf-yellow) 0 4px, transparent 4px 9px) left bottom / 65px 12px no-repeat; }
+  /* On a phone the name fills the bar, so the dent and stripes stand down. */
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] #site-header::after { content: none; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] #site-header, html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open #site-header { background: url("../icons/mando/bf-scrape-b.svg") right -40px top -10px / 150px auto no-repeat, linear-gradient(180deg, #5A9164, #3F6E49); }
+  html[data-skin="mando"][data-clan="boba"] :is(.site-title, body.play-mode .site-title) { font-size: 1.7rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 2px 2px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(.site-subtitle, .site-specs) { color: #EAF3E6; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; text-shadow: 1px 1px 0 rgba(11, 13, 14, 0.6); }
+  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings { color: var(--bf-cream); opacity: 1; }
+  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings:hover { color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] #progress-track { background: var(--bf-ink); border-bottom: 0; box-shadow: 0 4px 0 #000; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step { font-family: var(--md-head); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; color: #8F9A9C; border-bottom: 0; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.active { background: var(--bf-yellow); color: var(--bf-ink); clip-path: polygon(6px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 3px)); }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.clickable:hover { color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.active.clickable:hover { color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 2.8rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bf-yellow); transform: rotate(-1deg); transform-origin: left bottom; margin-bottom: 12px; text-shadow: 3px 3px 0 var(--bf-maroon), 6px 6px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .step-header::after { content: ''; display: block; width: min(320px, 80%); height: 12px; margin-top: 14px; background: repeating-linear-gradient(100deg, var(--bf-yellow) 0 6px, transparent 6px 12px); filter: url(#bf-rough); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 1.9rem; text-shadow: 2px 2px 0 var(--bf-maroon), 4px 4px 0 var(--bf-ink); }
+  /* Panels: riveted gunmetal, each backed by a different paint. */
+  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { clip-path: none; border: 2px solid var(--bf-edge); border-radius: 3px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 6px 6px 0 var(--bf-maroon);
+    background: radial-gradient(circle at 9px 9px, #8B979A 0 2px, #0B0D0E 2.5px 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 9px) 9px, #8B979A 0 2px, #0B0D0E 2.5px 3.5px, transparent 4px), radial-gradient(circle at 9px calc(100% - 9px), #8B979A 0 2px, #0B0D0E 2.5px 3.5px, transparent 4px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #8B979A 0 2px, #0B0D0E 2.5px 3.5px, transparent 4px), var(--bf-plate); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel:nth-of-type(3n+2) { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 6px 6px 0 var(--bf-green); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel:nth-of-type(3n) { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 6px 6px 0 var(--bf-yellow); }
+  /* The HUD wraps each panel on its own, so the wrapper sets the turn. */
+  html[data-skin="mando"][data-clan="boba"] :nth-child(3n+2) > .sheet-panel:only-child { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 6px 6px 0 var(--bf-green); }
+  html[data-skin="mando"][data-clan="boba"] :nth-child(3n) > .sheet-panel:only-child { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 6px 6px 0 var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel.alert-panel { background-color: #341A18; border-color: var(--bf-red); }
+  html[data-skin="mando"][data-clan="boba"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border: 2px solid var(--bf-edge); border-left: 6px solid var(--bf-green); border-radius: 2px; box-shadow: none; background-color: var(--bf-plate2); }
+  html[data-skin="mando"][data-clan="boba"] :is(.talent-card, .wpn-card, .eq-row, .fp-card, .species-card, .career-card, .spec-card):nth-child(3n+2) { border-left-color: var(--bf-rust); }
+  html[data-skin="mando"][data-clan="boba"] :is(.talent-card, .wpn-card, .eq-row, .fp-card, .species-card, .career-card, .spec-card):nth-child(3n) { border-left-color: var(--bf-blue); }
+  html[data-skin="mando"][data-clan="boba"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { border-color: var(--bf-yellow); box-shadow: 4px 4px 0 var(--bf-maroon); background-color: #2A3326; }
+  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-size: 1.25rem; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--bf-yellow); border-bottom: 0; position: relative; padding-bottom: 12px; }
+  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel-title, .pg-sec-title)::after { content: ''; position: absolute; left: 0; bottom: 3px; width: min(132px, 60%); height: 6px; background: repeating-linear-gradient(100deg, var(--bf-yellow) 0 5px, transparent 5px 10px); filter: url(#bf-rough); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel-title[data-aure]::after { all: unset; }
+  html[data-skin="mando"][data-clan="boba"] .settings-section-label { font-family: var(--md-head); font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bf-rust); }
+  html[data-skin="mando"][data-clan="boba"] .theme-modal-header h3 { font-size: 1.6rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bf-yellow); }
+  /* The characteristics: six plates, six paints, each scraped differently,
+     none quite straight. */
   html[data-skin="mando"][data-clan="boba"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 10px; overflow: visible; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell { background: var(--bf-teal); border: 2px solid var(--bf-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n+2) { background: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) { background: #24452F; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell-char { font-size: 2.8rem; color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { color: #FFF6DC; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; text-decoration-color: rgba(255, 246, 220, 0.6); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell { border: 0; border-radius: 3px 3px 16px 3px; transform: rotate(-1.6deg);
+    background-color: var(--bf-green); background-image: url("../icons/mando/bf-scrape-a.svg"), url("../icons/mando/bf-scrape-b.svg"); background-repeat: no-repeat; background-size: 130px auto, 120px auto; background-position: -8px -6px, right -44px bottom -30px;
+    box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25), inset 0 -4px 0 rgba(0, 0, 0, 0.33), 4px 4px 0 #000; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+2) { background-color: var(--bf-maroon); transform: rotate(1.2deg); border-radius: 3px 3px 3px 16px; background-position: -64px -20px, right -10px bottom -44px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+3) { background-color: var(--bf-yellow); transform: rotate(-0.6deg); background-position: -30px -54px, right -54px bottom -10px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+4) { background-color: var(--bf-blue); transform: rotate(1.8deg); border-radius: 3px 3px 3px 16px; background-position: -76px -8px, right -20px bottom -40px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+5) { background-color: var(--bf-rust); transform: rotate(-1.1deg); background-position: -12px -48px, right -48px bottom -48px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n) { background-color: var(--bf-green-d); transform: rotate(0.9deg); border-radius: 3px 3px 3px 16px; background-position: -54px -10px, right -8px bottom -22px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell-char { font-size: 2.7rem; color: var(--bf-cream); text-shadow: 2px 2px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+3) .strip-cell-char { color: var(--bf-ink); text-shadow: 2px 2px 0 rgba(243, 234, 210, 0.7); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { color: var(--bf-ink); background: rgba(243, 234, 210, 0.86); padding: 0 5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-decoration-color: rgba(11, 13, 14, 0.5); }
   html[data-skin="mando"][data-clan="boba"] .char-strip .enh { color: #FFE08A; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .derived-strip-label { background: var(--bf-mustard); color: var(--bf-ink); border: 2px solid var(--bf-ink); border-radius: 999px; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip { gap: 5px; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; }
-  html[data-skin="mando"][data-clan="boba"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { color: #3B4A52; letter-spacing: 0.12em; font-weight: 700; }
-  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) { background: var(--bf-paper); border-bottom: 2px solid var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 400; color: var(--bf-ink); font-size: 1.3rem; }
-  /* Controls: round-ended ink outlines. */
-  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: #FBF5E2; border: 2px solid var(--bf-ink); color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .btn { border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--bf-ink); border-color: var(--bf-ink); color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll) { background: var(--bf-maroon); border-color: var(--bf-ink); color: #FFF6DC; box-shadow: 3px 3px 0 var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { border-color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .equip-tab { background: #FBF5E2; border: 2px solid var(--bf-ink); color: var(--bf-ink); border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-  html[data-skin="mando"][data-clan="boba"] .equip-tab:hover { background: #DCE8C4; color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .equip-tab.active { background: var(--bf-teal); border-color: var(--bf-ink); color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] .equip-tab-count { background: var(--bf-cream); color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .view-toggle { border: 2px solid var(--bf-ink); background: #FBF5E2; border-radius: 999px; overflow: hidden; }
-  html[data-skin="mando"][data-clan="boba"] .view-mode-btn { background: transparent; color: var(--bf-ink); font-weight: 600; }
-  html[data-skin="mando"][data-clan="boba"] .view-mode-btn + .view-mode-btn { border-left-color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .view-mode-btn.active { background: var(--bf-ink); color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #FFFAE9; border: 2px solid var(--bf-ink); color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--bf-orange); outline: none; box-shadow: 0 0 0 3px rgba(226, 99, 42, 0.3); }
-  html[data-skin="mando"][data-clan="boba"] :is(input, textarea)::placeholder { color: #6B7468; }
-  html[data-skin="mando"][data-clan="boba"] a { color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .rule-link { border-color: var(--bf-ink); color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .rule-link:hover { background: var(--bf-mustard); color: var(--bf-ink); border-color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] #create-rail { background: var(--bf-paper); border-right: 2px solid var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .rail-step.active { background: var(--bf-ink); border-left-color: var(--bf-orange); }
-  html[data-skin="mando"][data-clan="boba"] .rail-step.active * { color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] .rail-step.active .rail-n { border-color: var(--bf-mustard); background: var(--bf-mustard); color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .rail-step.done .rail-n { border-color: var(--bf-teal); color: var(--bf-teal); }
-  html[data-skin="mando"][data-clan="boba"] #wizard-nav { background: var(--bf-paper); border-top: 4px solid var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] :is(.rule-pop, .ledger-pop, .dsheet) { border: 2px solid var(--bf-ink); border-top: 8px solid var(--bf-orange); }
-  /* Home: the poster. A low sun behind the skull, rays to the edges. */
-  html[data-skin="mando"][data-clan="boba"] body.home-open {
-    background-color: var(--bf-cream);
-    background-image: radial-gradient(circle at 50% 250px, var(--bf-orange) 0 128px, transparent 129px),
-      linear-gradient(180deg, transparent 430px, var(--bf-cream) 640px),
-      repeating-conic-gradient(from -6deg at 50% 250px, #A9C491 0 6deg, #D5E2B6 6deg 12deg);
-    background-attachment: scroll; background-repeat: no-repeat;
-  }
-  html[data-skin="mando"][data-clan="boba"] .home-inner { padding-top: 76px; }
-  html[data-skin="mando"][data-clan="boba"] body.home-open #site-header { background: repeating-conic-gradient(from -6deg at 50% 160%, #3E6B45 0 6deg, #4D7D54 6deg 12deg); }
-  html[data-skin="mando"][data-clan="boba"] .home-head::before { margin-bottom: 26px; }
-  html[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 5rem; line-height: 0.95; letter-spacing: 0.03em; text-transform: uppercase; color: var(--bf-ink); text-shadow: 4px 4px 0 var(--bf-mustard), 8px 8px 0 var(--bf-teal); }
-  html[data-skin="mando"][data-clan="boba"] .home-head p { color: var(--bf-ink); font-weight: 600; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(6n+3) .enh { color: #7A1F1A; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .derived-strip-label { background: var(--bf-plate); border: 2px solid var(--bf-edge); color: var(--bf-dim); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip { gap: 6px; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; padding: 0 3px; }
+  html[data-skin="mando"][data-clan="boba"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { color: var(--bf-dim); letter-spacing: 0.12em; font-weight: 700; }
+  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) { background: var(--bf-deep); border-bottom-color: var(--bf-edge); }
+  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 400; color: var(--bf-yellow); font-size: 1.25rem; }
+  /* Controls: dark steel; the main action is a yellow plate on a maroon shadow. */
+  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: var(--bf-deep); border: 2px solid #5A676B; color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] .btn { font-weight: 600; font-size: 1.02em; text-transform: uppercase; letter-spacing: 0.08em; }
+  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--bf-green); border-color: var(--bf-green); color: #fff; }
+  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll) { background-color: var(--bf-yellow); background-image: url("../icons/mando/bf-scrape-b.svg"); background-repeat: no-repeat; background-size: 120px auto; background-position: right -30px top -30px;
+    border-color: var(--bf-yellow); color: var(--bf-ink); font-weight: 700; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), 3px 3px 0 var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .btn-primary { transform: rotate(-1deg); }
+  html[data-skin="mando"][data-clan="boba"] .btn-primary.btn-sm { transform: none; }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab { background: var(--bf-deep); border: 2px solid var(--bf-edge); color: var(--bf-dim); font-family: var(--md-head); letter-spacing: 0.04em; text-transform: uppercase; }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab:hover { color: var(--bf-yellow); border-color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab.active { background: var(--bf-green); border-color: var(--bf-green); color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab.active .equip-tab-count { background: var(--bf-ink); color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .view-toggle { border: 2px solid var(--bf-edge); background: var(--bf-deep); }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn { background: transparent; color: var(--bf-dim); font-family: var(--md-key); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn + .view-mode-btn { border-left-color: var(--bf-edge); }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn.active { background: var(--bf-yellow); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: var(--bf-ink); border: 2px solid var(--bf-edge); color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--bf-yellow); outline: none; box-shadow: 0 0 0 3px rgba(227, 168, 41, 0.25); }
+  html[data-skin="mando"][data-clan="boba"] :is(input, textarea)::placeholder { color: #7F8A8C; }
+  html[data-skin="mando"][data-clan="boba"] a { color: #F2C55C; }
+  html[data-skin="mando"][data-clan="boba"] .rule-link { border-color: var(--bf-edge); color: var(--bf-dim); }
+  html[data-skin="mando"][data-clan="boba"] .rule-link:hover { background: var(--bf-yellow); color: var(--bf-ink); border-color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] #create-rail { background: var(--bf-deep); border-right: 2px solid var(--bf-edge); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.active { background: linear-gradient(90deg, rgba(79, 130, 89, 0.55), transparent); border-left-color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.active .rail-n { border-color: var(--bf-yellow); background: var(--bf-yellow); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.done .rail-n { border-color: var(--bf-green); color: #8CCB96; }
+  html[data-skin="mando"][data-clan="boba"] #wizard-nav { background: var(--bf-deep); border-top: 0; box-shadow: inset 0 6px 0 var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] :is(.rule-pop, .ledger-pop, .dsheet) { border: 2px solid var(--bf-edge); border-top: 6px solid var(--bf-yellow); }
+  /* Nothing here yet: frozen in carbonite. */
+  html[data-skin="mando"][data-clan="boba"] .cart-empty { position: relative; padding: 12px 16px 12px 40px; border: 2px solid var(--bf-ink); border-radius: 3px; color: var(--bf-cream);
+    background: linear-gradient(90deg, #2B3235 0 26px, transparent 26px), linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 30%, rgba(0, 0, 0, 0.2)), #566065;
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), 4px 4px 0 #000; }
+  html[data-skin="mando"][data-clan="boba"] .cart-empty::before { content: ''; position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--bf-red); box-shadow: 0 13px 0 var(--bf-yellow), 0 26px 0 #8CCB96; }
+  html[data-skin="mando"][data-clan="boba"] .cart-empty :is(a, .rule-link, .home-link) { color: #FFE08A; border-color: #FFE08A; }
+  /* Home: the helmet over two flat rings of his paint. */
+  html[data-skin="mando"][data-clan="boba"] body.home-open { background-color: var(--bf-ground); background-attachment: scroll; background-repeat: no-repeat, repeat, repeat;
+    background-image: radial-gradient(circle at 50% 236px, rgba(150, 48, 42, 0.6) 0 104px, rgba(79, 130, 89, 0.3) 105px 164px, transparent 165px), repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.19) 0 2px, transparent 2px 5px); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 196px, rgba(150, 48, 42, 0.6) 0 84px, rgba(79, 130, 89, 0.3) 85px 132px, transparent 133px), repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.19) 0 2px, transparent 2px 5px); }
+  html[data-skin="mando"][data-clan="boba"] .home-head::before { -webkit-mask: none; mask: none; background: url("../icons/mando/helm-boba.svg") center / contain no-repeat; filter: drop-shadow(6px 6px 0 #000); margin-bottom: 10px; }
+  html[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 4rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: var(--bf-yellow); transform: rotate(-2deg); text-shadow: 3px 3px 0 var(--bf-maroon), 6px 6px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .home-head p { color: var(--bf-cream); }
   html[data-skin="mando"][data-clan="boba"] .home-head::after { content: ''; display: block; width: 78px; height: 78px; margin: 16px auto 0; background: url("../icons/mando/crest.svg") center / contain no-repeat; }
-  html[data-skin="mando"][data-clan="boba"] .home-continue { background: var(--bf-teal); border: 2px solid var(--bf-ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--bf-ink); color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] .home-continue:hover { background: #4A7B51; filter: none; }
-  html[data-skin="mando"][data-clan="boba"] .home-continue :is(.home-kicker, b, i, em) { color: #FFF6DC; }
-  html[data-skin="mando"][data-clan="boba"] .home-continue b { font-family: var(--md-head); font-weight: 400; font-size: 2rem; letter-spacing: 0.04em; text-transform: uppercase; }
-  html[data-skin="mando"][data-clan="boba"] .home-tile { background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .home-tile b { font-family: var(--md-head); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .home-tile:hover { background: #DCE8C4; }
-  html[data-skin="mando"][data-clan="boba"] .home-section { font-family: var(--md-head); font-size: 1.2rem; letter-spacing: 0.14em; color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .home-char { background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 10px; }
-  html[data-skin="mando"][data-clan="boba"] .home-char:hover { background: #DCE8C4; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 170px, var(--bf-orange) 0 92px, transparent 93px),
-      linear-gradient(180deg, transparent 320px, var(--bf-cream) 480px), repeating-conic-gradient(from -6deg at 50% 170px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 3.2rem; text-shadow: 3px 3px 0 var(--bf-mustard); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 2.6rem; text-shadow: 2px 2px 0 var(--bf-maroon), 4px 4px 0 var(--bf-ink); }
+  /* Continue is the chest plate. */
+  html[data-skin="mando"][data-clan="boba"] .home-continue { border: 0; border-radius: 3px 3px 26px 3px; color: var(--bf-cream); transform: rotate(-0.8deg);
+    background-color: var(--bf-green); background-image: url("../icons/mando/bf-scrape-a.svg"), url("../icons/mando/bf-scrape-b.svg"), url("../icons/mando/bf-scrape-a.svg"); background-repeat: no-repeat; background-size: 230px auto, 200px auto, 160px auto; background-position: -30px -24px, right -40px bottom -50px, right 90px top -70px;
+    box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.25), inset 0 -5px 0 rgba(0, 0, 0, 0.33), 7px 7px 0 var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .home-continue:hover { background-color: #5A9164; filter: none; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue :is(b, i, em) { color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] .home-continue .home-kicker { display: inline-block; background: var(--bf-yellow); color: var(--bf-ink); font-weight: 800; padding: 1px 8px; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue b { font-family: var(--md-head); font-weight: 400; font-size: 2rem; letter-spacing: 0.03em; text-transform: uppercase; text-shadow: 3px 3px 0 var(--bf-ink); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-continue { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.25), inset 0 -5px 0 rgba(0, 0, 0, 0.33), 5px 5px 0 var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile { background: var(--bf-plate); border: 2px solid var(--bf-edge); border-top: 7px solid var(--bf-maroon); border-radius: 2px; box-shadow: 4px 4px 0 #000; }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(3n+2) { border-top-color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(3n) { border-top-color: var(--bf-blue); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile b { font-family: var(--md-head); font-weight: 400; font-size: 1.25rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bf-yellow); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:hover { background: var(--bf-plate2); }
+  html[data-skin="mando"][data-clan="boba"] .home-section { display: flex; align-items: center; gap: 12px; font-family: var(--md-head); font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bf-rust); }
+  html[data-skin="mando"][data-clan="boba"] .home-section::after { content: ''; flex: 0 0 76px; height: 12px; background: repeating-linear-gradient(100deg, var(--bf-yellow) 0 4px, transparent 4px 9px); }
+  html[data-skin="mando"][data-clan="boba"] .home-char { background: var(--bf-plate2); border: 2px solid var(--bf-edge); border-left: 7px solid var(--bf-green); border-radius: 2px; }
+  html[data-skin="mando"][data-clan="boba"] .home-char:hover { background: #2C3538; }
+  html[data-skin="mando"][data-clan="boba"] .home-inner::after { width: 100%; height: auto; aspect-ratio: 1600 / 430; margin-top: 40px; opacity: 1; box-sizing: border-box;
+    -webkit-mask: none; mask: none; background: #0c1726 url("../icons/mando/bf-homestead.svg") center / cover no-repeat;
+    border: 3px solid var(--bf-ink); box-shadow: 0 0 0 2px #5A676B, 7px 7px 0 var(--bf-maroon); }
+  /* A phone crops to the fire and the hunter, so he stays big enough to read. */
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-inner::after { aspect-ratio: auto; height: 190px; background-position: 50% 100%; margin-top: 28px; box-shadow: 0 0 0 2px #5A676B, 5px 5px 0 var(--bf-maroon); }
   html[data-skin="mando"][data-clan="boba"] .ro-in { animation: bf-drop 0.3s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--ro-i, 0) * 30ms); }
   @keyframes bf-drop { 0% { opacity: 0; transform: translate(-6px, -6px); } 100% { opacity: 1; transform: none; } }
   html[data-skin="mando"][data-clan="boba"] .readout-scan { display: none; }
-
-  /* All in on the man himself. The top bar is his helmet: a green dome with
-     its dent and yellow kill stripes, the maroon band, then the tab strip as
-     the black visor. Characteristics are chest plates in his three paints,
-     chipped at two corners (icons/mando/bf-chips-*.svg). Headings end in the
-     jetpack rocket; empty notes are carbonite slabs; Home has Tatooine's two
-     suns, and closes on a framed poster of the hunter watching a homestead
-     burn (icons/mando/bf-homestead.svg). */
-  html[data-skin="mando"][data-clan="boba"] { --bf-steel: #CDD3CE;
-    --bf-helm: radial-gradient(circle at 31% 36%, rgba(10, 22, 14, 0.5) 0 6px, rgba(255, 255, 255, 0.28) 7px 8.5px, transparent 9.5px),
-      linear-gradient(0deg, var(--bf-maroon) 0 8px, transparent 8px),
-      linear-gradient(180deg, #4C7C53, #37603E); }
-  html[data-skin="mando"][data-clan="boba"] #site-header, B body.home-open #site-header { background: var(--bf-helm); border-bottom: 3px solid var(--bf-ink); }
-  /* The kill stripes: two rows of yellow tallies by the buttons. */
-  html[data-skin="mando"][data-clan="boba"] #site-header::after { content: ''; position: absolute; inset: 50% 132px auto auto; width: 92px; height: 30px; transform: translateY(-60%) rotate(-3deg); pointer-events: none;
-    background: repeating-linear-gradient(100deg, var(--bf-mustard) 0 4px, transparent 4px 9px) left top / 92px 12px no-repeat,
-      repeating-linear-gradient(100deg, var(--bf-mustard) 0 4px, transparent 4px 9px) left bottom / 65px 12px no-repeat; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] #site-header::after { content: none; }
-  /* On a phone the name fills the bar, so the dent and stripes stand down. */
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] { --bf-helm: linear-gradient(0deg, var(--bf-maroon) 0 8px, transparent 8px), linear-gradient(180deg, #4C7C53, #37603E); }
-  /* The rangefinder: a stalk off the open tab. */
-  html[data-skin="mando"][data-clan="boba"] .progress-step { position: relative; }
-  html[data-skin="mando"][data-clan="boba"] .progress-step.active::before { content: ''; position: absolute; right: 12px; top: 5px; width: 12px; height: 12px; border-radius: 2px; pointer-events: none;
-    background: radial-gradient(circle, var(--bf-orange) 0 2.5px, var(--bf-ink) 3px); box-shadow: 0 0 0 2px var(--bf-mustard); }
-  /* Headings: an ink bar of tallies, closed by the rocket. */
-  html[data-skin="mando"][data-clan="boba"] .step-header::after { height: 30px; margin-top: 6px; border-radius: 0;
-    background: url("../icons/mando/bf-rocket.svg") right center / auto 30px no-repeat,
-      repeating-linear-gradient(100deg, var(--bf-mustard) 0 5px, transparent 5px 11px) left 12px center / 132px 8px no-repeat,
-      linear-gradient(var(--bf-ink), var(--bf-ink)) left center / calc(100% - 96px) 14px no-repeat; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .step-header::after { height: 24px; background-size: auto 24px, 88px 6px, calc(100% - 78px) 12px; }
-  /* Chest plates. */
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(n) { border-radius: 18px 6px 26px 6px;
-    background-image: url("../icons/mando/bf-chips-a.svg"), url("../icons/mando/bf-chips-b.svg"); background-repeat: no-repeat; background-position: left top, right bottom; background-size: 30% auto, 34% auto; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(2n) { border-radius: 6px 18px 6px 26px; }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n+2) { background-color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) { background-color: var(--bf-mustard); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) :is(.strip-cell-char, .strip-cell-name, .strip-cell-abbr) { color: var(--bf-ink); text-decoration-color: rgba(22, 40, 30, 0.6); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) .enh { color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell-char { text-shadow: 2px 2px 0 rgba(22, 40, 30, 0.35); }
-  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) .strip-cell-char { text-shadow: 2px 2px 0 rgba(255, 246, 220, 0.5); }
-  /* Panel titles: shoulder yellow, with a tally after the name. */
-  html[data-skin="mando"][data-clan="boba"] .sheet-panel-title > .fold-lbl { box-shadow: 3px 3px 0 var(--bf-ink); }
-  /* The main action is a gauntlet: maroon, with a yellow cuff along its foot. */
-  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll) { box-shadow: inset 0 -4px 0 var(--bf-mustard), 3px 3px 0 var(--bf-ink); }
-  /* Nothing here yet: frozen in carbonite. */
-  html[data-skin="mando"][data-clan="boba"] .cart-empty { position: relative; padding: 12px 16px 12px 40px; border: 2px solid var(--bf-ink); border-radius: 6px; color: #FFF6DC;
-    background: linear-gradient(90deg, #2B3235 0 26px, transparent 26px), linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 30%, rgba(0, 0, 0, 0.2)), #566065;
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), 4px 4px 0 var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .cart-empty::before { content: ''; position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--bf-orange); box-shadow: 0 13px 0 var(--bf-mustard), 0 26px 0 #7FA06F; }
-  html[data-skin="mando"][data-clan="boba"] .cart-empty :is(a, .rule-link, .home-link) { color: #FFE08A; border-color: #FFE08A; }
-  /* Home: two suns, the hunter's board, the ship over the pit. */
-  html[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 250px, var(--bf-orange) 0 128px, transparent 129px),
-      radial-gradient(circle at calc(50% + 214px) 132px, var(--bf-mustard) 0 52px, var(--bf-ink) 52.5px 55px, transparent 55.5px),
-      linear-gradient(180deg, transparent 430px, var(--bf-cream) 640px),
-      repeating-conic-gradient(from -6deg at 50% 250px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 170px, var(--bf-orange) 0 92px, transparent 93px),
-      radial-gradient(circle at calc(50% + 128px) 92px, var(--bf-mustard) 0 30px, var(--bf-ink) 30.5px 32.5px, transparent 33px),
-      linear-gradient(180deg, transparent 320px, var(--bf-cream) 480px), repeating-conic-gradient(from -6deg at 50% 170px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
-  html[data-skin="mando"][data-clan="boba"] .home-continue { border-radius: 18px 6px 26px 6px; background-color: var(--bf-teal);
-    background-image: url("../icons/mando/bf-rocket.svg"), url("../icons/mando/bf-chips-a.svg"), url("../icons/mando/bf-chips-b.svg"); background-repeat: no-repeat;
-    background-position: right 64px center, left top, right bottom; background-size: 150px auto, 110px auto, 120px auto; }
-  html[data-skin="mando"][data-clan="boba"] .home-continue:hover { background-color: #4A7B51; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-continue { background-size: 0 0, 80px auto, 90px auto; }
-  html[data-skin="mando"][data-clan="boba"] .home-tile { border-radius: 6px 14px 6px 20px; border-top: 8px solid var(--bf-mustard); box-shadow: 0 -2px 0 var(--bf-ink), 4px 4px 0 var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(2) { border-top-color: var(--bf-maroon); }
-  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(3) { border-top-color: var(--bf-teal); }
-  html[data-skin="mando"][data-clan="boba"] .home-section { display: flex; align-items: center; gap: 12px; }
-  html[data-skin="mando"][data-clan="boba"] .home-section::after { content: ''; flex: 0 0 76px; height: 12px; background: repeating-linear-gradient(100deg, var(--bf-maroon) 0 4px, transparent 4px 9px); }
-  /* Each saved character is a posting, with its puck. */
-  html[data-skin="mando"][data-clan="boba"] .home-char { padding-left: 44px; border-left: 8px solid var(--bf-maroon); box-shadow: 3px 3px 0 var(--bf-ink);
-    background-image: radial-gradient(circle at 22px 50%, var(--bf-orange) 0 3px, var(--bf-ink) 3.5px 7px, var(--bf-mustard) 7.5px 10px, var(--bf-ink) 10.5px 12px, transparent 12.5px); background-repeat: no-repeat; }
-  html[data-skin="mando"][data-clan="boba"] .home-inner::after { width: 100%; height: auto; aspect-ratio: 1600 / 430; margin-top: 40px; opacity: 1; box-sizing: border-box;
-    -webkit-mask: none; mask: none; background: #0c1726 url("../icons/mando/bf-homestead.svg") center / cover no-repeat;
-    border: 3px solid var(--bf-ink); border-radius: 6px; box-shadow: 5px 5px 0 var(--bf-ink); }
-  /* A phone crops to the fire and the hunter, so he stays big enough to read. */
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-inner::after { aspect-ratio: auto; height: 190px; background-position: 50% 100%; margin-top: 28px; }
 
   /* ---- Din Djarin: beskar ----------------------------------------------- */
   html[data-skin="mando"][data-clan="din"] {
@@ -13362,9 +13328,8 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
      of the title's shadow, so it is not read over the painted wall. */
   html[data-skin="mando"][data-clan="sabine"] #step-content .step-header > p { margin-top: 14px; padding: 8px 12px; background: #160C1F; border-left: 4px solid var(--sw-mag); border-radius: 3px; color: var(--sw-white); }
   html.vp-mobile[data-skin="mando"] #site-header { position: relative; }
-  /* Boba's panels are cream, so the light-side count is inked, not white. */
-  html[data-skin="mando"][data-clan="boba"] .destiny-count .dl { color: var(--bf-ink); }
-  html[data-skin="mando"][data-clan="boba"] .destiny-count .dd { color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .destiny-count .dl { color: var(--bf-cream); }
+  html[data-skin="mando"][data-clan="boba"] .destiny-count .dd { color: var(--bf-red); }
   /* Din's wide-spaced panel titles are pulled in on phones so the fold
      arrow stays on the title's own line. */
   html.vp-mobile[data-skin="mando"][data-clan="din"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { letter-spacing: 0.16em; }
@@ -13384,7 +13349,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html.vp-mobile:not([data-skin="eote"], [data-skin="aor"], [data-skin="fad"]) .char-strip .strip-cell-name.strip-cell-name[data-abbr]::after { content: attr(data-abbr); font-size: 0.74rem; letter-spacing: 0.1em; }
   html.vp-mobile[data-skin="aor"] .char-strip .strip-cell-name.strip-cell-name::before { content: none; }
   html.vp-mobile[data-skin="mando"] .char-strip .strip-cell-name.strip-cell-name[data-abbr]::after { font-size: 0.8rem; }
-  html.vp-mobile[data-skin="mando"][data-clan="boba"] :is(.site-title, body.play-mode .site-title) { font-size: 1.3rem; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] :is(.site-title, body.play-mode .site-title) { font-size: 1.1rem; }
   html.vp-mobile[data-skin="mando"][data-clan="din"] :is(.site-title, body.play-mode .site-title) { font-size: 1.05rem; letter-spacing: 0.2em; }
   html.vp-mobile[data-skin="mando"][data-clan="sabine"] :is(.site-title, body.play-mode .site-title) { font-size: 1.25rem; }
 }

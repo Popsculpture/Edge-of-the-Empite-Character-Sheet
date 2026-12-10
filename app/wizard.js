@@ -45,14 +45,14 @@ const Wizard = (() => {
     // selections (accentBg, accentBorder) and the swatch, and the CSS uses it
     // as a field for white lettering.
     // The Mandalorian skin: three looks in one, chosen by helmet (MANDOS,
-    // mandoChooser; style.css "Mandalorian skin"). Boba Fett is a retro
-    // travel poster on cream paper, Din Djarin is brushed beskar on black,
+    // mandoChooser; style.css "Mandalorian skin"). Boba Fett is battle-worn
+    // armor plate over a dark flight suit, Din Djarin is brushed beskar on black,
     // Sabine Wren is spray paint on a dark wall. Each clan below replaces
     // the colours on this line while its helmet is the one chosen. A
     // setting skin: no game line brings it in.
     skinMando:  { skin:'mando', title:'Mandalorian', sub:'Three helmets, three looks', bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', swatchAccent:'#E2632A', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)',
       clans: {
-        boba:   { bg:'#EEE6C4', surface:'#F6F0D6', surface2:'#E4E2BC', border:'#8FA67E', text:'#16281E', muted:'#4C5E4F', accent:'#8E241D', accentBg:'rgba(62,107,69,0.16)', accentBorder:'rgba(62,107,69,0.75)' },
+        boba:   { bg:'#111416', surface:'#1D2326', surface2:'#161A1C', border:'#3A4448', text:'#F3EAD2', muted:'#A9B4B6', accent:'#E3A829', accentBg:'rgba(79,130,89,0.20)', accentBorder:'rgba(79,130,89,0.85)' },
         din:    { bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)' },
         sabine: { bg:'#120A18', surface:'#1C1026', surface2:'#160C1F', border:'#4A2D66', text:'#FBEEFF', muted:'#B89BD0', accent:'#FFD23F', accentBg:'rgba(230,57,155,0.16)', accentBorder:'rgba(230,57,155,0.7)' },
       } },
@@ -92,11 +92,13 @@ const Wizard = (() => {
     sabine: { name: 'Sabine Wren', sub: 'The artist' },
   };
   function mandoClan() { const v = localStorage.getItem(MANDO_KEY); return MANDOS.includes(v) ? v : 'boba'; }
-  // The rough spray-paint edge Sabine's theme uses (filter: url(#md-spray)).
+  // The rough spray-paint edge Sabine's theme uses (filter: url(#md-spray)),
+  // and the worn edge on Boba Fett's tallies (filter: url(#bf-rough)).
   function mandoDefs() {
     if (document.getElementById('md-defs') || !document.body) return;
     document.body.insertAdjacentHTML('beforeend', `<svg id="md-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
       <filter id="md-spray" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" result="d"/><feGaussianBlur in="d" stdDeviation="0.5"/></filter>
+      <filter id="bf-rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
     </defs></svg>`);
   }
   let _appliedTheme = null;
