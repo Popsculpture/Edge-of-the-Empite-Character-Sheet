@@ -7746,6 +7746,13 @@ html.vp-mobile .shared-card .pf-card-bar { flex-wrap: wrap; }
   .gm-card .pf-card-bar .pf-tag { display: none; }
   .gm-card .pf-card-bar .gm-face { width: 26px; height: 26px; flex-basis: 26px; }
   .gm-tier-fact { display: inline; font-weight: 700; color: var(--text); }
+  /* A dossier's bar also holds the dice and + Encounter buttons, which left
+     the name about eight letters. The name and fold arrow take the first
+     row; the two buttons drop to a row of their own. */
+  .gm-card .pf-card-bar:has(> .btn) { flex-wrap: wrap; row-gap: 8px; }
+  .gm-card .pf-card-bar:has(> .btn) .pg-nickname { flex: 1 1 calc(100% - 70px); max-width: none; }
+  .gm-card .pf-card-bar:has(> .btn) > .card-chev { order: 1; }
+  .gm-card .pf-card-bar:has(> .btn) > :is(.gm-dice, .btn) { order: 2; }
 }
 
 /* ── The GM's job board (app/gmjobs.js) and posted jobs (sheet.js) ───────── */
