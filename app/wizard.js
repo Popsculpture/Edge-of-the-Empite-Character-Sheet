@@ -87,9 +87,9 @@ const Wizard = (() => {
   const MANDO_KEY = 'sw_mando';
   const MANDOS = ['boba', 'din', 'sabine'];
   const MANDO_INFO = {
-    boba:   { name: 'Boba Fett',   sub: 'Retro poster' },
-    din:    { name: 'Din Djarin',  sub: 'Beskar' },
-    sabine: { name: 'Sabine Wren', sub: 'Spray paint' },
+    boba:   { name: 'Boba Fett',   sub: 'The hunter' },
+    din:    { name: 'Din Djarin',  sub: 'The foundling' },
+    sabine: { name: 'Sabine Wren', sub: 'The artist' },
   };
   function mandoClan() { const v = localStorage.getItem(MANDO_KEY); return MANDOS.includes(v) ? v : 'boba'; }
   // The rough spray-paint edge Sabine's theme uses (filter: url(#md-spray)).

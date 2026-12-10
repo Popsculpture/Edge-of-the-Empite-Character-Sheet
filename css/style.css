@@ -12813,6 +12813,11 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="mando"] #site-header .header-inner { margin-left: 56px; }
   html.vp-mobile[data-skin="mando"] #site-header::before { left: 10px; transform: translateY(-50%) scale(0.8); transform-origin: left center; }
   html.vp-mobile[data-skin="mando"] #site-header .header-inner { margin-left: 40px; }
+  /* With a portrait in the bar the order is emblem, portrait, name: the
+     portrait takes the gap the emblem needs and the name sits beside it. */
+  html[data-skin="mando"] #site-header .site-portrait { margin-left: 56px; }
+  html.vp-mobile[data-skin="mando"] #site-header .site-portrait { margin-left: 40px; }
+  html[data-skin="mando"] #site-header .site-portrait + .header-inner { margin-left: 0; }
   html[data-skin="mando"] :is(.site-title, body.play-mode .site-title) { font-family: var(--md-head); color: var(--md-title); text-shadow: none; }
 
   /* Lettering. */
@@ -13069,7 +13074,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="mando"][data-clan="sabine"] {
     --sw-wall: #120A18; --sw-panel: #1C1026; --sw-mag: #E6399B; --sw-purple: #7B3FD1; --sw-orange: #FF8A1F; --sw-yellow: #FFD23F; --sw-cyan: #3FD9E6; --sw-white: #FBEEFF;
     --sw-spray: linear-gradient(90deg, var(--sw-mag), var(--sw-orange) 55%, var(--sw-yellow));
-    --md-mark: url("../icons/mando/starbird.svg"); --md-mark-w: 40px; --md-mark-h: 40px; --md-home-w: 210px; --md-home-h: 210px;
+    --md-mark: url("../icons/mando/starbird.svg"); --md-mark-w: 40px; --md-mark-h: 40px; --md-home-w: 300px; --md-home-h: 300px;
     --md-ship: url("../icons/mando/tie.svg"); --md-ship-w: 150px; --md-ship-h: 125px; --md-ship-o: 0.8;
     --md-head: 'Permanent Marker', 'Bungee', cursive; --md-num: 'Permanent Marker', cursive; --md-key: 'Permanent Marker', cursive;
     --md-title: var(--sw-yellow); --md-mark-ink: linear-gradient(160deg, var(--sw-yellow), var(--sw-orange)); --md-home-ink: linear-gradient(160deg, var(--sw-yellow), var(--sw-orange) 60%, var(--sw-mag));
@@ -13081,10 +13086,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     scrollbar-color: #7B3FD1 #120A18;
   }
   html[data-skin="mando"][data-clan="sabine"] body {
-    background-color: var(--sw-wall);
-    background-image: radial-gradient(ellipse 36% 30% at 8% 12%, rgba(230, 57, 155, 0.2), transparent 70%), radial-gradient(ellipse 34% 30% at 94% 30%, rgba(123, 63, 209, 0.24), transparent 70%),
-      radial-gradient(ellipse 40% 26% at 60% 100%, rgba(255, 138, 31, 0.14), transparent 70%);
-    background-attachment: fixed;
+    background: var(--sw-wall) url("../icons/mando/sabine-wall.svg") center / cover no-repeat fixed;
   }
   /* The top bar: dark wall, a burst of paint behind the name, and a
      checkerboard along the bottom. */
@@ -13116,6 +13118,18 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="mando"][data-clan="sabine"] .sheet-panel-title[data-aure]::after { all: unset; }
   html[data-skin="mando"][data-clan="sabine"] .settings-section-label { font-family: var(--md-head); font-size: 1.05rem; letter-spacing: 0.04em; text-transform: none; color: var(--sw-orange); }
   html[data-skin="mando"][data-clan="sabine"] .theme-modal-header h3 { font-size: 1.6rem; color: var(--sw-yellow); }
+  /* Whatever sits straight on the page in other skins gets a backing here,
+     so nothing is read over the painted wall. Big sections become boards
+     with a painted edge; small legends, notes and empty states become dark
+     labels. Nothing already inside a panel or a board is touched. */
+  html[data-skin="mando"][data-clan="sabine"] :is(.veh-shop, .group-res, .equip-shop, .sell-tab, .craft-body, .skills-section, .form-group, .review-launch):not(:is(.sheet-panel, .pg-section, .theme-modal-inner, .equip-detail, .equip-cart, .sig-panel, .derived-panel, .att-panel, .veh-shop, .equip-shop, .sell-tab, .craft-body, .skills-section, .form-group, .review-launch, .group-res) *) {
+    background: var(--sw-panel); border: 2px solid var(--sw-purple); border-radius: 4px; padding: 14px; box-shadow: 5px 5px 0 rgba(255, 138, 31, 0.8);
+  }
+  html[data-skin="mando"][data-clan="sabine"] :is(.group-res, .skills-section, .form-group):not(:is(.sheet-panel, .pg-section, .theme-modal-inner, .equip-detail, .equip-cart, .sig-panel, .derived-panel, .att-panel, .veh-shop, .equip-shop, .sell-tab, .craft-body, .skills-section, .form-group, .review-launch, .group-res) *) { margin-bottom: 18px; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.empty-state, .cart-empty, .tt-legend, .tt-tools, .pg-legend, .cloud-note, .filter-bar, .form-section-title, .equip-toolbar, .oms-note, .sell-lead, .craft-src,
+      .tb-page-title, .gm-note, .gm-bar, .gm-roundbar, .dr-bar, #step-content .settings-section-label):not(:is(.sheet-panel, .pg-section, .theme-modal-inner, .equip-detail, .equip-cart, .sig-panel, .derived-panel, .att-panel, .veh-shop, .equip-shop, .sell-tab, .craft-body, .skills-section, .form-group, .review-launch, .group-res) *) {
+    background: #160C1F; border-left: 4px solid var(--sw-mag); border-radius: 3px; padding: 8px 12px;
+  }
   /* The characteristics: six tiles, six paints, none quite straight. */
   html[data-skin="mando"][data-clan="sabine"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 10px; overflow: visible; }
   html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell { background: var(--sw-mag); border: 0; border-radius: 3px; transform: rotate(-1.6deg); box-shadow: 4px 4px 0 #000; }
@@ -13158,15 +13172,16 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="mando"][data-clan="sabine"] .rail-step.done .rail-n { border-color: var(--sw-cyan); color: var(--sw-cyan); }
   html[data-skin="mando"][data-clan="sabine"] #wizard-nav { background: #160C1F; border-top: 0; box-shadow: inset 0 4px 0 var(--sw-mag), inset 0 8px 0 var(--sw-orange); }
   html[data-skin="mando"][data-clan="sabine"] :is(.rule-pop, .ledger-pop, .dsheet) { border: 2px solid var(--sw-purple); border-top: 6px solid var(--sw-mag); }
-  /* Home: the starbird sprayed on the wall, with drips. */
+  /* Home: the painted starbird over a glow of spray. */
   html[data-skin="mando"][data-clan="sabine"] body.home-open {
-    background: linear-gradient(180deg, var(--sw-orange), transparent) calc(50% - 60px) 250px / 7px 120px no-repeat, linear-gradient(180deg, var(--sw-yellow), transparent) calc(50% + 34px) 262px / 6px 80px no-repeat,
-      linear-gradient(180deg, var(--sw-mag), transparent) calc(50% + 78px) 240px / 5px 150px no-repeat,
-      radial-gradient(circle 260px at 50% 190px, rgba(230, 57, 155, 0.34), transparent 70%), radial-gradient(circle 300px at 38% 240px, rgba(123, 63, 209, 0.36), transparent 70%),
-      radial-gradient(circle 240px at 64% 150px, rgba(255, 138, 31, 0.2), transparent 70%), var(--sw-wall);
+    background: radial-gradient(circle 260px at 50% 190px, rgba(230, 57, 155, 0.34), transparent 70%), radial-gradient(circle 300px at 38% 240px, rgba(123, 63, 209, 0.36), transparent 70%),
+      radial-gradient(circle 240px at 64% 150px, rgba(255, 138, 31, 0.2), transparent 70%), url("../icons/mando/sabine-wall.svg") center / cover no-repeat, var(--sw-wall);
     background-attachment: scroll;
   }
-  html[data-skin="mando"][data-clan="sabine"] .home-head::before { filter: url(#md-spray) drop-shadow(0 0 14px rgba(255, 138, 31, 0.5)); margin-bottom: 30px; }
+  /* The starbird is the owner's painted one (icons/mando/starbird-paint.webp),
+     shown as it is on Home. The top bar keeps the clean emblem
+     (icons/mando/starbird.svg, also the owner's), tinted through a mask. */
+  html[data-skin="mando"][data-clan="sabine"] .home-head::before { -webkit-mask: none; mask: none; background: url("../icons/mando/starbird-paint.webp") center / contain no-repeat; filter: drop-shadow(0 0 16px rgba(255, 138, 31, 0.45)); margin-bottom: 14px; }
   html[data-skin="mando"][data-clan="sabine"] .home-head h1 { font-size: 3.6rem; line-height: 1; color: var(--sw-yellow); transform: rotate(-2deg); text-shadow: 3px 3px 0 var(--sw-mag), 6px 6px 0 var(--sw-purple); }
   html[data-skin="mando"][data-clan="sabine"] .home-head p { color: var(--sw-white); }
   html[data-skin="mando"][data-clan="sabine"] .home-continue { background: var(--sw-mag); border: 0; color: #120A18; transform: rotate(-0.8deg); box-shadow: 6px 6px 0 var(--sw-yellow); }

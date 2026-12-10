@@ -109,6 +109,10 @@
     background: radial-gradient(ellipse at 50% 40%, #fff 0, rgba(var(--holo-rgb), 0.95) 30%, rgba(var(--holo-rgb), 0.25) 65%, transparent 72%);
     box-shadow: 0 0 14px rgba(var(--holo-rgb), 0.6);
   }
+  /* The top bar's portrait stays in full colour in every skin: it keeps the
+     scanlines, the glow and the flicker, but not the grey wash and tint. */
+  .site-portrait .hp-img { filter: none; }
+  .site-portrait .hp-tint { display: none; }
   .site-portrait .hp-projection { mask-image: none; -webkit-mask-image: none; filter: drop-shadow(0 0 6px rgba(var(--holo-rgb), 0.45)); }
   /* HoloNet chat heads (app/chatheads.js): each person's holo portrait,
      small, or their character's initials lit hologram blue. */
