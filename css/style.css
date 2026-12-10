@@ -12819,7 +12819,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    data-skin="mando"; the helmet chosen sets data-clan, see MANDOS there).
    They share nothing but this plumbing: each clan sets the --md- values and
    then builds its own furniture.
-     boba    A retro travel poster in armor green: cream paper, green ink and sunbursts,
+     boba    A retro poster built from his armor: a helmet for the top bar, chest
+             plates, kill stripes, the jetpack rocket, carbonite, two suns. Under it,
+             cream paper, green ink and sunbursts,
              rounded cards with hard offset shadows, Anton capitals. Teal,
              maroon and navy carry lettering; orange and mustard are paint.
      din     Beskar: black, brushed steel, chamfered plates, wide-tracked
@@ -13002,6 +13004,82 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="mando"][data-clan="boba"] .ro-in { animation: bf-drop 0.3s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--ro-i, 0) * 30ms); }
   @keyframes bf-drop { 0% { opacity: 0; transform: translate(-6px, -6px); } 100% { opacity: 1; transform: none; } }
   html[data-skin="mando"][data-clan="boba"] .readout-scan { display: none; }
+
+  /* All in on the man himself. The top bar is his helmet: a green dome with
+     its dent and yellow kill stripes, the maroon band, then the tab strip as
+     the black visor. Characteristics are chest plates in his three paints,
+     chipped at two corners (icons/mando/bf-chips-*.svg). Headings end in the
+     jetpack rocket; empty notes are carbonite slabs; Home has Tatooine's two
+     suns, and closes on a framed poster of the hunter watching a homestead
+     burn (icons/mando/bf-homestead.svg). */
+  html[data-skin="mando"][data-clan="boba"] { --bf-steel: #CDD3CE;
+    --bf-helm: radial-gradient(circle at 31% 36%, rgba(10, 22, 14, 0.5) 0 6px, rgba(255, 255, 255, 0.28) 7px 8.5px, transparent 9.5px),
+      linear-gradient(0deg, var(--bf-maroon) 0 8px, transparent 8px),
+      linear-gradient(180deg, #4C7C53, #37603E); }
+  html[data-skin="mando"][data-clan="boba"] #site-header, B body.home-open #site-header { background: var(--bf-helm); border-bottom: 3px solid var(--bf-ink); }
+  /* The kill stripes: two rows of yellow tallies by the buttons. */
+  html[data-skin="mando"][data-clan="boba"] #site-header::after { content: ''; position: absolute; inset: 50% 132px auto auto; width: 92px; height: 30px; transform: translateY(-60%) rotate(-3deg); pointer-events: none;
+    background: repeating-linear-gradient(100deg, var(--bf-mustard) 0 4px, transparent 4px 9px) left top / 92px 12px no-repeat,
+      repeating-linear-gradient(100deg, var(--bf-mustard) 0 4px, transparent 4px 9px) left bottom / 65px 12px no-repeat; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] #site-header::after { content: none; }
+  /* On a phone the name fills the bar, so the dent and stripes stand down. */
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] { --bf-helm: linear-gradient(0deg, var(--bf-maroon) 0 8px, transparent 8px), linear-gradient(180deg, #4C7C53, #37603E); }
+  /* The rangefinder: a stalk off the open tab. */
+  html[data-skin="mando"][data-clan="boba"] .progress-step { position: relative; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.active::before { content: ''; position: absolute; right: 12px; top: 5px; width: 12px; height: 12px; border-radius: 2px; pointer-events: none;
+    background: radial-gradient(circle, var(--bf-orange) 0 2.5px, var(--bf-ink) 3px); box-shadow: 0 0 0 2px var(--bf-mustard); }
+  /* Headings: an ink bar of tallies, closed by the rocket. */
+  html[data-skin="mando"][data-clan="boba"] .step-header::after { height: 30px; margin-top: 6px; border-radius: 0;
+    background: url("../icons/mando/bf-rocket.svg") right center / auto 30px no-repeat,
+      repeating-linear-gradient(100deg, var(--bf-mustard) 0 5px, transparent 5px 11px) left 12px center / 132px 8px no-repeat,
+      linear-gradient(var(--bf-ink), var(--bf-ink)) left center / calc(100% - 96px) 14px no-repeat; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .step-header::after { height: 24px; background-size: auto 24px, 88px 6px, calc(100% - 78px) 12px; }
+  /* Chest plates. */
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(n) { border-radius: 18px 6px 26px 6px;
+    background-image: url("../icons/mando/bf-chips-a.svg"), url("../icons/mando/bf-chips-b.svg"); background-repeat: no-repeat; background-position: left top, right bottom; background-size: 30% auto, 34% auto; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(2n) { border-radius: 6px 18px 6px 26px; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n+2) { background-color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) { background-color: var(--bf-mustard); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) :is(.strip-cell-char, .strip-cell-name, .strip-cell-abbr) { color: var(--bf-ink); text-decoration-color: rgba(22, 40, 30, 0.6); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) .enh { color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell-char { text-shadow: 2px 2px 0 rgba(22, 40, 30, 0.35); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) .strip-cell-char { text-shadow: 2px 2px 0 rgba(255, 246, 220, 0.5); }
+  /* Panel titles: shoulder yellow, with a tally after the name. */
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel-title > .fold-lbl { box-shadow: 3px 3px 0 var(--bf-ink); }
+  /* The main action is a gauntlet: maroon, with a yellow cuff along its foot. */
+  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll) { box-shadow: inset 0 -4px 0 var(--bf-mustard), 3px 3px 0 var(--bf-ink); }
+  /* Nothing here yet: frozen in carbonite. */
+  html[data-skin="mando"][data-clan="boba"] .cart-empty { position: relative; padding: 12px 16px 12px 40px; border: 2px solid var(--bf-ink); border-radius: 6px; color: #FFF6DC;
+    background: linear-gradient(90deg, #2B3235 0 26px, transparent 26px), linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 30%, rgba(0, 0, 0, 0.2)), #566065;
+    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), 4px 4px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .cart-empty::before { content: ''; position: absolute; left: 9px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--bf-orange); box-shadow: 0 13px 0 var(--bf-mustard), 0 26px 0 #7FA06F; }
+  html[data-skin="mando"][data-clan="boba"] .cart-empty :is(a, .rule-link, .home-link) { color: #FFE08A; border-color: #FFE08A; }
+  /* Home: two suns, the hunter's board, the ship over the pit. */
+  html[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 250px, var(--bf-orange) 0 128px, transparent 129px),
+      radial-gradient(circle at calc(50% + 214px) 132px, var(--bf-mustard) 0 52px, var(--bf-ink) 52.5px 55px, transparent 55.5px),
+      linear-gradient(180deg, transparent 430px, var(--bf-cream) 640px),
+      repeating-conic-gradient(from -6deg at 50% 250px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 170px, var(--bf-orange) 0 92px, transparent 93px),
+      radial-gradient(circle at calc(50% + 128px) 92px, var(--bf-mustard) 0 30px, var(--bf-ink) 30.5px 32.5px, transparent 33px),
+      linear-gradient(180deg, transparent 320px, var(--bf-cream) 480px), repeating-conic-gradient(from -6deg at 50% 170px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
+  html[data-skin="mando"][data-clan="boba"] .home-continue { border-radius: 18px 6px 26px 6px; background-color: var(--bf-teal);
+    background-image: url("../icons/mando/bf-rocket.svg"), url("../icons/mando/bf-chips-a.svg"), url("../icons/mando/bf-chips-b.svg"); background-repeat: no-repeat;
+    background-position: right 64px center, left top, right bottom; background-size: 150px auto, 110px auto, 120px auto; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue:hover { background-color: #4A7B51; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-continue { background-size: 0 0, 80px auto, 90px auto; }
+  html[data-skin="mando"][data-clan="boba"] .home-tile { border-radius: 6px 14px 6px 20px; border-top: 8px solid var(--bf-mustard); box-shadow: 0 -2px 0 var(--bf-ink), 4px 4px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(2) { border-top-color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:nth-child(3) { border-top-color: var(--bf-teal); }
+  html[data-skin="mando"][data-clan="boba"] .home-section { display: flex; align-items: center; gap: 12px; }
+  html[data-skin="mando"][data-clan="boba"] .home-section::after { content: ''; flex: 0 0 76px; height: 12px; background: repeating-linear-gradient(100deg, var(--bf-maroon) 0 4px, transparent 4px 9px); }
+  /* Each saved character is a posting, with its puck. */
+  html[data-skin="mando"][data-clan="boba"] .home-char { padding-left: 44px; border-left: 8px solid var(--bf-maroon); box-shadow: 3px 3px 0 var(--bf-ink);
+    background-image: radial-gradient(circle at 22px 50%, var(--bf-orange) 0 3px, var(--bf-ink) 3.5px 7px, var(--bf-mustard) 7.5px 10px, var(--bf-ink) 10.5px 12px, transparent 12.5px); background-repeat: no-repeat; }
+  html[data-skin="mando"][data-clan="boba"] .home-inner::after { width: 100%; height: auto; aspect-ratio: 1600 / 430; margin-top: 40px; opacity: 1; box-sizing: border-box;
+    -webkit-mask: none; mask: none; background: #0c1726 url("../icons/mando/bf-homestead.svg") center / cover no-repeat;
+    border: 3px solid var(--bf-ink); border-radius: 6px; box-shadow: 5px 5px 0 var(--bf-ink); }
+  /* A phone crops to the fire and the hunter, so he stays big enough to read. */
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-inner::after { aspect-ratio: auto; height: 190px; background-position: 50% 100%; margin-top: 28px; }
 
   /* ---- Din Djarin: beskar ----------------------------------------------- */
   html[data-skin="mando"][data-clan="din"] {
