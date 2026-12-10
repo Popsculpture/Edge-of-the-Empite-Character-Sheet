@@ -44,6 +44,18 @@ const Wizard = (() => {
     // White, so every highlight reads cleanly as text; Order Crimson tints
     // selections (accentBg, accentBorder) and the swatch, and the CSS uses it
     // as a field for white lettering.
+    // The Mandalorian skin: three looks in one, chosen by helmet (MANDOS,
+    // mandoChooser; style.css "Mandalorian skin"). Boba Fett is a retro
+    // travel poster on cream paper, Din Djarin is brushed beskar on black,
+    // Sabine Wren is spray paint on a dark wall. Each clan below replaces
+    // the colours on this line while its helmet is the one chosen. A
+    // setting skin: no game line brings it in.
+    skinMando:  { skin:'mando', title:'Mandalorian', sub:'Three helmets, three looks', bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', swatchAccent:'#E2632A', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)',
+      clans: {
+        boba:   { bg:'#EEE6C4', surface:'#F6F0D6', surface2:'#E4E2BC', border:'#8FA67E', text:'#16281E', muted:'#4C5E4F', accent:'#8E241D', accentBg:'rgba(62,107,69,0.16)', accentBorder:'rgba(62,107,69,0.75)' },
+        din:    { bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)' },
+        sabine: { bg:'#120A18', surface:'#1C1026', surface2:'#160C1F', border:'#4A2D66', text:'#FBEEFF', muted:'#B89BD0', accent:'#FFD23F', accentBg:'rgba(230,57,155,0.16)', accentBorder:'rgba(230,57,155,0.7)' },
+      } },
     skinFirstOrder: { skin:'firstorder', title:'First Order', sub:'Banners and armor', bg:'#0C0E11', surface:'#181B20', surface2:'#111317', border:'#2C323A', text:'#F1F3F5', muted:'#A3ACB6', accent:'#F1F3F5', swatchAccent:'#C1121F', accentBg:'rgba(193,18,31,0.16)', accentBorder:'rgba(193,18,31,0.8)' },
   };
   // The skin each game line brings in when it is chosen for a character.
@@ -69,6 +81,24 @@ const Wizard = (() => {
   const SQUAD_KEY = 'sw_squadron';
   const SQUADS = ['red', 'gold', 'blue', 'green'];
   function squadron() { const v = localStorage.getItem(SQUAD_KEY); return SQUADS.includes(v) ? v : 'red'; }
+  // Settings > Theme > Helmet: which Mandalorian the Mandalorian skin is,
+  // in the order the owner asked for. It becomes data-clan on <html>; only
+  // that skin's rules read it, and paintTheme takes that clan's colours.
+  const MANDO_KEY = 'sw_mando';
+  const MANDOS = ['boba', 'din', 'sabine'];
+  const MANDO_INFO = {
+    boba:   { name: 'Boba Fett',   sub: 'Retro poster' },
+    din:    { name: 'Din Djarin',  sub: 'Beskar' },
+    sabine: { name: 'Sabine Wren', sub: 'Spray paint' },
+  };
+  function mandoClan() { const v = localStorage.getItem(MANDO_KEY); return MANDOS.includes(v) ? v : 'boba'; }
+  // The rough spray-paint edge Sabine's theme uses (filter: url(#md-spray)).
+  function mandoDefs() {
+    if (document.getElementById('md-defs') || !document.body) return;
+    document.body.insertAdjacentHTML('beforeend', `<svg id="md-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <filter id="md-spray" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.02 0.09" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="22" result="d"/><feGaussianBlur in="d" stdDeviation="0.5"/></filter>
+    </defs></svg>`);
+  }
   let _appliedTheme = null;
   function applyTheme(key) {
     localStorage.setItem('sw_theme', key);
@@ -80,7 +110,10 @@ const Wizard = (() => {
     if (localStorage.getItem('sw_theme') === 'auto') applyTheme(GAME_SKIN[state.game] || 'crawl');
   }
   function paintTheme(key) {
-    const t = THEMES[key] || THEMES.crawl;
+    const base = THEMES[key] || THEMES.crawl;
+    const t = base.clans ? Object.assign({}, base, base.clans[mandoClan()]) : base;
+    document.documentElement.dataset.clan = mandoClan();
+    if (t.skin === 'mando') mandoDefs();
     // The Nar Shaddaa skin introduces its settings each time it comes on.
     const wasNar = !!(_appliedTheme && THEMES[_appliedTheme] && THEMES[_appliedTheme].skin === 'nar');
     if (t.skin === 'nar' && !wasNar) narIntroSoon();
@@ -181,6 +214,54 @@ const Wizard = (() => {
     Sound.play('toggle');
     syncNarControls();
   }
+  // The Mandalorian skin's helmets: three buttons, in Settings > Theme under
+  // the skins and in the full-screen chooser that opens when the skin is
+  // picked. Each helmet is one file in icons/mando/.
+  const MANDO_NAME = 'Helmet';
+  const MANDO_NOTE = 'Which Mandalorian the skin is. Each helmet is its own look: colours, lettering, emblem and ship';
+  function mandoPickHtml() {
+    const v = (((document.querySelector('script[src*="app/wizard.js"]') || {}).src || '').split('v=')[1]) || '1';
+    return `<div class="md-helms" role="group" aria-label="${MANDO_NAME}">${MANDOS.map(k =>
+      `<button type="button" class="md-helm${mandoClan() === k ? ' active' : ''}" data-mando="${k}" aria-pressed="${mandoClan() === k}"><img src="icons/mando/helm-${k}.svg?v=${v}" alt="" draggable="false"><b>${MANDO_INFO[k].name}</b><small>${MANDO_INFO[k].sub}</small></button>`).join('')}</div>`;
+  }
+  function setMando(k) {
+    if (!MANDOS.includes(k)) return;
+    localStorage.setItem(MANDO_KEY, k);
+    if (_appliedTheme && THEMES[_appliedTheme] && THEMES[_appliedTheme].skin === 'mando') paintTheme(_appliedTheme);
+    else document.documentElement.dataset.clan = mandoClan();
+    Sound.play('toggle');
+    document.querySelectorAll('[data-mando]').forEach(el => {
+      const on = el.dataset.mando === mandoClan();
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-pressed', String(on));
+    });
+  }
+  // "Choose your helmet": shown when the Mandalorian skin is picked.
+  function mandoChooser() {
+    if (document.querySelector('.md-choose')) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'md-choose';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Choose your helmet');
+    wrap.innerHTML = `<div class="md-choose-in"><h2>Choose your helmet</h2><p>Each one is its own look. You can change it any time in Settings, under Theme.</p>${mandoPickHtml()}</div>`;
+    document.body.appendChild(wrap);
+    const close = () => {
+      document.removeEventListener('keydown', onKey, true);
+      wrap.classList.add('out');
+      setTimeout(() => wrap.remove(), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
+    };
+    function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } }
+    document.addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', e => {
+      const b = e.target.closest('[data-mando]');
+      if (b) { setMando(b.dataset.mando); close(); }
+      else if (e.target === wrap) close();
+    });
+    const cur = wrap.querySelector('.md-helm.active');
+    if (cur) cur.focus();
+  }
+
   // The Age of Rebellion skin's Squadron picker, in Settings > Theme under
   // the skins: four patches, each drawn in its own colours by the skin.
   const SQUAD_NAME = 'Squadron';
@@ -1515,6 +1596,7 @@ const Wizard = (() => {
     // only while that skin is on.
     const narRows = THEMES[current].skin === 'nar' ? '' : ' hidden';
     const arRows = THEMES[current].skin === 'aor' ? '' : ' hidden';
+    const mdRows = THEMES[current].skin === 'mando' ? '' : ' hidden';
     const crawlRows = THEMES[current].skin === 'crawl' ? '' : ' hidden';
     const fxRow = (name, needs, attrs = '') => { const f = FX[name]; return `
           <div class="fx-row${needs ? ` fx-sub${fxOn(needs) ? '' : ' fx-off'}` : ''}"${needs ? ` data-fx-needs="${needs}"` : ''}${attrs}>
@@ -1611,6 +1693,11 @@ const Wizard = (() => {
             <div class="view-toggle-note">${SQUAD_NOTE}</div>
             ${squadPickHtml()}
           </div>
+          <div class="md-sec" data-md-row${mdRows}>
+            <div class="settings-section-label">${MANDO_NAME}</div>
+            <div class="view-toggle-note">${MANDO_NOTE}</div>
+            ${mandoPickHtml()}
+          </div>
         </section>
 
         <section class="set-pane" data-set-pane="sound"${setTab === 'sound' ? '' : ' hidden'}>
@@ -1645,7 +1732,11 @@ const Wizard = (() => {
       }
       const sw = e.target.closest('[data-theme]');
       if (sw) {
+        const wasMando = THEMES[getThemePref()].skin === 'mando';
         applyTheme(sw.dataset.theme);
+        const mando = THEMES[sw.dataset.theme].skin === 'mando';
+        modal.querySelectorAll('[data-md-row]').forEach(el => { el.hidden = !mando; });
+        if (mando && !wasMando) mandoChooser();
         modal.querySelectorAll('.theme-swatch').forEach(el =>
           el.classList.toggle('ts-active', el.dataset.theme === sw.dataset.theme));
         const nar = THEMES[sw.dataset.theme].skin === 'nar';
@@ -1668,6 +1759,8 @@ const Wizard = (() => {
       if (nb) { setNeon(nb.dataset.neonLevel); return; }
       const sq = e.target.closest('[data-squad]');
       if (sq) { setSquadron(sq.dataset.squad); return; }
+      const md = e.target.closest('[data-mando]');
+      if (md) { setMando(md.dataset.mando); return; }
       // The Lightsaber tab (sabers.js changes the character; this saves it).
       const sb = Sabers.onClick(e, state, saveState);
       if (sb) {

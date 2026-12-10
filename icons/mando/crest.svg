@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><clipPath id="crest-in"><circle cx="100" cy="100" r="82"/></clipPath>
+      <circle cx="100" cy="100" r="96" fill="#20382f"/>
+      <g clip-path="url(#crest-in)"><rect width="200" height="200" fill="#eeeacb"/><rect x="-20" y="72" width="240" height="56" fill="#20382f" transform="rotate(-36 100 100)"/></g>
+      <g transform="rotate(-36 100 100)" fill="#fff"><rect x="2" y="97.5" width="186" height="5"/><path d="M184,91l20,9-20,9z"/><path d="M28,82Q52,100 28,118Q39,100 28,82Z"/><path d="M56,82Q80,100 56,118Q67,100 56,82Z"/><path d="M84,82Q108,100 84,118Q95,100 84,82Z"/><path d="M112,82Q136,100 112,118Q123,100 112,82Z"/><path d="M140,82Q164,100 140,118Q151,100 140,82Z"/></g>
+      <path d="M66,42C58,56 53,63 53,72a13,13 0 0 0 26,0C79,63 74,56 66,42Z" fill="#7a2420"/>
+      <path d="M118,128L150,123L134,150L128,172M119,146L147,141" stroke="#7a2420" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>

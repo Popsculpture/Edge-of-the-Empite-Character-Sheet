@@ -12779,3 +12779,454 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
     to   { opacity: 1; transform: perspective(900px) rotateX(0) translateY(0) scale(1); }
   }
 }
+
+/* -- Mandalorian skin --------------------------------------------------------
+   Three looks in one skin (THEMES.skinMando in wizard.js sets
+   data-skin="mando"; the helmet chosen sets data-clan, see MANDOS there).
+   They share nothing but this plumbing: each clan sets the --md- values and
+   then builds its own furniture.
+     boba    A retro travel poster in armor green: cream paper, green ink and sunbursts,
+             rounded cards with hard offset shadows, Anton capitals. Teal,
+             maroon and navy carry lettering; orange and mustard are paint.
+     din     Beskar: black, brushed steel, chamfered plates, wide-tracked
+             Chakra Petch, one orange accent. The characteristics are ingots.
+     sabine  Spray paint on a dark wall: magenta, purple, orange, yellow and
+             cyan, marker lettering, a checkerboard, tiles knocked askew.
+   The emblems and ships are single-colour drawings in icons/mando/, tinted
+   here with a mask; the helmets and Boba Fett's crest are full colour.
+   Holograms and lightsaber switches keep their own looks. */
+@media screen {
+  html[data-skin="mando"] {
+    --panel-cut: 0px; --card-cut: 0px;
+    --md-mark: url("../icons/mando/mythosaur.svg"); --md-mark-w: 30px; --md-mark-h: 42px;
+    --md-ship: url("../icons/mando/firespray.svg"); --md-ship-w: 150px; --md-ship-h: 150px;
+  }
+  html[data-skin="mando"] ::selection { background: var(--md-pop); color: var(--md-pop-ink); }
+  html[data-skin="mando"] body::before { opacity: 0.04; }
+
+  /* The clan's emblem at the left end of the top bar. */
+  html[data-skin="mando"] #site-header::before {
+    content: ''; position: absolute; left: 18px; top: 50%; width: var(--md-mark-w); height: var(--md-mark-h); transform: translateY(-50%); pointer-events: none;
+    background: var(--md-mark-ink);
+    -webkit-mask: var(--md-mark) center / contain no-repeat; mask: var(--md-mark) center / contain no-repeat;
+  }
+  html[data-skin="mando"] #site-header .header-inner { margin-left: 56px; }
+  html.vp-mobile[data-skin="mando"] #site-header::before { left: 10px; transform: translateY(-50%) scale(0.8); transform-origin: left center; }
+  html.vp-mobile[data-skin="mando"] #site-header .header-inner { margin-left: 40px; }
+  html[data-skin="mando"] :is(.site-title, body.play-mode .site-title) { font-family: var(--md-head); color: var(--md-title); text-shadow: none; }
+
+  /* Lettering. */
+  html[data-skin="mando"] .step-header h2, html[data-skin="mando"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title), html[data-skin="mando"] .theme-modal-header h3, html[data-skin="mando"] .home-head h1,
+  html[data-skin="mando"] :is(.sheet-panel-title, .step-header h2, .pg-sec-title) .fold-lbl { font-family: var(--md-head); }
+  html[data-skin="mando"] :is(.derived-cell-val, .char-box-value, .derived-box-value, .strip-cell-char) { font-family: var(--md-num); }
+  html[data-skin="mando"] .btn { font-family: var(--md-key); }
+  html[data-skin="mando"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::before, html[data-skin="mando"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec)::after { content: none; }
+  html[data-skin="mando"] .sheet-panel-title::before { content: none; }
+
+  /* The main action, and what is chosen. */
+  html[data-skin="mando"] :is(.btn-primary, .dc-roll) { background: var(--md-pop); border-color: var(--md-pop); color: var(--md-pop-ink); }
+  html[data-skin="mando"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: var(--md-pop-hi); border-color: var(--md-pop-hi); color: var(--md-pop-ink); filter: none; }
+  html[data-skin="mando"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):focus-visible, html[data-skin="mando"] :is(.view-mode-btn, .equip-tab):focus-visible { outline: 2px solid var(--md-focus); outline-offset: 2px; }
+  html[data-skin="mando"] .derived-cell:has([data-track="woundCur"]) .track-bar.track-segs { --seg: var(--md-wound) !important; background: var(--md-trough); }
+  html[data-skin="mando"] .derived-cell:has([data-track="strainCur"]) .track-bar.track-segs { --seg: var(--md-strain) !important; background: var(--md-trough); }
+  html[data-skin="mando"] .theme-swatch.ts-active { border-color: var(--md-pop); box-shadow: inset 0 4px 0 var(--md-pop); }
+  html[data-skin="mando"] .theme-swatch.ts-active .theme-swatch-title { color: var(--text); }
+  html[data-skin="mando"] .mnav-tile.active { border-color: var(--md-pop); box-shadow: inset 0 4px 0 var(--md-pop); }
+
+  /* Home: the emblem over the title, the clan's ship under the list. */
+  html[data-skin="mando"] .home-head { text-align: center; }
+  html[data-skin="mando"] .home-head::before {
+    content: ''; display: block; width: var(--md-home-w, 150px); height: var(--md-home-h, 210px); margin: 0 auto 18px;
+    background: var(--md-home-ink);
+    -webkit-mask: var(--md-mark) center / contain no-repeat; mask: var(--md-mark) center / contain no-repeat;
+  }
+  html[data-skin="mando"] .home-inner::after {
+    content: ''; display: block; width: var(--md-ship-w); height: var(--md-ship-h); margin: 44px auto 0; opacity: var(--md-ship-o, 0.5);
+    background: var(--md-ship-ink);
+    -webkit-mask: var(--md-ship) center / contain no-repeat; mask: var(--md-ship) center / contain no-repeat;
+  }
+  html.vp-mobile[data-skin="mando"] .home-head::before { transform: scale(0.72); transform-origin: center bottom; margin-top: -40px; }
+
+  /* ---- Boba Fett: the travel poster ------------------------------------ */
+  html[data-skin="mando"][data-clan="boba"] {
+    --bf-cream: #EEE6C4; --bf-paper: #F6F0D6; --bf-ink: #16281E; --bf-teal: #3E6B45; --bf-sage: #7FA06F; --bf-orange: #D8402C; --bf-maroon: #9B2A22; --bf-mustard: #F2B90F;
+    --md-head: 'Anton', Impact, 'Arial Narrow', sans-serif; --md-num: 'Anton', Impact, sans-serif; --md-key: 'Jost', 'Libre Franklin', sans-serif;
+    --md-title: #FFF6DC; --md-mark-ink: #FFF6DC; --md-home-ink: #FFF6DC; --md-ship-ink: var(--bf-maroon); --md-ship-o: 0.85;
+    --md-pop: var(--bf-maroon); --md-pop-hi: #A5371F; --md-pop-ink: #FFF6DC; --md-focus: var(--bf-ink);
+    --md-wound: var(--bf-maroon); --md-strain: var(--bf-teal); --md-trough: #CFD3AC;
+    --danger: #A8201A; --success: var(--bf-teal);
+    --panel-radius: 14px; --card-radius: 10px; --ctl-radius: 8px; --radius: 10px;
+    scrollbar-color: #7FA06F #DDD9B4;
+  }
+  html[data-skin="mando"][data-clan="boba"] body {
+    background-color: var(--bf-cream);
+    background-image: radial-gradient(circle at 50% -120px, rgba(62, 107, 69, 0.34), transparent 560px), linear-gradient(180deg, #F0EBCB, #E4E2BC);
+    background-attachment: fixed;
+  }
+  /* The top bar: an armor-green sunburst round a red sun, closed by an ink rule. */
+  html[data-skin="mando"][data-clan="boba"] #site-header {
+    background: radial-gradient(circle at 50% 160%, var(--bf-orange) 0 22%, transparent 22.5%),
+      repeating-conic-gradient(from -6deg at 50% 160%, #3E6B45 0 6deg, #4D7D54 6deg 12deg);
+    border-bottom: 4px solid var(--bf-ink); box-shadow: none;
+  }
+  html[data-skin="mando"][data-clan="boba"] .site-title { font-size: 1.7rem; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
+  html[data-skin="mando"][data-clan="boba"] :is(.site-subtitle, .site-specs) { color: #FFF6DC; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings { color: #FFF6DC; opacity: 1; }
+  html[data-skin="mando"][data-clan="boba"] #site-header .btn-settings:hover { color: var(--bf-mustard); }
+  html[data-skin="mando"][data-clan="boba"] #progress-track { background: var(--bf-ink); border-bottom: 0; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step { font-family: var(--md-head); font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #DDE5C2; border-bottom: 0; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.active { background: var(--bf-cream); color: var(--bf-ink); border-radius: 10px 10px 0 0; }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.clickable:hover { color: #fff; background: rgba(241, 228, 191, 0.14); }
+  html[data-skin="mando"][data-clan="boba"] .progress-step.active.clickable:hover { color: var(--bf-ink); background: var(--bf-paper); }
+  html[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 3rem; line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .step-header::after { content: ''; display: block; height: 10px; margin-top: 10px; border-radius: 5px;
+    background: linear-gradient(90deg, var(--bf-teal) 0 58%, var(--bf-sage) 58% 76%, var(--bf-mustard) 76% 88%, var(--bf-orange) 88%); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .step-header h2 { font-size: 2.1rem; }
+  /* Panels: paper cards with a hard offset shadow. */
+  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { clip-path: none; background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--bf-teal); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel.alert-panel { background: #F4D6C8; }
+  html[data-skin="mando"][data-clan="boba"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border: 2px solid var(--bf-ink); border-radius: 10px; box-shadow: 3px 3px 0 rgba(22, 40, 30, 0.85); background-color: #FBF5E2; }
+  html[data-skin="mando"][data-clan="boba"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { box-shadow: 5px 5px 0 var(--bf-teal); border-color: var(--bf-ink); background-color: #DCE8C4; }
+  html[data-skin="mando"][data-clan="boba"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-size: 1.3rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bf-ink); border-bottom: 2px solid var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel-title > .fold-lbl { display: inline-block; background: var(--bf-mustard); color: var(--bf-ink); padding: 3px 16px 2px; border: 2px solid var(--bf-ink); border-radius: 999px; }
+  html[data-skin="mando"][data-clan="boba"] .settings-section-label { font-family: var(--md-head); font-size: 1.05rem; letter-spacing: 0.12em; color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .theme-modal-header h3 { font-size: 1.6rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  /* The characteristics: six poster stamps, armor green with two in visor red. */
+  html[data-skin="mando"][data-clan="boba"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 10px; overflow: visible; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell { background: var(--bf-teal); border: 2px solid var(--bf-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n+2) { background: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell:nth-child(3n) { background: #24452F; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .strip-cell-char { font-size: 2.8rem; color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { color: #FFF6DC; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; text-decoration-color: rgba(255, 246, 220, 0.6); }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .enh { color: #FFE08A; }
+  html[data-skin="mando"][data-clan="boba"] .char-strip .derived-strip-label { background: var(--bf-mustard); color: var(--bf-ink); border: 2px solid var(--bf-ink); border-radius: 999px; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip { gap: 5px; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; }
+  html[data-skin="mando"][data-clan="boba"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { color: #3B4A52; letter-spacing: 0.12em; font-weight: 700; }
+  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) { background: var(--bf-paper); border-bottom: 2px solid var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 400; color: var(--bf-ink); font-size: 1.3rem; }
+  /* Controls: round-ended ink outlines. */
+  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: #FBF5E2; border: 2px solid var(--bf-ink); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .btn { border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  html[data-skin="mando"][data-clan="boba"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--bf-ink); border-color: var(--bf-ink); color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll) { background: var(--bf-maroon); border-color: var(--bf-ink); color: #FFF6DC; box-shadow: 3px 3px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { border-color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab { background: #FBF5E2; border: 2px solid var(--bf-ink); color: var(--bf-ink); border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab:hover { background: #DCE8C4; color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab.active { background: var(--bf-teal); border-color: var(--bf-ink); color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] .equip-tab-count { background: var(--bf-cream); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .view-toggle { border: 2px solid var(--bf-ink); background: #FBF5E2; border-radius: 999px; overflow: hidden; }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn { background: transparent; color: var(--bf-ink); font-weight: 600; }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn + .view-mode-btn { border-left-color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .view-mode-btn.active { background: var(--bf-ink); color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #FFFAE9; border: 2px solid var(--bf-ink); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--bf-orange); outline: none; box-shadow: 0 0 0 3px rgba(226, 99, 42, 0.3); }
+  html[data-skin="mando"][data-clan="boba"] :is(input, textarea)::placeholder { color: #6B7468; }
+  html[data-skin="mando"][data-clan="boba"] a { color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .rule-link { border-color: var(--bf-ink); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .rule-link:hover { background: var(--bf-mustard); color: var(--bf-ink); border-color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] #create-rail { background: var(--bf-paper); border-right: 2px solid var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.active { background: var(--bf-ink); border-left-color: var(--bf-orange); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.active * { color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.active .rail-n { border-color: var(--bf-mustard); background: var(--bf-mustard); color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .rail-step.done .rail-n { border-color: var(--bf-teal); color: var(--bf-teal); }
+  html[data-skin="mando"][data-clan="boba"] #wizard-nav { background: var(--bf-paper); border-top: 4px solid var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] :is(.rule-pop, .ledger-pop, .dsheet) { border: 2px solid var(--bf-ink); border-top: 8px solid var(--bf-orange); }
+  /* Home: the poster. A low sun behind the skull, rays to the edges. */
+  html[data-skin="mando"][data-clan="boba"] body.home-open {
+    background-color: var(--bf-cream);
+    background-image: radial-gradient(circle at 50% 250px, var(--bf-orange) 0 128px, transparent 129px),
+      linear-gradient(180deg, transparent 430px, var(--bf-cream) 640px),
+      repeating-conic-gradient(from -6deg at 50% 250px, #A9C491 0 6deg, #D5E2B6 6deg 12deg);
+    background-attachment: scroll; background-repeat: no-repeat;
+  }
+  html[data-skin="mando"][data-clan="boba"] .home-inner { padding-top: 76px; }
+  html[data-skin="mando"][data-clan="boba"] body.home-open #site-header { background: repeating-conic-gradient(from -6deg at 50% 160%, #3E6B45 0 6deg, #4D7D54 6deg 12deg); }
+  html[data-skin="mando"][data-clan="boba"] .home-head::before { margin-bottom: 26px; }
+  html[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 5rem; line-height: 0.95; letter-spacing: 0.03em; text-transform: uppercase; color: var(--bf-ink); text-shadow: 4px 4px 0 var(--bf-mustard), 8px 8px 0 var(--bf-teal); }
+  html[data-skin="mando"][data-clan="boba"] .home-head p { color: var(--bf-ink); font-weight: 600; }
+  html[data-skin="mando"][data-clan="boba"] .home-head::after { content: ''; display: block; width: 78px; height: 78px; margin: 16px auto 0; background: url("../icons/mando/crest.svg") center / contain no-repeat; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue { background: var(--bf-teal); border: 2px solid var(--bf-ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--bf-ink); color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue:hover { background: #4A7B51; filter: none; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue :is(.home-kicker, b, i, em) { color: #FFF6DC; }
+  html[data-skin="mando"][data-clan="boba"] .home-continue b { font-family: var(--md-head); font-weight: 400; font-size: 2rem; letter-spacing: 0.04em; text-transform: uppercase; }
+  html[data-skin="mando"][data-clan="boba"] .home-tile { background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 12px; box-shadow: 4px 4px 0 var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile b { font-family: var(--md-head); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bf-ink); }
+  html[data-skin="mando"][data-clan="boba"] .home-tile:hover { background: #DCE8C4; }
+  html[data-skin="mando"][data-clan="boba"] .home-section { font-family: var(--md-head); font-size: 1.2rem; letter-spacing: 0.14em; color: var(--bf-maroon); }
+  html[data-skin="mando"][data-clan="boba"] .home-char { background: var(--bf-paper); border: 2px solid var(--bf-ink); border-radius: 10px; }
+  html[data-skin="mando"][data-clan="boba"] .home-char:hover { background: #DCE8C4; }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] body.home-open { background-image: radial-gradient(circle at 50% 170px, var(--bf-orange) 0 92px, transparent 93px),
+      linear-gradient(180deg, transparent 320px, var(--bf-cream) 480px), repeating-conic-gradient(from -6deg at 50% 170px, #A9C491 0 6deg, #D5E2B6 6deg 12deg); }
+  html.vp-mobile[data-skin="mando"][data-clan="boba"] .home-head h1 { font-size: 3.2rem; text-shadow: 3px 3px 0 var(--bf-mustard); }
+  html[data-skin="mando"][data-clan="boba"] .ro-in { animation: bf-drop 0.3s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--ro-i, 0) * 30ms); }
+  @keyframes bf-drop { 0% { opacity: 0; transform: translate(-6px, -6px); } 100% { opacity: 1; transform: none; } }
+  html[data-skin="mando"][data-clan="boba"] .readout-scan { display: none; }
+
+  /* ---- Din Djarin: beskar ----------------------------------------------- */
+  html[data-skin="mando"][data-clan="din"] {
+    --dd-black: #0B0C0E; --dd-plate: #15181B; --dd-edge: #4A5158; --dd-steel: #B4BDC5; --dd-bright: #F2F5F7; --dd-orange: #E8743B;
+    --dd-brushed: linear-gradient(115deg, #EEF2F5 0%, #B4BDC5 30%, #8A949D 52%, #CBD2D8 72%, #9AA4AD 100%);
+    --md-mark: url("../icons/mando/mudhorn.svg"); --md-mark-w: 30px; --md-mark-h: 40px; --md-home-w: 150px; --md-home-h: 200px;
+    --md-ship: url("../icons/mando/razorcrest.svg"); --md-ship-w: 300px; --md-ship-h: 140px; --md-ship-o: 0.4;
+    --md-head: 'Chakra Petch', 'Oxanium', sans-serif; --md-num: 'Chakra Petch', 'Oxanium', sans-serif; --md-key: 'Chakra Petch', 'Oxanium', sans-serif;
+    --md-title: var(--dd-bright); --md-mark-ink: var(--dd-brushed); --md-home-ink: var(--dd-brushed); --md-ship-ink: var(--dd-steel);
+    --md-pop: var(--dd-orange); --md-pop-hi: #F58A52; --md-pop-ink: #0B0C0E; --md-focus: var(--dd-bright);
+    --md-wound: var(--dd-orange); --md-strain: #CBD2D8; --md-trough: #262A2F;
+    --danger: #FF7A5C; --success: #9CC8B4;
+    --panel-cut: 14px; --card-cut: 8px; --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
+    scrollbar-color: #4A5158 #0B0C0E;
+  }
+  html[data-skin="mando"][data-clan="din"] body {
+    background-color: var(--dd-black);
+    background-image: radial-gradient(ellipse 60% 40% at 50% -6%, rgba(180, 189, 197, 0.16), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+    background-attachment: fixed;
+  }
+  html[data-skin="mando"][data-clan="din"] #site-header { background: linear-gradient(180deg, #1B1F23, #0E1012); border-bottom: 0; box-shadow: 0 3px 0 -1px #8A949D, 0 2px 0 #F2F5F7, 0 10px 24px rgba(0, 0, 0, 0.7); }
+  html[data-skin="mando"][data-clan="din"] .site-title { font-weight: 600; font-size: 1.3rem; letter-spacing: 0.34em; text-transform: uppercase; }
+  html[data-skin="mando"][data-clan="din"] :is(.site-subtitle, .site-specs) { letter-spacing: 0.3em; text-transform: uppercase; color: #8B949C; }
+  html[data-skin="mando"][data-clan="din"] #progress-track { background: #0E1012; border-bottom: 1px solid #262A2F; }
+  html[data-skin="mando"][data-clan="din"] .progress-step { font-family: var(--md-head); font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: #8B949C; border-bottom: 0; }
+  html[data-skin="mando"][data-clan="din"] .progress-step.active { color: var(--dd-bright); box-shadow: inset 0 -3px 0 var(--dd-orange); background: linear-gradient(180deg, transparent, rgba(180, 189, 197, 0.1)); }
+  html[data-skin="mando"][data-clan="din"] .progress-step.clickable:hover { color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] .step-header h2 { font-weight: 600; font-size: 2.1rem; letter-spacing: 0.3em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; }
+  html[data-skin="mando"][data-clan="din"] .step-header::after { content: ''; display: block; height: 1px; margin-top: 12px; background: linear-gradient(90deg, var(--dd-orange) 0 46px, #4A5158 46px); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .step-header h2 { font-size: 1.4rem; letter-spacing: 0.18em; }
+  /* Panels: black plates with chamfered corners and a steel edge. */
+  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { background-image: linear-gradient(180deg, #181B1F, #111316); border-color: var(--dd-edge); }
+  html[data-skin="mando"][data-clan="din"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: #33383D; background-image: linear-gradient(180deg, rgba(180, 189, 197, 0.06), transparent 40%); }
+  html[data-skin="mando"][data-clan="din"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { border-color: var(--dd-bright); box-shadow: inset 0 0 0 1px var(--dd-bright), inset 0 3px 0 var(--dd-orange); }
+  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-weight: 600; font-size: 0.98rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dd-bright); border-bottom: 1px solid #33383D; }
+  html[data-skin="mando"][data-clan="din"] .sheet-panel-title > .fold-lbl::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 12px; background: var(--dd-orange); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  html[data-skin="mando"][data-clan="din"] .settings-section-label { font-family: var(--md-head); letter-spacing: 0.3em; color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] .theme-modal-header h3 { font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; }
+  /* The characteristics: six beskar ingots (the owner's own drawing,
+     icons/mando/beskar-ingot.svg), stretched to each cell. */
+  html[data-skin="mando"][data-clan="din"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 8px; overflow: visible; clip-path: none; }
+  html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell { background: url("../icons/mando/beskar-ingot.svg") center / 100% 100% no-repeat; border: 0; padding: 9px 8px 10px; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.65)); }
+  html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell-char { font-weight: 700; font-size: 2.6rem; color: #0B0C0E; text-shadow: 0 0 6px #E9EEF1, 0 0 2px #E9EEF1, 0 1px 0 #fff; }
+  /* Each name is an assay stamp struck into the bar, so it reads over the pattern. */
+  html[data-skin="mando"][data-clan="din"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { background: #0E1012; color: #DFE5EA; padding: 2px 9px 1px; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 600; text-decoration: none; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); }
+  html[data-skin="mando"][data-clan="din"] .char-strip .enh { color: #8A2F05; }
+  html[data-skin="mando"][data-clan="din"] .char-strip .derived-strip-label { background: var(--dd-plate); border: 1px solid var(--dd-edge); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .char-strip { gap: 5px; }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; padding: 1px 4px; }
+  html[data-skin="mando"][data-clan="din"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { font-weight: 600; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { letter-spacing: 0.22em; color: #8B949C; }
+  html[data-skin="mando"][data-clan="din"] :is(.header-xp, .header-credits) { background: #0E1012; border-bottom-color: #262A2F; }
+  html[data-skin="mando"][data-clan="din"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 600; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: rgba(11, 12, 14, 0.7); border-color: #6D777F; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] .btn { font-weight: 500; text-transform: uppercase; letter-spacing: 0.2em; }
+  html[data-skin="mando"][data-clan="din"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--dd-brushed); border-color: var(--dd-bright); color: #0B0C0E; }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll) { background: var(--dd-orange); border-color: var(--dd-orange); color: #0B0C0E; font-weight: 700; }
+  html[data-skin="mando"][data-clan="din"] .btn-primary { clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: var(--md-pop-hi); color: #0B0C0E; }
+  html[data-skin="mando"][data-clan="din"] .equip-tab { background: #0E1012; border-color: #33383D; color: #8B949C; font-family: var(--md-head); font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; }
+  html[data-skin="mando"][data-clan="din"] .equip-tab:hover { color: var(--dd-bright); border-color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] .equip-tab.active { background: var(--dd-brushed); border-color: var(--dd-bright); color: #0B0C0E; font-weight: 700; }
+  html[data-skin="mando"][data-clan="din"] .equip-tab.active .equip-tab-count { background: #0B0C0E; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] .view-toggle { border-color: #6D777F; background: #0B0C0E; }
+  html[data-skin="mando"][data-clan="din"] .view-mode-btn { background: #0E1012; color: #8B949C; font-family: var(--md-head); text-transform: uppercase; letter-spacing: 0.14em; }
+  html[data-skin="mando"][data-clan="din"] .view-mode-btn + .view-mode-btn { border-left-color: #33383D; }
+  html[data-skin="mando"][data-clan="din"] .view-mode-btn.active { background: var(--dd-brushed); color: #0B0C0E; font-weight: 700; }
+  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #08090A; border-color: #4A5158; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--dd-bright); outline: none; box-shadow: 0 0 0 1px rgba(242, 245, 247, 0.3); }
+  html[data-skin="mando"][data-clan="din"] a { color: var(--dd-bright); text-decoration-color: var(--dd-orange); }
+  html[data-skin="mando"][data-clan="din"] .rule-link { border-color: #5B646C; color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] .rule-link:hover { color: var(--dd-bright); border-color: var(--dd-bright); background: rgba(242, 245, 247, 0.08); }
+  html[data-skin="mando"][data-clan="din"] #create-rail { background: #0E1012; border-right-color: #262A2F; }
+  html[data-skin="mando"][data-clan="din"] .rail-step.active { background: linear-gradient(90deg, rgba(180, 189, 197, 0.2), transparent); border-left-color: var(--dd-orange); }
+  html[data-skin="mando"][data-clan="din"] .rail-step.active .rail-n { border-color: var(--dd-bright); background: var(--dd-bright); color: #0B0C0E; }
+  html[data-skin="mando"][data-clan="din"] .rail-step.done .rail-n { border-color: var(--dd-steel); color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] #wizard-nav { background: #0E1012; border-top: 1px solid #8A949D; }
+  html[data-skin="mando"][data-clan="din"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--dd-edge); border-top: 2px solid var(--dd-bright); }
+  /* Home: the signet in beskar under one light. */
+  html[data-skin="mando"][data-clan="din"] body.home-open { background-image: radial-gradient(ellipse 46% 420px at 50% 170px, rgba(180, 189, 197, 0.24), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px); background-attachment: scroll; }
+  html[data-skin="mando"][data-clan="din"] .home-head h1 { font-weight: 600; font-size: 2.5rem; letter-spacing: 0.36em; text-indent: 0.36em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; }
+  html[data-skin="mando"][data-clan="din"] .home-head p { letter-spacing: 0.12em; color: #8B949C; }
+  /* The child, peeking over the top of the Continue card. */
+  html[data-skin="mando"][data-clan="din"] .home-head::after { content: ''; display: block; position: relative; z-index: 0; width: 92px; height: 50px; margin: 6px 44px -22px auto; background: url("../icons/mando/grogu.svg") center / contain no-repeat; }
+  html[data-skin="mando"][data-clan="din"] .home-continue { position: relative; z-index: 1; }
+  html[data-skin="mando"][data-clan="din"] .home-continue { background: var(--dd-brushed); border: 0; color: #0B0C0E; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  html[data-skin="mando"][data-clan="din"] .home-continue:hover { filter: brightness(1.08); }
+  html[data-skin="mando"][data-clan="din"] .home-continue :is(.home-kicker, i, em) { color: #1D2125; letter-spacing: 0.16em; }
+  html[data-skin="mando"][data-clan="din"] .home-continue b { font-family: var(--md-head); font-weight: 700; font-size: 1.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: #0B0C0E; }
+  html[data-skin="mando"][data-clan="din"] .home-tile { background: rgba(21, 24, 27, 0.9); border: 1px solid var(--dd-edge); }
+  html[data-skin="mando"][data-clan="din"] .home-tile b { font-family: var(--md-head); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+  html[data-skin="mando"][data-clan="din"] .home-tile:hover { border-color: var(--dd-bright); background: #1D2125; }
+  html[data-skin="mando"][data-clan="din"] .home-section { font-family: var(--md-head); font-weight: 600; letter-spacing: 0.34em; color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] .home-char { background: rgba(21, 24, 27, 0.9); border-color: #33383D; }
+  html[data-skin="mando"][data-clan="din"] .home-char:hover { border-color: var(--dd-bright); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-head h1 { font-size: 1.5rem; letter-spacing: 0.2em; text-indent: 0.2em; }
+  html[data-skin="mando"][data-clan="din"] .ro-in { animation: dd-seat 0.28s ease-out both; animation-delay: calc(var(--ro-i, 0) * 28ms); }
+  @keyframes dd-seat { 0% { opacity: 0; filter: brightness(2.2); } 100% { opacity: 1; filter: none; } }
+  html[data-skin="mando"][data-clan="din"] .readout-scan { height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 245, 247, 0.8) 20%, rgba(242, 245, 247, 0.8) 80%, transparent); box-shadow: none; }
+
+  /* ---- Sabine Wren: spray paint ------------------------------------------ */
+  html[data-skin="mando"][data-clan="sabine"] {
+    --sw-wall: #120A18; --sw-panel: #1C1026; --sw-mag: #E6399B; --sw-purple: #7B3FD1; --sw-orange: #FF8A1F; --sw-yellow: #FFD23F; --sw-cyan: #3FD9E6; --sw-white: #FBEEFF;
+    --sw-spray: linear-gradient(90deg, var(--sw-mag), var(--sw-orange) 55%, var(--sw-yellow));
+    --md-mark: url("../icons/mando/starbird.svg"); --md-mark-w: 40px; --md-mark-h: 40px; --md-home-w: 210px; --md-home-h: 210px;
+    --md-ship: url("../icons/mando/tie.svg"); --md-ship-w: 150px; --md-ship-h: 125px; --md-ship-o: 0.8;
+    --md-head: 'Permanent Marker', 'Bungee', cursive; --md-num: 'Permanent Marker', cursive; --md-key: 'Permanent Marker', cursive;
+    --md-title: var(--sw-yellow); --md-mark-ink: linear-gradient(160deg, var(--sw-yellow), var(--sw-orange)); --md-home-ink: linear-gradient(160deg, var(--sw-yellow), var(--sw-orange) 60%, var(--sw-mag));
+    --md-ship-ink: linear-gradient(90deg, var(--sw-orange), var(--sw-yellow) 50%, var(--sw-mag));
+    --md-pop: var(--sw-yellow); --md-pop-hi: #FFE27A; --md-pop-ink: #120A18; --md-focus: var(--sw-cyan);
+    --md-wound: var(--sw-mag); --md-strain: var(--sw-cyan); --md-trough: #33204A;
+    --danger: #FF6B6B; --success: #8BE9A8;
+    --panel-radius: 4px; --card-radius: 3px; --ctl-radius: 3px; --radius: 3px;
+    scrollbar-color: #7B3FD1 #120A18;
+  }
+  html[data-skin="mando"][data-clan="sabine"] body {
+    background-color: var(--sw-wall);
+    background-image: radial-gradient(ellipse 36% 30% at 8% 12%, rgba(230, 57, 155, 0.2), transparent 70%), radial-gradient(ellipse 34% 30% at 94% 30%, rgba(123, 63, 209, 0.24), transparent 70%),
+      radial-gradient(ellipse 40% 26% at 60% 100%, rgba(255, 138, 31, 0.14), transparent 70%);
+    background-attachment: fixed;
+  }
+  /* The top bar: dark wall, a burst of paint behind the name, and a
+     checkerboard along the bottom. */
+  html[data-skin="mando"][data-clan="sabine"] #site-header {
+    background: repeating-conic-gradient(var(--sw-white) 0 25%, var(--sw-wall) 0 50%) left bottom / 12px 12px repeat-x,
+      radial-gradient(ellipse 300px 90px at 150px 40%, rgba(230, 57, 155, 0.6), transparent 72%), radial-gradient(ellipse 260px 80px at 330px 70%, rgba(123, 63, 209, 0.5), transparent 72%), #160C1F;
+    border-bottom: 0; padding-bottom: 12px; box-shadow: none;
+  }
+  html[data-skin="mando"][data-clan="sabine"] :is(.site-title, body.play-mode .site-title) { font-size: 1.6rem; line-height: 1; letter-spacing: 0.04em; transform: rotate(-1.5deg); transform-origin: left center; text-shadow: 3px 3px 0 var(--sw-mag); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.site-subtitle, .site-specs) { color: var(--sw-white); letter-spacing: 0.1em; }
+  html[data-skin="mando"][data-clan="sabine"] #progress-track { background: #160C1F; border-bottom: 2px solid var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] .progress-step { font-family: var(--md-head); font-size: 1rem; letter-spacing: 0.06em; color: #B89BD0; border-bottom: 0; }
+  html[data-skin="mando"][data-clan="sabine"] .progress-step.active { background: var(--sw-mag); color: #120A18; clip-path: polygon(6px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 3px)); }
+  html[data-skin="mando"][data-clan="sabine"] .progress-step.clickable:hover { color: var(--sw-yellow); }
+  html[data-skin="mando"][data-clan="sabine"] .progress-step.active.clickable:hover { color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] .step-header h2 { font-size: 2.8rem; line-height: 1; color: var(--sw-yellow); transform: rotate(-1deg); transform-origin: left bottom; text-shadow: 3px 3px 0 var(--sw-mag), 6px 6px 0 var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] .step-header::after { content: ''; display: block; height: 12px; margin-top: 12px; background: var(--sw-spray); border-radius: 8px; filter: url(#md-spray); opacity: 0.9; }
+  html.vp-mobile[data-skin="mando"][data-clan="sabine"] .step-header h2 { font-size: 1.9rem; text-shadow: 2px 2px 0 var(--sw-mag), 4px 4px 0 var(--sw-purple); }
+  /* Panels: dark boards, each edged in a different paint. */
+  html[data-skin="mando"][data-clan="sabine"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { clip-path: none; background: var(--sw-panel); border: 2px solid var(--sw-purple); border-radius: 4px; box-shadow: 5px 5px 0 rgba(230, 57, 155, 0.75); }
+  html[data-skin="mando"][data-clan="sabine"] .sheet-panel:nth-of-type(3n+2) { border-color: var(--sw-mag); box-shadow: 5px 5px 0 rgba(255, 138, 31, 0.8); }
+  html[data-skin="mando"][data-clan="sabine"] .sheet-panel:nth-of-type(3n) { border-color: var(--sw-orange); box-shadow: 5px 5px 0 rgba(63, 217, 230, 0.7); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: #4A2D66; border-left: 4px solid var(--sw-mag); background-color: #221332; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.talent-card, .wpn-card, .eq-row, .fp-card, .species-card, .career-card, .spec-card):nth-child(3n+2) { border-left-color: var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.talent-card, .wpn-card, .eq-row, .fp-card, .species-card, .career-card, .spec-card):nth-child(3n) { border-left-color: var(--sw-cyan); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { border-color: var(--sw-yellow); box-shadow: 4px 4px 0 var(--sw-mag); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-size: 1.28rem; font-weight: 400; letter-spacing: 0.03em; text-transform: none; color: var(--sw-yellow); border-bottom: 0; position: relative; padding-bottom: 12px; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.sheet-panel-title, .pg-sec-title)::after { content: ''; position: absolute; left: 0; bottom: 3px; width: min(220px, 70%); height: 6px; border-radius: 4px; background: var(--sw-spray); filter: url(#md-spray); }
+  html[data-skin="mando"][data-clan="sabine"] .sheet-panel-title[data-aure]::after { all: unset; }
+  html[data-skin="mando"][data-clan="sabine"] .settings-section-label { font-family: var(--md-head); font-size: 1.05rem; letter-spacing: 0.04em; text-transform: none; color: var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] .theme-modal-header h3 { font-size: 1.6rem; color: var(--sw-yellow); }
+  /* The characteristics: six tiles, six paints, none quite straight. */
+  html[data-skin="mando"][data-clan="sabine"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 10px; overflow: visible; }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell { background: var(--sw-mag); border: 0; border-radius: 3px; transform: rotate(-1.6deg); box-shadow: 4px 4px 0 #000; }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell:nth-child(6n+2) { background: var(--sw-orange); transform: rotate(1.2deg); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell:nth-child(6n+3) { background: var(--sw-yellow); transform: rotate(-0.6deg); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell:nth-child(6n+4) { background: var(--sw-cyan); transform: rotate(1.8deg); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell:nth-child(6n+5) { background: #B98BFF; transform: rotate(-1.1deg); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell:nth-child(6n) { background: var(--sw-white); transform: rotate(0.9deg); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .strip-cell-char { font-size: 2.6rem; color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { color: #120A18; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-decoration-color: rgba(18, 10, 24, 0.5); }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .enh { color: #4B1470; }
+  html[data-skin="mando"][data-clan="sabine"] .char-strip .derived-strip-label { background: var(--sw-panel); border: 2px solid var(--sw-purple); }
+  html.vp-mobile[data-skin="mando"][data-clan="sabine"] .char-strip { gap: 6px; }
+  html.vp-mobile[data-skin="mando"][data-clan="sabine"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { color: var(--sw-white); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { color: #D7BEEB; letter-spacing: 0.1em; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.header-xp, .header-credits) { background: #160C1F; border-bottom-color: var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 400; color: var(--sw-yellow); font-size: 1.25rem; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: rgba(18, 10, 24, 0.7); border: 2px solid var(--sw-mag); color: var(--sw-white); }
+  html[data-skin="mando"][data-clan="sabine"] .btn { letter-spacing: 0.04em; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--sw-mag); border-color: var(--sw-mag); color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] :is(.btn-primary, .dc-roll) { background: var(--sw-yellow); border-color: var(--sw-yellow); color: #120A18; box-shadow: 3px 3px 0 var(--sw-mag); }
+  html[data-skin="mando"][data-clan="sabine"] .btn-primary { transform: rotate(-1deg); }
+  html[data-skin="mando"][data-clan="sabine"] .equip-tab { background: #160C1F; border: 2px solid #4A2D66; color: #D7BEEB; font-family: var(--md-head); letter-spacing: 0.03em; }
+  html[data-skin="mando"][data-clan="sabine"] .equip-tab:hover { color: var(--sw-yellow); border-color: var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] .equip-tab.active { background: var(--sw-orange); border-color: var(--sw-orange); color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] .equip-tab.active .equip-tab-count { background: #120A18; color: var(--sw-yellow); }
+  html[data-skin="mando"][data-clan="sabine"] .view-toggle { border: 2px solid var(--sw-purple); background: #160C1F; }
+  html[data-skin="mando"][data-clan="sabine"] .view-mode-btn { background: transparent; color: #D7BEEB; font-family: var(--md-head); }
+  html[data-skin="mando"][data-clan="sabine"] .view-mode-btn + .view-mode-btn { border-left-color: #4A2D66; }
+  html[data-skin="mando"][data-clan="sabine"] .view-mode-btn.active { background: var(--sw-cyan); color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #0D0712; border: 2px solid #4A2D66; color: var(--sw-white); }
+  html[data-skin="mando"][data-clan="sabine"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--sw-cyan); outline: none; box-shadow: 0 0 0 3px rgba(63, 217, 230, 0.25); }
+  html[data-skin="mando"][data-clan="sabine"] a { color: var(--sw-cyan); }
+  html[data-skin="mando"][data-clan="sabine"] .rule-link { border-color: var(--sw-purple); color: #D7BEEB; }
+  html[data-skin="mando"][data-clan="sabine"] .rule-link:hover { color: #120A18; background: var(--sw-cyan); border-color: var(--sw-cyan); }
+  html[data-skin="mando"][data-clan="sabine"] #create-rail { background: #160C1F; border-right: 2px solid var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] .rail-step.active { background: linear-gradient(90deg, rgba(230, 57, 155, 0.4), transparent); border-left-color: var(--sw-yellow); }
+  html[data-skin="mando"][data-clan="sabine"] .rail-step.active .rail-n { border-color: var(--sw-yellow); background: var(--sw-yellow); color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] .rail-step.done .rail-n { border-color: var(--sw-cyan); color: var(--sw-cyan); }
+  html[data-skin="mando"][data-clan="sabine"] #wizard-nav { background: #160C1F; border-top: 0; box-shadow: inset 0 4px 0 var(--sw-mag), inset 0 8px 0 var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] :is(.rule-pop, .ledger-pop, .dsheet) { border: 2px solid var(--sw-purple); border-top: 6px solid var(--sw-mag); }
+  /* Home: the starbird sprayed on the wall, with drips. */
+  html[data-skin="mando"][data-clan="sabine"] body.home-open {
+    background: linear-gradient(180deg, var(--sw-orange), transparent) calc(50% - 60px) 250px / 7px 120px no-repeat, linear-gradient(180deg, var(--sw-yellow), transparent) calc(50% + 34px) 262px / 6px 80px no-repeat,
+      linear-gradient(180deg, var(--sw-mag), transparent) calc(50% + 78px) 240px / 5px 150px no-repeat,
+      radial-gradient(circle 260px at 50% 190px, rgba(230, 57, 155, 0.34), transparent 70%), radial-gradient(circle 300px at 38% 240px, rgba(123, 63, 209, 0.36), transparent 70%),
+      radial-gradient(circle 240px at 64% 150px, rgba(255, 138, 31, 0.2), transparent 70%), var(--sw-wall);
+    background-attachment: scroll;
+  }
+  html[data-skin="mando"][data-clan="sabine"] .home-head::before { filter: url(#md-spray) drop-shadow(0 0 14px rgba(255, 138, 31, 0.5)); margin-bottom: 30px; }
+  html[data-skin="mando"][data-clan="sabine"] .home-head h1 { font-size: 3.6rem; line-height: 1; color: var(--sw-yellow); transform: rotate(-2deg); text-shadow: 3px 3px 0 var(--sw-mag), 6px 6px 0 var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] .home-head p { color: var(--sw-white); }
+  html[data-skin="mando"][data-clan="sabine"] .home-continue { background: var(--sw-mag); border: 0; color: #120A18; transform: rotate(-0.8deg); box-shadow: 6px 6px 0 var(--sw-yellow); }
+  html[data-skin="mando"][data-clan="sabine"] .home-continue:hover { filter: brightness(1.08); }
+  html[data-skin="mando"][data-clan="sabine"] .home-continue :is(.home-kicker, i, em) { color: #120A18; font-weight: 700; }
+  html[data-skin="mando"][data-clan="sabine"] .home-continue b { font-family: var(--md-head); font-weight: 400; font-size: 1.9rem; color: #120A18; }
+  html[data-skin="mando"][data-clan="sabine"] .home-tile { background: #1C1026; border: 2px solid var(--sw-purple); }
+  html[data-skin="mando"][data-clan="sabine"] .home-tile:nth-child(3n+2) { border-color: var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] .home-tile:nth-child(3n) { border-color: var(--sw-cyan); }
+  html[data-skin="mando"][data-clan="sabine"] .home-tile b { font-family: var(--md-head); font-weight: 400; font-size: 1.25rem; color: var(--sw-yellow); }
+  html[data-skin="mando"][data-clan="sabine"] .home-tile:hover { background: #2A1740; }
+  html[data-skin="mando"][data-clan="sabine"] .home-section { font-family: var(--md-head); font-size: 1.2rem; letter-spacing: 0.04em; text-transform: none; color: var(--sw-orange); }
+  html[data-skin="mando"][data-clan="sabine"] .home-char { background: #1C1026; border-color: #4A2D66; border-left: 4px solid var(--sw-mag); }
+  html[data-skin="mando"][data-clan="sabine"] .home-char:hover { background: #2A1740; }
+  html.vp-mobile[data-skin="mando"][data-clan="sabine"] .home-head h1 { font-size: 2.4rem; }
+  html[data-skin="mando"][data-clan="sabine"] .ro-in { animation: sw-tag 0.3s ease-out both; animation-delay: calc(var(--ro-i, 0) * 30ms); }
+  @keyframes sw-tag { 0% { opacity: 0; transform: scale(0.97) rotate(-1deg); filter: blur(3px); } 100% { opacity: 1; transform: none; filter: none; } }
+  html[data-skin="mando"][data-clan="sabine"] .readout-scan { height: 3px; background: var(--sw-spray); box-shadow: 0 0 12px rgba(230, 57, 155, 0.6); }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  html[data-skin="mando"] .ro-in { animation: none; }
+}
+/* The helmet buttons: in Settings > Theme (drawn in the current look) and in
+   the full-screen chooser (always dark, whichever helmet is on). */
+@media screen {
+  .md-helms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+  .md-helm {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px 12px; cursor: pointer;
+    background: var(--surface2); border: 2px solid var(--border); border-radius: 6px; color: var(--text); font: inherit;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .md-helm img { width: min(118px, 80%); aspect-ratio: 10 / 11; margin-bottom: 8px; pointer-events: none; }
+  .md-helm b { font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .md-helm small { font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .md-helm:hover { transform: translateY(-3px); border-color: var(--text); }
+  .md-helm:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  .md-helm.active { border-color: var(--md-pop, var(--accent)); box-shadow: inset 0 5px 0 var(--md-pop, var(--accent)); }
+  .md-choose {
+    position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: auto;
+    background: radial-gradient(ellipse 70% 60% at 50% 40%, rgba(40, 44, 50, 0.96), rgba(4, 5, 6, 0.98)); animation: md-in 0.22s ease-out both;
+  }
+  .md-choose.out { opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .md-choose-in { width: min(860px, 100%); text-align: center; color: #EDEFF1; }
+  .md-choose h2 { font-family: 'Chakra Petch', 'Oxanium', sans-serif; font-weight: 700; font-size: clamp(1.4rem, 5vw, 2.4rem); letter-spacing: 0.26em; text-indent: 0.26em; text-transform: uppercase; color: #F2F5F7; }
+  .md-choose p { margin: 8px 0 22px; color: #A9B2BA; }
+  .md-choose .md-helms { gap: clamp(8px, 2.4vw, 22px); }
+  .md-choose .md-helm { background: #101214; border-color: #33383D; color: #EDEFF1; border-radius: 0; padding: clamp(12px, 3vw, 26px) 8px clamp(10px, 2vw, 20px); }
+  .md-choose .md-helm img { width: min(190px, 86%); }
+  .md-choose .md-helm b { font-family: 'Chakra Petch', sans-serif; font-size: clamp(0.8rem, 2.6vw, 1.2rem); letter-spacing: 0.14em; }
+  .md-choose .md-helm small { color: #8B949C; font-size: clamp(0.6rem, 1.8vw, 0.78rem); }
+  .md-choose .md-helm:hover, .md-choose .md-helm:focus-visible { border-color: #F2F5F7; outline: none; background: #181B1F; }
+  .md-choose .md-helm.active { border-color: #E8743B; box-shadow: inset 0 5px 0 #E8743B; }
+  @keyframes md-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+  /* The skin's swatch in Settings > Theme carries the helmet that is on. */
+  .theme-swatch[data-theme="skinMando"] .theme-swatch-colors { position: relative; }
+  .theme-swatch[data-theme="skinMando"] .theme-swatch-colors::after {
+    content: ''; position: absolute; left: 9px; top: 50%; width: 28px; height: 30px; margin-top: -15px; pointer-events: none;
+    background: url("../icons/mando/helm-boba.svg") center / contain no-repeat;
+  }
+  html[data-clan="din"] .theme-swatch[data-theme="skinMando"] .theme-swatch-colors::after { background-image: url("../icons/mando/helm-din.svg"); }
+  html[data-clan="sabine"] .theme-swatch[data-theme="skinMando"] .theme-swatch-colors::after { background-image: url("../icons/mando/helm-sabine.svg"); }
+}
+@media screen and (prefers-reduced-motion: reduce) { .md-choose { animation: none; } }

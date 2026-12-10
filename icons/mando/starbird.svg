@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><mask id="sb-cut"><rect width="200" height="200" fill="#fff"/><circle cx="124" cy="86" r="62" fill="#000"/></mask>
+      <circle cx="96" cy="104" r="88" fill="#000" mask="url(#sb-cut)"/>
+      <path fill="#000" d="M64,126C92,120 124,96 176,48C146,90 130,120 114,156C98,150 80,140 64,126Z"/>
+      <path fill="#000" d="M66,20C98,10 132,14 154,28C126,26 106,32 90,46Z"/>
+      <path fill="#000" d="M46,44C80,38 108,46 126,62C100,56 80,62 64,74Z"/></svg>
