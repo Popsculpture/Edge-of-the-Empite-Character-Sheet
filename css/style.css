@@ -13260,6 +13260,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   /* Phones: the emblem is placed against the bar itself (not the whole
      sticky block, which is taller in Creation), and the title is sized to
      stay on one line beside the two buttons. */
+  /* Sabine: a page's intro line under its title gets a dark label too, clear
+     of the title's shadow, so it is not read over the painted wall. */
+  html[data-skin="mando"][data-clan="sabine"] #step-content .step-header > p { margin-top: 14px; padding: 8px 12px; background: #160C1F; border-left: 4px solid var(--sw-mag); border-radius: 3px; color: var(--sw-white); }
   html.vp-mobile[data-skin="mando"] #site-header { position: relative; }
   /* Boba's panels are cream, so the light-side count is inked, not white. */
   html[data-skin="mando"][data-clan="boba"] .destiny-count .dl { color: var(--bf-ink); }
