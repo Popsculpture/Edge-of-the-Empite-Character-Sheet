@@ -11,8 +11,8 @@ const Wizard = (() => {
     // (panel shapes, title markers, typeface, backdrop): it becomes
     // data-skin on <html>, and style.css does the rest ("Faction skins").
     // The Edge of the Empire skin: the hunter's ship. Warm soot and matte
-    // plates, flat blocks of mustard, brick and teal cut on the slant, beskar
-    // bars for the characteristics and a bounty puck in the top bar
+    // plates, flat blocks of mustard, brick and teal cut on the slant, cargo
+    // plates for the characteristics and a bounty puck in the top bar
     // (style.css "Edge of the Empire skin"; EoSkin below adds the puck).
     skinEote:   { skin:'eote',     title:'Edge of the Empire', sub:'The hunter’s ship', bg:'#15120F', surface:'#211D19', surface2:'#1A1714', border:'#3D362E', text:'#EADFC8', muted:'#B3A68D', accent:'#DDA42E', accentBg:'rgba(221,164,46,0.10)', accentBorder:'rgba(221,164,46,0.5)' },
     // The Age of Rebellion skin: the Rebel flight line. The app's one light

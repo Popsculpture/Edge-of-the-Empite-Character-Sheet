@@ -8276,7 +8276,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
    The hunter's ship (THEMES.skinEote in wizard.js sets data-skin="eote"): a
    bounty hunter's or smuggler's ship computer. Warm soot, matte paint and
    steel; flat blocks of colour cut on the slant; cargo labels with hazard
-   stripes; characteristics struck into bars of beskar. Its colours each have
+   stripes; characteristics stencilled on cargo plates. Its colours each have
    a job:
      mustard  the app accent: the open tab, the next action, ranks (--accent)
      brick    wounds, trouble, the number block on a page title
@@ -8437,19 +8437,26 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="eote"] .cart-section-title[data-aure]::after { color: var(--eo-dim); opacity: 0.45; }
   html[data-skin="eote"] .settings-section-label { color: var(--eo-dim); font-size: 0.78rem; letter-spacing: 0.16em; border-left: 4px solid var(--eo-must); padding-left: 8px; }
 
-  /* Characteristics: six bars of beskar, drawn by the user (damascus steel
-     with its own stamp). The bar keeps its own shape and the number is struck
-     on it, ringed pale so it reads over the dark grain. */
+  /* Characteristics: six cargo plates. Matte soot steel with two corners
+     clipped, a pair of rivets, two mustard hazard bars on the slant and the
+     number stencilled in bone. (They were bars of beskar until that became
+     Din Djarin's in the Mandalorian skin.) */
   html[data-skin="eote"] .char-strip { gap: 8px; padding: 0; border: 0; background: transparent; overflow: visible; clip-path: none; }
   html[data-skin="eote"] .char-strip > .derived-strip-label { background: var(--eo-plate); border: 0; }
-  html[data-skin="eote"] .strip-cell { padding: 0; border: 0; }
+  html[data-skin="eote"] .strip-cell { padding: 0; border: 0; filter: drop-shadow(0 2px 0 #000); }
   html[data-skin="eote"] :is(.strip-cell-char, .char-box-value) {
-    display: grid; place-items: center; align-self: center; width: 100%; max-width: 148px; aspect-ratio: 800 / 396; height: auto; margin: 0 auto 6px;
-    font: 400 2.25rem/1 var(--font-poster); letter-spacing: 0.02em; color: #12161A;
-    text-shadow: 0 0 2px #F2F5F5, 0 0 3px #F2F5F5, 0 0 6px #E4EAEB, 0 0 10px rgba(228, 234, 235, 0.9);
-    background: url("../icons/eote-ingot.svg") center / contain no-repeat;
-    filter: drop-shadow(0 2px 0 #000);
+    position: relative; display: grid; place-items: center; align-self: center; width: 100%; max-width: 148px; aspect-ratio: 2 / 1; height: auto; margin: 0 auto 6px;
+    font: 400 2.25rem/1 'Saira Stencil One', var(--font-poster); letter-spacing: 0.02em; color: var(--eo-bone); text-shadow: none;
+    background:
+      linear-gradient(var(--eo-slant), transparent 0 calc(100% - 34px), var(--eo-must) calc(100% - 34px) calc(100% - 26px), transparent calc(100% - 26px) calc(100% - 20px), var(--eo-must) calc(100% - 20px) calc(100% - 12px), transparent calc(100% - 12px)),
+      linear-gradient(180deg, #3A342D, #26211C);
+    border: 1px solid #4A4238; border-bottom-color: #0B0907;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   }
+  html[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::before,
+  html[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::after { content: ''; position: absolute; left: 14px; width: 5px; height: 5px; border-radius: 50%; background: var(--eo-well); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14); }
+  html[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::before { top: 7px; }
+  html[data-skin="eote"] :is(.strip-cell-char, .char-box-value)::after { bottom: 7px; }
   html[data-skin="eote"] body.play-mode .sheet-root > .char-strip .strip-cell-char { font-size: 2rem; }
   html[data-skin="eote"] :is(.strip-cell-char, .char-box-value) .enh { color: inherit; }
   html[data-skin="eote"] .strip-cell-name { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--eo-bone); }
@@ -9266,10 +9273,10 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   }
   html[data-skin="eote"] .career-card.selected > h3::after { content: '\2713'; float: right; font-family: var(--font-readout); font-weight: 700; }
   html[data-skin="eote"] :is(.species-card, .spec-card).selected > div:first-child:has(> h3)::after { content: '\2713'; margin-left: auto; font: 700 1.1rem/1 var(--font-readout); color: var(--eo-ink); }
-  /* Characteristic chips on a species card: small ingots. */
-  html[data-skin="eote"] .char-pip { border: 0; border-radius: 2px; background: linear-gradient(180deg, #CDD3D6, #92999E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 0 rgba(0, 0, 0, 0.3); }
-  html[data-skin="eote"] .char-pip abbr { color: #22272B; font-weight: 700; }
-  html[data-skin="eote"] .char-pip strong { font: 400 1.05rem/1.1 var(--font-poster); color: #15181B; }
+  /* Characteristic chips on a species card: small cargo plates. */
+  html[data-skin="eote"] .char-pip { border: 1px solid #4A4238; border-bottom-color: #0B0907; border-right: 4px solid var(--eo-must); border-radius: 0; background: linear-gradient(180deg, #3A342D, #26211C); box-shadow: none; }
+  html[data-skin="eote"] .char-pip abbr { color: var(--eo-dim); font-weight: 600; }
+  html[data-skin="eote"] .char-pip strong { font: 400 1.05rem/1.1 'Saira Stencil One', var(--font-poster); color: var(--eo-bone); }
   html[data-skin="eote"] .sp-stats div { border-bottom-color: rgba(234, 223, 200, 0.14); }
 
   /* Form headings are cargo labels, like the panel titles. */

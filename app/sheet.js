@@ -1589,9 +1589,9 @@ const Sheet = (() => {
       </div>`;
     }
     return `
-      <div class="sheet-panel">
+      <div class="sheet-panel" style="grid-column:1/-1">
         <div class="sheet-panel-title">Background</div>
-        <div class="sheet-abilities" style="font-size:0.85rem;color:var(--muted)">${esc(state.background)}</div>
+        <div class="sheet-abilities background-text">${esc(state.background)}</div>
       </div>`;
   }
 
