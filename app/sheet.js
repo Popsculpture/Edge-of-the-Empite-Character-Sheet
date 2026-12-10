@@ -426,7 +426,7 @@ const Sheet = (() => {
       <div class="strip-cell">
         <div class="strip-cell-abbr">${Engine.CHAR_ABBR[stat]}</div>
         <div class="strip-cell-char">${valHtml}</div>
-        <div class="strip-cell-name" data-tip-type="stat" data-tip-name="${stat}">${stat.charAt(0).toUpperCase() + stat.slice(1)}</div>
+        <div class="strip-cell-name" data-abbr="${Engine.CHAR_ABBR[stat]}" data-tip-type="stat" data-tip-name="${stat}">${stat.charAt(0).toUpperCase() + stat.slice(1)}</div>
         ${note}
       </div>`;
     }).join('');
