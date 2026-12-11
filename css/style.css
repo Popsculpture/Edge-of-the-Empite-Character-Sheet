@@ -8094,6 +8094,9 @@ body.home-open #home { display: block; flex: 1; }
 body.home-open :is(#workbench, #progress-track, #create-stepper, #wizard-nav, #header-xp, #header-credits, #mobile-nav, #dc-console) { display: none !important; }
 body.home-open #app { padding-bottom: 0; }
 .home-inner { max-width: 860px; margin: 0 auto; padding: 44px 24px 60px; }
+/* The fan-project notice: small print under Home and under Settings > Account. */
+.home-legal { max-width: 720px; margin: 0 auto; padding: 0 24px 44px; font-size: 0.74rem; line-height: 1.55; text-align: center; color: var(--muted); }
+.set-legal { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.74rem; line-height: 1.55; color: var(--muted); }
 .home-head h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: 0.06em; color: var(--accent); }
 .home-head p { margin-top: 4px; color: var(--muted); }
 .home-continue, .home-tile, .home-char { font: inherit; color: var(--text); text-align: left; cursor: pointer; }

@@ -157,6 +157,8 @@ const Wizard = (() => {
   //   skyanim the moving Nar Shaddaa skyline; off sets html.no-skyanim, which
   //          shows the still painting (default off; reduced motion does the
   //          same; index.html reads the same key before the first paint)
+  // The fan-project notice, shown under Home and under Settings > Account.
+  const LEGAL = 'An unofficial, fan-made tool: free, with no ads and nothing for sale. It is not affiliated with, endorsed or sponsored by Lucasfilm Ltd., Disney, Fantasy Flight Games, Edge Studio or Asmodee. Star Wars and all related names, characters and marks are trademarks of Lucasfilm Ltd. The roleplaying games belong to their publishers, and you need their rulebooks to play.';
   const SET_TAB_KEY = 'sw_settings_tab';   // the Settings tab open last
   const FX = {
     sabers: { key: 'sw_fx_sabers', label: 'I fuckin’ love Lightsabers!', note: 'Every on/off switch in the app is your lightsaber. Switch this off for plain switches', offByDefault: true },
@@ -1638,6 +1640,7 @@ const Wizard = (() => {
             <button class="view-mode-btn${playMode === 'gm' ? ' active' : ''}" data-mode="gm">Game Master</button>
           </div>
           <div class="view-toggle-note">Home lists your characters and the ways in. Creation walks through building a character, tab by tab. Play runs the finished character at the table: HUD, Talents, your owned Gear, Hangar, and Companions, plus the Market for new purchases. Game Master runs the game: your table, encounters, adversaries and notes, with the Holocron alongside.</div>
+          <p class="set-legal">${LEGAL}</p>
         </section>
 
         <section class="set-pane" data-set-pane="display"${setTab === 'display' ? '' : ' hidden'}>
@@ -3590,7 +3593,8 @@ const Wizard = (() => {
         ${rows ? `<div class="home-chars">${rows}</div>`
                : `<p class="home-empty">No saved characters on this device yet. If you keep them in the cloud, sign in under
                   <button type="button" class="home-link" data-home="settings">Settings</button> and they will appear here.</p>`}
-      </div>`;
+      </div>
+      <p class="home-legal">${LEGAL}</p>`;
   }
 
   // ── Creation mode: the bench ───────────────────────────────────────────────
