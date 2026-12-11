@@ -14,7 +14,7 @@
     // name: in a browser, the localStorage key to share between tabs.
     constructor(name) {
       this.key = name && typeof localStorage !== 'undefined' ? 'fake_cloud_' + name : null;
-      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {}, awards: {}, shared: {} };
+      this.db = { users: {}, chars: {}, tables: {}, members: {}, sheets: {}, cards: {}, awards: {}, shared: {} };
       this.watchers = new Set();
       this.writes = 0;
       if (this.key) {
@@ -155,6 +155,7 @@
           need(isMember(id));
           c.db.members[id][uid] = copy(member);
           if (c.db.sheets[id]) delete c.db.sheets[id][uid];
+          if (c.db.cards[id]) delete c.db.cards[id][uid];
           c.commit();
         },
         async kick(id, who, extra, block) {
@@ -162,6 +163,7 @@
           for (const [col, d] of extra || []) drop(id, col, d);
           if (c.db.members[id]) delete c.db.members[id][who];
           if (c.db.sheets[id]) delete c.db.sheets[id][who];
+          if (c.db.cards[id]) delete c.db.cards[id][who];
           delete box('joins', id)[who];
           if (block) box('blocks', id)[who] = copy(block);
           c.commit();
@@ -188,6 +190,7 @@
           }
           if (c.db.members[id]) delete c.db.members[id][uid];
           if (c.db.sheets[id]) delete c.db.sheets[id][uid];
+          if (c.db.cards[id]) delete c.db.cards[id][uid];
           delete box('joins', id)[uid];
           delete user().tables[id];
           c.commit();
@@ -195,7 +198,7 @@
         async closeTable(id, who, waiting, extra, invite) {
           need(isGm(id));
           for (const [col, d] of extra || []) drop(id, col, d);
-          (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; });
+          (who || []).forEach(w => { if (c.db.members[id]) delete c.db.members[id][w]; if (c.db.sheets[id]) delete c.db.sheets[id][w]; if (c.db.cards[id]) delete c.db.cards[id][w]; });
           (waiting || []).forEach(a => { if (c.db.awards[id]) delete c.db.awards[id][a]; });
           if (invite && c.db.invites && c.db.invites[invite] && c.db.invites[invite].campaign === id) delete c.db.invites[invite];
           delete c.db.tables[id];
@@ -402,6 +405,24 @@
           st.destiny = toDark ? { light: p.light - 1, dark: p.dark + 1 } : { light: p.light + 1, dark: p.dark - 1 };
           c.commit();
           return true;
+        },
+        // The party card: its owner writes it (a member only, and within
+        // the size the rules allow); anyone in the campaign reads it.
+        async putCard(id, text) {
+          if (!text) { if (c.db.cards[id]) delete c.db.cards[id][uid]; c.commit(); return; }
+          need(!!tbl(id) && isMember(id) && typeof text === 'string' && text.length <= 200000);
+          (c.db.cards[id] = c.db.cards[id] || {})[uid] = text;
+          c.commit();
+        },
+        watchCard(id, who, cb) {
+          let last;
+          return c.watch(() => {
+            if (!(isGm(id) || isMember(id))) { cb(null); return; }
+            const now = (c.db.cards[id] || {})[who] || null;
+            if (now === last) return;
+            last = now;
+            cb(now);
+          });
         },
         watchSheet(id, who, cb) {
           let last;

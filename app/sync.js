@@ -118,7 +118,54 @@ const Sync = (() => {
   }
   const fits = state => size(state) <= MAX_BYTES;
 
-  return { decide, plan, pack, unpack, sameContent, stable, entry, size, fits, MAX_BYTES };
+  // The party card: the part of a character the rest of a campaign may read
+  // (the GM reads the whole sheet). Only what is named here ever leaves the
+  // device this way: who the character is, what they can do, what they have
+  // on them and how hurt they are. Credits, XP and both ledgers, notes,
+  // the written background, contacts, rolls, ships, companions and anything
+  // stowed stay behind. eq is the character's gear as it stands now
+  // (Engine.mergedEquipment).
+  const CARD_KEYS = ['id', 'game', 'mechanic', 'name', 'speciesKey', 'careerKey', 'specKey', 'extraSpecKeys', 'characteristics',
+    'freeCareerSkillPicks', 'specBonusSkillPicks', 'speciesSkillPicks', 'skillPurchases', 'specSkillChoices',
+    'talentPurchases', 'dedicationChoices', 'talentSkillChoices', 'talentChoices', 'signatureAbilities',
+    'forcePowers', 'forceCommitted', 'fpSustain', 'knightLevel', 'groupResource', 'juryRigged', 'cyberInstallV1',
+    'woundCur', 'strainCur', 'sessMod', 'crits', 'moralityOn',
+    'motivation', 'motivationType', 'motivationSpecific', 'crystal', 'crystal2', 'saber'];
+  const CARD_MAX = 200000;   // the rules' ceiling on a card, in characters
+  function card(state, eq) {
+    const s = state || {}, out = {};
+    for (const k of CARD_KEYS) if (s[k] !== undefined) out[k] = s[k];
+    // Obligation, Duty and Morality: what kind and how much, not the story.
+    const ob = s.obligation || {}, du = s.duty || {}, mo = s.morality || {};
+    out.obligation = { type: ob.type || '', magnitude: num(ob.magnitude), bonusType: '', detail: '' };
+    out.duty = { type: du.type || '', deficit: num(du.deficit), bonusType: '' };
+    if (du.base != null) out.duty.base = num(du.base);
+    if (du.value != null) out.duty.value = num(du.value);
+    out.morality = { strength: mo.strength || '', weakness: mo.weakness || '', score: mo.score == null ? 50 : num(mo.score) };
+    // Gear: what is carried and shown, as one layer. Stowed things and
+    // anything the player keeps off their sheet are left out.
+    const gear = { weapon: {}, armor: {}, gear: {}, weaponSets: [] }, kept = new Set();
+    for (const cat of ['weapon', 'armor', 'gear']) {
+      const bag = (eq && eq[cat]) || {};
+      for (const key of Object.keys(bag)) {
+        const l = bag[key];
+        if (!l || !(l.qty > 0) || l.carry === false || l.show === false) continue;
+        gear[cat][key] = { qty: l.qty, equip: !!l.equip, nickname: String(l.nickname || '') };
+        kept.add(key);
+      }
+    }
+    const sets = (s.equipment && Array.isArray(s.equipment.weaponSets)) ? s.equipment.weaponSets : [];
+    gear.weaponSets = sets.filter(x => x && gear.weapon[x.a] && gear.weapon[x.b]);
+    out.equipment = gear;
+    // The player's own items (crafted or changed), only those on the card.
+    const own = s.customItems || {};
+    out.customItems = {};
+    for (const key of Object.keys(own)) if (kept.has(key)) out.customItems[key] = own[key];
+    out.juryRigged = (Array.isArray(s.juryRigged) ? s.juryRigged : []).filter(j => j && kept.has(j.key));
+    return out;
+  }
+
+  return { decide, plan, pack, unpack, sameContent, stable, entry, size, fits, MAX_BYTES, card, CARD_KEYS, CARD_MAX };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Sync;

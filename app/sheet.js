@@ -2535,7 +2535,8 @@ const Sheet = (() => {
 
   // One player's card: face, names, wounds and strain. opts.me marks your
   // own; opts.gm adds what only the GM is shown and makes the card a button
-  // that opens the sheet.
+  // that opens the sheet; opts.card makes it a button that opens the party
+  // card (what the players may read of each other).
   function memberCard(m, opts) {
     const o = opts || {};
     const face = safeFace(m.portrait);
@@ -2560,7 +2561,8 @@ const Sheet = (() => {
     const sub = [m.name, m.species, m.career].map(x => String(x || '').trim()).filter(Boolean).join(' · ');
     const crits = num0(m.crits);
     return `
-      <div class="tb-member${o.me ? ' me' : ''}"${o.gm ? ` role="button" tabindex="0" data-table-sheet="${esc(m.uid)}" aria-label="Open ${esc(name)}'s sheet"` : ''}>
+      <div class="tb-member${o.me ? ' me' : ''}"${o.gm ? ` role="button" tabindex="0" data-table-sheet="${esc(m.uid)}" aria-label="Open ${esc(name)}'s sheet"`
+        : o.card ? ` role="button" tabindex="0" data-party-card="${esc(m.uid)}" aria-label="Open ${esc(name)}'s character card"` : ''}>
         <span class="tb-face">${face ? `<img src="${face}" alt="">` : `<i aria-hidden="true">${esc(name.charAt(0).toUpperCase() || '?')}</i>`}</span>
         <span class="tb-who"><b>${esc(name)}</b>${o.me ? '<em>you</em>' : ''}<small>${esc(sub.slice(0, 90))}</small></span>
         <span class="tb-vitals">${bar('w', 'Wounds', m.wound, m.woundMax)}${bar('s', 'Strain', m.strain, m.strainMax)}</span>
@@ -2575,13 +2577,48 @@ const Sheet = (() => {
     const others = v.members.filter(m => m.uid !== v.me);
     return `
         <div class="sheet-panel-title party-title"><span>Party</span><span class="party-table">${esc(v.table.name)}</span></div>
-        ${others.length ? `<div class="tb-strip">${others.map(m => memberCard(m)).join('')}</div>`
+        ${others.length ? `<div class="tb-strip">${others.map(m => memberCard(m, { card: true })).join('')}</div>`
           : '<div class="party-empty">Nobody else has joined this campaign yet.</div>'}`;
   }
   function partyBlock() {
     if (!document.body.classList.contains('play-mode')) return '';
     const inner = partyStripHtml();
     return inner ? `<div class="sheet-panel party-panel" style="grid-column:1/-1" data-party-strip>${inner}</div>` : '';
+  }
+  // The party card: another player's character as far as they share it
+  // (Sync.card), to read and not to use. Gives the pieces; wizard.js cleans
+  // them and lays them out: the header, the strip that is always in view,
+  // and one page per tab (only the tabs that have something in them).
+  let _cardOnly = false;
+  function partyCard(state, derived) {
+    const body = document.body, had = body.classList.contains('play-mode');
+    _viewOnly = true; _cardOnly = true;
+    body.classList.add('play-mode');
+    try {
+      const species = Engine.getSpecies(state.speciesKey), career = Engine.getCareer(state.careerKey), spec = Engine.getSpec(state.specKey);
+      const chars = (derived && derived.characteristics) || state.characteristics || {};
+      // The Motivation picked at creation, by name, for the header's line.
+      const motive = ((SW.motivations || []).find(m => m.key === state.motivationType) || {}).name || '';
+      const detail = ((SW.specificMotivations || []).find(m => m.key === state.motivationSpecific) || {}).name || '';
+      if (motive) state = Object.assign({}, state, { motivation: detail ? `${motive} (${detail})` : motive });
+      const wrap = html => `<div class="sheet-root sheet-view">${html}</div>`;
+      const none = what => `<div class="party-empty pc-none">${what}</div>`;
+      const force = forcePowersBlock(state, derived);
+      const tabs = [
+        ['gear', 'Weapons &amp; Loadout', wrap(weaponBlock(state, derived) + equipmentBlock(state, derived)), 'Nothing carried.'],
+        ['skills', 'Skills', wrap(skillsBlock(derived, chars))],
+        ['talents', 'Talents &amp; Abilities', wrap(talentsBlock(derived, species, state))],
+      ];
+      if (force) tabs.push(['force', 'Force Powers', wrap(force)]);
+      return {
+        head: wrap(headerBlock(state, species, career, spec)),
+        top: wrap(charsBlock(chars, derived) + derivedBlock(derived, state) + ((state.crits || []).length ? critBlock(state) : '')),
+        tabs: tabs.map(([id, label, html, empty]) => ({ id, label, html: empty && !/sheet-panel|wpn-card/.test(html) ? none(empty) : html })),
+      };
+    } finally {
+      _viewOnly = false; _cardOnly = false;
+      if (!had) body.classList.remove('play-mode');
+    }
   }
   // A whole sheet, to read and not to use: every card open, in reading
   // order. Gives the markup; wizard.js cleans it and puts it on the page
@@ -3276,8 +3313,8 @@ const Sheet = (() => {
     const remain = derived ? derived.credits_remaining : 0;
     return `
       <div class="sheet-panel" style="grid-column:1/-1">
-        <div class="sheet-panel-title">Equipment ${rl('gear')}
-          <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${CREDIT_ICON}${cr(remain)} unspent)</span></div>
+        <div class="sheet-panel-title">${_cardOnly ? 'Carried' : `Equipment ${rl('gear')}
+          <span style="font-size:0.7em;font-weight:400;color:var(--muted)">(${CREDIT_ICON}${cr(remain)} unspent)</span>`}</div>
         <div class="sheet-eq-cols">
           ${sub('Armor', aRows)}
           ${sub('Gear', gRows)}
@@ -3978,6 +4015,6 @@ const Sheet = (() => {
 
   return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapScene, mapSideHtml, mapToolsHtml, mapBanner, mapPlaces, planetXY, worldFacts,
-           memberCard, partyStripHtml, viewHtml, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
+           memberCard, partyStripHtml, viewHtml, partyCard, safeFace, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
 })();

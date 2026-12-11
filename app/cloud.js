@@ -35,6 +35,8 @@
 //                                    name, character name, portrait, wounds,
 //                                    strain and a few other numbers
 //   tables/{code}/sheets/{uid}     the player's whole character, as JSON
+//   tables/{code}/cards/{uid}      the party card: the part of it the other
+//                                  players may read (Sync.card), as JSON
 //                                    text, for the GM and the player only
 //   tables/{code}/state/{doc}      what the table shares: destiny {light,
 //                                    dark}, initiative {round, cur}, session
@@ -343,6 +345,7 @@ const Cloud = (() => {
     let table = null;      // {id, name, role: 'gm' | 'player', gmName, gm}
     let members = [], awards = [], messages = [], calls = [];
     let unwatch = null, unwatchAwards = null, unwatchMessages = null, unwatchCalls = null, sent = '', sentFace = null;
+    let sentParty = null;           // the party card last sent ('' = taken down), or null: not yet
     let invite = '', blocks = [], unwatchGm = [];   // the GM's: the current invite token, and who is kept out
     let opening = null;    // the campaign being sat down at, while that is under way
     const claiming = new Set();
@@ -360,7 +363,7 @@ const Cloud = (() => {
       unwatchGm.forEach(f => f()); unwatchGm = [];
     }
     function clearSeat() {
-      table = null; members = []; awards = []; messages = []; calls = []; sent = ''; sentFace = null;
+      table = null; members = []; awards = []; messages = []; calls = []; sent = ''; sentFace = null; sentParty = null;
       shared = blankShared(); sentShares = {}; asked.clear(); applying.clear();
       invite = ''; blocks = [];
     }
@@ -577,10 +580,23 @@ const Cloud = (() => {
       await publishShares();
       if (table.role !== 'player') return false;   // the GM has no seat to describe
       const card = local.card();
+      await publishParty(card);
       if (card.sheet + JSON.stringify(card.member) === sent) return false;
       await backend.publish(table.id, patch(card), card.sheet);
       mark(card);
       return true;
+    }
+    // The party card (card.party): the trimmed copy of the character the
+    // other players may open, as text. '' takes it down (the player keeps it
+    // private, or has no character here). It goes by itself, so a card that
+    // cannot be sent never holds up the seat.
+    async function publishParty(card) {
+      if (!backend.putCard || typeof card.party !== 'string' || !card.member || !card.member.charId) return;
+      if (card.party === sentParty) return;
+      try {
+        await backend.putCard(table.id, card.party);
+        sentParty = card.party;
+      } catch (e) { /* tried again with the next change */ }
     }
     // This person's shared ships and companions (a player's or the GM's), as
     // they stand on this device: send what changed, and take back what is no
@@ -650,7 +666,7 @@ const Cloud = (() => {
       if (shared.initiative.some(x => x.id === me.uid)) await backend.deleteShared(id, 'initiative', me.uid);
       const seat = members.find(m => m.uid === me.uid) || {};
       await backend.resetSeat(id, { name: String(me.name || 'Player').slice(0, 80), joined: +seat.joined || Date.now() });
-      sent = ''; sentFace = null;
+      sent = ''; sentFace = null; sentParty = null;
     }
     // The GM ends the campaign: everything in it goes, for everyone. The
     // players keep their characters, which simply leave it.
@@ -1040,9 +1056,15 @@ const Cloud = (() => {
       if (!table || table.role !== 'gm') return () => {};
       return backend.watchSheet(table.id, uid, cb);
     }
+    // Anyone in the campaign reading one player's party card, live. cb gets
+    // the card's text, or null when there is none to read.
+    function openCard(uid, cb) {
+      if (!table || !backend.watchCard) { cb(null); return () => {}; }
+      return backend.watchCard(table.id, uid, cb);
+    }
     return {
       create, open, lookInvite, joinInvite, leaveCampaign, unplay, publish, close, rename, resetInvite, kick, unblock, clearMessages,
-      openSheet, stop, award, cancelAward, callCheck, answerCall, dropCall,
+      openSheet, openCard, stop, award, cancelAward, callCheck, answerCall, dropCall,
       setDestiny, flipDestiny, initRoll, initAdd, initRemove, initTurn, initEnd, sessionRoll, sessionEnd, setRules, putShops, putMap, putPings,
       shipLive, compLive, seat, ask, decide, withdraw, unshareAll, publishShares, putJob, dropJob, sendMessage, putFace,
       view: () => ({ table, members, me: me.uid, awards: isGm() ? awards : [], shared, messages, calls,
@@ -1154,6 +1176,7 @@ const Cloud = (() => {
         const b = db.batch();
         b.set(tables.doc(id).collection('members').doc(uid), Object.assign({}, member, { updated: FV.serverTimestamp() }));
         b.delete(tables.doc(id).collection('sheets').doc(uid));
+        b.delete(tables.doc(id).collection('cards').doc(uid));
         await b.commit();
       },
       // The GM removes a player and what they left (and, to block them,
@@ -1161,7 +1184,7 @@ const Cloud = (() => {
       async kick(id, who, extra, block) {
         const b = db.batch();
         (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
-        ['members', 'sheets', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(who)));
+        ['members', 'sheets', 'cards', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(who)));
         if (block) b.set(tables.doc(id).collection('blocks').doc(who), block);
         await b.commit();
       },
@@ -1179,7 +1202,7 @@ const Cloud = (() => {
       async leave(id, extra) {
         const b = db.batch();
         (extra || []).forEach(([col, d]) => b.delete(tables.doc(id).collection(col).doc(d)));
-        ['members', 'sheets', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(uid)));
+        ['members', 'sheets', 'cards', 'joins'].forEach(col => b.delete(tables.doc(id).collection(col).doc(uid)));
         b.set(mine, { tables: { [id]: FV.delete() }, updated: FV.serverTimestamp() }, { merge: true });
         await b.commit();
       },
@@ -1192,6 +1215,7 @@ const Cloud = (() => {
         (who || []).forEach(w => {
           b.delete(tables.doc(id).collection('members').doc(w));
           b.delete(tables.doc(id).collection('sheets').doc(w));
+          b.delete(tables.doc(id).collection('cards').doc(w));
         });
         (waiting || []).forEach(a => b.delete(tables.doc(id).collection('awards').doc(a)));
         b.delete(tables.doc(id));
@@ -1204,6 +1228,15 @@ const Cloud = (() => {
       },
       watchSheet(id, who, cb) {
         return tables.doc(id).collection('sheets').doc(who).onSnapshot(s => cb(s.exists ? s.data().data : null), () => cb(null));
+      },
+      // The party card: this player's own, put up or taken down; anyone's, read.
+      async putCard(id, text) {
+        const ref = tables.doc(id).collection('cards').doc(uid);
+        if (text) await ref.set({ data: text, updated: FV.serverTimestamp() });
+        else await ref.delete();
+      },
+      watchCard(id, who, cb) {
+        return tables.doc(id).collection('cards').doc(who).onSnapshot(s => cb(s.exists ? s.data().data : null), () => cb(null));
       },
       async sendAward(id, award) { await tables.doc(id).collection('awards').add(award); },
       // All waiting awards (to = null, for the GM) or those for one player.
@@ -1649,6 +1682,7 @@ const Cloud = (() => {
     withdraw: act((t, rid) => t.withdraw(rid)),
     publishShares: () => (seat ? seat.publishShares().catch(() => {}) : Promise.resolve()),
     openSheet: (uid, cb) => (seat ? seat.openSheet(uid, cb) : () => {}),
+    openCard: (uid, cb) => { if (seat) return seat.openCard(uid, cb); cb(null); return () => {}; },
     onChange(cb) { tableWatchers.push(cb); },
     link: token => (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '?join=' + token,
     // An invite link was opened: its token, once, and the address tidied.

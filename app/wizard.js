@@ -1935,6 +1935,7 @@ const Wizard = (() => {
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
       campaign:           '', // the campaign this character plays in (its id), or ''
+      cardPrivate:        false, // keep the party card to yourself: the party sees only the member line
       conflict:           0,  // Conflict earned this session (Morality)
       moralityEngaged:    false, // this session's triggered Morality was engaged (doubles the change)
       moralityOn:         true,  // + Morality alongside Obligation or Duty (needs a Force rating)
@@ -10907,7 +10908,108 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       },
       // The portrait travels in the member card; the sheet goes without it.
       sheet: JSON.stringify(Object.assign(Sync.pack(state), { portrait: '' })),
+      party: partyCardText(),
     };
+  }
+  // The party card as it is sent: the trimmed copy the other players may
+  // open (Sync.card), or '' when this character keeps theirs private.
+  function partyCardText() {
+    if (state.cardPrivate) return '';
+    try {
+      const text = JSON.stringify(Sync.card(state, Engine.mergedEquipment(state)));
+      return text.length <= Sync.CARD_MAX ? text : '';
+    } catch (e) { return ''; }
+  }
+
+  // ── The party card ────────────────────────────────────────────────────
+  // A pop-out one player opens on another (or on themselves, to see what
+  // the others see): the header and the numbers always in view, then a tab
+  // each for gear, skills, talents and Force powers. Read only, and live:
+  // it follows the card as its owner plays.
+  const _pc = { uid: '', json: undefined, stop: null, tab: 'gear', el: null, opener: null, key: null };
+  function closePartyCard() {
+    if (_pc.stop) _pc.stop();
+    if (_pc.key) document.removeEventListener('keydown', _pc.key, true);
+    if (_pc.el) _pc.el.remove();
+    const back = _pc.opener;
+    Object.assign(_pc, { uid: '', json: undefined, stop: null, el: null, opener: null, key: null });
+    if (back && back.isConnected) back.focus();
+  }
+  function openPartyCard(uid, opener) {
+    closePartyCard();
+    const el = document.createElement('div');
+    el.className = 'theme-modal pc-modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Character card');
+    Object.assign(_pc, { uid, json: undefined, tab: 'gear', el, opener: opener || null });
+    el.addEventListener('click', e => {
+      if (e.target === el || e.target.closest('[data-pc-close]')) { closePartyCard(); return; }
+      const t = e.target.closest('[data-pc-tab]');
+      if (t && t.dataset.pcTab !== _pc.tab) { _pc.tab = t.dataset.pcTab; drawPartyCard(); const now = el.querySelector('.equip-tab.active'); if (now) now.focus(); }
+    });
+    _pc.key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePartyCard(); } };
+    document.addEventListener('keydown', _pc.key, true);
+    document.body.appendChild(el);
+    drawPartyCard();
+    _pc.stop = Cloud.table.openCard(uid, json => { if (_pc.el !== el) return; _pc.json = json; drawPartyCard(); });
+    const shut = el.querySelector('[data-pc-close]');
+    if (shut) shut.focus();
+  }
+  function drawPartyCard() {
+    const el = _pc.el;
+    if (!el) return;
+    const v = Cloud.table.view();
+    const m = (v.members || []).find(x => x.uid === _pc.uid);
+    const mine = _pc.uid === v.me;
+    const was = el.querySelector('.pc-inner'), top = was ? was.scrollTop : 0;
+    const hadFocus = el.contains(document.activeElement) ? (document.activeElement.dataset.pcTab || 'close') : '';
+    const name = String((m && m.charName) || 'This character').slice(0, 60);
+    const shell = (head, body) => `<div class="theme-modal-inner tb-inner wide pc-inner">
+        <div class="pc-bar"><span class="pc-kicker">${mine ? 'Your card, as the party sees it' : 'Character card'}</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-pc-close>Close</button></div>
+        ${head}${body}</div>`;
+    const plain = text => shell(`<div class="pc-head"><h3 class="pc-name">${esc(name)}</h3></div>`, `<div class="party-empty pc-none">${text}</div>`);
+    let theirs = null;
+    try { theirs = _pc.json ? JSON.parse(_pc.json) : null; } catch (e) { theirs = null; }
+    if (!m || !m.charId) el.innerHTML = plain('This player has no character in the campaign.');
+    else if (_pc.json === undefined) el.innerHTML = plain('Fetching the card&hellip;');
+    else if (!theirs || typeof theirs !== 'object') {
+      el.innerHTML = plain(mine ? 'Your card is private: the party sees only your name, wounds and strain. Turn sharing back on under Campaigns.'
+        : `${esc(name)} has no card to show: it is kept private, or their app has not caught up yet.`);
+    } else {
+      // Only what a card may hold is read, whatever was sent.
+      const kept = {};
+      Sync.CARD_KEYS.concat(['obligation', 'duty', 'morality', 'equipment', 'customItems']).forEach(k => { if (k in theirs) kept[k] = theirs[k]; });
+      const view = Object.assign(defaultState(), kept, { player: String(m.name || '').slice(0, 80) });
+      try {
+        repairState(view);
+        migrateDetails(view);
+        Engine.setCustomItems(view.customItems);
+        Engine.setJuryRig(view);
+        const parts = Sheet.partyCard(view, Engine.derive(view));
+        const tab = parts.tabs.find(t => t.id === _pc.tab) || parts.tabs[0];
+        _pc.tab = tab.id;
+        const face = Sheet.safeFace ? Sheet.safeFace(m.portrait) : '';
+        el.innerHTML = shell(
+          `<div class="pc-head"><span class="tb-face pc-face">${face ? `<img src="${face}" alt="">` : `<i aria-hidden="true">${esc(name.charAt(0).toUpperCase() || '?')}</i>`}</span>
+            <div class="pc-who" data-pc-still>${safeHtml(parts.head)}</div></div>
+          <div class="pc-top" data-pc-still>${safeHtml(parts.top)}</div>`,
+          `<div class="equip-tabs pc-tabs" role="tablist" aria-label="Character card">${parts.tabs.map(t =>
+            `<button type="button" role="tab" class="equip-tab${t.id === tab.id ? ' active' : ''}" aria-selected="${t.id === tab.id}" data-pc-tab="${t.id}">${t.label}</button>`).join('')}</div>
+          <div class="pc-body" role="tabpanel" data-pc-still>${safeHtml(tab.html)}</div>`);
+        el.querySelectorAll('[data-pc-still]').forEach(n => { n.inert = true; });
+      } catch (e) {
+        console.error(e);
+        el.innerHTML = plain('This card could not be shown.');
+      } finally {
+        Engine.setCustomItems(state.customItems);
+        Engine.setJuryRig(state);
+      }
+    }
+    const now = el.querySelector('.pc-inner');
+    if (now) now.scrollTop = top;
+    if (hadFocus) { const f = el.querySelector(hadFocus === 'close' ? '[data-pc-close]' : `[data-pc-tab="${hadFocus}"]`) || el.querySelector('[data-pc-close]'); if (f) f.focus(); }
   }
   // An award from the GM arrives for a character on this device: add it to
   // that character's XP and credits, with a line in each ledger, and say so.
@@ -11218,7 +11320,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         <p class="cloud-note">A character plays in one campaign at a time, and you bring one character to each.${playing.length ? '' : ' Join a campaign with the invite link your GM sends you.'}</p>`;
     const party = t ? `
         <p class="cloud-note">GM: <b>${esc(t.gmName)}</b>. The GM sees ${esc(char)}'s whole sheet; the party sees what is below.</p>
-        <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
+        <div class="tb-list">${v.members.map(m => Sheet.memberCard(m, { me: m.uid === v.me, card: true })).join('') || '<div class="party-empty">Connecting&hellip;</div>'}</div>
+        <label class="eq-check pc-share"><input type="checkbox" data-pc-share${state.cardPrivate ? '' : ' checked'}> Share ${esc(char)}'s character card with the party</label>
+        <p class="cloud-note">Press anyone above for their card: characteristics, skills, talents, Force powers and what they carry. Credits, XP, notes and your background are never on it. Unticked, the party sees only the line above.</p>
         <p class="cloud-note">XP and credits the GM awards land in the character's ledgers by themselves.</p>
         ${rulesInForceHtml(v.shared.state.rules)}` : '';
     const list = mine.length ? `
@@ -11591,6 +11695,23 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const btn = $('#btn-table'), modal = $('#table-modal');
     if (!btn || !modal) return;
     btn.addEventListener('click', openCampaigns);
+    // A party member's tile, wherever it is drawn: open their card.
+    document.addEventListener('click', e => {
+      const m = e.target.closest('[data-party-card]');
+      if (m) openPartyCard(m.dataset.partyCard, m);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const m = e.target.closest && e.target.closest('[data-party-card]');
+      if (m && e.target === m) { e.preventDefault(); openPartyCard(m.dataset.partyCard, m); }
+    });
+    document.addEventListener('change', e => {
+      const s = e.target.closest && e.target.closest('[data-pc-share]');
+      if (!s) return;
+      state.cardPrivate = !s.checked;
+      saveState();
+      if (Cloud.table.publish) Cloud.table.publish();
+    });
     _tableClick = e => {
       const b = e.target.closest('[data-table-act]');
       if (b) { tableAct(b); return; }
@@ -11664,6 +11785,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       // Game Master mode picks the first of the GM's campaigns once the list arrives.
       if (!v.table && getPlayMode() === 'gm') Cloud.table.follow();
       if (_tb.sheet && (!v.table || v.table.role !== 'gm')) closeTableSheet();
+      if (_pc.el) { if (!v.table) closePartyCard(); else drawPartyCard(); }
       gmDesk();
       drawTable();
       const now = v.table ? v.table.id + v.table.role : '';

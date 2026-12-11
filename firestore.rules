@@ -16,6 +16,7 @@ rules_version = '2';
 //   tables/{code}/blocks/{uid}     someone the GM keeps out: the GM's only
 //   tables/{code}/private/invite   which invite is current: the GM's only
 //   tables/{code}/sheets/{uid}     a player's whole sheet: GM and player only
+//   tables/{code}/cards/{uid}      a player's party card: the part of the sheet the whole campaign may read
 //   tables/{code}/awards/{id}      XP, credits and items from the GM, until collected
 //   tables/{code}/calls/{id}       a check the GM calls for, and the player's roll: GM and player only
 //   tables/{code}/state/{doc}      the Destiny Pool, the initiative round, the session roll
@@ -167,6 +168,20 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['data', 'updated'])
           && request.resource.data.data is string
           && request.resource.data.data.size() <= 1000000;
+        allow delete: if isOwner(uid) || isGm();
+      }
+
+      // A player's party card: the part of their sheet they share with the
+      // whole campaign (the app trims it before it is sent). The player
+      // writes and removes their own; everyone in the campaign reads; the GM
+      // may remove one. Only someone in the campaign keeps one there.
+      match /cards/{uid} {
+        allow read: if isMember() || isGm();
+        allow create, update: if isOwner(uid)
+          && exists(/databases/$(database)/documents/tables/$(code)/members/$(uid))
+          && request.resource.data.keys().hasOnly(['data', 'updated'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 200000;
         allow delete: if isOwner(uid) || isGm();
       }
 

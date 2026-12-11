@@ -7292,6 +7292,29 @@ html.vp-mobile .cloud-mailrow .cloud-email { min-height: 40px; }
 .party-title { display: flex; align-items: center; gap: 10px; }
 .party-table { margin-left: auto; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); }
 .tb-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+/* The party card: one player reading another's character, as far as it is
+   shared. A bar to close it, the face and names, the numbers, then tabs. */
+.pc-modal { z-index: 1100; }
+.pc-inner { display: flex; flex-direction: column; gap: 10px; }
+.pc-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: -24px; z-index: 3; margin: -24px -24px 0; padding: 12px 24px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.pc-kicker { font: 700 0.62rem var(--font-display, inherit); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.pc-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pc-face { flex: 0 0 auto; width: 84px; height: 84px; }
+.pc-face i { font-size: 2rem; }
+.pc-who { flex: 1 1 auto; min-width: 0; }
+.pc-who .sheet-header { margin: 0; }
+.pc-name { margin: 0; font-family: var(--font-display, inherit); }
+.pc-tabs { margin: 4px 0 0; }
+.pc-none { padding: 18px 4px; }
+.pc-inner .sheet-root { min-width: 0; }
+.pc-inner .tu-resets { display: none !important; }
+.pc-top .derived-strip, .pc-top .char-strip { position: relative; top: auto; }
+@media (max-width: 640px) {
+  .pc-bar { top: -16px; margin: -16px -16px 0; padding: 10px 16px 8px; }
+  .pc-face { width: 60px; height: 60px; }
+  .pc-head { align-items: flex-start; }
+}
+.pc-share { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 0.85rem; cursor: pointer; }
 /* The GM reading a sheet: the app's own sheet, open, still and not for use. */
 .tb-sheet-head { gap: 10px; }
 .tb-sheet-head h3 { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
