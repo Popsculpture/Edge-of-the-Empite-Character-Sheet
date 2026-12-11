@@ -12823,8 +12823,9 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
              scraped to bare steel, stencilled in Saira Stencil One. The top
              bar is the helmet, the tabs sit in the visor, the characteristics
              are six plates.
-     din     Beskar: black, brushed steel, chamfered plates, wide-tracked
-             Chakra Petch, one orange accent. The characteristics are ingots.
+     din     The forge: soot-black iron, bright rippled beskar, and heat. The
+             open tab and the main action are molten, embers rise up the page,
+             the characteristics are ingots.
      sabine  Spray paint on a dark wall: magenta, purple, orange, yellow and
              cyan, marker lettering, a checkerboard, tiles knocked askew.
    The emblems and ships are single-colour drawings in icons/mando/, tinted
@@ -13047,106 +13048,195 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   @keyframes bf-drop { 0% { opacity: 0; transform: translate(-6px, -6px); } 100% { opacity: 1; transform: none; } }
   html[data-skin="mando"][data-clan="boba"] .readout-scan { display: none; }
 
-  /* ---- Din Djarin: beskar ----------------------------------------------- */
+  /* ---- Din Djarin: the forge -------------------------------------------- */
+  /* The whole app is beskar on the Armorer's forge, the way Sabine's is paint
+     on a wall. Soot-black iron for the ground; bright rippled beskar
+     (icons/mando/dd-ripple.svg over brushed steel) for the top bar, the
+     panel labels and every button; and heat for anything live: the open tab
+     and the main action are metal straight out of the fire, a chosen card
+     glows at its edges, every rule cools from white-hot to cold steel, the
+     forge's blue flame lights focus and strain, and embers rise up the page.
+     The characteristics are six ingots (the owner's own drawing,
+     icons/mando/beskar-ingot.svg). Home has his signet in polished beskar, the
+     child looking over the top of the Continue card (dd-child.svg), and the
+     two of them walking into a volcanic dusk (dd-dusk.svg). */
   html[data-skin="mando"][data-clan="din"] {
-    --dd-black: #0B0C0E; --dd-plate: #15181B; --dd-edge: #4A5158; --dd-steel: #B4BDC5; --dd-bright: #F2F5F7; --dd-orange: #E8743B;
+    --dd-soot: #0A0B0D; --dd-iron: #14171A; --dd-iron2: #1B1F23; --dd-edge: #4A5158; --dd-steel: #B4BDC5; --dd-bright: #F2F5F7; --dd-ink: #0B0C0E;
+    --dd-hot: #FF8A2B; --dd-white: #FFE9A8; --dd-ember: #E8501F; --dd-plasma: #58C7FF;
     --dd-brushed: linear-gradient(115deg, #EEF2F5 0%, #B4BDC5 30%, #8A949D 52%, #CBD2D8 72%, #9AA4AD 100%);
-    --md-mark: url("../icons/mando/mudhorn.svg"); --md-mark-w: 30px; --md-mark-h: 40px; --md-home-w: 150px; --md-home-h: 200px;
-    --md-ship: url("../icons/mando/razorcrest.svg"); --md-ship-w: 300px; --md-ship-h: 140px; --md-ship-o: 0.4;
+    --dd-molten: linear-gradient(180deg, #FFF1C2 0%, #FFC25A 24%, #FF8A2B 60%, #E8501F 100%);
+    --dd-cooling: linear-gradient(90deg, #FFF1C2 0, #FFC25A 7%, #FF8A2B 20%, #E8501F 36%, #7A3A22 54%, #4A5158 76%, #33383D 100%);
+    --md-mark: url("../icons/mando/mudhorn.svg"); --md-mark-w: 30px; --md-mark-h: 40px; --md-home-w: 180px; --md-home-h: 240px;
     --md-head: 'Chakra Petch', 'Oxanium', sans-serif; --md-num: 'Chakra Petch', 'Oxanium', sans-serif; --md-key: 'Chakra Petch', 'Oxanium', sans-serif;
-    --md-title: var(--dd-bright); --md-mark-ink: var(--dd-brushed); --md-home-ink: var(--dd-brushed); --md-ship-ink: var(--dd-steel);
-    --md-pop: var(--dd-orange); --md-pop-hi: #F58A52; --md-pop-ink: #0B0C0E; --md-focus: var(--dd-bright);
-    --md-wound: var(--dd-orange); --md-strain: #CBD2D8; --md-trough: #262A2F;
+    --md-title: #14181C; --md-mark-ink: #14181C;
+    --md-pop: var(--dd-hot); --md-pop-hi: #FFA54F; --md-pop-ink: #1A0D05; --md-focus: var(--dd-plasma);
+    --md-wound: #FF6A1A; --md-strain: var(--dd-plasma); --md-trough: #1A1D21;
     --danger: #FF7A5C; --success: #9CC8B4;
     --panel-cut: 14px; --card-cut: 8px; --panel-radius: 0; --card-radius: 0; --ctl-radius: 0; --radius: 0;
-    scrollbar-color: #4A5158 #0B0C0E;
+    scrollbar-color: #8A949D #0A0B0D;
   }
+  /* The ground: soot, with the forge burning under the bottom of the page. */
   html[data-skin="mando"][data-clan="din"] body {
-    background-color: var(--dd-black);
-    background-image: radial-gradient(ellipse 60% 40% at 50% -6%, rgba(180, 189, 197, 0.16), transparent 70%),
-      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+    background-color: var(--dd-soot);
+    background-image: radial-gradient(ellipse 46% 150px at 50% 100%, rgba(255, 138, 43, 0.2), transparent 70%), radial-gradient(ellipse 80% 300px at 50% 100%, rgba(88, 199, 255, 0.13), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 50% -6%, rgba(180, 189, 197, 0.14), transparent 70%), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px);
     background-attachment: fixed;
   }
-  html[data-skin="mando"][data-clan="din"] #site-header { background: linear-gradient(180deg, #1B1F23, #0E1012); border-bottom: 0; box-shadow: 0 3px 0 -1px #8A949D, 0 2px 0 #F2F5F7, 0 10px 24px rgba(0, 0, 0, 0.7); }
-  html[data-skin="mando"][data-clan="din"] .site-title { font-weight: 600; font-size: 1.3rem; letter-spacing: 0.34em; text-transform: uppercase; }
-  html[data-skin="mando"][data-clan="din"] :is(.site-subtitle, .site-specs) { letter-spacing: 0.3em; text-transform: uppercase; color: #8B949C; }
-  html[data-skin="mando"][data-clan="din"] #progress-track { background: #0E1012; border-bottom: 1px solid #262A2F; }
-  html[data-skin="mando"][data-clan="din"] .progress-step { font-family: var(--md-head); font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: #8B949C; border-bottom: 0; }
-  html[data-skin="mando"][data-clan="din"] .progress-step.active { color: var(--dd-bright); box-shadow: inset 0 -3px 0 var(--dd-orange); background: linear-gradient(180deg, transparent, rgba(180, 189, 197, 0.1)); }
-  html[data-skin="mando"][data-clan="din"] .progress-step.clickable:hover { color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] .step-header h2 { font-weight: 600; font-size: 2.1rem; letter-spacing: 0.3em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; }
-  html[data-skin="mando"][data-clan="din"] .step-header::after { content: ''; display: block; height: 1px; margin-top: 12px; background: linear-gradient(90deg, var(--dd-orange) 0 46px, #4A5158 46px); }
+  /* Embers, rising. Each layer climbs a whole number of its own tiles, so the
+     loop has no seam. */
+  html[data-skin="mando"][data-clan="din"] body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.6;
+    background-image: radial-gradient(circle, #FFC25A 0 1.1px, transparent 1.9px), radial-gradient(circle, #FF8A2B 0 1.5px, transparent 2.4px), radial-gradient(circle, #FFE9A8 0 0.9px, transparent 1.5px), radial-gradient(circle, #FF6A1A 0 1.8px, rgba(255, 106, 26, 0.22) 2.2px 5px, transparent 6px);
+    background-size: 310px 470px, 430px 610px, 230px 350px, 590px 830px; background-position: 40px 0, 210px 120px, 120px 60px, 330px 300px;
+    -webkit-mask-image: linear-gradient(to top, #000 0, rgba(0, 0, 0, 0.45) 40%, transparent 78%); mask-image: linear-gradient(to top, #000 0, rgba(0, 0, 0, 0.45) 40%, transparent 78%);
+    animation: dd-embers 30s linear infinite; }
+  @keyframes dd-embers { to { background-position: 40px -470px, 210px -490px, 120px -640px, 330px -530px; } }
+  /* The top bar: one bar of beskar, hot along its lower edge, a light
+     crossing it now and then. */
+  html[data-skin="mando"][data-clan="din"] #site-header, html[data-skin="mando"][data-clan="din"] body.home-open #site-header {
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%) -60% 0 / 26% 100% no-repeat, url("../icons/mando/dd-ripple.svg") 0 0 / 320px 160px, var(--dd-brushed);
+    border-bottom: 0; box-shadow: inset 0 2px 0 #fff, inset 0 -3px 0 rgba(11, 12, 14, 0.35), 0 3px 0 var(--dd-hot), 0 6px 0 var(--dd-ember), 0 9px 28px rgba(255, 138, 43, 0.55);
+    animation: dd-sheen 11s ease-in-out infinite;
+  }
+  @keyframes dd-sheen { 0%, 72% { background-position: -60% 0, 0 0, 0 0; } 100% { background-position: 160% 0, 0 0, 0 0; } }
+  html[data-skin="mando"][data-clan="din"] :is(.site-title, body.play-mode .site-title) { font-weight: 700; font-size: 1.35rem; letter-spacing: 0.34em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75); }
+  html[data-skin="mando"][data-clan="din"] :is(.site-subtitle, .site-specs) { letter-spacing: 0.3em; text-transform: uppercase; color: #2C343B; font-weight: 600; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+  html[data-skin="mando"][data-clan="din"] #site-header .btn-settings { color: #14181C; opacity: 1; }
+  html[data-skin="mando"][data-clan="din"] #site-header .btn-settings:hover { color: #8A2F05; }
+  html[data-skin="mando"][data-clan="din"] #site-header .btn { background: var(--dd-iron); border-color: var(--dd-ink); color: var(--dd-bright); text-shadow: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 rgba(255, 255, 255, 0.6); }
+  html[data-skin="mando"][data-clan="din"] #site-header .btn:hover:not(:disabled) { background: #22272C; border-color: var(--dd-ink); color: var(--dd-white); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 0 rgba(255, 255, 255, 0.6); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] :is(.site-title, body.play-mode .site-title) { font-size: 1.05rem; letter-spacing: 0.16em; }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] :is(.site-subtitle, .site-specs) { letter-spacing: 0.12em; }
+  /* The tabs: cold iron, and the open one is in the fire. */
+  html[data-skin="mando"][data-clan="din"] #progress-track { background: #0E1012; border-bottom: 1px solid #262A2F; box-shadow: inset 0 10px 14px -8px rgba(255, 138, 43, 0.3); }
+  html[data-skin="mando"][data-clan="din"] .progress-step { font-family: var(--md-head); font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; color: #8B949C; border-bottom: 0; transition: color 0.2s, text-shadow 0.2s; }
+  html[data-skin="mando"][data-clan="din"] .progress-step.active { color: #1A0D05; font-weight: 700; background: var(--dd-molten); text-shadow: 0 1px 0 rgba(255, 241, 194, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 22px rgba(255, 138, 43, 0.6); animation: dd-breathe-tab 2.8s ease-in-out infinite alternate; }
+  @keyframes dd-breathe-tab { from { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 12px rgba(255, 138, 43, 0.4); } to { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 0 26px rgba(255, 138, 43, 0.75); } }
+  html[data-skin="mando"][data-clan="din"] .progress-step.clickable:hover { color: var(--dd-white); text-shadow: 0 0 12px rgba(255, 138, 43, 0.9); }
+  html[data-skin="mando"][data-clan="din"] .progress-step.active.clickable:hover { color: #1A0D05; text-shadow: 0 1px 0 rgba(255, 241, 194, 0.7); }
+  /* A page's name is cut from steel; under it a bar cools from the fire. */
+  html[data-skin="mando"][data-clan="din"] .step-header h2 { font-weight: 700; font-size: 2.1rem; letter-spacing: 0.24em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 2px 0 #000); }
+  html[data-skin="mando"][data-clan="din"] .step-header::after { content: ''; display: block; width: min(520px, 100%); height: 4px; margin-top: 12px; background: var(--dd-cooling); }
   html.vp-mobile[data-skin="mando"][data-clan="din"] .step-header h2 { font-size: 1.4rem; letter-spacing: 0.18em; }
-  /* Panels: black plates with chamfered corners and a steel edge. */
-  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { background-image: linear-gradient(180deg, #181B1F, #111316); border-color: var(--dd-edge); }
-  html[data-skin="mando"][data-clan="din"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: #33383D; background-image: linear-gradient(180deg, rgba(180, 189, 197, 0.06), transparent 40%); }
-  html[data-skin="mando"][data-clan="din"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { border-color: var(--dd-bright); box-shadow: inset 0 0 0 1px var(--dd-bright), inset 0 3px 0 var(--dd-orange); }
-  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-weight: 600; font-size: 0.98rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dd-bright); border-bottom: 1px solid #33383D; }
-  html[data-skin="mando"][data-clan="din"] .sheet-panel-title > .fold-lbl::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 12px; background: var(--dd-orange); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-  html[data-skin="mando"][data-clan="din"] .settings-section-label { font-family: var(--md-head); letter-spacing: 0.3em; color: var(--dd-steel); }
-  html[data-skin="mando"][data-clan="din"] .theme-modal-header h3 { font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; }
-  /* The characteristics: six beskar ingots (the owner's own drawing,
-     icons/mando/beskar-ingot.svg), stretched to each cell. */
+  /* Panels: blackened iron plates with cut corners and a bright top edge. */
+  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel, .sig-panel, .sk-train, .pg-section, .craft-list, .equip-cart, .equip-detail, .derived-panel, .att-panel, .veh-fleet, .ded-choices, .spick-sec, .veh-stats, .theme-modal-inner) { border-color: var(--dd-edge); background-color: var(--dd-iron);
+    background-image: linear-gradient(90deg, #F2F5F7, #8A949D 28%, #CBD2D8 58%, #6D777F), linear-gradient(180deg, #1A1E22, #101214); background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; }
+  html[data-skin="mando"][data-clan="din"] .sheet-panel.alert-panel { border-color: var(--dd-ember); background-image: linear-gradient(90deg, #FFF1C2, #FF8A2B 30%, #E8501F), linear-gradient(180deg, #2A1611, #150D0B); }
+  html[data-skin="mando"][data-clan="din"] :is(.talent-card, .wpn-card, .sveh-card, .fp-card, .fp-up, .pf-card, .comp-card, .eq-row, .contact-card, .craft-project, .ref-item, .sig-base, .sig-up, .tt-node, .veh-fleet-card, .att-fitted, .dual-w, .game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .char-box, .derived-box, .theme-swatch, .mnav-tile, .mnav-dice) { border-color: #3A4046; background-color: var(--dd-iron2); background-image: linear-gradient(180deg, rgba(180, 189, 197, 0.1), transparent 38%); transition: border-color 0.2s, box-shadow 0.2s; }
+  html[data-skin="mando"][data-clan="din"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card, .theme-swatch, .mnav-tile):hover { border-color: var(--dd-bright); }
+  /* What is chosen has been in the fire: it glows at the edges and breathes. */
+  html[data-skin="mando"][data-clan="din"] :is(.game-card, .species-card, .career-card, .spec-card, .oms-tile, .morality-pair-card).selected { border-color: var(--dd-hot); background-image: linear-gradient(180deg, rgba(255, 138, 43, 0.16), transparent 60%); animation: dd-breathe 2.6s ease-in-out infinite alternate; }
+  @keyframes dd-breathe { from { box-shadow: inset 0 0 0 1px var(--dd-hot), inset 0 0 14px rgba(255, 138, 43, 0.16); } to { box-shadow: inset 0 0 0 1px var(--dd-white), inset 0 0 30px rgba(255, 138, 43, 0.36); } }
+  html[data-skin="mando"][data-clan="din"] .theme-swatch.ts-active, html[data-skin="mando"][data-clan="din"] .mnav-tile.active { border-color: var(--dd-hot); box-shadow: inset 0 4px 0 var(--dd-hot), inset 0 0 22px rgba(255, 138, 43, 0.25); }
+  /* Panel names are stamped on small plates of beskar; the rule under them cools. */
+  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel-title, .pg-sec-title, .cart-section-title, .form-section-title) { font-weight: 700; font-size: 0.98rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--dd-bright); border-bottom: 2px solid; border-image: var(--dd-cooling) 1; }
+  html[data-skin="mando"][data-clan="din"] :is(.sheet-panel-title, .pg-sec-title) > .fold-lbl { display: inline-block; padding: 4px 16px 3px 12px; color: #14181C; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    background: url("../icons/mando/dd-ripple.svg") 0 0 / 260px 130px, var(--dd-brushed); clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+  html[data-skin="mando"][data-clan="din"] .settings-section-label { font-family: var(--md-head); font-weight: 600; letter-spacing: 0.3em; color: var(--dd-hot); }
+  html[data-skin="mando"][data-clan="din"] .theme-modal-header h3 { font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; }
+  /* The characteristics: six beskar ingots (the owner's own drawing),
+     stretched to each cell, warm from the forge and hotter under a hand. */
   html[data-skin="mando"][data-clan="din"] .sheet-panel.char-strip { background: none; border: 0; box-shadow: none; gap: 8px; overflow: visible; clip-path: none; }
-  html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell { background: url("../icons/mando/beskar-ingot.svg") center / 100% 100% no-repeat; border: 0; padding: 9px 8px 10px; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.65)); }
+  html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell { background: url("../icons/mando/beskar-ingot.svg") center / 100% 100% no-repeat; border: 0; padding: 9px 8px 10px; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.65)) drop-shadow(0 9px 10px rgba(255, 138, 43, 0.2)); transition: filter 0.25s, transform 0.25s; }
+  html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell:hover { filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 14px rgba(255, 138, 43, 0.85)); transform: translateY(-2px); }
   html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell-char { font-weight: 700; font-size: 2.6rem; color: #0B0C0E; text-shadow: 0 0 6px #E9EEF1, 0 0 2px #E9EEF1, 0 1px 0 #fff; }
   /* Each name is an assay stamp struck into the bar, so it reads over the pattern. */
   html[data-skin="mando"][data-clan="din"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { background: #0E1012; color: #DFE5EA; padding: 2px 9px 1px; text-transform: uppercase; letter-spacing: 0.2em; font-weight: 600; text-decoration: none; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); }
   html[data-skin="mando"][data-clan="din"] .char-strip .enh { color: #8A2F05; }
-  html[data-skin="mando"][data-clan="din"] .char-strip .derived-strip-label { background: var(--dd-plate); border: 1px solid var(--dd-edge); }
+  html[data-skin="mando"][data-clan="din"] .char-strip .derived-strip-label { background: var(--dd-iron); border: 1px solid var(--dd-edge); }
   html.vp-mobile[data-skin="mando"][data-clan="din"] .char-strip { gap: 5px; }
   html.vp-mobile[data-skin="mando"][data-clan="din"] .char-strip :is(.strip-cell-name, .strip-cell-abbr) { letter-spacing: 0.02em; padding: 1px 4px; }
-  html[data-skin="mando"][data-clan="din"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { font-weight: 600; color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { letter-spacing: 0.22em; color: #8B949C; }
+  html[data-skin="mando"][data-clan="din"] :is(.derived-cell-val, .char-box-value, .derived-box-value) { font-weight: 700; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(.derived-strip-label, .derived-cell-label, .char-box-label, .derived-box-label) { letter-spacing: 0.22em; color: #9BA4AC; }
+  html[data-skin="mando"][data-clan="din"] .derived-cell:has([data-track="woundCur"]) .track-bar.track-segs { filter: drop-shadow(0 0 5px rgba(255, 106, 26, 0.75)); }
+  html[data-skin="mando"][data-clan="din"] .derived-cell:has([data-track="strainCur"]) .track-bar.track-segs { filter: drop-shadow(0 0 5px rgba(88, 199, 255, 0.7)); }
   html[data-skin="mando"][data-clan="din"] :is(.header-xp, .header-credits) { background: #0E1012; border-bottom-color: #262A2F; }
-  html[data-skin="mando"][data-clan="din"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 600; color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn) { background: rgba(11, 12, 14, 0.7); border-color: #6D777F; color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] .btn { font-weight: 500; text-transform: uppercase; letter-spacing: 0.2em; }
-  html[data-skin="mando"][data-clan="din"] :is(.btn, .dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--dd-brushed); border-color: var(--dd-bright); color: #0B0C0E; }
-  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll) { background: var(--dd-orange); border-color: var(--dd-orange); color: #0B0C0E; font-weight: 700; }
-  html[data-skin="mando"][data-clan="din"] .btn-primary { clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: var(--md-pop-hi); color: #0B0C0E; }
-  html[data-skin="mando"][data-clan="din"] .equip-tab { background: #0E1012; border-color: #33383D; color: #8B949C; font-family: var(--md-head); font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; }
-  html[data-skin="mando"][data-clan="din"] .equip-tab:hover { color: var(--dd-bright); border-color: var(--dd-steel); }
-  html[data-skin="mando"][data-clan="din"] .equip-tab.active { background: var(--dd-brushed); border-color: var(--dd-bright); color: #0B0C0E; font-weight: 700; }
-  html[data-skin="mando"][data-clan="din"] .equip-tab.active .equip-tab-count { background: #0B0C0E; color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] .view-toggle { border-color: #6D777F; background: #0B0C0E; }
-  html[data-skin="mando"][data-clan="din"] .view-mode-btn { background: #0E1012; color: #8B949C; font-family: var(--md-head); text-transform: uppercase; letter-spacing: 0.14em; }
+  html[data-skin="mando"][data-clan="din"] :is(.header-xp, .header-credits) strong { font-family: var(--md-num); font-weight: 700; color: var(--dd-white); }
+  /* Controls. Small keys are iron. A button is a plate of beskar that heats
+     under the pointer. The main action is already molten, and quenches blue
+     when pressed. */
+  html[data-skin="mando"][data-clan="din"] :is(.dc-btn, .track-btn, .hdr-adjust-btn) { background: var(--dd-iron); border-color: #6D777F; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(.dc-btn, .track-btn, .hdr-adjust-btn):hover:not(:disabled) { background: var(--dd-brushed); border-color: var(--dd-bright); color: var(--dd-ink); }
+  html[data-skin="mando"][data-clan="din"] .btn { background: var(--dd-brushed); border: 1px solid var(--dd-bright); color: var(--dd-ink); font-weight: 700; text-transform: uppercase; letter-spacing: 0.16em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(11, 12, 14, 0.28), 0 2px 0 #000; transition: box-shadow 0.2s, filter 0.2s; }
+  html[data-skin="mando"][data-clan="din"] .btn:hover:not(:disabled) { background: linear-gradient(180deg, #FFF1C2, #FFC25A 55%, #FF9A3D); border-color: var(--dd-white); color: #1A0D05; filter: none; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #000, 0 0 16px rgba(255, 138, 43, 0.65); }
+  html[data-skin="mando"][data-clan="din"] .btn:disabled { background: #2A2F34; border-color: #3A4046; color: #7A838B; text-shadow: none; box-shadow: none; }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll) { background: var(--dd-molten); border: 1px solid #FFD28A; color: #1A0D05; font-weight: 700; text-shadow: 0 1px 0 rgba(255, 241, 194, 0.7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 #000, 0 0 14px rgba(255, 122, 31, 0.5); }
+  html[data-skin="mando"][data-clan="din"] .btn-primary:not(.btn-sm), html[data-skin="mando"][data-clan="din"] .dc-roll { animation: dd-glow 2.4s ease-in-out infinite alternate; }
+  @keyframes dd-glow { from { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 #000, 0 0 8px rgba(255, 122, 31, 0.4); } to { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 0 #000, 0 0 24px rgba(255, 122, 31, 0.8); } }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll):hover:not(:disabled) { background: linear-gradient(180deg, #fff, #FFF1C2 30%, #FFC25A 70%, #FF8A2B); border-color: #fff; color: #1A0D05; }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll):active:not(:disabled) { background: var(--dd-brushed); border-color: var(--dd-bright); animation: none; box-shadow: inset 0 1px 0 #fff, 0 0 0 2px rgba(88, 199, 255, 0.5), 0 0 26px rgba(88, 199, 255, 0.85); }
+  html[data-skin="mando"][data-clan="din"] :is(.btn-primary, .dc-roll):disabled { background: #2A2F34; border-color: #3A4046; color: #7A838B; text-shadow: none; box-shadow: none; animation: none; }
+  html[data-skin="mando"][data-clan="din"] .equip-tab { background: #0E1012; border-color: #33383D; color: #9BA4AC; font-family: var(--md-head); font-weight: 500; text-transform: uppercase; letter-spacing: 0.18em; }
+  html[data-skin="mando"][data-clan="din"] .equip-tab:hover { color: var(--dd-white); border-color: var(--dd-hot); }
+  html[data-skin="mando"][data-clan="din"] .equip-tab.active { background: var(--dd-brushed); border-color: var(--dd-bright); color: var(--dd-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--dd-hot), 0 6px 14px -6px rgba(255, 138, 43, 0.7); }
+  html[data-skin="mando"][data-clan="din"] .equip-tab.active .equip-tab-count { background: var(--dd-ink); color: var(--dd-white); }
+  html[data-skin="mando"][data-clan="din"] .view-toggle { border-color: #6D777F; background: var(--dd-ink); }
+  html[data-skin="mando"][data-clan="din"] .view-mode-btn { background: #0E1012; color: #9BA4AC; font-family: var(--md-head); text-transform: uppercase; letter-spacing: 0.14em; }
   html[data-skin="mando"][data-clan="din"] .view-mode-btn + .view-mode-btn { border-left-color: #33383D; }
-  html[data-skin="mando"][data-clan="din"] .view-mode-btn.active { background: var(--dd-brushed); color: #0B0C0E; font-weight: 700; }
-  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #08090A; border-color: #4A5158; color: var(--dd-bright); }
-  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--dd-bright); outline: none; box-shadow: 0 0 0 1px rgba(242, 245, 247, 0.3); }
-  html[data-skin="mando"][data-clan="din"] a { color: var(--dd-bright); text-decoration-color: var(--dd-orange); }
+  html[data-skin="mando"][data-clan="din"] .view-mode-btn.active { background: var(--dd-brushed); color: var(--dd-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--dd-hot); }
+  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { background-color: #060708; border-color: var(--dd-edge); color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):focus { border-color: var(--dd-plasma); outline: none; box-shadow: 0 0 0 1px rgba(88, 199, 255, 0.5), 0 0 14px rgba(88, 199, 255, 0.35); }
+  html[data-skin="mando"][data-clan="din"] a { color: var(--dd-bright); text-decoration-color: var(--dd-hot); }
   html[data-skin="mando"][data-clan="din"] .rule-link { border-color: #5B646C; color: var(--dd-steel); }
-  html[data-skin="mando"][data-clan="din"] .rule-link:hover { color: var(--dd-bright); border-color: var(--dd-bright); background: rgba(242, 245, 247, 0.08); }
+  html[data-skin="mando"][data-clan="din"] .rule-link:hover { color: #1A0D05; border-color: var(--dd-white); background: var(--dd-molten); }
   html[data-skin="mando"][data-clan="din"] #create-rail { background: #0E1012; border-right-color: #262A2F; }
-  html[data-skin="mando"][data-clan="din"] .rail-step.active { background: linear-gradient(90deg, rgba(180, 189, 197, 0.2), transparent); border-left-color: var(--dd-orange); }
-  html[data-skin="mando"][data-clan="din"] .rail-step.active .rail-n { border-color: var(--dd-bright); background: var(--dd-bright); color: #0B0C0E; }
-  html[data-skin="mando"][data-clan="din"] .rail-step.done .rail-n { border-color: var(--dd-steel); color: var(--dd-steel); }
-  html[data-skin="mando"][data-clan="din"] #wizard-nav { background: #0E1012; border-top: 1px solid #8A949D; }
-  html[data-skin="mando"][data-clan="din"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--dd-edge); border-top: 2px solid var(--dd-bright); }
-  /* Home: the signet in beskar under one light. */
-  html[data-skin="mando"][data-clan="din"] body.home-open { background-image: radial-gradient(ellipse 46% 420px at 50% 170px, rgba(180, 189, 197, 0.24), transparent 70%),
-      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px); background-attachment: scroll; }
-  html[data-skin="mando"][data-clan="din"] .home-head h1 { font-weight: 600; font-size: 2.5rem; letter-spacing: 0.36em; text-indent: 0.36em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; }
-  html[data-skin="mando"][data-clan="din"] .home-head p { letter-spacing: 0.12em; color: #8B949C; }
-  /* The child, peeking over the top of the Continue card. */
-  html[data-skin="mando"][data-clan="din"] .home-head::after { content: ''; display: block; position: relative; z-index: 0; width: 92px; height: 50px; margin: 6px 44px -22px auto; background: url("../icons/mando/grogu.svg") center / contain no-repeat; }
-  html[data-skin="mando"][data-clan="din"] .home-continue { position: relative; z-index: 1; }
-  html[data-skin="mando"][data-clan="din"] .home-continue { background: var(--dd-brushed); border: 0; color: #0B0C0E; clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
-  html[data-skin="mando"][data-clan="din"] .home-continue:hover { filter: brightness(1.08); }
-  html[data-skin="mando"][data-clan="din"] .home-continue :is(.home-kicker, i, em) { color: #1D2125; letter-spacing: 0.16em; }
-  html[data-skin="mando"][data-clan="din"] .home-continue b { font-family: var(--md-head); font-weight: 700; font-size: 1.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: #0B0C0E; }
-  html[data-skin="mando"][data-clan="din"] .home-tile { background: rgba(21, 24, 27, 0.9); border: 1px solid var(--dd-edge); }
-  html[data-skin="mando"][data-clan="din"] .home-tile b { font-family: var(--md-head); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
-  html[data-skin="mando"][data-clan="din"] .home-tile:hover { border-color: var(--dd-bright); background: #1D2125; }
-  html[data-skin="mando"][data-clan="din"] .home-section { font-family: var(--md-head); font-weight: 600; letter-spacing: 0.34em; color: var(--dd-steel); }
-  html[data-skin="mando"][data-clan="din"] .home-char { background: rgba(21, 24, 27, 0.9); border-color: #33383D; }
-  html[data-skin="mando"][data-clan="din"] .home-char:hover { border-color: var(--dd-bright); }
-  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-head h1 { font-size: 1.5rem; letter-spacing: 0.2em; text-indent: 0.2em; }
-  html[data-skin="mando"][data-clan="din"] .ro-in { animation: dd-seat 0.28s ease-out both; animation-delay: calc(var(--ro-i, 0) * 28ms); }
-  @keyframes dd-seat { 0% { opacity: 0; filter: brightness(2.2); } 100% { opacity: 1; filter: none; } }
-  html[data-skin="mando"][data-clan="din"] .readout-scan { height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 245, 247, 0.8) 20%, rgba(242, 245, 247, 0.8) 80%, transparent); box-shadow: none; }
+  html[data-skin="mando"][data-clan="din"] .rail-step.active { background: linear-gradient(90deg, rgba(255, 138, 43, 0.28), transparent); border-left-color: var(--dd-hot); }
+  html[data-skin="mando"][data-clan="din"] .rail-step.active .rail-n { border-color: var(--dd-white); background: var(--dd-molten); color: #1A0D05; box-shadow: 0 0 12px rgba(255, 138, 43, 0.7); }
+  html[data-skin="mando"][data-clan="din"] .rail-step.done .rail-n { border-color: var(--dd-steel); background: var(--dd-brushed); color: var(--dd-ink); }
+  html[data-skin="mando"][data-clan="din"] #wizard-nav { background: #0E1012; border-top: 3px solid; border-image: var(--dd-cooling) 1; }
+  html[data-skin="mando"][data-clan="din"] :is(.rule-pop, .ledger-pop, .dsheet) { border-color: var(--dd-edge); border-top: 3px solid var(--dd-bright); box-shadow: 0 -1px 0 var(--dd-hot), 0 20px 50px rgba(0, 0, 0, 0.8); }
+  /* Nothing here yet: the mould is empty. */
+  html[data-skin="mando"][data-clan="din"] .cart-empty { border: 1px dashed var(--dd-edge); padding: 12px 16px; color: #9BA4AC; background: repeating-linear-gradient(135deg, rgba(180, 189, 197, 0.05) 0 8px, transparent 8px 16px); }
+  /* Home: the helmet in the light of the forge. */
+  html[data-skin="mando"][data-clan="din"] body.home-open { background-attachment: scroll; background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+    background-image: radial-gradient(ellipse 300px 150px at 50% 330px, rgba(255, 138, 43, 0.34), transparent 70%), radial-gradient(ellipse 420px 300px at 50% 210px, rgba(88, 199, 255, 0.26), transparent 70%),
+      radial-gradient(ellipse 60% 520px at 50% 170px, rgba(180, 189, 197, 0.14), transparent 70%), repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px); }
+  /* His signet, cut from polished beskar: a bright streak across it, the forge
+     reflected in its foot, a light that crosses now and then, and an edge
+     thick enough to catch the fire. */
+  html[data-skin="mando"][data-clan="din"] .home-head::before { margin-bottom: 18px;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%) -80% 0 / 60% 100% no-repeat, url("../icons/mando/dd-ripple.svg") 0 0 / 300px 150px,
+      linear-gradient(180deg, transparent 58%, rgba(255, 138, 43, 0.5) 86%, rgba(255, 194, 90, 0.8) 100%), linear-gradient(118deg, #FFFFFF 0%, #DDE4E9 14%, #96A2AD 30%, #5F6B77 44%, #F8FAFB 54%, #C3CCD3 66%, #7F8C98 84%, #B4BDC5 100%);
+    filter: drop-shadow(0 -1px 0 #fff) drop-shadow(0 2px 0 #6D777F) drop-shadow(0 3px 0 #33383D) drop-shadow(0 14px 16px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 26px rgba(255, 138, 43, 0.35));
+    animation: dd-signet 7s ease-in-out infinite; }
+  @keyframes dd-signet { 0%, 60% { background-position: -80% 0, 0 0, 0 0, 0 0; } 100% { background-position: 180% 0, 0 0, 0 0, 0 0; } }
+  html[data-skin="mando"][data-clan="din"] .home-head h1 { font-weight: 700; font-size: 3rem; letter-spacing: 0.36em; text-indent: 0.36em; text-transform: uppercase; color: transparent; background: var(--dd-brushed); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #000); }
+  html[data-skin="mando"][data-clan="din"] .home-head p { letter-spacing: 0.12em; color: #9BA4AC; }
+  html[data-skin="mando"][data-clan="din"] .home-head::after { content: ''; display: block; width: min(360px, 80%); height: 4px; margin: 18px auto 0; background: linear-gradient(90deg, #33383D, #E8501F 22%, #FF8A2B 36%, #FFF1C2 50%, #FF8A2B 64%, #E8501F 78%, #33383D); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-head h1 { font-size: 1.7rem; letter-spacing: 0.2em; text-indent: 0.2em; }
+  /* Continue is a slab of beskar, and the child looks over the top of it
+     from behind. */
+  html[data-skin="mando"][data-clan="din"] .home-continue { position: relative; overflow: visible; margin-top: 64px; border: 1px solid var(--dd-bright); color: var(--dd-ink);
+    background: url("../icons/mando/dd-ripple.svg") 0 0 / 400px 200px, var(--dd-brushed);
+    box-shadow: inset 0 2px 0 #fff, inset 0 -5px 0 rgba(11, 12, 14, 0.3), inset 5px 0 0 rgba(255, 255, 255, 0.5), inset -5px 0 0 rgba(11, 12, 14, 0.22), 0 4px 0 #000, 0 14px 30px -6px rgba(255, 138, 43, 0.45); transition: box-shadow 0.25s; }
+  html[data-skin="mando"][data-clan="din"] .home-continue::before { content: ''; position: absolute; z-index: -1; right: 54px; top: -62px; width: 130px; height: 70px; pointer-events: none; background: url("../icons/mando/dd-child.svg") center bottom / contain no-repeat; transition: transform 0.25s; transform-origin: center bottom; }
+  html[data-skin="mando"][data-clan="din"] .home-continue:hover { filter: none; box-shadow: inset 0 2px 0 #fff, inset 0 -5px 0 rgba(11, 12, 14, 0.3), inset 5px 0 0 rgba(255, 255, 255, 0.5), inset -5px 0 0 rgba(11, 12, 14, 0.22), 0 4px 0 #000, 0 0 34px rgba(255, 138, 43, 0.85); }
+  html[data-skin="mando"][data-clan="din"] .home-continue:hover::before { transform: translateY(-5px) rotate(-3deg); }
+  html[data-skin="mando"][data-clan="din"] .home-continue :is(.home-kicker, i) { color: #1D2125; letter-spacing: 0.16em; font-weight: 600; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+  html[data-skin="mando"][data-clan="din"] .home-continue em { color: #8A2F05; }
+  html[data-skin="mando"][data-clan="din"] .home-continue b { font-family: var(--md-head); font-weight: 700; font-size: 1.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dd-ink); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75); }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-continue { margin-top: 56px; }
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-continue::before { right: 22px; top: -53px; width: 110px; height: 60px; }
+  html[data-skin="mando"][data-clan="din"] .home-tile { background-color: var(--dd-iron); background-image: linear-gradient(90deg, #F2F5F7, #8A949D 28%, #CBD2D8 58%, #6D777F); background-size: 100% 3px; background-repeat: no-repeat; border: 1px solid var(--dd-edge); transition: border-color 0.2s, box-shadow 0.2s; }
+  html[data-skin="mando"][data-clan="din"] .home-tile b { font-family: var(--md-head); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dd-bright); }
+  html[data-skin="mando"][data-clan="din"] .home-tile:hover { border-color: var(--dd-hot); background-color: #1B1F23; background-image: var(--dd-cooling); box-shadow: 0 0 22px rgba(255, 138, 43, 0.4); }
+  html[data-skin="mando"][data-clan="din"] .home-section { display: flex; align-items: center; gap: 14px; font-family: var(--md-head); font-weight: 700; letter-spacing: 0.34em; color: var(--dd-steel); }
+  html[data-skin="mando"][data-clan="din"] .home-section::after { content: ''; flex: 1 1 auto; height: 2px; background: var(--dd-cooling); }
+  html[data-skin="mando"][data-clan="din"] .home-char { background: var(--dd-iron2); border-color: #3A4046; }
+  html[data-skin="mando"][data-clan="din"] .home-char:hover { border-color: var(--dd-hot); box-shadow: inset 3px 0 0 var(--dd-hot); }
+  /* The two of them, walking into the dusk. */
+  html[data-skin="mando"][data-clan="din"] .home-inner::after { width: 100%; height: auto; aspect-ratio: 1600 / 430; margin-top: 44px; opacity: 1; box-sizing: border-box; -webkit-mask: none; mask: none;
+    background: #121923 url("../icons/mando/dd-dusk.svg?2") center / cover no-repeat; border: 1px solid var(--dd-bright); box-shadow: 0 0 0 4px var(--dd-ink), 0 0 0 5px #6D777F, 0 18px 40px -8px rgba(255, 138, 43, 0.45); }
+  /* A phone crops to the hunter, the child and the sun. */
+  html.vp-mobile[data-skin="mando"][data-clan="din"] .home-inner::after { aspect-ratio: auto; height: 190px; background-size: auto 100%; background-position: 63.5% 50%; margin-top: 30px; }
+  /* Readouts come out of the fire and cool. */
+  html[data-skin="mando"][data-clan="din"] .ro-in { animation: dd-seat 0.5s ease-out both; animation-delay: calc(var(--ro-i, 0) * 30ms); }
+  @keyframes dd-seat { 0% { opacity: 0; filter: brightness(2.2) drop-shadow(0 0 14px #FF8A2B); } 40% { opacity: 1; filter: brightness(1.5) drop-shadow(0 0 10px #FF8A2B); } 100% { opacity: 1; filter: brightness(1) drop-shadow(0 0 0 rgba(255, 138, 43, 0)); } }
+  html[data-skin="mando"][data-clan="din"] .readout-scan { height: 2px; background: linear-gradient(90deg, transparent, #FF8A2B 20%, #FFF1C2 50%, #FF8A2B 80%, transparent); box-shadow: 0 0 14px rgba(255, 138, 43, 0.9); }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-skin="mando"][data-clan="din"] body::after, html[data-skin="mando"][data-clan="din"] .home-head::before, html[data-skin="mando"][data-clan="din"] #site-header, html[data-skin="mando"][data-clan="din"] .progress-step.active, html[data-skin="mando"][data-clan="din"] .selected, html[data-skin="mando"][data-clan="din"] .btn-primary, html[data-skin="mando"][data-clan="din"] .dc-roll, html[data-skin="mando"][data-clan="din"] .ro-in { animation: none !important; }
+    html[data-skin="mando"][data-clan="din"] .home-continue::before, html[data-skin="mando"][data-clan="din"] .char-strip .strip-cell { transition: none; }
+  }
 
   /* ---- Sabine Wren: spray paint ------------------------------------------ */
   html[data-skin="mando"][data-clan="sabine"] {

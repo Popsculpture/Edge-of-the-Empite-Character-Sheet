@@ -53,7 +53,7 @@ const Wizard = (() => {
     skinMando:  { skin:'mando', title:'Mandalorian', sub:'Three helmets, three looks', bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', swatchAccent:'#E2632A', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)',
       clans: {
         boba:   { bg:'#111416', surface:'#1D2326', surface2:'#161A1C', border:'#3A4448', text:'#F3EAD2', muted:'#A9B4B6', accent:'#E3A829', accentBg:'rgba(79,130,89,0.20)', accentBorder:'rgba(79,130,89,0.85)' },
-        din:    { bg:'#0B0C0E', surface:'#15181B', surface2:'#101214', border:'#33383D', text:'#DFE5EA', muted:'#8B949C', accent:'#DFE5EA', accentBg:'rgba(223,229,234,0.10)', accentBorder:'rgba(223,229,234,0.6)' },
+        din:    { bg:'#0A0B0D', surface:'#14171A', surface2:'#101214', border:'#3A4046', text:'#E6EBEF', muted:'#9BA4AC', accent:'#FF8A2B', accentBg:'rgba(255,138,43,0.14)', accentBorder:'rgba(255,138,43,0.7)' },
         sabine: { bg:'#120A18', surface:'#1C1026', surface2:'#160C1F', border:'#4A2D66', text:'#FBEEFF', muted:'#B89BD0', accent:'#FFD23F', accentBg:'rgba(230,57,155,0.16)', accentBorder:'rgba(230,57,155,0.7)' },
       } },
     skinFirstOrder: { skin:'firstorder', title:'First Order', sub:'Banners and armor', bg:'#0C0E11', surface:'#181B20', surface2:'#111317', border:'#2C323A', text:'#F1F3F5', muted:'#A3ACB6', accent:'#F1F3F5', swatchAccent:'#C1121F', accentBg:'rgba(193,18,31,0.16)', accentBorder:'rgba(193,18,31,0.8)' },
