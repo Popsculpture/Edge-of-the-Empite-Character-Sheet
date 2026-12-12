@@ -116,6 +116,7 @@ window.SW.careers = [
     "key": "CONSULAR",
     "name": "Consular",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "COOL",
       "DISC",
@@ -206,6 +207,7 @@ window.SW.careers = [
     "key": "GUARD",
     "name": "Guardian",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "BRAWL",
       "COOL",
@@ -250,6 +252,7 @@ window.SW.careers = [
     "key": "JEDI",
     "name": "Jedi",
     "game": "crossover",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "ATHL",
       "COOL",
@@ -267,6 +270,7 @@ window.SW.careers = [
     "key": "MYSTIC",
     "name": "Mystic",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "CHARM",
       "COERC",
@@ -288,6 +292,7 @@ window.SW.careers = [
     "key": "SEEKER",
     "name": "Seeker",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "PILOTPL",
       "PILOTSP",
@@ -309,6 +314,7 @@ window.SW.careers = [
     "key": "SENTINEL",
     "name": "Sentinel",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "COMP",
       "CORE",
@@ -422,6 +428,7 @@ window.SW.careers = [
     "key": "WAR",
     "name": "Warrior",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "ATHL",
       "BRAWL",

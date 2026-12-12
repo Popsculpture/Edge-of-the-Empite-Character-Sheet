@@ -115,6 +115,7 @@
     "key": "CONSULAR",
     "name": "Consular",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "COOL",
       "DISC",
@@ -205,6 +206,7 @@
     "key": "GUARD",
     "name": "Guardian",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "BRAWL",
       "COOL",
@@ -249,6 +251,7 @@
     "key": "JEDI",
     "name": "Jedi",
     "game": "crossover",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "ATHL",
       "COOL",
@@ -266,6 +269,7 @@
     "key": "MYSTIC",
     "name": "Mystic",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "CHARM",
       "COERC",
@@ -287,6 +291,7 @@
     "key": "SEEKER",
     "name": "Seeker",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "PILOTPL",
       "PILOTSP",
@@ -308,6 +313,7 @@
     "key": "SENTINEL",
     "name": "Sentinel",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "COMP",
       "CORE",
@@ -421,6 +427,7 @@
     "key": "WAR",
     "name": "Warrior",
     "game": "fad",
+    "career_skill_picks": 3,
     "career_skill_keys": [
       "ATHL",
       "BRAWL",

@@ -555,6 +555,12 @@ body.swiping-tabs { overflow-x: hidden; }
 .badge-eote { background: var(--eote-bg); color: var(--eote); border: 1px solid var(--eote); }
 .badge-aor  { background: var(--aor-bg);  color: var(--aor);  border: 1px solid var(--aor); }
 .badge-fad  { background: var(--fad-bg);  color: var(--fad);  border: 1px solid var(--fad); }
+.badge-era  { background: transparent; color: var(--text); border: 1px solid var(--muted); }
+
+/* The heading over the Clone Wars era careers: a full row of the grid. */
+.career-era { grid-column: 1 / -1; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+.career-era h3 { margin: 0 0 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.career-era p { margin: 0; max-width: 70ch; font-size: 0.85rem; line-height: 1.45; color: var(--muted); }
 
 .skill-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 
@@ -598,6 +604,13 @@ body.swiping-tabs { overflow-x: hidden; }
 
 .spec-card:hover { border-color: var(--accent-border); }
 .spec-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+/* A specialization the character cannot take yet (it asks for a Force rating). */
+.spec-card.spec-locked { cursor: not-allowed; }
+.spec-card.spec-locked:hover { border-color: var(--border); }
+.spec-card.spec-locked :is(.career-blurb, .skill-tags, .talent-tree) { opacity: 0.5; }
+.spec-need { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; color: var(--danger, #d9534f); border: 1px solid currentColor; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+b.spec-need { border: 0; padding: 0; font-size: inherit; }
+.spec-need-note { margin: 0 0 10px; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
 .spec-card h3 { font-size: 0.95rem; margin-bottom: 10px; }
 
 /* ── Talent tree ─────────────────────────────────────────────────── */
@@ -5305,6 +5318,9 @@ html[data-blade-fx="radiance"] .saber[aria-checked="true"] .saber-blade .saber-b
 /* Pinned, the preview stays under the Settings tabs while the tab scrolls. */
 .sb-preview.pinned { position: sticky; top: var(--set-top-h, 0px); z-index: 2; background: var(--surface); margin: 0 -24px; padding: 8px 24px 10px; border-bottom: 1px solid var(--border); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.6); }
 html.vp-mobile .sb-preview.pinned { margin: 0 -16px; padding: 8px 16px 10px; }
+/* On a phone the pinned row drops its help line, so it takes less of the screen. */
+html.vp-mobile .sb-preview.pinned { gap: 4px 12px; padding: 6px 16px 6px; }
+html.vp-mobile .sb-preview.pinned .fx-row-note { display: none; }
 .sb-preview-art { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .sb-pin { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); cursor: pointer; }
 .sb-pin .hud-ico { width: 14px; height: 14px; }

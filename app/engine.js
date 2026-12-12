@@ -353,6 +353,21 @@ const Engine = (() => {
     return !!c && c.game === 'fad';
   }
 
+  // A specialization can ask for a Force rating before it may be taken: the
+  // Jedi Knight asks for 2 (Rise of the Separatists p.25). specForceShort is
+  // the rating still needed, or 0 when the character may take it.
+  function specForceReq(specKey) {
+    const sp = getSpec(specKey);
+    return sp && Number.isInteger(sp.force_rating_required) ? sp.force_rating_required : 0;
+  }
+  function specForceShort(state, specKey) {
+    const need = specForceReq(specKey);
+    if (!need) return 0;
+    const d = state && state.speciesKey ? derive(state) : null;
+    const have = d ? (d.force_rating || 0) : (careerGrantsForceRating(state && state.careerKey) ? 1 : 0);
+    return have >= need ? 0 : need;
+  }
+
   // Routing drawn in the app's editor, keyed by spec key. It overrides whatever
   // shipped in the data file so a tree can be corrected, or supplied for the
   // first time, without waiting on a rebuild of specializations.js.
@@ -1584,9 +1599,15 @@ const Engine = (() => {
   // How many career skills and specialization skills get a free rank: four and
   // two, unless the species says otherwise (droids take six and three). A
   // specialization with fewer bonus skills than that offers only what it has.
+  // Four free career skill ranks, unless the species says otherwise (a droid
+  // takes six) or the career does: a career with six skills gives three (the
+  // Force and Destiny careers, F&D Core p.65 on, and the Jedi, Rise of the
+  // Separatists p.24).
   function careerPickCount(state) {
     const sp = state ? getSpecies(state.speciesKey) : null;
-    return sp && Number.isInteger(sp.career_skill_picks) ? sp.career_skill_picks : 4;
+    if (sp && Number.isInteger(sp.career_skill_picks)) return sp.career_skill_picks;
+    const career = state ? getCareer(state.careerKey) : null;
+    return career && Number.isInteger(career.career_skill_picks) ? career.career_skill_picks : 4;
   }
   function specPickCount(state, spec) {
     const sp = state ? getSpecies(state.speciesKey) : null;
@@ -2398,7 +2419,7 @@ const Engine = (() => {
     careerSkillPickCount, careerSkillPickPool,
     creditBonusFor, activeMechanic, usesMorality, canAddMorality, moralityAlongside, setMoralityRule,
     specBonusSkillKeys, specSkillChoice, talentCareerSkillKeys,
-    ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent,
+    ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent, specForceReq, specForceShort,
     treeTalentNames, isRankedTalent, talentAutoOwned, talentXpSpent, dedicationNodes,
     treeConnected, refundIsSafe, treeRoutingKnown, specConnections, setRouting, isConnArray,
     strandedTalents, normalizeConns,

@@ -177,6 +177,19 @@ const Wizard = (() => {
     treetools: { key: 'sw_fx_treetools', label: 'Tree tools', note: 'A panel under each talent tree for redrawing which boxes link together, for a tree whose lines do not match your book', offByDefault: true },
     swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab', offByDefault: true },
   };
+  // How often the droids speak: each level scales the chance that a moment
+  // brings a line, and the quiet spell kept between lines.
+  const DROID_FREQ_KEY = 'sw_droid_freq';
+  const DROID_FREQS = [
+    { name: 'Rarely', note: 'About half as often, with long quiet spells', chance: 0.5, wait: 2 },
+    { name: 'Now and then', note: 'The usual amount', chance: 1, wait: 1 },
+    { name: 'Often', note: 'Noticeably more, with shorter quiet spells', chance: 1.7, wait: 0.5 },
+    { name: 'Constantly', note: 'Almost every chance they get', chance: 4, wait: 0.15 },
+  ];
+  function droidFreq() {
+    const n = parseInt(localStorage.getItem(DROID_FREQ_KEY), 10);
+    return DROID_FREQS[n >= 0 && n < DROID_FREQS.length ? n : 1];
+  }
   function fxOn(name) {
     const v = localStorage.getItem(FX[name].key);
     return v ? v !== 'off' : !FX[name].offByDefault;
@@ -1714,6 +1727,10 @@ const Wizard = (() => {
           <div class="settings-section-label">Droids</div>
           ${fxRow('droid')}
           ${fxRow('tips', 'droid')}
+          <div class="fx-row fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
+            <div class="fx-row-text"><span class="fx-row-name">How often</span><span class="fx-row-note" id="droid-freq-out"><b>${droidFreq().name}.</b> ${droidFreq().note}</span></div>
+            <input type="range" class="sb-beam droid-freq" id="droid-freq" min="0" max="${DROID_FREQS.length - 1}" step="1" value="${DROID_FREQS.indexOf(droidFreq())}" aria-label="How often the droids speak" aria-valuetext="${droidFreq().name}">
+          </div>
           <div class="fx-row fx-row-droid fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
             <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">The droids who pipe up. Each one has its own subject, named under its picture, and speaks when that subject comes around. A character needs Speaks Binary to follow the beeping droids; without it, a talking droid aboard translates their tips, though nobody translates for the GNK droid. Tap a droid to bring it aboard or send it off.</span></div>
             <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.short || d.name.replace(/ (astromech|battle droid|super battle droid|droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
@@ -1854,6 +1871,14 @@ const Wizard = (() => {
       fit();
       new ResizeObserver(fit).observe(setTop);
     }
+    const freq = modal.querySelector('#droid-freq');
+    if (freq) freq.addEventListener('input', () => {
+      localStorage.setItem(DROID_FREQ_KEY, String(+freq.value));
+      const f = droidFreq();
+      freq.setAttribute('aria-valuetext', f.name);
+      modal.querySelector('#droid-freq-out').innerHTML = `<b>${f.name}.</b> ${f.note}`;
+      Sound.play('toggle');
+    });
     const bladeLen = modal.querySelector('#sb-len');
     if (bladeLen) bladeLen.addEventListener('input', e => { if (Sabers.onInput(e, state, saveState)) applyCrystal(); });
     // Picking a character from the list switches to it (see rosterSwitch).
@@ -2245,6 +2270,9 @@ const Wizard = (() => {
       mechanic: 'Morality',
     },
   };
+  // The Clone Wars era careers belong to no one game line: their books plug
+  // into any of the three, so they are offered under whichever was chosen.
+  const ERA_CAREERS = ['Clone Soldier', 'Jedi'];
 
   // ── Specialization flavor blurbs ──────────────────────────────────────────
   const SPEC_BLURBS = {
@@ -4908,7 +4936,7 @@ const Wizard = (() => {
     const c = $('#step-content');
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Game</h2>
-        <p>Pick the game line you are playing: Edge of the Empire, Age of Rebellion or Force and Destiny. It decides which careers you can take and whether your character carries Obligation, Duty or Morality.</p></div>
+        <p>Pick the game line you are playing: Edge of the Empire, Age of Rebellion or Force and Destiny. It decides which careers you can take and whether your character carries Obligation, Duty or Morality. The Clone Wars era careers, Clone Soldier and Jedi, are offered under any of the three.</p></div>
       <div class="game-cards" id="game-cards"></div>
       <div id="mechanic-override"></div>
       <div id="knight-box"></div>`;
@@ -5177,13 +5205,22 @@ const Wizard = (() => {
     const g  = GAMES[state.game];
     c.innerHTML = `
       <div class="step-header"><h2>Choose Your Career</h2>
-        <p>Your career is your role in the crew. It gives you 8 career skills, which cost less XP to train, and you pick ${Engine.careerPickCount(state)} of them to start at rank 1.</p></div>
+        <p>Your career is your role in the crew. It gives you its career skills, listed on each card, which cost less XP to train, and you pick ${Engine.careerPickCount(state)} of them to start at rank 1.</p></div>
       <div class="career-grid" id="career-grid"></div>`;
 
     const grid = $('#career-grid');
-    const list = SW.careers.filter(ca => g && g.careers.includes(ca.name));
+    const own = SW.careers.filter(ca => g && g.careers.includes(ca.name));
+    const era = g ? SW.careers.filter(ca => ERA_CAREERS.includes(ca.name)) : [];
 
-    for (const ca of list) {
+    for (const ca of own.concat(era)) {
+      const isEra = era.includes(ca);
+      if (isEra && ca === era[0]) {
+        const head = document.createElement('div');
+        head.className = 'career-era';
+        head.innerHTML = `<h3>Clone Wars era</h3>
+          <p>Two careers from the Clone Wars books, Rise of the Separatists and Collapse of the Republic. They are built to sit beside any game line, so your character keeps the mechanic chosen on the Game step. Check with your GM that the campaign uses them.</p>`;
+        grid.appendChild(head);
+      }
       const sel = state.careerKey === ca.key;
       const card = document.createElement('div');
       card.className = `career-card${sel ? ' selected' : ''}`;
@@ -5193,7 +5230,7 @@ const Wizard = (() => {
       }).join('');
       const blurb = CAREER_BLURBS[ca.key] || '';
       card.innerHTML = `
-        <span class="game-badge badge-${state.game}">${g ? g.name : ''}</span>
+        <span class="game-badge badge-${isEra ? 'era' : state.game}">${isEra ? 'Clone Wars era' : g ? g.name : ''}</span>
         <h3>${ca.name}</h3>
         ${blurb ? `<p class="career-blurb">${blurb}</p>` : ''}
         <div class="skill-tags">${tags}</div>`;
@@ -5246,8 +5283,9 @@ const Wizard = (() => {
       for (const sp of list) {
         const sel      = state.specKey === sp.key;
         const inCareer = sp.careers.includes(cName);
+        const short    = sel ? 0 : Engine.specForceShort(state, sp.key);
         const card = document.createElement('div');
-        card.className = `spec-card${sel ? ' selected' : ''}`;
+        card.className = `spec-card${sel ? ' selected' : ''}${short ? ' spec-locked' : ''}`;
 
         const bonusTags = (sp.bonus_career_skills || []).map(s => {
           // bonus_career_skills uses display names like "Knowledge (Education)"
@@ -5268,12 +5306,15 @@ const Wizard = (() => {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:${blurb ? '4px' : '8px'}">
             <h3>${sp.name}</h3>
             ${!inCareer ? '<span style="font-size:0.68rem;color:var(--muted);border:1px solid var(--border);padding:1px 5px;border-radius:3px">Out-of-career</span>' : ''}
+            ${short ? `<span class="spec-need">Needs Force rating ${short}</span>` : ''}
           </div>
+          ${short ? `<p class="spec-need-note">This specialization can only be taken at Force rating ${short} or higher, so it cannot be a starting one. Buy it later from the Talents tab.</p>` : ''}
           ${blurb ? `<p class="career-blurb" style="margin-bottom:10px">${blurb}</p>` : ''}
           <div class="skill-tags" style="margin-bottom:10px">${bonusTags}</div>
           <div class="talent-tree">${treeHtml}</div>`;
 
         card.addEventListener('click', () => {
+          if (short) return;
           if (state.specKey !== sp.key) {
             const old = state.specKey;
             state.specKey = sp.key; state.freeCareerSkillPicks = []; state.specBonusSkillPicks = [];
@@ -5475,7 +5516,9 @@ const Wizard = (() => {
   // surplus picks, specialization first, so the player can place them again.
   function dropOverflowingPicks() {
     // Leaving a droid behind leaves more picks than the new species takes.
-    state.freeCareerSkillPicks = (state.freeCareerSkillPicks || []).slice(0, Engine.careerPickCount(state));
+    // Only while building: a character already in play keeps the ranks it was
+    // made with, even where a rule correction has since lowered the count.
+    if (getPlayMode() === 'creation') state.freeCareerSkillPicks = (state.freeCareerSkillPicks || []).slice(0, Engine.careerPickCount(state));
     state.specBonusSkillPicks  = (state.specBonusSkillPicks  || []).slice(0, Engine.specPickCount(state, Engine.getSpec(state.specKey)));
     const sp = Engine.speciesSkillRanks(state);
     for (const key of Object.keys(sp)) {
@@ -6869,6 +6912,7 @@ const Wizard = (() => {
   function buySpec(key) {
     const sp = Engine.getSpec(key);
     if (!sp || Engine.ownedSpecKeys(state).includes(key)) return;
+    if (Engine.specForceShort(state, key)) return;
     const cost = Engine.nextSpecCost(state, key);
     const d = Engine.derive(state);
     const after = (d ? d.xp_remaining : 0) - cost;
@@ -6960,17 +7004,18 @@ const Wizard = (() => {
       const price = Engine.nextSpecCost(state, sp.key);
       const skills = (sp.bonus_career_skills || []).filter(Boolean);
       const careers = (sp.careers || []).join(', ');
+      const short = Engine.specForceShort(state, sp.key);
       return `
-        <div class="spick-row${price > remaining ? ' spick-dear' : ''}">
+        <div class="spick-row${price > remaining || short ? ' spick-dear' : ''}">
           <div class="spick-main">
             <div class="spick-name">${esc(sp.name)}</div>
-            <div class="spick-meta">${careers ? esc(careers) : 'Universal (any career)'}</div>
+            <div class="spick-meta">${careers ? esc(careers) : 'Universal (any career)'}${short ? ` &middot; <b class="spec-need">Needs Force rating ${short}</b>` : ''}</div>
             ${skills.length ? `<div class="spick-skills">${skills.map(s => `<span>${esc(cleanSkillName(s))}</span>`).join('')}</div>` : ''}
           </div>
           <div class="spick-buy">
             <div class="spick-cost">${price}<i>XP</i></div>
             <button class="btn btn-secondary btn-sm" data-preview-spec="${esc(sp.key)}" aria-label="Preview ${esc(sp.name)}">Preview</button>
-            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(sp.key)}" aria-label="Buy ${esc(sp.name)}">Buy</button>
+            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(sp.key)}" aria-label="Buy ${esc(sp.name)}"${short ? ' disabled' : ''}>Buy</button>
           </div>
         </div>`;
     };
@@ -7080,10 +7125,10 @@ const Wizard = (() => {
         </div>
         <div class="spick-look-buy">
           <div class="spick-cost">${price}<i>XP</i></div>
-          <div class="spick-meta">${price > bal ? `You have ${bal} XP, ${price - bal} short.` : `You have ${bal} XP. This leaves ${bal - price}.`}</div>
+          <div class="spick-meta">${Engine.specForceShort(state, key) ? `<b class="spec-need">Needs Force rating ${Engine.specForceShort(state, key)}</b>, so it cannot be bought yet.` : price > bal ? `You have ${bal} XP, ${price - bal} short.` : `You have ${bal} XP. This leaves ${bal - price}.`}</div>
           <div class="spick-look-acts">
             <button class="btn btn-secondary btn-sm" data-look-back>Back to the list</button>
-            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(key)}">Buy</button>
+            <button class="btn btn-primary btn-sm" data-buy-spec="${esc(key)}"${Engine.specForceShort(state, key) ? ' disabled' : ''}>Buy</button>
           </div>
         </div>
       </div>
@@ -15213,8 +15258,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const tipTopic = !!DroidTalk.OWNERS[topic];
     if (!force) {
       if (!fxOn('droid')) return false;
-      if (chance != null && Math.random() > chance) return false;
-      if (Date.now() - (tipTopic ? _tipAt : _droidAt) < (tipTopic ? 20000 : 30000)) return false;
+      const f = droidFreq();
+      if (chance != null && Math.random() > chance * f.chance) return false;
+      if (Date.now() - (tipTopic ? _tipAt : _droidAt) < (tipTopic ? 20000 : 30000) * f.wait) return false;
     }
     let said;
     if (given) said = given;

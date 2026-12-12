@@ -1929,11 +1929,11 @@ window.SW.specializations = [
       11,
       14,
       15,
-      6,
+      4,
       1,
       1,
       9,
-      5
+      4
     ]
   },
   {
@@ -4022,6 +4022,7 @@ window.SW.specializations = [
   {
     "key": "general",
     "name": "General",
+    "force_rating_required": 2,
     "is_respec": false,
     "careers": [
       "Jedi"
@@ -5315,6 +5316,7 @@ window.SW.specializations = [
   {
     "key": "knight",
     "name": "Knight",
+    "force_rating_required": 2,
     "is_respec": false,
     "careers": [
       "Jedi"
@@ -5843,6 +5845,7 @@ window.SW.specializations = [
   {
     "key": "master",
     "name": "Master",
+    "force_rating_required": 3,
     "is_respec": false,
     "careers": [
       "Jedi"

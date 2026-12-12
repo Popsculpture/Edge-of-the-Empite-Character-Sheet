@@ -55,6 +55,8 @@ test('careers have eight career skills (six for Force careers), all real', () =>
     const n = c.career_skill_keys.length;
     const force = c.game === 'fad' || c.name === 'Jedi';
     if (n !== (force ? 6 : 8)) bad.push(`${c.name}: ${n} skills`);
+    // Six-skill careers give three free ranks, the rest the usual four.
+    if ((c.career_skill_picks || 4) !== (force ? 3 : 4)) bad.push(`${c.name}: ${c.career_skill_picks} picks`);
     for (const k of c.career_skill_keys) if (!E.getSkill(k)) bad.push(`${c.name}: unknown skill ${k}`);
   }
   none(bad);
