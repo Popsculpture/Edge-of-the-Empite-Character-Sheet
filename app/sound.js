@@ -280,6 +280,32 @@ const Sound = (() => {
         noise({ type: 'bandpass', f: 700, q: 4, at, dur: 0.12, vol: 0.06 });
         return;
       }
+      if (who === 'bb8') {
+        // Quick, bubbly chirps that slide up, with a rolling wobble under them.
+        let at = 0;
+        const n = 5 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < n; i++) {
+          const f = rand(900, 2400), d = rand(0.04, 0.09);
+          tone({ type: 'sine', f, f2: f * rand(1.1, 1.6), at, dur: d, vol: 0.075 });
+          if (i % 2) tone({ type: 'triangle', f: f * 0.5, f2: f * 0.62, at, dur: d, vol: 0.03 });
+          at += d + rand(0.01, 0.04);
+        }
+        tone({ type: 'sine', f: 1300, f2: 2100, at, dur: 0.14, vol: 0.07 });
+        return;
+      }
+      if (who === 'skippy') {
+        // An R5's whistle, slower and calmer, over a soft held chord.
+        [392, 587, 784].forEach(f => tone({ type: 'sine', f, f2: f * 1.005, at: 0, dur: 0.9, vol: 0.022, attack: 0.25 }));
+        let at = 0.05;
+        const n = 3 + Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) {
+          const f = rand(700, 1500), d = rand(0.11, 0.2);
+          tone({ type: 'sine', f, f2: f * rand(0.92, 1.12), at, dur: d, vol: 0.065, attack: 0.02 });
+          at += d + rand(0.05, 0.1);
+        }
+        tone({ type: 'triangle', f: 880, f2: 1320, at, dur: 0.35, vol: 0.05, attack: 0.05 });
+        return;
+      }
       if (who === 'r5') {
         let at = 0;
         const n = 4 + Math.floor(Math.random() * 3);

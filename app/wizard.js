@@ -174,6 +174,7 @@ const Wizard = (() => {
     rain:  { key: 'sw_fx_rain',  label: 'Rain',              note: 'Rain falling over the Nar Shaddaa skin’s skyline', offByDefault: true },
     dice:  { key: 'sw_fx_dicebtn', label: 'Floating dice button', note: 'A round button that opens and closes the dice tray from any tab, in Play and Game Master mode. Drag it wherever suits you, or drop it on the X to put it away', offByDefault: true },
     crawlopen: { key: 'sw_fx_crawlopen', label: 'Crawl on opening', note: 'Your character’s opening crawl plays when you open them from Home, once each visit' },
+    treetools: { key: 'sw_fx_treetools', label: 'Tree tools', note: 'A panel under each talent tree for redrawing which boxes link together, for a tree whose lines do not match your book', offByDefault: true },
     swipe: { key: 'sw_fx_swipe', label: 'Swipe between tabs', note: 'On a touch screen, a swipe left or right across the page moves to the next tab, in Play and Game Master mode. Off leaves the tab bar as the only way to change tab', offByDefault: true },
   };
   function fxOn(name) {
@@ -1657,6 +1658,7 @@ const Wizard = (() => {
           </div>
           ${fxRow('dice')}
           ${fxRow('swipe')}
+          ${fxRow('treetools')}
           ${fxRow('crawlopen', null, ` data-crawl-row${crawlRows}`)}
           ${fxRow('skyanim', null, ` data-nar-row${narRows}`)}
           ${fxRow('rain', null, ` data-nar-row${narRows}`)}
@@ -1713,8 +1715,8 @@ const Wizard = (() => {
           ${fxRow('droid')}
           ${fxRow('tips', 'droid')}
           <div class="fx-row fx-row-droid fx-sub${fxOn('droid') ? '' : ' fx-off'}" data-fx-needs="droid">
-            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">Who pipes up. R2 and T3 coach the ship, HK-47 combat, K-2SO skill checks and their odds, the R5 whatever breaks, BB-9E Obligation, Duty, Morality and Destiny, and B1 and B2 bring the comedy. C-3PO coaches social checks, and C-3PX initiative, stealth and deceit. The pit droids crew the workbench, and the GNK droid knows gear. A character needs Speaks Binary to follow the beeping droids' chatter; a talking droid aboard translates their tips, though nobody translates for the GNK droid. Tap one to bring it aboard or send it off.</span></div>
-            <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.name.replace(/ (astromech|battle droid|super battle droid|droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
+            <div class="fx-row-text"><span class="fx-row-name">Droids aboard</span><span class="fx-row-note">The droids who pipe up. Each one has its own subject, named under its picture, and speaks when that subject comes around. A character needs Speaks Binary to follow the beeping droids; without it, a talking droid aboard translates their tips, though nobody translates for the GNK droid. Tap a droid to bring it aboard or send it off.</span></div>
+            <div class="droid-pick">${Object.entries(DROIDS).map(([k, d]) => { const on = droidCrew().includes(k); return `<button type="button" class="droid-opt${on ? ' on' : ''}" data-droid-who="${k}" aria-pressed="${on}"><img src="${d.img}?v=${DROID_IMG_V}" alt=""><span>${d.short || d.name.replace(/ (astromech|battle droid|super battle droid|droid)$/, '')}</span><i class="droid-beat">${d.beat}</i></button>`; }).join('')}
             </div>
           </div>
         </section>
@@ -1769,7 +1771,8 @@ const Wizard = (() => {
       // The Lightsaber tab (sabers.js changes the character; this saves it).
       const sb = Sabers.onClick(e, state, saveState);
       if (sb) {
-        if (sb === 'preview') {
+        if (sb === 'pin') Sound.play('toggle');
+        else if (sb === 'preview') {
           const pv = e.target.closest('[data-sb-preview]');
           Sound.play(Sabers.flipSound(!!pv && pv.getAttribute('aria-checked') === 'true', true));
         } else {
@@ -1844,6 +1847,15 @@ const Wizard = (() => {
     modal.addEventListener('click', handler);
     const beam = modal.querySelector('#sb-beam');
     if (beam) beam.addEventListener('input', e => { if (Sabers.onInput(e, state, saveState)) applyCrystal(); });
+    // The pinned lightsaber preview sits just under the sticky tab bar.
+    const setTop = modal.querySelector('.set-top');
+    if (setTop && typeof ResizeObserver !== 'undefined') {
+      const fit = () => modal.style.setProperty('--set-top-h', setTop.offsetHeight + 'px');
+      fit();
+      new ResizeObserver(fit).observe(setTop);
+    }
+    const bladeLen = modal.querySelector('#sb-len');
+    if (bladeLen) bladeLen.addEventListener('input', e => { if (Sabers.onInput(e, state, saveState)) applyCrystal(); });
     // Picking a character from the list switches to it (see rosterSwitch).
     const pick = modal.querySelector('#roster-select');
     if (pick) pick.addEventListener('change', () => rosterSwitch(pick.value, modal, close));
@@ -1931,7 +1943,7 @@ const Wizard = (() => {
       jobs:               [], // the Job Board tab: [{id, title, client, pay, status, note, t, paidT}]
       crystal:            'blue', // kyber crystal, primary colour: most of the blade (sabers.js)
       crystal2:           'white', // kyber crystal, secondary colour: the blade's core ('clear' = a Krayt dragon pearl: one colour)
-      saber:              { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333 }, // the lightsaber switches (sabers.js)
+      saber:              { hilt: 'minimalist-01', fx: 'steady', size: 'm', beam: 0.133333, len: 0.95 }, // the lightsaber switches (sabers.js)
       sess:               {}, // the last session check: {group, from, to, roll, triggered, mine, doubles, morality}
       sessMod:            {}, // threshold changes until the session ends: {wound, strain}
       campaign:           '', // the campaign this character plays in (its id), or ''
@@ -3939,7 +3951,7 @@ const Wizard = (() => {
       _rollNotes = {};
       state.step = target; persistState(); render(); window.scrollTo(0, 0);
       const tabId = STEPS[target] && STEPS[target].id;
-      const gearTip = { 'play-gear': 'gear', market: 'gear-market', crafting: 'craft', social: 'social-check' }[tabId];
+      const gearTip = { 'play-gear': 'gear', market: 'gear-market', crafting: 'craft', social: 'social-check', force: 'force-tip', map: 'map-tip', 'gm-map': 'map-tip' }[tabId];
       droidSayFirst(...(gearTip ? [[gearTip, 0.3]] : []), [tabId, 0.12]);
     };
     const canWipe = transitionMode() === 'wipe' && typeof document.startViewTransition === 'function'
@@ -6292,6 +6304,53 @@ const Wizard = (() => {
       ? Reference.symbols(safe) : glyphify(safe);
   }
 
+  // The skills a specialization makes career skills, as a strip over its
+  // tree. A skill another source already gives (the career, another owned
+  // specialization, a talent, the group's holocron) is marked, with a line
+  // underneath saying where else it comes from.
+  function specCareerSkillsHtml(spec, specKey) {
+    if (!spec || !(spec.bonus_career_skills || []).length) return '';
+    const mine = Engine.specBonusSkillKeys(spec, state);
+    const choice = Engine.specSkillChoice(spec);
+    const unset = choice && !(state.specSkillChoices || {})[specKey];
+    const from = {};
+    const add = (k, label) => { (from[k] = from[k] || []).push(label); };
+    const career = Engine.getCareer(state.careerKey);
+    for (const k of (career ? (career.career_skill_keys || []) : [])) add(k, `the ${career.name} career`);
+    for (const key of Engine.ownedSpecKeys(state)) {
+      if (key === specKey) continue;
+      const sp = Engine.getSpec(key);
+      for (const k of Engine.specBonusSkillKeys(sp, state)) add(k, sp.name);
+    }
+    for (const k of Engine.talentCareerSkillKeys(state)) add(k, 'a talent');
+    const gr = state.groupResource;
+    if (gr && gr.key === 'holocron') for (const k of (gr.skills || [])) add(k, 'the Jedi holocron');
+    const list = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1] : arr[0];
+    const dups = mine.filter(k => from[k]);
+    const why = k => `${skillName(k)} is also a career skill from ${list(from[k])}. A skill is only a career skill once, so this adds nothing more here.`;
+    return `<div class="tt-career${dups.length ? ' has-dup' : ''}">
+        <span class="tt-career-lbl">Career skills from ${esc(spec.name)}</span>
+        <span class="tt-career-list">${mine.map(k => from[k]
+          ? `<button type="button" class="tt-career-skill dup" data-tt-dup="${esc(why(k))}" aria-expanded="false" title="Doubled up: tap to see where else it comes from">${esc(skillName(k))}<i aria-hidden="true">&times;${from[k].length + 1}</i></button>`
+          : `<span class="tt-career-skill">${esc(skillName(k))}</span>`).join('')}${unset
+          ? `<span class="tt-career-skill unset">${esc(choice.type)} skill of your choice</span>` : ''}</span>
+        ${dups.length ? '<p class="tt-career-note" role="status" hidden></p>' : ''}
+      </div>`;
+  }
+  // A doubled-up chip opens its own line of explanation, and closes it again.
+  document.addEventListener('click', e => {
+    const chip = e.target.closest && e.target.closest('[data-tt-dup]');
+    if (!chip) return;
+    const box = chip.closest('.tt-career'), note = box && box.querySelector('.tt-career-note');
+    if (!note) return;
+    const open = chip.getAttribute('aria-expanded') !== 'true';
+    box.querySelectorAll('[data-tt-dup]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    chip.setAttribute('aria-expanded', String(open));
+    note.hidden = !open;
+    note.innerHTML = open ? `<strong>Doubled up:</strong> ${esc(chip.dataset.ttDup)}` : '';
+    Sound.play('toggle');
+  });
+
   // ── Signature abilities ──────────────────────────────────────────────────
   // Choosing one is permanent by the book (Enter the Unknown p.34), so it asks
   // first. A GM can let their table change its mind (Optional Rules, sigSwap);
@@ -7515,16 +7574,17 @@ const Wizard = (() => {
         })()}
         <div class="tt-editbar-out" id="tt-routing-out"></div>
       </div>` : ''}
+      ${specCareerSkillsHtml(spec, specKey)}
       <div class="talent-tree-wrap">
         <div class="tt-grid${editing ? ' tt-grid-editing' : ''}" id="talent-tree-grid">${cells}</div>
       </div>
-      <details class="tt-tools"${editing ? ' open' : ''}>
+      ${fxOn('treetools') || editing ? `<details class="tt-tools"${editing ? ' open' : ''}>
         <summary><span class="fold-lbl">Tree tools</span></summary>
         <p>If this tree's lines do not match your book, you can redraw which boxes link together.
           The fix applies to every character on this device.</p>
         <button class="btn btn-secondary btn-sm tt-edit-btn${editing ? ' active' : ''}" data-tt-edit="toggle"
           title="Draw which boxes this tree links together">${editing ? 'Stop editing' : 'Edit routing'}</button>
-      </details>
+      </details>` : ''}
       ${sigSection}
       ${dedSection}
       ${skillPickSection}
@@ -14564,7 +14624,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       redrawJournalPage();
       const map = StarMap.mounts.get('play');
       if (map && map.posOf(planet)) map.flyTo(...map.posOf(planet), Math.max(2.5, map.view.z));
-      setTimeout(() => droidSay('jump', 0.5), 900);
+      setTimeout(() => droidSayFirst(['jump-tip', 0.5], ['jump', 0.5]), 900);
     } else if (act === 'place-add') {
       if (!Array.isArray(state.places)) state.places = [];
       const val = k => String((Sheet.route.place || {})[k] || '');
@@ -14971,9 +15031,11 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // them under it, so they are saved for offline use with everything else).
   const DROID_IMG_V = (((document.querySelector('script[src*="app/wizard.js"]') || {}).src || '').split('v=')[1]) || '1';
   const DROIDS = {
-    r2: { name: 'R2 astromech', img: 'icons/droids/r2.svg', beeps: true, beat: 'Ships' },
-    t3: { name: 'T3 astromech', img: 'icons/droids/t3.svg', beeps: true, beat: 'Ships' },
-    r5: { name: 'R5 astromech', img: 'icons/droids/r5.svg', beeps: true, beat: 'Damage' },
+    r2: { name: 'R2-D2', img: 'icons/droids/r2.svg', beeps: true, beat: 'Ships' },
+    t3: { name: 'T3-M4', img: 'icons/droids/t3.svg', beeps: true, beat: 'Ships' },
+    r5: { name: 'R5-J2', img: 'icons/droids/r5.svg', beeps: true, beat: 'Damage' },
+    skippy: { name: 'Skippy the Jedi Droid', short: 'Skippy', img: 'icons/droids/skippy.svg', beeps: true, beat: 'The Force' },
+    bb8: { name: 'BB-8', img: 'icons/droids/bb8.svg', beeps: true, beat: 'Travel' },
     bb9e: { name: 'BB-9E', img: 'icons/droids/bb9e.svg', beeps: true, beat: 'Your file' },
     hk47: { name: 'HK-47', img: 'icons/droids/hk47.svg', beat: 'Combat' },
     k2: { name: 'K-2SO', img: 'icons/droids/k2.svg', beat: 'Skill checks' },
@@ -14981,8 +15043,8 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     c3px: { name: 'C-3PX', img: 'icons/droids/c3px.svg', beat: 'Initiative' },
     gonk: { name: 'GNK droid', img: 'icons/droids/gonk.svg', beeps: true, binary: true, beat: 'Gear' },
     pit: { name: 'Pit droids', img: 'icons/droids/pit.svg', beeps: true, beat: 'Crafting' },
-    b1: { name: 'B1 battle droid', img: 'icons/droids/b1.svg', beat: 'Comedy' },
-    b2: { name: 'B2 super battle droid', img: 'icons/droids/b2.svg', beat: 'Comedy' },
+    b1: { name: 'B1 battle droid', img: 'icons/droids/b1.svg', beat: 'Roger, roger' },
+    b2: { name: 'B2 super battle droid', img: 'icons/droids/b2.svg', beat: 'Deadpan' },
   };
   // Who is aboard: everyone, until the player sends some away.
   function droidCrew() {
@@ -15192,7 +15254,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // Rolls in the dice tray (app/dice.js) bring the right droid in with a tip.
   window.addEventListener('sw-roll', e => {
     const r = e.detail || {};
-    if (r.force) return;   // Force dice on their own: nothing to say
+    // Force dice on their own are Skippy's: what the results buy, and what
+    // the dark ones cost.
+    if (r.force) { setTimeout(() => droidSay((r.dk | 0) > (r.lt | 0) ? 'force-dark' : 'force-roll', 0.45), 2200); return; }
     let topic = null;
     if (r.ctx === 'craft') topic = r.s > 0 ? 'craft-win' : 'craft-fail';
     else if (r.ctx === 'init') topic = 'init';
@@ -15204,6 +15268,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       const lbl = (r.skill || '') + ' ' + (r.label || ''), crew = droidCrew(), mine = [];
       if (crew.includes('c3po') && /\b(Charm|Negotiation|Coercion|Leadership|Deception)\b/.test(lbl)) mine.push('social-check');
       if (crew.includes('c3px') && /\b(Stealth|Skulduggery|Deception)\b/.test(lbl)) mine.push('sneak');
+      if (crew.includes('bb8') && /\bAstrogation\b/.test(lbl)) mine.push('astro');
       if (mine.length && Math.random() < 0.5) {
         const mineTopic = mine[Math.floor(Math.random() * mine.length)];
         setTimeout(() => droidSay(mineTopic, 0.6), 2200);

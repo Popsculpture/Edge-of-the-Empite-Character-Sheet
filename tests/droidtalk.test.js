@@ -7,7 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Talk = require('../app/droidtalk.js');
 
-const ALL = ['r2', 't3', 'r5', 'bb9e', 'hk47', 'k2', 'c3po', 'c3px', 'gonk', 'pit', 'b1', 'b2'];
+const ALL = ['r2', 't3', 'r5', 'skippy', 'bb8', 'bb9e', 'hk47', 'k2', 'c3po', 'c3px', 'gonk', 'pit', 'b1', 'b2'];
 const OLD = ['r2', 't3', 'hk47', 'b1', 'b2'];
 const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
 
@@ -141,4 +141,24 @@ test('with tips switched off a specialist only jokes, and no more often', () => 
   assert.equal(joke.tip, false);
   assert.ok(!Talk.TIPS.hk47['attack-hit'].includes(joke.lines[0].line));
   assert.ok(Talk.pick('market', ['b1', 'b2'], seq(0), {}, off), 'the comedy is untouched');
+});
+
+test('Skippy takes the Force: Force dice rolls, dark results and the Force tab', () => {
+  for (const t of ['force-roll', 'force-dark', 'force-tip']) {
+    const p = Talk.pick(t, ALL, seq(0));
+    assert.equal(p.lines[0].who, 'skippy', t);
+    assert.equal(p.tip, true, t);
+    assert.equal(Talk.pick(t, OLD), null, `${t}: nobody else speaks for the Force`);
+  }
+  assert.ok(Talk.BEEPS.has('skippy'), 'he is an astromech: sound and translation');
+});
+
+test('BB-8 navigates: the Galaxy Map, Astrogation checks and jumps', () => {
+  for (const t of ['map-tip', 'astro', 'jump-tip']) {
+    const p = Talk.pick(t, ALL, seq(0));
+    assert.equal(p.lines[0].who, 'bb8', t);
+    assert.equal(p.tip, true, t);
+    assert.equal(Talk.pick(t, OLD), null, `${t}: nobody else navigates`);
+  }
+  assert.ok(Talk.BEEPS.has('bb8'));
 });

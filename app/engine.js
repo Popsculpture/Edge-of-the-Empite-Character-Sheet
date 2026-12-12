@@ -2397,7 +2397,7 @@ const Engine = (() => {
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
     careerSkillPickCount, careerSkillPickPool,
     creditBonusFor, activeMechanic, usesMorality, canAddMorality, moralityAlongside, setMoralityRule,
-    specBonusSkillKeys, specSkillChoice,
+    specBonusSkillKeys, specSkillChoice, talentCareerSkillKeys,
     ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent,
     treeTalentNames, isRankedTalent, talentAutoOwned, talentXpSpent, dedicationNodes,
     treeConnected, refundIsSafe, treeRoutingKnown, specConnections, setRouting, isConnArray,

@@ -3318,6 +3318,19 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 /* ── Specializations: tree sub-tabs and the buy picker ──────────────── */
 .tt-tabs { margin-bottom: 10px; }
 .tt-add-tab { border-style: dashed; }
+/* The skills a specialization makes career skills, over its tree. */
+.tt-career { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; padding: 7px 10px; border: 1px solid var(--border); background: var(--surface); font-size: 0.82rem; }
+.tt-career-lbl { font: 700 0.68rem/1.4 var(--font-display, inherit); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.tt-career-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.tt-career-skill { padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); white-space: nowrap; }
+.tt-career-skill.dup { border-color: var(--accent); color: var(--accent); background: none; font: inherit; cursor: pointer; }
+.tt-career-skill.dup[aria-expanded="true"] { background: var(--accent-bg); }
+.tt-career-skill.dup:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tt-career-note[hidden] { display: none; }
+.tt-career-skill.dup i { margin-left: 5px; font-style: normal; font-weight: 700; font-size: 0.9em; }
+.tt-career-skill.unset { border-style: dashed; color: var(--muted); }
+.tt-career-note { flex: 1 0 100%; margin: 2px 0 0; padding-top: 6px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.tt-career-note strong { color: var(--accent); }
 .tt-treebar {
   display: flex;
   align-items: center;
@@ -4980,9 +4993,9 @@ html[data-wipe="clock-back"]::view-transition-new(root) {
    blade that ignites when the switch is on and retracts when it is off. The
    kyber crystal's two colours are --kp (most of the blade) and --ks (the
    core); kp-black / ks-black on <html> mark a black crystal, and
-   data-blade-fx the effect. --saber-w is how long a hilt is drawn and --beam
-   the blade's thickness as a share of it. All are set by Sabers.apply(). */
-:root { --kp: var(--accent); --ks: #ffffff; --saber-w: 60px; --beam: 0.133333; --word: var(--kp); }
+   data-blade-fx the effect. --saber-w is how long a hilt is drawn, --beam
+   the blade's thickness as a share of it and --blade its length as a share of it. All are set by Sabers.apply(). */
+:root { --kp: var(--accent); --ks: #ffffff; --saber-w: 60px; --beam: 0.133333; --blade: 0.95; --word: var(--kp); }
 /* A black crystal has no light of its own, so the core colour stands in for
    it wherever the blade would light something up. */
 html.kp-black { --word: var(--ks); }
@@ -4992,7 +5005,7 @@ html.kp-black.ks-black { --word: #c8d0de; }
 @property --br { syntax: '<number>'; inherits: true; initial-value: 0; }
 .saber {
   --w: var(--saber-w);
-  --total: calc(var(--w) * 1.95);
+  --total: calc(var(--w) * (1 + var(--blade)));
   --thick: max(1.5px, calc(var(--w) * var(--beam)));
   flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 32px;
   background: none; border: 0; padding: 4px 6px 4px 2px; margin: 0; cursor: pointer;
@@ -5289,6 +5302,15 @@ html[data-blade-fx="radiance"] .saber[aria-checked="true"] .saber-blade .saber-b
 /* ── Settings > Lightsaber ────────────────────────────────────────────────
    Sabers.paneHtml() in sabers.js. */
 .sb-preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 0 10px; }
+/* Pinned, the preview stays under the Settings tabs while the tab scrolls. */
+.sb-preview.pinned { position: sticky; top: var(--set-top-h, 0px); z-index: 2; background: var(--surface); margin: 0 -24px; padding: 8px 24px 10px; border-bottom: 1px solid var(--border); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.6); }
+html.vp-mobile .sb-preview.pinned { margin: 0 -16px; padding: 8px 16px 10px; }
+.sb-preview-art { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.sb-pin { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); cursor: pointer; }
+.sb-pin .hud-ico { width: 14px; height: 14px; }
+.sb-pin:hover { color: var(--text); border-color: var(--muted); }
+.sb-pin.on { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.sb-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sb-crystals { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 14px; }
 /* Your kyber crystal: the picked pair, marbled in one shard, glowing with
    the blade's colour (the core's, for a black crystal). */

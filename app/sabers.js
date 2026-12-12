@@ -73,6 +73,7 @@ const Sabers = (() => {
   // Hilt length in pixels at each size.
   const SIZES = [['s', 'Small', 44], ['m', 'Medium', 60], ['l', 'Large', 84]];
   const BEAM = 0.133333, BEAM_MIN = 0.025, BEAM_MAX = 0.2;   // blade thickness, as a share of the hilt length
+  const LEN = 0.95, LEN_MIN = 0.4, LEN_MAX = 2;               // blade length, as a share of the hilt length
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const crystal = k => CRYSTALS.concat(SECRET_CRYSTALS).find(c => c[0] === k) || null;
@@ -89,6 +90,7 @@ const Sabers = (() => {
       fx: openFx(s).some(e => e[0] === sb.fx) ? sb.fx : 'steady',
       size: SIZES.some(z => z[0] === sb.size) ? sb.size : 'm',
       beam: sb.beam >= BEAM_MIN && sb.beam <= BEAM_MAX ? +sb.beam : BEAM,
+      len: sb.len >= LEN_MIN && sb.len <= LEN_MAX ? +sb.len : LEN,
       pattern: Number.isInteger(sb.pattern) && sb.pattern >= 0 && sb.pattern < PATTERNS.length ? sb.pattern : 0,
     };
   }
@@ -97,7 +99,7 @@ const Sabers = (() => {
     const l = look(s);
     s.crystal = l.p;
     s.crystal2 = l.s;
-    s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, pattern: l.pattern };
+    s.saber = { hilt: l.hilt, fx: l.fx, size: l.size, beam: l.beam, len: l.len, pattern: l.pattern };
     if (s.moralSaber !== undefined) s.moralSaber = trackPicks(s);
     if (s.saberUnlocks !== undefined) s.saberUnlocks = Object.fromEntries(sides(s).map(k => [k, true]));
     return s;
@@ -179,6 +181,7 @@ const Sabers = (() => {
     root.dataset.bladeFx = l.fx;
     st.setProperty('--saber-w', SIZES.find(z => z[0] === l.size)[2] + 'px');
     st.setProperty('--beam', String(l.beam));
+    st.setProperty('--blade', String(l.len));
     runFx(l.fx);
     // Switches drawn with another hilt take the character's.
     document.querySelectorAll('.saber[data-hilt]:not([data-hilt-own])').forEach(b => { if (b.dataset.hilt !== l.hilt) dress(b, hiltOf(l.hilt)); });
@@ -578,6 +581,14 @@ const Sabers = (() => {
     const px = Math.max(1.5, SIZES.find(z => z[0] === l.size)[2] * l.beam);
     return `${px.toFixed(1).replace(/\.0$/, '')} px${Math.abs(l.beam - BEAM) < 0.002 ? ' (default)' : ''}`;
   };
+  const lenPx = l => `${Math.round(SIZES.find(z => z[0] === l.size)[2] * l.len)} px${Math.abs(l.len - LEN) < 0.01 ? ' (default)' : ''}`;
+  // The preview can be pinned: it then stays in view under the Settings tabs
+  // while the rest of the tab scrolls, so every change shows as it is made.
+  // Pinned unless the player unpins it; kept on this device.
+  const PIN_KEY = 'sw_sb_pin';
+  const pinned = () => { try { return localStorage.getItem(PIN_KEY) !== 'off'; } catch (e) { return true; } };
+  const pinIcon = on => (typeof Sheet !== 'undefined' && Sheet.HUD_ICONS ? Sheet.HUD_ICONS[on ? 'pin' : 'unpin'] : '') || (on ? 'Pinned' : 'Pin');
+  const pinTitle = on => on ? 'Pinned: the preview stays in view while you scroll. Tap to unpin' : 'Pin the preview so it stays in view while you scroll';
   function paneHtml(state, track = null) {
     const l = look(state);
     const seg = (attr, rows, cur) => `<div class="view-toggle sb-seg">${rows.map(([k, name]) =>
@@ -590,9 +601,10 @@ const Sabers = (() => {
     }).join('');
     return `
           ${trackSection(state, track)}
-          <div class="sb-preview">
+          <div class="sb-preview${pinned() ? ' pinned' : ''}">
             <div class="fx-row-text"><span class="fx-row-name" id="sb-hilt-name">${esc(hiltOf(l.hilt).name)}</span><span class="fx-row-note">Every on/off switch in the app is this lightsaber. Tap it to try it.</span></div>
-            ${switchHtml(state, { on: true, label: 'Preview', attrs: 'data-sb-preview', cls: 'saber-keep' })}
+            <span class="sb-preview-art">${switchHtml(state, { on: true, label: 'Preview', attrs: 'data-sb-preview', cls: 'saber-keep' })}
+              <button type="button" class="sb-pin${pinned() ? ' on' : ''}" data-sb-pin aria-pressed="${pinned()}" aria-label="Pin the preview" title="${pinTitle(pinned())}">${pinIcon(pinned())}</button></span>
           </div>
           <div class="settings-section-label">Kyber crystal</div>
           <div class="sb-mine">
@@ -611,6 +623,8 @@ const Sabers = (() => {
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Size</span><span class="fx-row-note">How long the switches are drawn</span></div>${seg('size', SIZES, l.size)}</div>
           <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Blade width</span><span class="fx-row-note" id="sb-beam-out">${beamPx(l)}</span></div>
             <input type="range" class="sb-beam" id="sb-beam" min="${BEAM_MIN}" max="${BEAM_MAX}" step="0.0083333" value="${l.beam}" aria-label="Blade width"></div>
+          <div class="fx-row"><div class="fx-row-text"><span class="fx-row-name">Blade length</span><span class="fx-row-note" id="sb-len-out">${lenPx(l)}</span></div>
+            <input type="range" class="sb-beam" id="sb-len" min="${LEN_MIN}" max="${LEN_MAX}" step="0.05" value="${l.len}" aria-label="Blade length"></div>
           <div class="settings-section-label">Hilt</div>
           ${hilts}`;
   }
@@ -620,6 +634,18 @@ const Sabers = (() => {
     const t = e.target;
     const tracked = trackClick(t, state, save);
     if (tracked) return tracked;
+    const pin = t.closest('[data-sb-pin]');
+    if (pin) {
+      const on = !pinned();
+      try { localStorage.setItem(PIN_KEY, on ? 'on' : 'off'); } catch (e) { /* not kept: still pins for now */ }
+      pin.classList.toggle('on', on);
+      pin.setAttribute('aria-pressed', String(on));
+      pin.title = pinTitle(on);
+      pin.innerHTML = pinIcon(on);
+      const row = pin.closest('.sb-preview');
+      if (row) row.classList.toggle('pinned', on);
+      return 'pin';
+    }
     const pv = t.closest('[data-sb-preview]');
     if (pv) { setOn(pv, pv.getAttribute('aria-checked') !== 'true'); return 'preview'; }
     const p = t.closest('[data-sb-p]'), s = t.closest('[data-sb-s]');
@@ -646,9 +672,10 @@ const Sabers = (() => {
     return hilt ? 'hilt' : (p || s) ? 'crystal' : 'blade';
   }
   function onInput(e, state, save) {
-    if (e.target.id !== 'sb-beam') return false;
+    if (e.target.id !== 'sb-beam' && e.target.id !== 'sb-len') return false;
     normalise(state);
-    state.saber.beam = +e.target.value;
+    if (e.target.id === 'sb-len') state.saber.len = +e.target.value;
+    else state.saber.beam = +e.target.value;
     normalise(state);
     save();
     sync(e.target.closest('[data-set-pane]') || document, state);
@@ -667,6 +694,7 @@ const Sabers = (() => {
     if (q('sb-crystal-note')) q('sb-crystal-note').innerHTML = crystalNote(l);
     if (q('sb-fx-note')) q('sb-fx-note').textContent = fxOf(l.fx)[2];
     if (q('sb-beam-out')) q('sb-beam-out').textContent = beamPx(l);
+    if (q('sb-len-out')) q('sb-len-out').textContent = lenPx(l);
     if (q('sb-hilt-name')) q('sb-hilt-name').textContent = hiltOf(l.hilt).name;
   }
   // A short line naming the crystal pair (lightsaber weapon cards).

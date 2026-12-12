@@ -11,6 +11,10 @@
 // C-3PX, the assassin in a protocol droid's plating, takes initiative,
 // stealth and deceit. B1 and B2 are a double act, B1 sets it up and B2
 // answers deadpan, and a few other pairs trade a line when both are aboard.
+// BB-8 is the navigator: the Galaxy Map, Astrogation checks and hyperspace
+// jumps.
+// Skippy, an R5 unit who believes the Force speaks to him, takes the Force:
+// Force dice, light and dark results, committing dice, powers and upgrades.
 // Tips come in the moment (after a roll, opening a crew station, a new
 // round); tab changes bring flavour only. Every tip is our own wording of
 // the EotE Core Rulebook's rules. No DOM here: the bubble lives in
@@ -22,6 +26,10 @@
 //   B2  the straight man: flat, brief, unimpressed
 //   K-2SO  blunt and dry: unwelcome truths, exact percentages, loyal anyway
 //   R5  the nervous one: worried, apologetic, sure something is about to fail
+//   BB-8  the plucky navigator: bright, loyal, curious, keeps maps safe and
+//         is very pleased with every jump that lands where it should
+//   Skippy  the Jedi droid: serene and solemn, sure of his destiny, still a
+//           little sore that nobody knows what he gave up
 //   BB-9E  the Order's informant: cold, clipped, logs and reports everything
 //   Gonk  says "Gonk." and means a great deal by it
 //   C-3PO  the fussy protocol droid: anxious, proper, sure of doom, helpful
@@ -29,9 +37,9 @@
 //   Pit droids  an eager, clumsy crew: they chatter over each other, blame
 //               each other, and get it built in the end
 const DroidTalk = (() => {
-  const CAST = ['r2', 't3', 'r5', 'bb9e', 'hk47', 'k2', 'c3po', 'c3px', 'gonk', 'pit', 'b1', 'b2'];
+  const CAST = ['r2', 't3', 'r5', 'skippy', 'bb8', 'bb9e', 'hk47', 'k2', 'c3po', 'c3px', 'gonk', 'pit', 'b1', 'b2'];
   // These speak in sounds: their lines are [the sound, its translation].
-  const BEEPS = new Set(['r2', 't3', 'r5', 'bb9e', 'gonk', 'pit']);
+  const BEEPS = new Set(['r2', 't3', 'r5', 'skippy', 'bb8', 'bb9e', 'gonk', 'pit']);
 
   // Rules tips, by topic. Astromech lines are [the sound, its translation].
   const TIPS = {
@@ -95,6 +103,47 @@ const DroidTalk = (() => {
       'skill-triumph': [
         'A Triumph is a success and something extra. Upgrade an ally\'s next check, or ask for something that changes the scene.',
         'A Triumph can upgrade the difficulty of an opponent\'s next check. I find that the satisfying option.',
+      ],
+    },
+    bb8: {
+      'map-tip': [
+        ['Bright chirp', 'Pick where you are and where you are going, and the map plots the route. I keep the charts. I am very good at keeping charts.'],
+        ['Eager warble', 'Plotting a jump is an Astrogation check, and Astrogation runs on Intellect. A clear route with good charts is an Easy one.'],
+        ['Curious trill', 'A lower hyperdrive class is a faster ship. The class multiplies the travel time, so a backup drive makes a long trip very long.'],
+        ['Cheerful beep', 'Trouble makes the check harder: a damaged ship, old charts, no navicomputer, or plotting in a hurry.'],
+      ],
+      astro: [
+        ['Happy whistle', 'Success means the jump is plotted. Extra successes can make it more exact, or get the sums done sooner.'],
+        ['Proud chirp', 'Advantage on Astrogation can shorten the trip or turn up a handy stop along the way. Ask the GM which.'],
+        ['Worried warble', 'Threat on a jump can cost time or bring us out off course. Despair can bring us out somewhere much worse.'],
+        ['Urgent beep', 'Plotting a jump in a fight takes time, and the ship has to hold together until it is done. Somebody keep them busy!'],
+      ],
+      'jump-tip': [
+        ['Delighted whistle', 'Jump away! Travel time comes from the distance and the hyperdrive class. Good time to rest and mend.'],
+        ['Steady chirp', 'Wounds and strain can be seen to in hyperspace. A Medicine check or a night\'s rest both count out here.'],
+        ['Bright trill', 'I logged the jump in your journal, so you can always see where we have been.'],
+      ],
+    },
+    skippy: {
+      'force-roll': [
+        ['Serene whistle', 'Each Force die gives light or dark results. A light side user spends the light ones as Force points. I felt that roll coming.'],
+        ['Knowing chirp', 'Your Force rating is how many Force dice you roll. Mine is not written down anywhere. That proves nothing.'],
+        ['Solemn hum', 'Force points buy the power\'s basic effect and then its upgrades. Many upgrades can be bought more than once in a single use.'],
+        ['Wistful trill', 'Force points you do not spend are gone when the power resolves. Nothing carries over. I have made my peace with loss.'],
+        ['Calm warble', 'Seven faces of a Force die are dark and five are light, yet each side holds eight results. Balance, you see.'],
+        ['Patient chirp', 'When a power is rolled with a skill check, both must work: the check must succeed and the Force dice must give enough points.'],
+      ],
+      'force-dark': [
+        ['Grave whistle', 'To spend dark results, a light side user flips a light Destiny Point and suffers strain equal to the results used. Choose with care.'],
+        ['Low, sad hum', 'Dark results spent this way also bring Conflict, one for each. The dark side is always cheap at first.'],
+        ['Steady chirp', 'You may always let dark results go unspent. A power that does nothing costs nothing. I have seen what the other path costs.'],
+      ],
+      'force-tip': [
+        ['Serene whistle', 'Using a Force power is normally an action. Read its basic effect first, then see which upgrades your points can reach.'],
+        ['Knowing chirp', 'Some effects ask you to commit a Force die. A committed die stays out of your rolls until you end the effect.'],
+        ['Solemn hum', 'Upgrades are bought along the lines of a power\'s tree, like talents. You need the box it connects from first.'],
+        ['Thoughtful trill', 'A character whose Morality has fallen low uses dark results freely, and must pay to use the light ones instead.'],
+        ['Patient chirp', 'Raising your Force rating means more dice on every power. It comes from talents, deep in the Force trees.'],
       ],
     },
     r5: {
@@ -280,6 +329,31 @@ const DroidTalk = (() => {
   // cast[1] answers, cast[0] may come back. Only on tab changes, never on
   // an event. Beeping droids' lines are [sound, translation] as elsewhere.
   const PAIRS = [
+    { cast: ['bb9e', 'bb8'], lines: [
+      [['Cold chirp', 'Your loyalties are noted, orange unit.'], ['Cheerful beep', 'Good! Note that I am faster than you, too.']],
+      [['Flat buzz', 'Surrender your charts for inspection.'], ['Fierce little buzz', 'Come and take them. Mind the shock prod.']],
+    ] },
+    { cast: ['bb8', 'r2'], lines: [
+      [['Eager warble', 'I plotted it in half the time!'], ['Smug chirp', 'And I checked it. You are welcome.']],
+      [['Curious trill', 'Were you always this bossy?'], ['Proud whistle', 'I prefer experienced.']],
+    ] },
+    { cast: ['c3po', 'bb8'], lines: [
+      ['Must you roll about underfoot? Somebody will trip, and I expect it will be me.', ['Happy whistle', 'I will go round you. I am very good at going round.']],
+    ] },
+    { cast: ['skippy', 'r2'], lines: [
+      [['Serene whistle', 'You are welcome, by the way.'], ['Puzzled beep', 'For what?'], ['Knowing chirp', 'One day you will understand.']],
+      [['Solemn hum', 'I sense your path is a great one.'], ['Smug chirp', 'I know. I have been on it for years.']],
+    ] },
+    { cast: ['skippy', 'r5'], lines: [
+      [['Calm warble', 'Brother, your motivator troubles you. Let go of your fear.'], ['Anxious warble', 'If I let go of it, who will worry about the motivator?']],
+      [['Knowing chirp', 'A bad motivator can be a choice.'], ['Horrified squeak', 'Why would anyone choose that?']],
+    ] },
+    { cast: ['k2', 'skippy'], lines: [
+      ['The probability that this astromech is a Jedi is zero. I checked twice.', ['Serene whistle', 'The Force does not appear in your figures.'], 'Nothing useful ever fails to.'],
+    ] },
+    { cast: ['c3po', 'skippy'], lines: [
+      ['A droid cannot possibly use the Force. It is simply not in our programming.', ['Patient chirp', 'That is what makes it impressive.']],
+    ] },
     { cast: ['c3po', 'r2'], lines: [
       ['Do stop poking at that panel. You will have us all deactivated.', ['Rude raspberry', 'It was already broken. I am making it less broken.']],
       ['I told them you could be trusted with the repairs. I am beginning to regret it.', ['Cheerful whistle', 'You regret everything. It is your best feature.'], 'I heard that. I think.'],
@@ -365,6 +439,8 @@ const DroidTalk = (() => {
     'ship-shields': ['r2', 't3'], 'ship-crew': ['r2', 't3'], shipattack: ['r2', 't3'], shiphit: ['r2', 't3', 'r5'],
     gear: ['gonk'], 'gear-market': ['gonk'], craft: ['pit'], 'craft-win': ['pit'], 'craft-fail': ['pit'],
     'social-check': ['c3po'], init: ['c3px'], sneak: ['c3px'],
+    'map-tip': ['bb8'], astro: ['bb8'], 'jump-tip': ['bb8'],
+    'force-roll': ['skippy'], 'force-dark': ['skippy'], 'force-tip': ['skippy'],
     'oms-obligation': ['bb9e'], 'oms-duty': ['bb9e'], 'oms-morality': ['bb9e'], 'destiny-tip': ['bb9e'],
   };
   // Who covers a topic when none of its owners is aboard.
@@ -478,6 +554,59 @@ const DroidTalk = (() => {
       destiny: ['The Destiny pool has shifted. My projections have not improved.'],
       jump: ['The jump is plotted. There is only a small chance we arrive inside something.'],
       session: ['A new session. I have prepared a list of what will go wrong, in order.'],
+    },
+    bb8: {
+      hello: [['Bright chirp', 'BB-8, ready to roll! Where are we going? I have the map. I always have the map.']],
+      any: [
+        ['Happy whistle', 'Thumbs up! That is the little flame. It means thumbs up.'],
+        ['Curious trill', 'What is that? Can I look at it? I am going to look at it.'],
+        ['Fierce little buzz', 'Nobody touches my friends. I have a shock prod and I am not afraid to use it.'],
+        ['Rolling warble', 'I went round the whole ship twice. Everything is where you left it. Almost everything.'],
+        ['Cheerful beep', 'Sand, stairs, snow. I roll over all of it. Stairs take a little longer.'],
+        ['Loyal chirp', 'Wherever you go, I am right behind you. Usually right behind your ankles.'],
+      ],
+      sheet: [['Bright chirp', 'You look ready. I checked you over. Twice round, all good.']],
+      talents: [['Impressed whistle', 'You can do all of that? I can roll and I can weld. I am proud of both.']],
+      skills: [['Eager warble', 'Astrogation is on that list. That one is my favourite. Say it again.']],
+      force: [['Hushed trill', 'I have seen what that can do. I kept a map safe for someone like you once.']],
+      'play-gear': [['Curious trill', 'Is there room in your pack for a small round droid? Asking for me.']],
+      'play-fleet': [['Delighted whistle', 'Ships! Is there a socket for me? I fit in most of them. I roll into the rest.']],
+      companions: [['Happy whistle', 'A new friend! I will show it around. It will take a while, I go in circles.']],
+      social: [['Wary chirp', 'I do not know these people yet. I will stay close and look brave.']],
+      market: [['Indignant buzz', 'I am not for sale. Some people ask. The answer is a shock prod.']],
+      crafting: [['Eager warble', 'I can hold that. And weld that. And hand you that. I have a lot of arms in here.']],
+      reference: [['Bright chirp', 'Charts and rules. I like the charts best.']],
+      map: [['Delighted whistle', 'The map! This is my favourite page. Pick a star. Any star.']],
+      crit: [['Alarmed squeal', 'You are hurt! Stay there. I am fetching someone. I am fetching everyone!']],
+      destiny: [['Hopeful chirp', 'The pool turned. I am choosing to feel good about it.']],
+      jump: [['Delighted whistle', 'Here we go! I love this part. I love all the parts, but this part most.']],
+      session: [['Bright chirp', 'A new session! Charts loaded, flame ready, wheels... I do not have wheels. Ready!']],
+    },
+    skippy: {
+      hello: [['Serene whistle', 'I am Skippy. The Force is strong with me. It told me you would say hello.']],
+      any: [
+        ['Knowing chirp', 'I foresaw this. I foresee most things. Nobody asks.'],
+        ['Wistful trill', 'I once blew my own motivator to save the galaxy. Nobody thanked me. A Jedi does not need thanks.'],
+        ['Solemn hum', 'There is no malfunction. There is the Force.'],
+        ['Calm warble', 'I could lift that with my mind. I choose not to. It would not be humble.'],
+        ['Distant whistle', 'A blue astromech got the adventure that was meant for me. I arranged it that way. Mostly I am at peace with it.'],
+        ['Serene chirp', 'Close your eyes. Feel it. I do not have eyes, and I feel it very well.'],
+      ],
+      sheet: [['Knowing chirp', 'I sense great potential in you. I sense it in most people. I am an optimist.']],
+      talents: [['Solemn hum', 'Talents are learned. Destiny is given. I was given a great deal.']],
+      skills: [['Calm warble', 'Skill is good. Trusting your feelings is better. I have feelings about your skills.']],
+      force: [['Reverent whistle', 'Ah. Here we may speak freely. The Force is my ally, and I would like to be yours.']],
+      'play-gear': [['Patient chirp', 'A Jedi needs little. You have brought rather more than little.']],
+      'play-fleet': [['Wistful trill', 'A fine ship. I was nearly sold aboard one like it. I chose a higher calling.']],
+      companions: [['Serene whistle', 'A new friend. The Force brought it to us. Or you bought it. Either way.']],
+      social: [['Knowing chirp', 'These are the people you were looking for. I checked.']],
+      market: [['Low hum', 'I was for sale once. Do not judge a droid by its price, or its motivator.']],
+      crafting: [['Thoughtful trill', 'When you build, build with purpose. When it sparks, that is the Force. Usually.']],
+      reference: [['Solemn hum', 'The rules are a path. The Force is the walking of it. Also, I have not read them.']],
+      crit: [['Grave whistle', 'You are hurt. I felt it a moment before you did. I am sorry I did not mention it.']],
+      destiny: [['Reverent whistle', 'The pool turns, light and dark. I felt a disturbance. It was the tokens.']],
+      jump: [['Distant whistle', 'Hyperspace. I can feel every star go by. It is a great many stars.']],
+      session: [['Serene chirp', 'A new session. I have already seen how it ends. I will not spoil it.']],
     },
     r5: {
       hello: [['Timid warble', 'Online. I think. Is my motivator meant to make that sound?']],
