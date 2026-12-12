@@ -2252,14 +2252,14 @@ const Wizard = (() => {
       name: 'Edge of the Empire',
       desc: 'Scoundrels, bounty hunters, and smugglers surviving on the galactic fringe.',
       color: 'eote',
-      careers: ['Ace','Bounty Hunter','Colonist','Explorer','Hired Gun','Smuggler','Technician'],
+      careers: ['Bounty Hunter','Colonist','Explorer','Hired Gun','Smuggler','Technician'],
       mechanic: 'Obligation',
     },
     aor: {
       name: 'Age of Rebellion',
       desc: 'Rebel soldiers and spies fighting the tyranny of the Galactic Empire.',
       color: 'aor',
-      careers: ['Commander','Diplomat','Engineer','Soldier','Spy'],
+      careers: ['Ace','Commander','Diplomat','Engineer','Soldier','Spy'],
       mechanic: 'Duty',
     },
     fad: {

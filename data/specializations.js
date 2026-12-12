@@ -1328,7 +1328,7 @@ window.SW.specializations = [
       "Ace"
     ],
     "games": [
-      "eote"
+      "aor"
     ],
     "bonus_career_skills": [
       "Athletics",
@@ -4178,8 +4178,7 @@ window.SW.specializations = [
       "Ace"
     ],
     "games": [
-      "aor",
-      "eote"
+      "aor"
     ],
     "bonus_career_skills": [
       "Discipline",
@@ -4621,7 +4620,7 @@ window.SW.specializations = [
       "Ace"
     ],
     "games": [
-      "eote"
+      "aor"
     ],
     "bonus_career_skills": [
       "Cool",
@@ -8266,7 +8265,7 @@ window.SW.specializations = [
       "Ace"
     ],
     "games": [
-      "eote"
+      "aor"
     ],
     "bonus_career_skills": [
       "Gunnery",

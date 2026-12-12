@@ -3,7 +3,7 @@ window.SW.careers = [
   {
     "key": "THEACE",
     "name": "Ace",
-    "game": "eote",
+    "game": "aor",
     "career_skill_keys": [
       "ASTRO",
       "COOL",
