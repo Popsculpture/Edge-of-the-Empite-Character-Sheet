@@ -41,7 +41,7 @@ const CampRules = (() => {
     { key: 'knights', name: 'Seasoned heroes', source: 'Force and Destiny Core Rulebook, p. 321',
       about: 'New characters start with 150 extra XP, for a campaign that begins with experienced characters.' },
     { key: 'sigSwap', house: true, name: 'Change signature abilities', source: 'House rule. Enter the Unknown, p. 34, makes the choice permanent',
-      about: 'A character can unlearn a signature ability after spending XP on it, get that XP back, and choose again. Without this, a choice can only be taken back before any XP is spent on it.' },
+      about: 'A character can unlearn a signature ability after spending XP on it, get that XP back, and choose again. Without this, a choice can only be taken back before any XP is spent on it, and XP spent on a signature ability cannot be refunded.' },
   ];
   // What is stored: every feature as true or false, and the keys of the
   // rules that are on, in the catalogue's order.

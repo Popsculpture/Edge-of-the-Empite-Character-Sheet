@@ -6311,6 +6311,9 @@ const Wizard = (() => {
     return xp;
   }
   function sigCanUnlearn(sigKey) { return sigCanChange() || !sigSpentOn(sigKey); }
+  // Where a choice is permanent, so is the XP spent on it: no refunds, or a
+  // player could refund everything and then unlearn. Buying asks first.
+  const SIG_LOCK_NOTE = 'This is permanent in your campaign: the XP cannot be refunded.';
   function attachSignature(sigKey, specKey) {
     if (!Engine.sigCanAttach(state, sigKey, specKey)) return;
     const sig = Engine.getSignature(sigKey), sp = Engine.getSpec(specKey);
@@ -6341,13 +6344,17 @@ const Wizard = (() => {
     const sig = Engine.getSignature(sigKey), rec = Engine.sigState(state, sigKey);
     if (!sig || !rec || rec.base) return;
     if ((sig.baseXp || 0) > Engine.derive(state).xp_remaining) return;
-    rec.base = true;
-    if (getPlayMode() === 'play') postLedger('xp', 'Signature ability: ' + sig.name, -(sig.baseXp || 0));
-    saveState(); renderTalents(); renderHeaderXp();
+    const buy = () => {
+      rec.base = true;
+      if (getPlayMode() === 'play') postLedger('xp', 'Signature ability: ' + sig.name, -(sig.baseXp || 0));
+      saveState(); renderTalents(); renderHeaderXp();
+    };
+    if (sigCanChange()) buy();
+    else askConfirm(`Buy the basic form of ${sig.name} for ${sig.baseXp || 0} XP?\n\n${SIG_LOCK_NOTE} After this, ${sig.name} can no longer be unlearned.`, buy);
   }
   function sellSignatureBase(sigKey) {
     const rec = Engine.sigState(state, sigKey);
-    if (!rec || !rec.base) return;
+    if (!rec || !rec.base || !sigCanChange()) return;
     if ((rec.upgrades || []).some(Boolean)) return;   // upgrades hang off the basic form
     rec.base = false;
     saveState(); renderTalents(); renderHeaderXp();
@@ -6355,17 +6362,23 @@ const Wizard = (() => {
   function toggleSignatureUpgrade(sigKey, i) {
     const sig = Engine.getSignature(sigKey), rec = Engine.sigState(state, sigKey);
     if (!sig || !rec) return;
+    const done = () => { saveState(); renderTalents(); renderHeaderXp(); };
     if (Engine.sigUpgradeOwned(state, sigKey, i)) {
-      if (!Engine.sigRefundSafe(state, sigKey, i)) return;
+      if (!sigCanChange() || !Engine.sigRefundSafe(state, sigKey, i)) return;
       rec.upgrades[i] = false;
+      done();
     } else {
       if (!Engine.sigCanBuyUpgrade(state, sigKey, i)) return;
       const cost = (sig.upgrades[i] || {}).xp || 0;
       if (cost > Engine.derive(state).xp_remaining) return;
-      rec.upgrades[i] = true;
-      if (getPlayMode() === 'play') postLedger('xp', sig.name + ': ' + sig.upgrades[i].name, -cost);
+      const buy = () => {
+        rec.upgrades[i] = true;
+        if (getPlayMode() === 'play') postLedger('xp', sig.name + ': ' + sig.upgrades[i].name, -cost);
+        done();
+      };
+      if (sigCanChange()) buy();
+      else askConfirm(`Buy ${sig.upgrades[i].name} for ${cost} XP?\n\n${SIG_LOCK_NOTE}`, buy);
     }
-    saveState(); renderTalents(); renderHeaderXp();
   }
 
   // The phone's details sheet for a signature ability: its basic form (i = -1)
@@ -6392,8 +6405,9 @@ const Wizard = (() => {
     if (i < 0) {
       title = 'Basic form'; cost = sig.baseXp || 0; text = sig.baseText;
       if (baseOwned) {
-        note = anyUp ? 'Owned. To refund it, refund its upgrades first.' : `Owned. Refunding it gives back ${cost} XP.`;
-        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: anyUp, act: () => sellSignatureBase(key) };
+        const lock = !sigCanChange();
+        note = lock ? 'Owned. ' + SIG_LOCK_NOTE : anyUp ? 'Owned. To refund it, refund its upgrades first.' : `Owned. Refunding it gives back ${cost} XP.`;
+        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: anyUp || lock, act: () => sellSignatureBase(key) };
       } else {
         if (cost > bal) { note = `You have ${bal} XP, which is ${cost - bal} short.`; noteCls = 'warn'; }
         else note = `You have ${bal} XP. Buying this leaves ${bal - cost}.`;
@@ -6405,9 +6419,9 @@ const Wizard = (() => {
       const has = Engine.sigUpgradeOwned(state, key, i);
       const can = Engine.sigCanBuyUpgrade(state, key, i);
       if (has) {
-        const safe = Engine.sigRefundSafe(state, key, i);
-        note = safe ? `Owned. Refunding it gives back ${cost} XP.` : 'Owned. It cannot be refunded yet, because another upgrade you own is only reached through it.';
-        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: !safe, act: () => toggleSignatureUpgrade(key, i) };
+        const lock = !sigCanChange(), safe = Engine.sigRefundSafe(state, key, i);
+        note = lock ? 'Owned. ' + SIG_LOCK_NOTE : safe ? `Owned. Refunding it gives back ${cost} XP.` : 'Owned. It cannot be refunded yet, because another upgrade you own is only reached through it.';
+        act = { label: `Refund &middot; +${cost} XP`, grow: true, disabled: !safe || lock, act: () => toggleSignatureUpgrade(key, i) };
       } else {
         if (!baseOwned) { note = 'Buy the basic form first.'; noteCls = 'locked'; }
         else if (!can) {
@@ -7273,8 +7287,8 @@ const Wizard = (() => {
         <p class="ded-choices-note">${baseOwned
           ? 'An upgrade can be bought once it connects to the basic form or to one you already own.'
           : 'Buy the basic form first; the upgrades hang off it.'}${sigCanChange() ? ''
-          : sigSpentOn(attached) ? ' With XP spent on it, this choice is permanent by the book. Your GM can allow changes under Campaign, Optional Rules.'
-          : ' You can unlearn it until you spend XP on it; after that the choice is permanent by the book.'}</p>
+          : sigSpentOn(attached) ? ' With XP spent on it, this choice is permanent by the book and the XP cannot be refunded. Your GM can allow changes under Campaign, Optional Rules.'
+          : ' You can unlearn it until you spend XP on it; after that the choice is permanent by the book, with no refunds.'}</p>
       </div>`;
     })();
 
