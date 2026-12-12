@@ -6296,18 +6296,28 @@ const Wizard = (() => {
   // Choosing one is permanent by the book (Enter the Unknown p.34), so it asks
   // first. A GM can let their table change its mind (Optional Rules, sigSwap);
   // a character in no campaign has no GM to ask, so that is the player's call.
+  // Choosing costs nothing, so anyone may take a choice back while no XP is
+  // spent on it (sigCanUnlearn); the rule above covers it after that.
   function sigCanChange() {
     if (!state.campaign) return true;
     const r = campRules();
     return !!r && r.rules.includes('sigSwap');
   }
+  function sigSpentOn(sigKey) {
+    const sig = Engine.getSignature(sigKey), rec = Engine.sigState(state, sigKey);
+    if (!sig || !rec) return 0;
+    let xp = rec.base ? (sig.baseXp || 0) : 0;
+    (sig.upgrades || []).forEach((u, i) => { if (Engine.sigUpgradeOwned(state, sigKey, i)) xp += u.xp || 0; });
+    return xp;
+  }
+  function sigCanUnlearn(sigKey) { return sigCanChange() || !sigSpentOn(sigKey); }
   function attachSignature(sigKey, specKey) {
     if (!Engine.sigCanAttach(state, sigKey, specKey)) return;
     const sig = Engine.getSignature(sigKey), sp = Engine.getSpec(specKey);
     askConfirm(`Choose ${sig.name} for the ${sp ? sp.name : specKey} tree?\n\n`
       + `Choosing it costs nothing. You then buy its basic form for ${sig.baseXp} XP, and its upgrades after that.\n\n`
-      + (sigCanChange() ? 'You can change it later.'
-        : 'This is permanent. It cannot be moved to another tree later, and this tree can take no other signature ability.'), () => {
+      + (sigCanChange() ? 'You can unlearn it later.'
+        : 'You can unlearn it until you spend XP on it. After that it is permanent: it cannot be moved to another tree, and this tree can take no other signature ability.'), () => {
       state.signatureAbilities[sigKey] = { specKey, base: false, upgrades: new Array(8).fill(false) };
       saveState(); renderTalents(); renderHeaderXp();
     });
@@ -6315,15 +6325,15 @@ const Wizard = (() => {
   // Back to choosing: the ability leaves its tree and all XP spent on it returns.
   function changeSignature(sigKey) {
     const sig = Engine.getSignature(sigKey), rec = Engine.sigState(state, sigKey);
-    if (!sig || !rec || !sigCanChange()) return;
+    if (!sig || !rec || !sigCanUnlearn(sigKey)) return;
     const bags = Object.assign({}, state.signatureAbilities);
     delete bags[sigKey];
     const back = Engine.sigXpSpent(state) - Engine.sigXpSpent(Object.assign({}, state, { signatureAbilities: bags }));
-    askConfirm(`Give up ${sig.name} and choose again?`
+    askConfirm(`Unlearn ${sig.name}?\n\nIt leaves this tree completely, and you can choose a signature ability again.`
       + (back ? `\n\nThe ${back} XP spent on it comes back.` : '')
-      + (state.campaign ? '' : '\n\nBy the book this choice is permanent, so check with your GM if you have one.'), () => {
+      + (state.campaign || !back ? '' : '\n\nBy the book this choice is permanent, so check with your GM if you have one.'), () => {
       delete state.signatureAbilities[sigKey];
-      if (back && getPlayMode() === 'play') postLedger('xp', 'Gave up signature ability: ' + sig.name, back);
+      if (back && getPlayMode() === 'play') postLedger('xp', 'Unlearned signature ability: ' + sig.name, back);
       saveState(); renderTalents(); renderHeaderXp();
     });
   }
@@ -7225,7 +7235,7 @@ const Wizard = (() => {
           <div class="sig-head"><strong>Signature ability</strong>
             <span class="pf-tag">${esc((Engine.getCareer(state.careerKey) || {}).name || '')}</span></div>
           <p class="ded-choices-note">Choose one for the bottom of this tree once you own the bottom-row
-          talents it attaches through. A tree takes only one${sigCanChange() ? '' : ', and the choice is permanent'}.</p>
+          talents it attaches through. A tree takes only one${sigCanChange() ? '' : ', and the choice is permanent once you spend XP on it'}.</p>
           ${rows}
         </div>`;
         return;
@@ -7250,7 +7260,7 @@ const Wizard = (() => {
         <div class="sig-head"><strong>${esc(sig.name)}</strong>
           <span class="pf-tag">signature ability</span>
           <span class="pf-tag">${esc(sig.source)}</span>
-          ${sigCanChange() ? `<button type="button" class="btn btn-secondary btn-sm sig-change" data-sig-change="${esc(attached)}">Change</button>` : ''}</div>
+          ${sigCanUnlearn(attached) ? `<button type="button" class="btn btn-secondary btn-sm sig-change" data-sig-change="${esc(attached)}">Unlearn</button>` : ''}</div>
         <div class="sig-base ${baseOwned ? 'owned' : 'open'}" data-sig-base="${esc(attached)}">
           <div class="sig-up-name">Basic form <span class="sig-up-xp">${sig.baseXp} XP</span>
             ${baseOwned ? '<span class="tt-check">&#10003;</span>' : ''}</div>
@@ -7263,7 +7273,8 @@ const Wizard = (() => {
         <p class="ded-choices-note">${baseOwned
           ? 'An upgrade can be bought once it connects to the basic form or to one you already own.'
           : 'Buy the basic form first; the upgrades hang off it.'}${sigCanChange() ? ''
-          : ' This choice is permanent by the book. Your GM can allow changes under Campaign, Optional Rules.'}</p>
+          : sigSpentOn(attached) ? ' With XP spent on it, this choice is permanent by the book. Your GM can allow changes under Campaign, Optional Rules.'
+          : ' You can unlearn it until you spend XP on it; after that the choice is permanent by the book.'}</p>
       </div>`;
     })();
 
