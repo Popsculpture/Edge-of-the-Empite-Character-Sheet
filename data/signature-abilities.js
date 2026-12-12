@@ -210,7 +210,7 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an incidental, the character may spend 2 Destiny Points to activate Unmatched Teamwork. Until the end of the Encounter, the character may assist another character as an incidental (instead of a maneuver) once per round.",
+    "baseText": "Usable once a session: an incidental that costs 2 Destiny Points and runs to the end of the encounter. While it runs, the character can give another character assistance once each round as an incidental, without spending a maneuver on it.",
     "upgrades": [
       {
         "row": 0,
@@ -252,7 +252,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Destiny",
         "xp": 15,
-        "text": "Unmatched Teamwork costs 1 fewer Destiny Points to activate."
+        "text": "Unmatched Teamwork costs 1 fewer Destiny Point to activate."
       },
       {
         "row": 1,
@@ -1859,7 +1859,7 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an out-of-turn incidental, may spend 2 Destiny Points to activate Peerless Interception. For the next two rounds, when the character uses Parry or Reflect to reduce the damage of a hit, they reduce the damage by an additional amount equal to their Force rating.",
+    "baseText": "A defensive surge, usable once a session: an out-of-turn incidental that costs 2 Destiny Points. It lasts until the end of the character's second turn after it is switched on. While it lasts, every Parry or Reflect takes extra damage off the hit, equal to the character's current Force rating.",
     "upgrades": [
       {
         "row": 0,
@@ -1887,7 +1887,7 @@ window.SW.signatureAbilities = [
         "col": 3,
         "name": "Critical Counter",
         "xp": 10,
-        "text": "When the character spends [DESPAIR] to inflict a hit on their attacker using Improved Parry or Improved Reflect, they also inflict a Critical Injury."
+        "text": "While the ability is active, a hit the character lands on an attacker by spending [DESPAIR] with Improved Parry or Improved Reflect can also deal a Critical Injury, if the character wishes."
       },
       {
         "row": 1,
@@ -1901,7 +1901,7 @@ window.SW.signatureAbilities = [
         "col": 1,
         "name": "Activate Quality",
         "xp": 15,
-        "text": "When the character uses Improved Parry or Improved Reflect to inflict a hit on an attacker, they may activate one item quality."
+        "text": "While the ability is active, a hit landed with Improved Parry or Improved Reflect can trigger one item quality: one of the attacker's weapon with Reflect, or of the character's own melee weapon with Parry. It works as though the least advantage needed had been spent on it."
       },
       {
         "row": 1,

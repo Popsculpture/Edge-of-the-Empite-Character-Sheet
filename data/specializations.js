@@ -2390,7 +2390,7 @@ window.SW.specializations = [
       "Athletics",
       "Deception",
       "Streetwise",
-      "and [[Vigilance (Will)|Vigilance]]"
+      "Vigilance"
     ],
     "talent_tree": [
       {
