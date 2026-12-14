@@ -622,6 +622,15 @@ const Cloud = (() => {
         await backend.deleteShared(table.id, col, id);
         delete sentShares[k];
       }
+      // What the table holds in this person's name, from an earlier visit or
+      // another id (a ship shared, then bought again or the app reloaded):
+      // anything that is no longer shared goes, so a ship never shows twice.
+      for (const col of ['vehicles', 'companions']) {
+        for (const d of shared[col].filter(x => x.owner === me.uid && !live[col + '/' + x.id])) {
+          await backend.deleteShared(table.id, col, d.id);
+          delete sentShares[col + '/' + d.id];
+        }
+      }
     }
     // What this player leaves behind at a table: their shares, their
     // initiative slot, their requests, checks called for them. Taken away

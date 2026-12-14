@@ -268,6 +268,21 @@ test('leaving takes your shares and slot with you; closing clears everything', a
   assert.deepEqual(Object.values(left).map(col => Object.keys(col).length), Object.values(left).map(() => 0));
 });
 
+test('a ship left at the table under an old id goes when its owner next publishes', async () => {
+  const { gm, ann, cloud, code } = await table();
+  ann.ships.s1 = { id: 's1', key: 'LAAT', shared: true };
+  await ann.seat.publish();
+  // An older copy of the same ship, under an id this device no longer has.
+  await cloud.as('ann').setShared(code, 'vehicles', 'ann_old', { owner: 'ann', ownerName: 'Ann', key: 'LAAT', entryId: 'old' }, false);
+  await cloud.as('ann').setShared(code, 'companions', 'ann_oldc', { owner: 'ann', ownerName: 'Ann', itemKey: 'DROID', entryId: 'oldc' }, false);
+  await tick();
+  assert.equal(gm.sh().vehicles.length, 2);
+  await ann.seat.publish();
+  await tick();
+  assert.deepEqual(gm.sh().vehicles.map(v => v.id), ['ann_s1']);
+  assert.equal(gm.sh().companions.length, 0);
+});
+
 test('the GM shares ships and companions too, and players ask to change them', async () => {
   const { gm, ann, cloud, code } = await table();
   gm.ships.s1 = { id: 's1', key: 'YT1300', shared: true };
