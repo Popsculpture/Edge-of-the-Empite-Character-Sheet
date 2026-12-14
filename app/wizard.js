@@ -10918,6 +10918,15 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // desk of its own, and '' is the desk for prep with no campaign.
   function gmDesk() { if (typeof GM !== 'undefined') GM.useDesk(gmPick()); }
   function wantCampaign() { return getPlayMode() === 'gm' ? gmPick() : (state.campaign || ''); }
+  // A character leaving a campaign stops sharing its ships and companions, so
+  // they do not turn up at the next table it joins. Gives true if any changed.
+  function stopSharing(c) {
+    let any = false;
+    [c.vehicles, c.playVehicles, c.companions].forEach(list => (list || []).forEach(e => {
+      if (e && e.shared) { delete e.shared; any = true; }
+    }));
+    return any;
+  }
   // Take every character on this device out of a campaign.
   function unplayLocally(id) {
     let moved = false;
@@ -10925,10 +10934,11 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (e.id === state.id) return;
       const s = readSaved(e.id);
       if (!s || s.campaign !== id) return;
+      stopSharing(s);
       s.campaign = ''; s.rev = Date.now();
       try { localStorage.setItem('sw_saved_v1_' + e.id, JSON.stringify(s)); moved = true; } catch (err) {}
     });
-    if (state.campaign === id) { state.campaign = ''; saveState(); }
+    if (state.campaign === id) { stopSharing(state); state.campaign = ''; saveState(); }
     if (moved) Cloud.syncNow();
     try { const p = JSON.parse(localStorage.getItem(GM_PICK_KEY)); if (p && p.id === id) localStorage.removeItem(GM_PICK_KEY); } catch (e) {}
   }
@@ -10949,6 +10959,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const v = Cloud.table.view();
     if (was && v.table && v.table.id === was && v.table.role === 'player') await Cloud.table.unplay();
     if (cid) unplayLocally(cid);
+    if (was) stopSharing(state);
     state.campaign = cid;
     saveState();
     render();
@@ -12518,6 +12529,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const c = readSaved(id);
     if (!c) return;
     if (cid) unplayLocally(cid);
+    if (c.campaign) stopSharing(c);
     c.campaign = cid; c.rev = Date.now();
     try { localStorage.setItem('sw_saved_v1_' + id, JSON.stringify(c)); } catch (err) {}
     if (typeof Cloud !== 'undefined') Cloud.syncNow();
