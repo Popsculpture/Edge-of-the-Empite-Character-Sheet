@@ -1076,6 +1076,19 @@ const StarMap = (() => {
       root.classList.toggle('aiming', !!b);
       // The worlds pictured in the panel turn.
       if (typeof PlanetArt !== 'undefined') side.querySelectorAll('canvas[data-world]').forEach(c => { const w = m.byName.get(c.dataset.world.toLowerCase()); if (w && !c._stop) PlanetArt.mount(c, w, { size: +c.dataset.size || 180 }); });
+      // ...and the looks on offer for a new place are painted, a few at a time.
+      if (typeof PlanetArt !== 'undefined' && PlanetArt.swatch) {
+        const todo = [...root.querySelectorAll('canvas[data-look-pic]')];
+        const some = () => {
+          const until = performance.now() + 8;
+          while (todo.length && performance.now() < until) {
+            const c = todo.shift();
+            if (c.isConnected) PlanetArt.swatch(c, c.dataset.lookPic, (c.closest('[data-look-name]') || {}).dataset ? c.closest('[data-look-name]').dataset.lookName : '');
+          }
+          if (todo.length) setTimeout(some, 0);
+        };
+        if (todo.length) some();
+      }
       stage.setAttribute('aria-label', (S.said || 'Galaxy map') + '. Arrow keys move it, plus and minus zoom, Enter reads what is in the middle.');
       redraw();
     }

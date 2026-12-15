@@ -224,8 +224,8 @@
         // and the player it is for may read and delete it.
         async sendAward(id, a) {
           need(isGm(id));
-          const ok = k => Object.keys(a).every(x => ['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at', 'items'].includes(x));
-          need(ok() && (!('items' in a) || (Array.isArray(a.items) && a.items.length <= 10)) && Number.isInteger(a.xp) && a.xp >= 0 && a.xp <= 1000 && Number.isInteger(a.credits) && a.credits >= 0 && a.credits <= 1000000
+          const ok = k => Object.keys(a).every(x => ['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at', 'items', 'morality'].includes(x));
+          need(ok() && (!('morality' in a) || (Number.isInteger(a.morality) && a.morality >= -100 && a.morality <= 100)) && (!('items' in a) || (Array.isArray(a.items) && a.items.length <= 10)) && Number.isInteger(a.xp) && a.xp >= 0 && a.xp <= 1000 && Number.isInteger(a.credits) && a.credits >= 0 && a.credits <= 1000000
             && typeof a.note === 'string' && a.note.length <= 120 && !!(c.db.members[id] || {})[a.to]);
           const aid = 'aw' + (++c.writes) + Math.random().toString(36).slice(2, 6);
           (c.db.awards[id] = c.db.awards[id] || {})[aid] = copy(a);

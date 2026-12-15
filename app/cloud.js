@@ -987,15 +987,18 @@ const Cloud = (() => {
     }
     // The GM sends XP, credits and items to one or more players. Each gets
     // their own award, for the character they are playing at the table.
-    async function award(uids, xp, credits, note, items) {
+    // morality: a change to the character's Morality score (-100 to 100),
+    // for a GM's correction; it only travels when it is not zero.
+    async function award(uids, xp, credits, note, items, morality) {
       if (!table || table.role !== 'gm') throw new Error('Only the GM can give awards.');
       const whole = v => (v === '' || v == null ? 0 : Number(v));
-      const x = whole(xp), c = whole(credits);
+      const x = whole(xp), c = whole(credits), mo = whole(morality);
+      if (!Number.isInteger(mo) || mo < -100 || mo > 100) throw new Error('A Morality change must be a whole number from -100 to 100.');
       if (!Number.isInteger(x) || x < 0 || x > 1000) throw new Error('XP must be a whole number from 0 to 1,000.');
       if (!Number.isInteger(c) || c < 0 || c > 1000000) throw new Error('Credits must be a whole number from 0 to 1,000,000.');
       if ((items || []).length > AWARD_ITEMS) throw new Error(`Up to ${AWARD_ITEMS} items go in one award.`);
       const things = tidyAwardItems(items);
-      if (!x && !c && !things.length) throw new Error('Enter some XP or credits, or add an item, to give.');
+      if (!x && !c && !mo && !things.length) throw new Error('Enter some XP, credits or a Morality change, or add an item, to give.');
       const to = members.filter(m => (uids || []).includes(m.uid) && m.charId);   // someone with a character here
       if (!to.length) throw new Error('Choose who gets it.');
       const words = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -1003,6 +1006,7 @@ const Cloud = (() => {
         const a = { to: m.uid, charId: String(m.charId || ''), charName: String(m.charName || '').slice(0, 80),
           xp: x, credits: c, note: words, from: (me.name || 'the GM').slice(0, 80), at: Date.now() };
         if (things.length) a.items = things;
+        if (mo) a.morality = mo;
         await backend.sendAward(table.id, a);
       }
       return to.length;
@@ -1661,7 +1665,7 @@ const Cloud = (() => {
     block: act((t, uid) => t.kick(uid, true)),
     unblock: act((t, uid) => t.unblock(uid)),
     clearMessages: act(t => t.clearMessages()),
-    award: act((t, uids, xp, credits, note, items) => t.award(uids, xp, credits, note, items)),
+    award: act((t, uids, xp, credits, note, items, morality) => t.award(uids, xp, credits, note, items, morality)),
     cancelAward: act((t, id) => t.cancelAward(id)),
     callCheck: act((t, check, uids) => t.callCheck(check, uids)),
     answerCall: act((t, id, roll, spend) => t.answerCall(id, roll, spend)),

@@ -66,7 +66,7 @@ test('the GM sends items, with or without XP and credits, and the player collect
   await gm.seat.award(['ann'], 5, 0, '');
   await tick();
   assert.equal(ann.got[1].items, undefined, 'an award with no items carries no list');
-  await assert.rejects(gm.seat.award(['ann'], 0, 0, '', []), /Enter some XP or credits, or add an item/);
+  await assert.rejects(gm.seat.award(['ann'], 0, 0, '', []), /Enter some XP, credits or a Morality change, or add an item/);
   await assert.rejects(gm.seat.award(['ann'], 0, 0, '', Array.from({ length: 11 }, () => ({ cat: 'story', name: 'x' }))), /Up to 10 items/);
 });
 
@@ -89,4 +89,24 @@ test('a contact from the Dossiers travels as an award item, with its note and no
   assert.equal(ann.got.length, 1);
   assert.deepEqual(ann.got[0].items, [{ cat: 'contact', name: 'Vosk Tarren', text: 'Fixer.', qty: 1 }]);
   assert.deepEqual([ann.got[0].xp, ann.got[0].credits], [0, 0]);
+});
+
+test('the GM sends a Morality change, alone or with the rest, within -100 to 100', async () => {
+  const { cloud, gm, ann, id } = await table();
+  assert.equal(await gm.seat.award(['ann'], 0, 0, 'A correction', [], -10), 1);
+  await tick();
+  assert.deepEqual([ann.got[0].xp, ann.got[0].credits, ann.got[0].morality, ann.got[0].note], [0, 0, -10, 'A correction']);
+  await gm.seat.award(['ann'], 5, 0, '', [], '7');
+  await tick();
+  assert.deepEqual([ann.got[1].xp, ann.got[1].morality], [5, 7]);
+  // No change asked for: the award carries no Morality at all.
+  await gm.seat.award(['ann'], 5, 0, '', [], 0);
+  await tick();
+  assert.equal('morality' in ann.got[2], false);
+  await assert.rejects(gm.seat.award(['ann'], 0, 0, '', [], 101), /Morality change must be a whole number/);
+  await assert.rejects(gm.seat.award(['ann'], 0, 0, '', [], 2.5), /Morality change must be a whole number/);
+  // The cloud refuses one out of range, or one that is not a whole number.
+  const base = { to: 'ann', charId: 'c1', charName: 'Mannix', xp: 0, credits: 0, note: '', from: 'Gina', at: 1 };
+  await assert.rejects(cloud.as('gm').sendAward(id, Object.assign({}, base, { morality: 500 })), { code: 'permission-denied' });
+  await assert.rejects(cloud.as('gm').sendAward(id, Object.assign({}, base, { morality: 'lots' })), { code: 'permission-denied' });
 });

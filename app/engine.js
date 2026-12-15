@@ -1186,6 +1186,13 @@ const Engine = (() => {
   function moralityAlongside(state) {
     return !!state && state.moralityOn !== false && canAddMorality(state);
   }
+  // A character's Morality score, 0 to 100. 50 when none is on file; a real
+  // 0 (the dark side's floor) stays 0.
+  function moralityScore(state) {
+    const v = state && state.morality ? state.morality.score : null;
+    const n = v === '' || v == null ? NaN : +v;
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 50;
+  }
   // Morality is in play as the campaign mechanic, or added alongside it.
   function usesMorality(state) {
     return !!state && (activeMechanic(state) === 'morality' || moralityAlongside(state));
@@ -2417,7 +2424,7 @@ const Engine = (() => {
     mergedLine, mergedEquipment, mergedFleet,
     talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
     careerSkillPickCount, careerSkillPickPool,
-    creditBonusFor, activeMechanic, usesMorality, canAddMorality, moralityAlongside, setMoralityRule,
+    creditBonusFor, activeMechanic, usesMorality, moralityScore, canAddMorality, moralityAlongside, setMoralityRule,
     specBonusSkillKeys, specSkillChoice, talentCareerSkillKeys,
     ownedSpecKeys, specStatus, specCost, nextSpecCost, specXpSpent, specForceReq, specForceShort,
     treeTalentNames, isRankedTalent, talentAutoOwned, talentXpSpent, dedicationNodes,

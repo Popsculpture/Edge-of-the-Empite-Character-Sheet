@@ -879,7 +879,7 @@ const Wizard = (() => {
         const mode = _home ? 'home' : getPlayMode();
         if ((mode !== 'play' && mode !== 'creation') || !state) return null;
         if (!Engine.usesMorality(state) || !state.morality) return null;
-        return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), play: mode === 'play' };
+        return { score: Engine.moralityScore(state), play: mode === 'play' };
       } catch (e) { return null; }
     }
     function clear(root) {
@@ -1579,7 +1579,7 @@ const Wizard = (() => {
     const open = _sbTrackOpen;
     _sbTrackOpen = false;
     if (!hasCharacter() || !Engine.usesMorality(state) || !state.morality) return null;
-    return { score: Math.max(0, Math.min(100, +state.morality.score || 50)), open, hidden: document.documentElement.dataset.skin !== 'fad' };
+    return { score: Engine.moralityScore(state), open, hidden: document.documentElement.dataset.skin !== 'fad' };
   }
   function openThemePanel() {
     const modal = $('#theme-modal');
@@ -2044,8 +2044,12 @@ const Wizard = (() => {
       .slice(-200);
     if (!Array.isArray(s.places)) s.places = [];
     s.places = s.places.filter(p => p && p.id && typeof p.name === 'string' && p.name.trim() && /^[A-U]-([1-9]|1\d|2[01])$/.test(p.grid))
-      .map(p => ({ id: String(p.id), name: p.name.trim().slice(0, 40), kind: p.kind === 'station' ? 'station' : 'planet', grid: p.grid,
-        region: typeof p.region === 'string' ? p.region.trim().slice(0, 30) : '' }))
+      .map(p => {
+        // type: the look the player picked for it (a PlanetArt type), if any.
+        const type = typeof p.type === 'string' && /^[a-z]{3,12}$/.test(p.type) ? p.type : '';
+        return { id: String(p.id), name: p.name.trim().slice(0, 40), kind: p.kind === 'station' || type === 'station' ? 'station' : 'planet', grid: p.grid,
+          region: typeof p.region === 'string' ? p.region.trim().slice(0, 30) : '', ...(type ? { type } : {}) };
+      })
       .slice(0, 100);
     if (!Array.isArray(s.jobs)) s.jobs = [];
     s.jobs = s.jobs.filter(j => j && j.id).slice(0, 80).map(j => ({ id: String(j.id),
@@ -6093,7 +6097,7 @@ const Wizard = (() => {
   function renderMorality(host, primary) {
     const strength = state.morality.strength || '';
     const weakness = state.morality.weakness || '';
-    const score    = state.morality.score || 50;
+    const score    = Engine.moralityScore(state);
     // A pair saved before the list followed the rulebook keeps its place.
     const pairList = !strength || MORALITY_PAIRS.some(([a, b]) => a === strength && b === weakness)
       ? MORALITY_PAIRS : [...MORALITY_PAIRS, [strength, weakness]];
@@ -11193,10 +11197,23 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     while (st.ledger.length > 500) st.ledger.shift();
     return !!(known && Engine.isCompanionItem(cat, known));
   }
+  // A Morality change as words: "Morality +5", "Morality -10".
+  const moWords = n => `Morality ${n > 0 ? '+' : '\u2212'}${Math.abs(n)}`;
+  // The GM's change to a character's Morality (st: the one being played, or
+  // a saved one). Gives {change, score}, or null for a character who does
+  // not track Morality.
+  function awardMorality(st, mo) {
+    if (!mo || !st || !Engine.usesMorality(st) || !st.morality) return null;
+    const before = Engine.moralityScore(st);
+    st.morality.score = Math.max(0, Math.min(100, before + mo));
+    return { change: st.morality.score - before, score: st.morality.score };
+  }
   function tableReceive(a) {
     const xp = Math.max(0, Math.round(+a.xp) || 0), cr = Math.max(0, Math.round(+a.credits) || 0);
+    const mo = Math.max(-100, Math.min(100, Math.round(+a.morality) || 0));
     const items = Cloud.tidyAwardItems ? Cloud.tidyAwardItems(a.items) : [];
-    if (!xp && !cr && !items.length) return;
+    if (!xp && !cr && !mo && !items.length) return;
+    let moved = null;
     const label = 'Award from ' + (String(a.from || 'the GM').slice(0, 40));
     const note = String(a.note || '').slice(0, 80);
     let who;
@@ -11204,6 +11221,14 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       who = (state.name || '').trim() || 'your character';
       if (xp) { state.xpAdjustment = (state.xpAdjustment || 0) + xp; postLedger('xp', label, xp, note); }
       if (cr) { state.creditsAdjustment = (state.creditsAdjustment || 0) + cr; postLedger('deposit', label, cr, note); }
+      moved = awardMorality(state, mo);
+      if (moved) {
+        noteLedger(`${label}: ${moWords(moved.change)}, now ${moved.score}`, note);
+        if (!xp && !cr) Sound.play(moved.change < 0 ? 'despair' : 'force');
+        // A change that carries the character to either side opens that side's blade.
+        const earned = Sabers.unlock(state, moved.score);
+        if (earned) setTimeout(() => announceBlade(earned), 900);
+      }
       let pets = false;
       items.forEach(it => { if (bookAwardItem(state, it, label, note)) pets = true; });
       if (items.length) {
@@ -11224,6 +11249,8 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       const line = (kind, amount) => { const e = { ts: at, kind, label, amount }; if (note) e.note = note; s.ledger.push(e); };
       if (xp) { s.xpAdjustment = (s.xpAdjustment || 0) + xp; line('xp', xp); }
       if (cr) { s.creditsAdjustment = (s.creditsAdjustment || 0) + cr; line('deposit', cr); }
+      moved = awardMorality(s, mo);
+      if (moved) { const e = { ts: at, kind: 'free', label: `${label}: ${moWords(moved.change)}, now ${moved.score}`.slice(0, 80), amount: 0 }; if (note) e.note = note; s.ledger.push(e); }
       items.forEach(it => bookAwardItem(s, it, label, note));
       while (s.ledger.length > 500) s.ledger.shift();
       s.rev = at;
@@ -11231,14 +11258,21 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       Sound.play(xp ? 'heal' : 'credits');
       Cloud.syncNow();
     }
+    const moSay = moved ? `a Morality change of ${moved.change > 0 ? '+' : '\u2212'}${Math.abs(moved.change)}, to ${moved.score}` : '';
+    if (!xp && !cr && !items.length) {
+      // Nothing but Morality came.
+      askNotice(moved ? `${String(a.from || 'The GM')} gave ${who} ${moSay}.${note ? `\n\n"${note}"` : ''}`
+        : `${String(a.from || 'The GM')} sent ${who} a Morality change, but ${who} does not track Morality, so nothing changed.`);
+      return;
+    }
     const gear = items.filter(it => it.cat !== 'contact'), people = items.filter(it => it.cat === 'contact');
     const yours = a.charId === state.id ? 'your' : 'their';
     const peopleWhere = people.length ? `You'll find ${people.length === 1 ? 'them' : 'them all'} under Contacts on ${yours} Profile tab.` : '';
-    if (!xp && !cr && !gear.length) {
+    if (!xp && !cr && !gear.length && !moved) {
       askNotice(`${String(a.from || 'The GM')} gave ${who} ${people.length === 1 ? 'a new contact' : 'new contacts'}: ${people.map(p => p.name).join(', ')}.${note ? `\n\n"${note}"` : ''}\n\n${peopleWhere}`);
       return;
     }
-    const what = [xp && `${xp} XP`, cr && crWords(cr), gear.length && awItemWords(gear), people.length && awItemWords(people)].filter(Boolean).join(' and ');
+    const what = [xp && `${xp} XP`, cr && crWords(cr), moSay, gear.length && awItemWords(gear), people.length && awItemWords(people)].filter(Boolean).join(' and ');
     const where = [xp || cr ? `It is in the ledger${xp && cr ? 's' : ''}.` : '', gear.length ? `${gear.length === 1 && gear[0].qty === 1 ? 'The item is' : 'The items are'} in ${yours} gear.` : '', peopleWhere].filter(Boolean).join(' ');
     askNotice(`${String(a.from || 'The GM')} awarded ${who} ${what}.${note ? `\n\n"${note}"` : ''}\n\n${where}`);
   }
@@ -11355,6 +11389,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         <div class="tb-aw-row">
           <label class="tb-aw-num"><span>XP</span><input class="contact-input" type="number" data-table-in="aw-xp" min="0" max="1000" step="1" inputmode="numeric" placeholder="0"></label>
           <label class="tb-aw-num"><span>Credits</span><input class="contact-input" type="number" data-table-in="aw-cr" min="0" max="1000000" step="1" inputmode="numeric" placeholder="0"></label>
+          <label class="tb-aw-num" title="A change to the Morality score, such as 5 or -10, for a character who tracks Morality"><span>Morality +/&minus;</span><input class="contact-input" type="number" data-table-in="aw-mo" min="-100" max="100" step="1" placeholder="0"></label>
           <input class="contact-input tb-aw-note" data-table-in="aw-note" maxlength="120" placeholder="What for, such as Session 12" aria-label="What the award is for">
         </div>
         ${awardItemsHtml()}${to}
@@ -11421,7 +11456,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         <div class="settings-section-label">Waiting to be collected</div>
         ${list.map(a => `
           <div class="tb-wait-row">
-            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${esc([a.xp && `${a.xp} XP`, a.credits && crWords(a.credits), awItemWords(Cloud.tidyAwardItems(a.items))].filter(Boolean).join(', '))}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
+            <span><b>${esc(String(a.charName || 'A player').slice(0, 40))}</b>: ${esc([a.xp && `${a.xp} XP`, a.credits && crWords(a.credits), +a.morality && moWords(+a.morality), awItemWords(Cloud.tidyAwardItems(a.items))].filter(Boolean).join(', '))}${a.note ? ` <i>${esc(String(a.note).slice(0, 120))}</i>` : ''}</span>
             <button class="btn btn-secondary btn-sm" data-table-act="award-cancel" data-id="${esc(a.id)}">Take back</button>
           </div>`).join('')}
         <p class="cloud-note">These reach the player the next time their app is open with that character.</p>
@@ -11499,6 +11534,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       ${ready ? tableAwardHtml(v) : `<div class="settings-section-label">Award XP and credits</div>
         <div class="party-empty">${v.members.length ? 'Nobody has brought a character into the campaign yet.' : 'Nobody has joined yet. The invite link is on the Campaign tab.'}</div>`}
       ${tableWaitingHtml(v)}
+      <p class="cloud-note">Morality +/&minus; moves the score of a character who tracks Morality, for a correction or a ruling: 5 raises it by five, -10 lowers it by ten. The end-of-session roll stays the player's.</p>
       <p class="cloud-note">An award lands in the character's own XP and credits ledgers, with your note beside it; items go straight into their gear, free, with a line in the ledger. To send to one player only, tap the others off, or open that player from the Campaign tab.</p>`;
   }
   // For the players: the optional rules their GM has switched on, and the
@@ -11759,7 +11795,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const val = k => { const i = modal.querySelector(`[data-table-in="${k}"]`); return i ? i.value : ''; };
     // Redraw the award form, keeping what was typed in its other boxes.
     const awRedraw = () => {
-      const kept = ['aw-xp', 'aw-cr', 'aw-note'].map(k => [k, val(k)]);
+      const kept = ['aw-xp', 'aw-cr', 'aw-mo', 'aw-note'].map(k => [k, val(k)]);
       drawTable();
       kept.forEach(([k, v]) => { const i = modal.querySelector(`[data-table-in="${k}"]`); if (i) i.value = v; });
     };
@@ -11805,12 +11841,12 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     else if (act === 'award') {
       const v = Cloud.table.view();
       const to = b.dataset.only ? [b.dataset.only] : v.members.filter(m => m.charId).map(m => m.uid).filter(u => !_tb.skip.has(u));
-      const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), note = val('aw-note'), items = _tb.awItems.slice();
+      const xp = val('aw-xp').trim(), cr = val('aw-cr').trim(), mo = val('aw-mo').trim(), note = val('aw-note'), items = _tb.awItems.slice();
       _tb.flash = '';
-      tableDo(() => Cloud.table.award(to, xp, cr, note, items).then(n => {
+      tableDo(() => Cloud.table.award(to, xp, cr, note, items, mo).then(n => {
         modal.querySelectorAll('[data-table-in^="aw-"]').forEach(i => { i.value = ''; });
         _tb.awItems = []; _tb.awQ = '';
-        const what = [+xp && `${+xp} XP`, +cr && crWords(+cr), awItemWords(items)].filter(Boolean).join(' and ');
+        const what = [+xp && `${+xp} XP`, +cr && crWords(+cr), +mo && moWords(+mo), awItemWords(items)].filter(Boolean).join(' and ');
         _tb.flash = `Sent ${what} to ${n === 1 ? (v.members.find(m => m.uid === to[0]) || {}).charName || '1 player' : n + ' players'}.`;
         Sound.play('credits');
       }));
@@ -14203,7 +14239,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       const conflict = state.conflict || 0;
       const engaged = !!state.moralityEngaged;
       const change = (roll - conflict) * (engaged ? 2 : 1);
-      const before = +state.morality.score || 50;
+      const before = Engine.moralityScore(state);
       state.morality.score = Math.max(0, Math.min(100, before + change));
       s.morality = { roll, conflict, engaged, change: state.morality.score - before, score: state.morality.score };
       // The roll that carries a character to either side opens that side's blade.
@@ -14717,8 +14753,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (taken) { askNotice(`${name} is already on the map.`); return; }
       if (state.places.length >= 100) { askNotice('The map holds up to 100 places of your own.'); return; }
       const col = val('col') || 'L', row = val('row') || '10';
-      state.places.push({ id: genId(), name, kind: val('kind') === 'station' ? 'station' : 'planet', grid: `${col}-${row}`,
-        region: val('region').trim().slice(0, 30) || StarMap.regionAt(StarMap.COLS.indexOf(col) * 10 + 5, row * 10 - 5) });
+      const look = typeof PlanetArt !== 'undefined' && PlanetArt.TYPES[val('look')] ? val('look') : '';
+      state.places.push({ id: genId(), name, kind: look === 'station' ? 'station' : 'planet', grid: `${col}-${row}`,
+        region: val('region').trim().slice(0, 30) || StarMap.regionAt(StarMap.COLS.indexOf(col) * 10 + 5, row * 10 - 5), ...(look ? { type: look } : {}) });
       Object.assign(Sheet.route, { mode: 'view', place: null, file: name, log: '', point: '' });
       saveState();
       Sound.play('ignite');
@@ -14931,6 +14968,13 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (!p) return;
       Sound.play('tab');
       mapOpen({ point: p.id }, p.x, p.y);
+      return;
+    } else if (act === 'place-look') {
+      if (!R.place) R.place = {};
+      R.place.look = b.dataset.look || '';
+      // Marked where it stands: a redraw would scroll the pictures back to the top.
+      b.parentNode.querySelectorAll('.place-look').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+      Sound.play('tab');
       return;
     } else if (act === 'log-kind') {
       if (R.draft) R.draft.kind = b.dataset.kind;

@@ -379,7 +379,7 @@ test('awards are checked: amounts, recipients, and who may send them', async () 
   const { gm, id, link } = await campaign(cloud);
   const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
   await joins(ann, link(), id);
-  await assert.rejects(gm.seat.award(['ann'], 0, 0, ''), /Enter some XP or credits/);
+  await assert.rejects(gm.seat.award(['ann'], 0, 0, ''), /Enter some XP, credits or a Morality change/);
   await assert.rejects(gm.seat.award(['ann'], -5, 0, ''), /XP must be/);
   await assert.rejects(gm.seat.award(['ann'], 2.5, 0, ''), /XP must be/);
   await assert.rejects(gm.seat.award(['ann'], 0, 2000000, ''), /Credits must be/);

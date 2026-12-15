@@ -5943,6 +5943,16 @@ html.vp-mobile .destiny-panel:not(.open) .destiny-mini { order: 100; flex: 0 0 1
 .place-kind { flex: 0 0 auto; }
 .place-grid { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .place-region { flex: 1 1 140px; min-width: 0; }
+/* The looks on offer for a place of the player's own: a picture of each. */
+.place-looks-h { margin-top: 10px; font: 600 0.6rem var(--font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.place-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin: 6px 0 8px; max-height: 246px; overflow-y: auto; padding: 1px; }
+.place-look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 3px 5px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; font-size: 0.66rem; line-height: 1.15; text-align: center; cursor: pointer; border-radius: var(--card-radius, 0); }
+.place-look:hover { border-color: var(--muted); }
+.place-look.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.place-look:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.place-look-pic { width: 48px; height: 48px; display: block; flex: none; }
+.place-look-any { display: grid; place-items: center; border: 1px dashed var(--muted); border-radius: 50%; font: 700 1.25rem var(--font-display, inherit); color: var(--muted); }
+html.vp-mobile .place-looks { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); max-height: 220px; }
 .place-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--border); background: var(--surface2); font-size: 0.8rem; color: var(--text); }
 .place-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }

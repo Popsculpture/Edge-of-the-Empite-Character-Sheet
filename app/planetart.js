@@ -540,7 +540,32 @@ const PlanetArt = (() => {
     return null;
   }
 
-  return { look, surface, soften, paint, draw, mount, thumb, hash, random, makeNoise, TYPES };
+  // The looks a player may give a place of their own, in the order the
+  // picker shows them: [type, what it is called].
+  const LOOKS = [['temperate', 'Temperate'], ['grass', 'Grassland'], ['forest', 'Forest'], ['jungle', 'Jungle'], ['swamp', 'Swamp'],
+    ['ocean', 'Ocean'], ['desert', 'Desert'], ['ice', 'Ice'], ['lava', 'Volcanic'], ['rock', 'Barren rock'], ['gas', 'Gas giant'],
+    ['city', 'City world'], ['toxic', 'Toxic'], ['dark', 'Shadow world'], ['crystal', 'Crystal'], ['salt', 'Salt flats'],
+    ['fungal', 'Fungal'], ['asteroid', 'Asteroid field'], ['station', 'Space station']];
+  const lookName = type => (LOOKS.find(l => l[0] === type) || [])[1] || '';
+  // A small still picture of one look on a canvas, for the picker: the world
+  // a place of that name and type would be. Painted once, then kept.
+  const samples = new Map();
+  function swatch(canvas, type, name) {
+    const who = String(name || '').trim() || 'Sample world', k = type + '|' + who.toLowerCase();
+    let pic = samples.get(k);
+    if (!pic) {
+      const lk = look({ name: who, type });
+      pic = newCanvas(128);
+      draw(pic.getContext('2d'), 128, lk, lk.shape ? null : surface(lk, 160), lk.turn || 0);
+      if (samples.size > 240) samples.clear();
+      samples.set(k, pic);
+    }
+    const x = canvas.getContext('2d');
+    x.clearRect(0, 0, canvas.width, canvas.height);
+    x.drawImage(pic, 0, 0, canvas.width, canvas.height);
+  }
+
+  return { look, surface, soften, paint, draw, mount, thumb, swatch, hash, random, makeNoise, TYPES, LOOKS, lookName };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = PlanetArt;

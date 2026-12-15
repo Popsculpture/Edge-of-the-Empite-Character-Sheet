@@ -816,7 +816,7 @@ const Sheet = (() => {
     return checkPanel(state, mech, wrap) + extra;
   }
   function moralityPanel(state, wrap) {
-    const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+    const score = Engine.moralityScore(state);
     const conflict = state.conflict || 0;
     const engaged = !!state.moralityEngaged;
     const last = state.sess && state.sess.morality;
@@ -951,7 +951,7 @@ const Sheet = (() => {
   // planets and space stations (state.places, added from the journal).
   function mapPlaces(state) {
     const own = (state && Array.isArray(state.places) ? state.places : [])
-      .map(p => ({ name: p.name, grid: p.grid, region: p.region || (p.kind === 'station' ? 'Space station' : 'Custom world'), kind: p.kind, id: p.id, custom: true }));
+      .map(p => ({ name: p.name, grid: p.grid, region: p.region || (p.kind === 'station' ? 'Space station' : 'Custom world'), kind: p.kind, id: p.id, custom: true, ...(p.type ? { type: p.type } : {}) }));
     // A place the player put on the map stays where they put it, even if the
     // charts have since gained a world of that name.
     const mine = new Set(own.map(p => p.name.toLowerCase()));
@@ -1155,6 +1155,20 @@ const Sheet = (() => {
   const mapClose = '<button type="button" class="contact-del df-close" data-map-act="info-close" aria-label="Close">&times;</button>';
   const mapDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
   // The picture and facts of a world: the GM's map shows the same.
+  // How a place of the player's own looks on the map: a picture of each kind
+  // of world to choose from, a space station and an asteroid field among
+  // them. '' leaves it to the name, which picks a plain world.
+  function placeLooksHtml(pl) {
+    if (typeof PlanetArt === 'undefined' || !PlanetArt.LOOKS) return '';
+    const now = PlanetArt.TYPES[pl.look] ? pl.look : '';
+    const tile = (type, label) => `
+            <button type="button" class="place-look${now === type ? ' on' : ''}" role="radio" aria-checked="${now === type}" data-map-act="place-look" data-look="${type}">
+              ${type ? `<canvas class="place-look-pic" data-look-pic="${type}" width="96" height="96" aria-hidden="true"></canvas>` : '<span class="place-look-pic place-look-any" aria-hidden="true">?</span>'}
+              <span>${label}</span></button>`;
+    return `
+          <div class="place-looks-h">How it looks</div>
+          <div class="place-looks" role="radiogroup" aria-label="How it looks" data-look-name="${esc(pl.name || '')}">${tile('', 'Surprise me')}${PlanetArt.LOOKS.map(l => tile(l[0], l[1])).join('')}</div>`;
+  }
   function worldFacts(p) {
     const f = (SW.planetFiles || {})[p.name];
     const row = (k, v) => v ? `<div class="df-row"><span>${k}</span><strong>${esc(v)}</strong></div>` : '';
@@ -1162,7 +1176,7 @@ const Sheet = (() => {
       <div class="df-globe"><canvas data-world="${esc(p.name)}" data-size="200" role="img" aria-label="${esc(p.name)}, seen from space"></canvas></div>
       <div class="df-rows">
         ${row('Region', p.region)}${row('Grid', p.grid)}
-        ${f ? row('Terrain', f.terrain) + row('Held by', f.held) : row('Kind', p.kind === 'station' ? 'Space station' : 'Planet')}
+        ${f ? row('Terrain', f.terrain) + row('Held by', f.held) : row('Kind', (p.type && typeof PlanetArt !== 'undefined' && PlanetArt.lookName(p.type)) || (p.kind === 'station' ? 'Space station' : 'Planet'))}
       </div>
       ${f ? `<p class="df-known">${esc(f.known)}</p>` : `<p class="df-known df-own">${p.uncharted ? 'On no chart. Add it with Add a place to say where it is.' : 'A place you added to the map.'}</p>`}`;
   }
@@ -1267,8 +1281,6 @@ const Sheet = (() => {
           <div class="map-mode-h">Add a planet or space station</div>
           <div class="place-form">
             <input class="contact-input place-name" data-place="name" maxlength="40" placeholder="Name" aria-label="Name of the place" autocomplete="off" value="${esc(pl.name || '')}">
-            <select class="contact-input place-kind" data-place="kind" aria-label="Kind of place">
-              <option value="planet"${pl.kind === 'station' ? '' : ' selected'}>Planet</option><option value="station"${pl.kind === 'station' ? ' selected' : ''}>Space station</option></select>
             <span class="place-grid">
               <select class="contact-input" data-place="col" aria-label="Grid column">${[...'ABCDEFGHIJKLMNOPQRSTU'].map(c => `<option${c === col ? ' selected' : ''}>${c}</option>`).join('')}</select>
               <span aria-hidden="true">-</span>
@@ -1277,6 +1289,7 @@ const Sheet = (() => {
             <input class="contact-input place-region" data-place="region" maxlength="30" placeholder="Region (${esc(region)})" aria-label="Region" value="${esc(pl.region || '')}">
           </div>
           <div class="crit-note">Tap the map to choose its grid square, or set the square here. Leave the region empty to use the map's own.</div>
+          ${placeLooksHtml(pl)}
           ${own.length ? `<div class="place-list">${own.map(p => `
             <span class="place-chip${p.kind === 'station' ? ' station' : ''}"><i aria-hidden="true"></i>${esc(p.name)} <span class="place-chip-grid">${p.grid}</span>
               <button class="place-chip-del" data-journal-act="place-del" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)} from the map">&times;</button></span>`).join('')}</div>` : ''}
@@ -1530,7 +1543,7 @@ const Sheet = (() => {
   }
   function moralityBlock(state) {
     const { strength, weakness } = state.morality;
-    const score = Math.max(0, Math.min(100, +state.morality.score || 50));
+    const score = Engine.moralityScore(state);
     return `
         <div class="sheet-panel" style="grid-column:1/-1">
           <div class="sheet-panel-title">Morality ${rl('oms')}</div>

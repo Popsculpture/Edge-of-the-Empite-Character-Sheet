@@ -192,8 +192,9 @@ service cloud.firestore {
       // typed in; the player's app checks each one as it books it.
       match /awards/{aid} {
         allow create: if isGm()
-          && request.resource.data.keys().hasOnly(['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at', 'items'])
+          && request.resource.data.keys().hasOnly(['to', 'charId', 'charName', 'xp', 'credits', 'note', 'from', 'at', 'items', 'morality'])
           && (!('items' in request.resource.data) || (request.resource.data.items is list && request.resource.data.items.size() <= 10))
+          && (!('morality' in request.resource.data) || (request.resource.data.morality is int && request.resource.data.morality >= -100 && request.resource.data.morality <= 100))
           && request.resource.data.to is string
           && exists(/databases/$(database)/documents/tables/$(code)/members/$(request.resource.data.to))
           && request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp <= 1000
