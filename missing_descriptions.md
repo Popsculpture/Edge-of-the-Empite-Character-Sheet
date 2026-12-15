@@ -1,6 +1,6 @@
 # Missing Equipment & Vehicle Descriptions
 
-Generated 2026-11-29 from the live app data files (`weapons.js`, `armor.js`, `gear.js`, `vehicles.js`).
+Generated 2026-12-14 from the live app data files (`weapons.js`, `armor.js`, `gear.js`, `vehicles.js`).
 
 Every weapon, armor, gear, and vehicle entry whose `description` field is empty. A weapon, armor or gear entry then shows a "please see page N of BOOK" message in place of the text; a vehicle shows no Description block at all. Excludes the 7 intentionally generic gear placeholders (Small Item, Large Item, etc.), which have no source to cite.
 
