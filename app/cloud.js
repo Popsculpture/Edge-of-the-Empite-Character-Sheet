@@ -1694,6 +1694,14 @@ const Cloud = (() => {
     openCard: (uid, cb) => { if (seat) return seat.openCard(uid, cb); cb(null); return () => {}; },
     onChange(cb) { tableWatchers.push(cb); },
     link: token => (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '?join=' + token,
+    // A pasted invite: the token out of a whole link, or the token by
+    // itself. '' when it is neither.
+    tokenFrom(text) {
+      const s = String(text || '').trim();
+      const m = /[?&]join=([A-Za-z0-9-]{30,64})(?![A-Za-z0-9-])/.exec(s);
+      if (m) return m[1];
+      return /^[A-Za-z0-9-]{30,64}$/.test(s) ? s : '';
+    },
     // An invite link was opened: its token, once, and the address tidied.
     // (An old ?table= code link is tidied away too; those tables are gone.)
     invited() {

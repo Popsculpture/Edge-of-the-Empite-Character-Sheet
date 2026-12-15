@@ -10968,7 +10968,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // ── Joining with an invite link ──
   const pendingInvite = () => { try { return localStorage.getItem(JOIN_KEY) || ''; } catch (e) { return ''; } };
   const clearInvite = () => { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} };
-  function processInvite() {
+  // said: the player pasted the link just now, so they hear what came of it
+  // even when nothing changes.
+  function processInvite(said) {
     const token = pendingInvite();
     if (!token || _joinBusy || _joinLater || typeof Cloud === 'undefined') return;
     const s = Cloud.status();
@@ -10982,7 +10984,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     Cloud.table.lookInvite(token).then(info => {
       if (!info) { clearInvite(); done(); askNotice('This invite link doesn\'t work anymore. Ask your GM for a new one.'); return; }
       if (info.mine === 'gm') { clearInvite(); done(); askNotice(`"${info.name}" is your own campaign. Send the link to your players.`); return; }
-      if (info.mine === 'member') { clearInvite(); done(); return; }   // already in it: nothing changes
+      if (info.mine === 'member') { clearInvite(); done(); if (said) askNotice(`You're already in "${info.name}".`); return; }   // already in it: nothing changes
       const wrap = transmission('Campaign invitation',
         `Join "${info.name}", run by ${info.gmName}?\n\nThe GM will see the whole sheet of the character you play in it, and the other players will see its name, portrait, wounds and strain.`,
         `<button class="btn btn-secondary btn-sm" data-ask="no">Not now</button>
@@ -11431,6 +11433,16 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
   // campaign from the pages; the pop-up keeps only its link and players.
   // Otherwise the pop-up picks the character's campaign and lists the
   // person's campaigns.
+  // Joining by pasting the link, for when opening it does not land in the
+  // app (a link copied out of a chat, or the app installed on the phone).
+  function joinRowHtml(dis) {
+    return `
+        <div class="settings-section-label">Join a campaign</div>
+        <div class="tb-row tb-join">
+          <input class="contact-input" data-table-in="join" maxlength="400" placeholder="Paste your GM's invite link" aria-label="Invite link" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+          <button class="btn btn-primary btn-sm" data-table-act="join-link"${dis || ''}>Join</button>
+        </div>`;
+  }
   function tablePanelHtml(where) {
     const s = Cloud.status(), v = Cloud.table.view();
     const page = where !== 'modal', play = where === 'play';
@@ -11443,7 +11455,8 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
         ${pendingInvite() ? '<p class="cloud-note tb-invited">You have an invitation to a campaign. Sign in to join it: it is kept on this device until you do.</p>' : ''}
         <p class="cloud-note">A campaign links a GM and their players for as long as the game runs: the GM sees everyone's sheet as they play, and you see how the rest of the party is holding up.</p>
         <p class="cloud-note">Campaigns need an account, so that the right people see the right sheets. Sign in under Cloud saves, then come back here.</p>
-        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>`;
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="settings">Open Settings to sign in</button></div>
+        ${err}${pendingInvite() ? '' : joinRowHtml('') + '<p class="cloud-note">The invitation is kept on this device until you sign in.</p>'}`;
     }
     if (where === 'payouts') return payoutsHtml(v, err);
     if (!play && (page || getPlayMode() === 'gm')) return gmPanelHtml(page, v, head, shut, err, dis);
@@ -11473,7 +11486,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
             ${c.role === 'gm' ? `<button class="btn btn-secondary btn-sm" data-table-act="gm-open" data-id="${esc(c.id)}">Run it</button>`
               : `<button class="btn btn-secondary btn-sm" data-table-act="leave" data-id="${esc(c.id)}" data-name="${esc(c.name)}"${dis}>Leave</button>`}
           </div>`).join('')}</div>` : '';
-    return `${head('Campaigns')}${err}${pick}${party}${list}
+    return `${head('Campaigns')}${err}${pick}${party}${list}${joinRowHtml(dis)}
         <div class="settings-section-label">Run a campaign</div>
         <div class="tb-acts"><button class="btn btn-secondary btn-sm" data-table-act="gm-mode">Start or run one in Game Master mode</button></div>`;
   }
@@ -11520,12 +11533,15 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (!page) {
         return `${head('Campaigns')}${err}
         <p class="cloud-note">You run your campaigns from Game Master mode. Pick one, or start one, on its Campaign tab.</p>
-        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-campaign">Open the Campaign tab</button></div>`;
+        <div class="tb-acts"><button class="btn btn-primary btn-sm" data-table-act="gm-campaign">Open the Campaign tab</button></div>
+        ${joinRowHtml(dis)}
+        <p class="cloud-note">To play in someone else's campaign, paste the invite link they send you.</p>`;
       }
       return `${err}${picker}
         <div class="settings-section-label">Start a campaign</div>${startForm}
         <p class="cloud-note">A campaign lasts until you end it. You get an invite link to send your players; they join from their own device, and you see each sheet as they play. Your adversaries, encounters and notes work without one.</p>
-        <p class="cloud-note">To play in someone else's campaign, open the invite link they send you.</p>`;
+        ${joinRowHtml(dis)}
+        <p class="cloud-note">To play in someone else's campaign, open the invite link they send you, or paste it here.</p>`;
     }
     const link = v.invite ? Cloud.table.link(v.invite) : '';
     const linkBox = `
@@ -11761,6 +11777,15 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     else if (act === 'gm-open') { setGmPick(b.dataset.id); closeTablePanel(); setPlayMode('gm'); }
     else if (act === 'settings') { closeTablePanel(); openThemePanel(); }
     else if (act === 'create') tableDo(() => Cloud.table.create(val('name')).then(id => { setGmPick(id); }));
+    else if (act === 'join-link') {
+      const token = Cloud.table.tokenFrom(val('join'));
+      if (!token) { _tb.err = 'That is not an invite link. Paste the whole link your GM sent you.'; drawTable(); return; }
+      _tb.err = '';
+      try { localStorage.setItem(JOIN_KEY, token); } catch (e) {}
+      _joinLater = false;
+      drawTable();           // signed out: the panel now says an invitation is waiting
+      processInvite(true);
+    }
     else if (act === 'leave') {
       const id = b.dataset.id;
       askConfirm(`Leave "${name}"? Your character leaves it too, and the GM and the party no longer see it. You can rejoin with the invite link, if the GM has not changed it.`,
@@ -12463,7 +12488,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
           : '<div class="crew-empty">Sign in under Settings &gt; Cloud saves to play in campaigns.</div>'}</div>
         <div class="crew-foot">
           <button class="crew-btn crew-primary" data-crew-act="new">+ New Character</button>
-          ${signed ? '<button class="crew-btn" data-crew-act="new-camp">+ New campaign</button>' : ''}
+          ${signed ? '<button class="crew-btn" data-crew-act="new-camp">+ New campaign</button><button class="crew-btn" data-crew-act="join">Join with a link</button>' : ''}
         </div>
       </div>`;
   }
@@ -12571,6 +12596,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     else if (act === 'new') { closeCrew(); newCharacter(); }
     else if (act === 'new-camp') { closeCrew(); setPlayMode('gm'); const t = stepIx('gm-campaign'); if (t >= 0 && state.step !== t) goToStep(t); }
     else if (act === 'run') { setGmPick(id); closeCrew(); setPlayMode('gm'); }
+    else if (act === 'join') { closeCrew(); openTablePanel(); }
     else if (act === 'leave') {
       const name = b.dataset.name || 'this campaign';
       askConfirm(`Leave "${name}"? Your character leaves it too, and the GM and the party no longer see it. You can rejoin with the invite link, if the GM has not changed it.`,

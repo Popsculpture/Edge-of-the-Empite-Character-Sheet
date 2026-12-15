@@ -398,3 +398,16 @@ test('a campaign id or token can be told from an old table code', () => {
   assert.match(t, /^[0-9a-f-]{32,36}$/);
   assert.notEqual(t, Cloud.newToken());
 });
+
+test('a pasted invite gives its token, from a whole link or by itself', () => {
+  const tok = 'Ab3-' + 'x'.repeat(36);
+  const from = Cloud.table.tokenFrom;
+  assert.equal(from('https://playstarwarsrpg.com/?join=' + tok), tok);
+  assert.equal(from('  https://playstarwarsrpg.com/index.html?x=1&join=' + tok + '&y=2  '), tok);
+  assert.equal(from('Join us! https://playstarwarsrpg.com/?join=' + tok), tok);
+  assert.equal(from(tok), tok);
+  assert.equal(from('https://playstarwarsrpg.com/'), '');
+  assert.equal(from('https://playstarwarsrpg.com/?join=short'), '');
+  assert.equal(from('hello there'), '');
+  assert.equal(from(''), '');
+});
