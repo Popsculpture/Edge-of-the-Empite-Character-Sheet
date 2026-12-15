@@ -1471,6 +1471,19 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
 .tu-done { color: var(--text); font-size: 0.7rem; }
 .tu-resets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 0.72rem; color: var(--muted); }
 .talent-panel[data-tab="passive"] .tu-resets { display: none; }
+/* Phone: the label takes its own line so the two buttons share one row. */
+@media (max-width: 600px) {
+  .tu-resets > span { flex: 0 0 100%; }
+  html .talent-panel .tu-resets > .btn { flex: 1 1 0; min-width: 0; padding-inline: 4px; align-self: stretch; }
+}
+/* The session check behind a moved threshold, under "this session". */
+.sess-note.sess-why { font-weight: 400; text-wrap: balance; }
+.sess-det > summary { list-style: none; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; padding: 7px 10px; margin: -4px 0 -7px; -webkit-tap-highlight-color: transparent; }
+.sess-det > summary::-webkit-details-marker { display: none; }
+.sess-det > summary::after { content: ' \25B8'; }
+.sess-det[open] > summary::after { content: ' \25BE'; }
+.sess-det > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.derived-strip.stuck .sess-det { display: none; }
 
 /* Source book chip, after the source chip in an open card's foot. Tap it for the page. */
 .talent-book {

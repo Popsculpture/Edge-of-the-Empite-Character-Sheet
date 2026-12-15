@@ -791,7 +791,13 @@ const Sheet = (() => {
   // triggered Morality was engaged).
   function sessNote(state, k) {
     const v = state && state.sessMod && state.sessMod[k];
-    return v ? `<div class="derived-cell-sub sess-note">${v > 0 ? '+' : '&minus;'}${Math.abs(v)} this session</div>` : '';
+    if (!v) return '';
+    // Tap the note for why: the session check that moved the threshold.
+    const s = state.sess || {};
+    const amt = `${v > 0 ? '+' : '&minus;'}${Math.abs(v)} this session`;
+    if (!(s.roll && s.triggered)) return `<div class="derived-cell-sub sess-note">${amt}</div>`;
+    const why = `${k === 'wound' ? 'Duty' : 'Obligation'} roll ${+s.roll}: ${s.mine ? 'yours' : 'another character\'s'}${s.doubles ? ', on doubles' : ' came up'}`;
+    return `<details class="sess-det"><summary class="derived-cell-sub sess-note">${amt}</summary><div class="derived-cell-sub sess-note sess-why">${why}</div></details>`;
   }
   function sessionBlock(state) {
     if (!document.body.classList.contains('play-mode')) return '';
