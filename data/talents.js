@@ -9,6 +9,7 @@ window.SW.talents = [
     "name": "A Step Ahead",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: suffer 2 strain to treat your Cunning as 1 higher until the encounter ends.",
     "sources": [
       {
@@ -67,6 +68,7 @@ window.SW.talents = [
     "name": "Adversary",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Combat checks against you are upgraded once per rank ([DIFFICULTY] becomes [CHALLENGE]).",
     "sources": [
       {
@@ -163,6 +165,7 @@ window.SW.talents = [
     "name": "All-Terrain Driver",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Difficult terrain gives you no penalties while you drive with Piloting (Planetary).",
     "sources": [
       {
@@ -189,6 +192,7 @@ window.SW.talents = [
     "name": "Altered Deal",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per session, as the Altered Deal action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Coercion check. Pass: a deal already struck changes sharply in your favor. Explain how you arranged it and what the new terms are.",
     "sources": [
       {
@@ -218,6 +222,7 @@ window.SW.talents = [
     "name": "Ambush",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round, while in cover, as a maneuver: before your turn ends, add damage equal to your ranks in Stealth to one hit of your next successful attack on a target in short range, using a personal weapon.",
     "sources": [
       {
@@ -237,6 +242,7 @@ window.SW.talents = [
     "name": "Analyze Data",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, after you capture or steal data on an opponent: Average ([DIFFICULTY][DIFFICULTY]) Knowledge (Warfare) check. Pass: once before the session ends, add [SUCCESS] equal to your ranks in Knowledge (Warfare) on one check tied to that data. The GM decides which checks qualify.",
     "sources": [
       {
@@ -266,6 +272,7 @@ window.SW.talents = [
     "name": "Anatomy Lessons",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After you hit with a personal weapon, spend a Destiny Point: one hit deals extra damage equal to your Intellect.",
     "sources": [
       {
@@ -340,6 +347,7 @@ window.SW.talents = [
     "name": "Another's Treasure",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "An item's condition never lowers the price you get when selling it, and you can always find someone to buy it, however worthless it looks. The GM sets the details, and a buyer may take time to find.",
     "sources": [
       {
@@ -353,6 +361,7 @@ window.SW.talents = [
     "name": "Armor Master",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "+1 soak while you wear armor.",
     "sources": [
       {
@@ -382,6 +391,7 @@ window.SW.talents = [
     "name": "Armor Master (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "+1 defense while you wear armor with soak 2 or more.",
     "sources": [
       {
@@ -411,6 +421,7 @@ window.SW.talents = [
     "name": "Armor Master (Supreme)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per round, when you suffer a Critical Injury, suffer 3 strain: lower the Critical Injury roll by 10 per point of your soak (never below 1).",
     "sources": [
       {
@@ -446,6 +457,7 @@ window.SW.talents = [
     "name": "As the Force Wills It",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "To heal strain after an encounter, you can roll Easy ([DIFFICULTY]) Knowledge (Lore) in place of Discipline or Cool. Spend [TRIUMPH] to heal all your strain.",
     "sources": [
       {
@@ -476,6 +488,7 @@ window.SW.talents = [
     "name": "Assault Drop",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, while you pilot a vehicle or starship: every passenger aboard, and every ally engaged with it, may embark or disembark at once as an incidental, even out of turn.",
     "sources": [
       {
@@ -492,6 +505,7 @@ window.SW.talents = [
     "name": "At Any Cost",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Force a reroll of a Mass Combat check by suffering a Critical Injury. The GM may ask you to give up an item, vehicle or person that matters to you instead.",
     "sources": [
       {
@@ -524,6 +538,7 @@ window.SW.talents = [
     "name": "Backroom Deal",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter: take the Backroom Deal action, a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Negotiation check. Pass: reveal a hidden deal you made earlier that changes this scene and gives the PCs a real edge (GM has final say). Fail with [DESPAIR]: the GM may have the deal backfire badly.",
     "sources": [
       {
@@ -553,6 +568,7 @@ window.SW.talents = [
     "name": "Bacta Specialist",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Patients you supervise in a bacta tank, under supervised medical care or in long-term care heal 1 extra wound per rank whenever they heal.",
     "sources": [
       {
@@ -570,6 +586,7 @@ window.SW.talents = [
     "name": "Bad Cop",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Spend [ADVANTAGE][ADVANTAGE] from a Coercion or Deception check: one ally's next social skill check against that same target this encounter is upgraded once per rank. A check can gain this only once.",
     "sources": [
       {
@@ -597,6 +614,7 @@ window.SW.talents = [
     "name": "Bad Motivator",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session: take the Bad Motivator action, a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. Pass: one device (GM approves) breaks down. You decide whether you caused it or just spotted it about to fail.",
     "sources": [
       {
@@ -630,6 +648,7 @@ window.SW.talents = [
     "name": "Bad Press",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, not in combat: pick one organization and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Deception check, as the Bad Press action. Pass: its members have -1 wound threshold, plus -1 more per 3 extra [SUCCESS] (minimum threshold 1), until the session ends. Explain how you spread the story. The group must be tight enough for bad publicity to hurt, such as the Imperial Navy or one kajidic, not the whole Empire or all Hutts. You need time and a way to spread it.",
     "sources": [
       {
@@ -702,6 +721,7 @@ window.SW.talents = [
     "name": "Barrage",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "At long or extreme range, your Gunnery and Ranged (Heavy) attacks with personal weapons deal +1 damage per rank to one hit.",
     "sources": [
       {
@@ -729,6 +749,7 @@ window.SW.talents = [
     "name": "Barrel Roll",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per attack, when the vehicle you pilot (silhouette 3 or lower) is hit: after damage is worked out but before armor, it takes 3 system strain and that hit loses damage equal to your ranks in the Piloting skill you are using.",
     "sources": [
       {
@@ -742,6 +763,7 @@ window.SW.talents = [
     "name": "Barrel Roll (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Barrel Roll lowers the damage of every hit of the attack, not just one.",
     "sources": [
       {
@@ -755,6 +777,7 @@ window.SW.talents = [
     "name": "Barrel Roll (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When Barrel Roll lowers damage from an Auto-fire, Blast or Guided weapon, spend [DESPAIR] or [THREAT][THREAT][THREAT]: after the attack, deal one hit at that attack's base damage to the attacker, or to another enemy vehicle in close range.",
     "sources": [
       {
@@ -768,6 +791,7 @@ window.SW.talents = [
     "name": "Basic Combat Training",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Ranged (Light) and Brawl as career skills.",
     "sources": [
       {
@@ -787,6 +811,7 @@ window.SW.talents = [
     "name": "Beast of Burden",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 per rank to your mount's encumbrance threshold.",
     "sources": []
   },
@@ -795,6 +820,7 @@ window.SW.talents = [
     "name": "Beast Wrangler",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to your checks to tame or wrangle creatures.",
     "sources": [
       {
@@ -825,6 +851,7 @@ window.SW.talents = [
     "name": "Better Luck Next Time",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, in a race or chase, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Cool check. Pass: disaster strikes one rival racer, at the least a major crash into an obstacle (GM approves the details).",
     "sources": [
       {
@@ -854,6 +881,7 @@ window.SW.talents = [
     "name": "Biggest Fan",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session: take the Biggest Fan action, a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm check. Pass: one NPC you pick in this encounter is your self-declared biggest fan. Depending on the NPC, that can mean much easier social checks against them, favors small or large, or a lasting ally. The GM can rule out NPCs the plot needs as foes, or ones who could not care, such as beasts, labor droids and stormtroopers.",
     "sources": [
       {
@@ -883,6 +911,7 @@ window.SW.talents = [
     "name": "Black Market Contacts",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "When buying black market, exotic or illegal goods, lower an item's rarity by 1 per rank. Each step lowered adds 50% of its base cost to the price.",
     "sources": [
       {
@@ -900,6 +929,7 @@ window.SW.talents = [
     "name": "Blackmail",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When an NPC goes past their strain threshold by anything other than a combat check, spend a Destiny Point: before they drop, they do one simple task for you. You must be able to talk to them, and you explain the leverage. In structured play the task must fit in one turn. It can be unwelcome but not suicidal or against their deepest values. GM has the final say.",
     "sources": [
       {
@@ -913,6 +943,7 @@ window.SW.talents = [
     "name": "Blather",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Take the Blather action, a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm or Deception check. Pass: one enemy within medium range per [SUCCESS] is disoriented for rounds equal to your Presence. Spend [TRIUMPH] to also stagger one of them for 1 round.",
     "sources": [
       {
@@ -943,6 +974,7 @@ window.SW.talents = [
     "name": "Blind Spot",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "While in cover, you and every ally within short range add [ADVANTAGE] to combat checks.",
     "sources": [
       {
@@ -960,6 +992,7 @@ window.SW.talents = [
     "name": "Blooded",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to checks against, or to recover from, poisons, venoms and toxins. Ongoing toxin effects last 1 round less per rank, to a minimum of 1.",
     "sources": [
       {
@@ -985,6 +1018,7 @@ window.SW.talents = [
     "name": "Blooded (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Take the Improved Blooded action: a Resilience check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) minus 1 step per rank of Blooded (Simple at best). Pass: shake off every poison and every drug side effect or aftereffect.",
     "sources": [
       {
@@ -1025,6 +1059,7 @@ window.SW.talents = [
     "name": "Body Guard",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, as a maneuver, protect one engaged ally: suffer strain up to your ranks in Body Guard. Until your next turn, combat checks against that ally are upgraded once per strain suffered.",
     "sources": [
       {
@@ -1054,6 +1089,7 @@ window.SW.talents = [
     "name": "Body Guard (Improved)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per session, if an ally under your Body Guard would be hit by a combat check, take that hit yourself.",
     "sources": [
       {
@@ -1078,6 +1114,7 @@ window.SW.talents = [
     "name": "Body Guard (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Body Guard can protect engaged characters up to your ranks in Resilience, not just one.",
     "sources": [
       {
@@ -1104,6 +1141,7 @@ window.SW.talents = [
     "name": "Bodyguard",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, as a maneuver, protect one engaged ally: suffer strain up to your ranks in Body Guard. Until your next turn, combat checks against that ally are upgraded once per strain suffered.",
     "sources": [
       {
@@ -1133,6 +1171,7 @@ window.SW.talents = [
     "name": "Bolstered Armor",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle gets +1 armor per rank.",
     "sources": [
       {
@@ -1146,6 +1185,7 @@ window.SW.talents = [
     "name": "Bought Info",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Instead of making a Knowledge check, pay 50 credits × the check's difficulty and count as passing with 1 [SUCCESS]. The GM can rule it out when the information is too rare to buy or you have no way to buy it (no HoloNet access, say).",
     "sources": [
       {
@@ -1181,6 +1221,7 @@ window.SW.talents = [
     "name": "Brace",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "As a maneuver, brace yourself: remove [SETBACK] per rank from your next check that is hampered by conditions such as bad weather, unstable footing, zero or heavy gravity, or similar physical obstacles.",
     "sources": [
       {
@@ -1206,6 +1247,7 @@ window.SW.talents = [
     "name": "Brace (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you Brace, name one environmental condition. Brace applies against it for the rest of the encounter. Bracing again does not stack, but you can name another condition each time.",
     "sources": [
       {
@@ -1231,6 +1273,7 @@ window.SW.talents = [
     "name": "Brace (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you Brace, every ally within short range gets the benefit too.",
     "sources": [
       {
@@ -1256,6 +1299,7 @@ window.SW.talents = [
     "name": "Brilliant Evasion",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter while piloting a vehicle or starship: take the Brilliant Evasion action. Pick one opponent and roll Piloting (Planetary) or Piloting (Space), opposed. Pass: their vehicle cannot attack yours for rounds equal to your Agility.",
     "sources": [
       {
@@ -1287,6 +1331,7 @@ window.SW.talents = [
     "name": "Bring It Down",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per attack, spend a Destiny Point: one hit deals extra damage equal to the target's Brawn.",
     "sources": [
       {
@@ -1300,6 +1345,7 @@ window.SW.talents = [
     "name": "Burly",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Weapons you wield or carry have Cumbersome and encumbrance lowered by your ranks in Burly (minimum 1).",
     "sources": [
       {
@@ -1317,6 +1363,7 @@ window.SW.talents = [
     "name": "By the Book",
     "ranked": true,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per encounter, before a combat check: suffer 2 strain to add [ADVANTAGE] per rank to the result.",
     "sources": [
       {
@@ -1336,6 +1383,7 @@ window.SW.talents = [
     "name": "Bypass Security",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Computers and Skulduggery checks to disable security devices or open locks.",
     "sources": [
       {
@@ -1359,6 +1407,7 @@ window.SW.talents = [
     "name": "Call 'Em",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "The Aim maneuver never adds [SETBACK] to your combat checks.",
     "sources": [
       {
@@ -1372,6 +1421,7 @@ window.SW.talents = [
     "name": "Calm Commander",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you lead a force in mass combat, use your ranks in Cool in place of Leadership to upgrade your side's check (or the difficulty, if you lead the enemy force).",
     "sources": [
       {
@@ -1424,6 +1474,7 @@ window.SW.talents = [
     "name": "Careful Planning",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session: add a fact or extra context to the story, just as spending a Destiny Point would.",
     "sources": [
       {
@@ -1524,6 +1575,7 @@ window.SW.talents = [
     "name": "Clanker Killer",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Before rolling a combat check against a droid (or a vehicle that is a droid or has a droid pilot): take out up to 1 [BOOST] per rank from the pool and add the same number of [SUCCESS] and/or [ADVANTAGE], in any mix.",
     "sources": [
       {
@@ -1541,6 +1593,7 @@ window.SW.talents = [
     "name": "Clever Commander",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you lead a force in mass combat, use your ranks in Knowledge (Warfare) in place of Leadership to upgrade your side's check (or the difficulty, if you lead the enemy force).",
     "sources": [
       {
@@ -1564,6 +1617,7 @@ window.SW.talents = [
     "name": "Clever Solution",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: roll one skill check with Cunning in place of its usual characteristic. Explain how your wits beat this problem.",
     "sources": [
       {
@@ -1592,6 +1646,7 @@ window.SW.talents = [
     "name": "Codebreaker",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Breaking codes or decrypting messages: remove [SETBACK] per rank, and Computers or Intellect checks for it are 1 step easier ([DIFFICULTY] fewer). That step does not grow with more ranks.",
     "sources": [
       {
@@ -1618,6 +1673,7 @@ window.SW.talents = [
     "name": "Combat Programming",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, working on a droid: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Computers check. Pass: until the encounter ends, the droid gains rank 1 in two combat skills of your choice, or +1 rank in two it already has (max 5). A droid can do this to itself.",
     "sources": [
       {
@@ -1647,6 +1703,7 @@ window.SW.talents = [
     "name": "Combat Veteran",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to Brawl and Discipline checks.",
     "sources": [
       {
@@ -1670,6 +1727,7 @@ window.SW.talents = [
     "name": "Command",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to Leadership checks and other checks to lead, rally or inspire. For the next 24 hours, those you inspire add [BOOST] to Discipline checks (only one, however many ranks you have).",
     "sources": [
       {
@@ -1697,6 +1755,7 @@ window.SW.talents = [
     "name": "Commanding Presence",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Cool and Leadership checks.",
     "sources": [
       {
@@ -1732,6 +1791,7 @@ window.SW.talents = [
     "name": "Commanding Presence (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: pick a minion, minion group or rival, then roll Cool, opposed by its Discipline. Pass: it stands down for the encounter. It takes no hostile or overt action and will not engage the PCs, but defends itself if attacked, and an attack on it ends the effect. Works in social scenes too, such as waving a guard aside or getting a rival to quit a debate. The GM sets the details.",
     "sources": [
       {
@@ -1800,6 +1860,7 @@ window.SW.talents = [
     "name": "Comrades in Arms",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per encounter, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check. Pass: you and 1 ally in medium range per [SUCCESS] get +1 defense for the encounter. An ally who leaves medium range loses it.",
     "sources": [
       {
@@ -1829,6 +1890,7 @@ window.SW.talents = [
     "name": "Conditioned",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Athletics and Coordination checks. Falls deal 1 less damage and 1 less strain per rank. (Uses the errata wording.)",
     "sources": [
       {
@@ -1864,6 +1926,7 @@ window.SW.talents = [
     "name": "Confidence",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Discipline checks against fear are 1 step easier per rank. At zero difficulty, skip the check.",
     "sources": [
       {
@@ -1894,6 +1957,7 @@ window.SW.talents = [
     "name": "Confidence (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Spend [TRIUMPH] from your fear check to steady your allies: each ally in short range making that fear check adds [SUCCESS] equal to your ranks in Confidence.",
     "sources": [
       {
@@ -1919,6 +1983,7 @@ window.SW.talents = [
     "name": "Congenial",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Making a Charm or Negotiation check: suffer strain up to your ranks in Congenial and downgrade its difficulty once per strain. Targeted by one: suffer strain up to your ranks in Congenial and upgrade its difficulty once per strain.",
     "sources": [
       {
@@ -1959,6 +2024,7 @@ window.SW.talents = [
     "name": "Consider our Options",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Negotiation check. Pass: until your next turn starts, any enemy attacking you first suffers 2 strain, +1 per 2 extra [SUCCESS]. If that strain takes an enemy out, the GM may have them just quit the fight. Ends at once if you deal damage to an enemy.",
     "sources": [
       {
@@ -1987,6 +2053,7 @@ window.SW.talents = [
     "name": "Consider our Options (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you use Consider Our Options, it can also cover attacks on allies within short range. It ends for everyone if you or any covered ally damages an enemy.",
     "sources": [
       {
@@ -2000,6 +2067,7 @@ window.SW.talents = [
     "name": "Constant Vigilance",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "You can always roll Vigilance for Initiative.",
     "sources": [
       {
@@ -2022,6 +2090,7 @@ window.SW.talents = [
     "name": "Construction Specialist",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to build bases, defenses, fortifications, positions, tunnels, bunkers and other combat engineering works.",
     "sources": [
       {
@@ -2035,6 +2104,7 @@ window.SW.talents = [
     "name": "Contingency Plan",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Spend a Destiny Point: recover strain equal to your Cunning.",
     "sources": [
       {
@@ -2058,6 +2128,7 @@ window.SW.talents = [
     "name": "Contraption",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. Pass: build a gadget from the tools and parts you have that solves the problem at hand. The GM approves it, it works only this encounter, and the tools are used up. Spend [TRIUMPH] to save the tools.",
     "sources": [
       {
@@ -2095,6 +2166,7 @@ window.SW.talents = [
     "name": "Convincing Demeanor",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Deception and Skulduggery checks.",
     "sources": [
       {
@@ -2118,6 +2190,7 @@ window.SW.talents = [
     "name": "Coordinated Assault",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "As a maneuver: allies engaged with you, up to your ranks in Leadership, add [ADVANTAGE] to combat checks until your next turn starts. Each rank after the first extends the reach by one range band. (Uses the errata wording.)",
     "sources": [
       {
@@ -2144,6 +2217,7 @@ window.SW.talents = [
     "name": "Coordination Dodge",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When a combat check targets you, spend a Destiny Point: add [FAILURE] equal to your ranks in Coordination to it.",
     "sources": [
       {
@@ -2164,6 +2238,7 @@ window.SW.talents = [
     "name": "Corellian Sendoff",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Piloting a vehicle or starship, as an action: pick two enemy vehicles at close range, each your silhouette or smaller. Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Cool check. Pass: the two collide (a minor collision).",
     "sources": [
       {
@@ -2192,6 +2267,7 @@ window.SW.talents = [
     "name": "Corellian Sendoff (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Corellian Sendoff causes a major collision, not a minor one.",
     "sources": [
       {
@@ -2238,6 +2314,7 @@ window.SW.talents = [
     "name": "Creative Design",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When a crafting check passes, also apply an effect as if you had spent [ADVANTAGE] equal to your ranks in Creative Design. Then the GM applies an effect as if spending that many [THREAT].",
     "sources": [
       {
@@ -2251,6 +2328,7 @@ window.SW.talents = [
     "name": "Creative Killer",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Improvised weapons you wield get Crit rating -2 (minimum 1).",
     "sources": [
       {
@@ -2264,6 +2342,7 @@ window.SW.talents = [
     "name": "Crippling Blow",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Add one [DIFFICULTY] to a combat check by choice. If it passes and deals wounds, the target suffers 1 strain each time it moves until the encounter ends.",
     "sources": [
       {
@@ -2285,6 +2364,7 @@ window.SW.talents = [
     "name": "Crucial Point",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, in an encounter driven by Negotiation (anything from a summit to haggling over pay, but not Charm, Coercion or Deception scenes): name one concrete concession the other side will do almost anything to get, such as a trade deal or a trade-in. Player and GM agree on it. What they offer in return depends on the scene, from a big price cut to a cease-fire. At the least, further Negotiation checks get easier. Some things no sane person will agree to, such as suicide, selling a world into slavery, or handing the Rebellion to the Empire (GM's call).",
     "sources": [
       {
@@ -2307,6 +2387,7 @@ window.SW.talents = [
     "name": "Cruel Commander",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you lead a force in mass combat, use your ranks in Coercion in place of Leadership to upgrade your side's check (or the difficulty, if you lead the enemy force).",
     "sources": [
       {
@@ -2326,6 +2407,7 @@ window.SW.talents = [
     "name": "Cunning Persona",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Suffer 2 strain: roll a Charm check with Cunning, not Presence.",
     "sources": [
       {
@@ -2347,6 +2429,7 @@ window.SW.talents = [
     "name": "Cunning Snare",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, as an action: rig a trap from what is around you, within short range. Anyone who moves to engaged with it rolls Vigilance opposed by your Survival. If they fail, they take wounds equal to your Cunning +1 per [FAILURE], ignoring soak. You can spend [THREAT] to disorient them 1 round each, [THREAT][THREAT][THREAT] or [DESPAIR] to immobilize them 1 round, and [DESPAIR] to stagger them 1 round. The trap works once, though the GM may let you spend [DESPAIR] to keep it for one more use. You can disarm it with an action. Anyone else who knows of it can spend a few minutes on a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Survival check to disarm it, and springs it on a failure.",
     "sources": [
       {
@@ -2363,6 +2446,7 @@ window.SW.talents = [
     "name": "Custom Loadout",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle gains 2 hard points.",
     "sources": [
       {
@@ -2376,6 +2460,7 @@ window.SW.talents = [
     "name": "Customized Cooling Unit",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle's system strain threshold goes up by 2 per rank.",
     "sources": [
       {
@@ -2389,6 +2474,7 @@ window.SW.talents = [
     "name": "Cutting Question",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter: roll one Coercion check using your Deception skill and Willpower. Explain how your deceit is wearing down their resolve.",
     "sources": [
       {
@@ -2409,6 +2495,7 @@ window.SW.talents = [
     "name": "Cyberneticist",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to build, repair or install cybernetics. Cybernetics, and materials to craft them, cost you half price (does not grow with ranks).",
     "sources": [
       {
@@ -2422,6 +2509,7 @@ window.SW.talents = [
     "name": "Dead to Rights",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: one hit of your successful attack with a ship or vehicle weapon deals extra damage equal to half your Agility, rounded up.",
     "sources": [
       {
@@ -2442,7 +2530,8 @@ window.SW.talents = [
     "name": "Dead to Rights (Improved)",
     "ranked": false,
     "activation": "Incidental",
-    "description": "Dead to Rights now adds your full Agility as damage, not half.",
+    "force": false,
+    "description": "Dead to Rights now adds damage equal to your Agility, not half of it.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -2462,6 +2551,7 @@ window.SW.talents = [
     "name": "Deadly Accuracy",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Each rank, pick a different combat skill. With personal-scale weapons, one hit of a successful attack using that skill deals extra damage equal to your ranks in it.",
     "sources": [
       {
@@ -2483,6 +2573,7 @@ window.SW.talents = [
     "name": "Death From Above",
     "ranked": true,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per encounter, wearing a jetpack, as an action: the jetpack takes 1 system strain and you roll a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Piloting (Planetary) check. Pass: knock prone 1 enemy of silhouette 0 or 1 in short range per [SUCCESS]. Spend [TRIUMPH] to stagger one of them until the end of its next turn.",
     "sources": [
       {
@@ -2512,6 +2603,7 @@ window.SW.talents = [
     "name": "Deathblow",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a successful attack with a personal weapon, spend a Destiny Point: one hit deals extra damage equal to your Willpower.",
     "sources": [
       {
@@ -2528,6 +2620,7 @@ window.SW.talents = [
     "name": "Debilitating Shot",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After a successful attack with a vehicle or starship weapon, spend [ADVANTAGE][ADVANTAGE]: the target's top speed drops by 1 (minimum 1) until the end of next round. If it was going flat out, its speed drops to match.",
     "sources": [
       {
@@ -2545,6 +2638,7 @@ window.SW.talents = [
     "name": "Deceptive Taunt",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Deception check opposed by one NPC in medium range. Pass: on its next turn the NPC must attack you. If it cannot, it spends its turns moving to where it can attack you in melee or at range. It is free once it has attacked you, or once you are down or out of the encounter. Outside combat, the GM may let it pick a non-lethal attack, such as a punch at a party rather than a blaster shot.",
     "sources": [
       {
@@ -2571,6 +2665,7 @@ window.SW.talents = [
     "name": "Dedication",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Each rank: +1 to one characteristic of your choice, permanently. No characteristic can go above 6.",
     "sources": [
       {
@@ -2621,6 +2716,7 @@ window.SW.talents = [
     "name": "Defensive Driving",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Vehicles you pilot get +1 defense per rank in every zone.",
     "sources": [
       {
@@ -2642,6 +2738,7 @@ window.SW.talents = [
     "name": "Defensive Slicing",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When someone tries to slice a computer system you defend, own or programmed, add [SETBACK] per rank to their checks.",
     "sources": [
       {
@@ -2663,6 +2760,7 @@ window.SW.talents = [
     "name": "Defensive Slicing (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "In place of the usual [SETBACK], upgrade the difficulty of intruders' checks once per rank of Defensive Slicing.",
     "sources": [
       {
@@ -2684,6 +2782,7 @@ window.SW.talents = [
     "name": "Defensive Stance",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, as a maneuver: suffer strain up to your ranks in Defensive Stance. Until your next turn, melee attacks against you are upgraded once per strain suffered.",
     "sources": [
       {
@@ -2713,6 +2812,7 @@ window.SW.talents = [
     "name": "Defensive Training",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Brawl, Lightsaber and Melee weapons have Defensive equal to your ranks in Defensive Training, in place of any Defensive they already have.",
     "sources": [
       {
@@ -2733,6 +2833,7 @@ window.SW.talents = [
     "name": "Deft Maker",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to build, repair, modify or program droids. Materials to craft droids cost you half price (does not grow with ranks).",
     "sources": [
       {
@@ -2746,6 +2847,7 @@ window.SW.talents = [
     "name": "Design Flaw",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Combat checks with personal-scale weapons against droids: add [ADVANTAGE] per rank.",
     "sources": [
       {
@@ -2759,6 +2861,7 @@ window.SW.talents = [
     "name": "Desperate Repairs",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check on one engaged droid. Pass: it is staggered and immobilized until its next turn ends. Then it heals all its strain plus one Critical Injury of severity Hard or lower. A droid can do this to itself.",
     "sources": [
       {
@@ -2788,6 +2891,7 @@ window.SW.talents = [
     "name": "Diplomatic Immunity",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per encounter, spend a Destiny Point: until your next turn is over, enemies cannot target you with combat checks. Ends if you make a combat check.",
     "sources": [
       {
@@ -2805,6 +2909,7 @@ window.SW.talents = [
     "name": "Disarming Smile",
     "ranked": true,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Charm check opposed by one target in short range. Pass: until the encounter ends, its melee and ranged defense drop by your ranks in Disarming Smile (minimum 0).",
     "sources": [
       {
@@ -2833,6 +2938,7 @@ window.SW.talents = [
     "name": "Disciple of Lore",
     "ranked": true,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per round, suffer 1 strain: your next Knowledge (Lore) check is 1 step easier per rank, to Simple at best.",
     "sources": [
       {
@@ -2855,6 +2961,7 @@ window.SW.talents = [
     "name": "Disciplined Soul",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "After a Discipline check, spend a Destiny Point: treat [THREAT] as [ADVANTAGE], up to your ranks in Knowledge (Lore).",
     "sources": [
       {
@@ -2875,6 +2982,7 @@ window.SW.talents = [
     "name": "Discredit",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Deception check. Pass: until the encounter ends, one character you pick has their social checks upgraded once, +1 more per [ADVANTAGE][ADVANTAGE].",
     "sources": [
       {
@@ -2904,6 +3012,7 @@ window.SW.talents = [
     "name": "Disorient",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "After a hit, spend [ADVANTAGE][ADVANTAGE]: the target is disoriented (adds [SETBACK] to all checks) for rounds equal to your ranks in Disorient.",
     "sources": [
       {
@@ -2925,6 +3034,7 @@ window.SW.talents = [
     "name": "Disorienting Strike",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a Lightsaber combat check misses, spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH]: the foe is disoriented (adds [SETBACK] to all checks) for 3 rounds.",
     "sources": [
       {
@@ -2962,6 +3072,7 @@ window.SW.talents = [
     "name": "Distracting Behavior",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "As a maneuver, suffer strain up to your ranks in Cunning: that many engaged enemies or NPCs add [THREAT] to their checks until your next turn starts. Each rank extends the reach by one range band. You pick who is affected and can leave out NPC allies, who know your act by now.",
     "sources": [
       {
@@ -2982,6 +3093,7 @@ window.SW.talents = [
     "name": "Distracting Behavior (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "NPCs under Distracting Behavior add [THREAT][THREAT], not [THREAT], to checks that target your allies.",
     "sources": [
       {
@@ -3013,6 +3125,7 @@ window.SW.talents = [
     "name": "Dockyard Expertise",
     "ranked": true,
     "activation": "Action",
+    "force": false,
     "description": "At a dry dock with fitting staff and gear, as an action: Average ([DIFFICULTY][DIFFICULTY]) Knowledge (Education) check to repair a starship or fit attachments or mods to it. Pass: cost and time drop 20% per rank, to no less than 100 credits and 1 day.",
     "sources": [
       {
@@ -3041,6 +3154,7 @@ window.SW.talents = [
     "name": "Dodge",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When an attack (melee or ranged) targets you, suffer strain up to your ranks in Dodge: upgrade its difficulty once per strain.",
     "sources": [
       {
@@ -3069,6 +3183,7 @@ window.SW.talents = [
     "name": "Dodge (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After Dodge, once the attack is resolved, take a Move maneuver out of turn as an incidental.",
     "sources": [
       {
@@ -3090,6 +3205,7 @@ window.SW.talents = [
     "name": "Domesticable",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Checks to train this mount: downgrade difficulty 1 per rank.",
     "sources": []
   },
@@ -3098,6 +3214,7 @@ window.SW.talents = [
     "name": "Domesticated",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Checks to train this beast are never upgraded.",
     "sources": []
   },
@@ -3106,6 +3223,7 @@ window.SW.talents = [
     "name": "Don't Shoot!",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm check. Pass: no one can target you with combat checks until the encounter ends or you make one yourself. Explain how you talk your way clear of your party's fighters. The GM decides if the ruse holds.",
     "sources": [
       {
@@ -3135,6 +3253,7 @@ window.SW.talents = [
     "name": "Double or Nothing",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per check, suffer 2 strain: add one [DIFFICULTY]. After canceling, double your remaining [ADVANTAGE].",
     "sources": [
       {
@@ -3153,6 +3272,7 @@ window.SW.talents = [
     "name": "Double or Nothing (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Double or Nothing also doubles your remaining [SUCCESS] after canceling.",
     "sources": [
       {
@@ -3166,6 +3286,7 @@ window.SW.talents = [
     "name": "Double or Nothing (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Double or Nothing also doubles [TRIUMPH] and [DESPAIR].",
     "sources": [
       {
@@ -3179,6 +3300,7 @@ window.SW.talents = [
     "name": "Double-Talk",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH] from a passed Charm or Deception check: disorient opponents in short range, up to your Presence in number, for this round and the next 2.",
     "sources": [
       {
@@ -3217,6 +3339,7 @@ window.SW.talents = [
     "name": "Drive Back",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "No summary yet. See the source book and page for this talent's rule.",
     "sources": [
       {
@@ -3230,6 +3353,7 @@ window.SW.talents = [
     "name": "Droid Commander",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per encounter: use Field Commander as a maneuver, not an action. Every ally it affects must be a droid.",
     "sources": [
       {
@@ -3246,6 +3370,7 @@ window.SW.talents = [
     "name": "Duelist's Training",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] to Lightsaber and Melee checks while engaged with only one opponent. A minion group counts as several opponents.",
     "sources": [
       {
@@ -3265,6 +3390,7 @@ window.SW.talents = [
     "name": "Durable",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Lower any Critical Injury roll you suffer by 10 per rank (never below 1).",
     "sources": [
       {
@@ -3286,6 +3412,7 @@ window.SW.talents = [
     "name": "Dynamic Fire",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you shoot while engaged, suffer 2 strain: the engaged penalty drops by 1 [DIFFICULTY]. So Ranged (Heavy) adds just 1, and Ranged (Light) adds none.",
     "sources": [
       {
@@ -3308,6 +3435,7 @@ window.SW.talents = [
     "name": "Embrace Your Hate",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "After a passed combat check with Brawl, Lightsaber or Melee, spend a Destiny Point and gain Conflict equal to the [DARK] Destiny Points in the pool: one hit deals that much extra damage. Usable once per encounter per rank. You gain 1 Conflict at the start of each session while you own this talent.",
     "sources": [
       {
@@ -3344,6 +3472,7 @@ window.SW.talents = [
     "name": "Encoded Communique",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Checks to decrypt your coded messages without the cipher are upgraded once per rank you have in Computers.",
     "sources": [
       {
@@ -3362,6 +3491,7 @@ window.SW.talents = [
     "name": "Encoded Communiqué",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Checks to decrypt your coded messages without the cipher are upgraded once per rank you have in Computers.",
     "sources": [
       {
@@ -3380,6 +3510,7 @@ window.SW.talents = [
     "name": "Encouraging Words",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When an ally in short range fails a check, you may suffer 1 strain: you can assist the next ally check this encounter out of turn, as an incidental, not a maneuver. If you are farther than engaged, the GM decides which checks can be helped.",
     "sources": [
       {
@@ -3410,6 +3541,7 @@ window.SW.talents = [
     "name": "Enduring",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 soak per rank.",
     "sources": [
       {
@@ -3431,6 +3563,7 @@ window.SW.talents = [
     "name": "Enduring Presence",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per session: upgrade a Mass Combat check's ability (when you lead the acting force) or its difficulty (when you lead the enemy force), even if you are absent or cut off from your troops.",
     "sources": [
       {
@@ -3447,6 +3580,7 @@ window.SW.talents = [
     "name": "Energy Transfer",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Needs at least one cybernetic. Maneuver, plus 1 strain: power a suitable dead device (a datapad, droid or door, say) until the encounter ends, or recharge an energy weapon so you can ignore a [DESPAIR] that would empty it.",
     "sources": [
       {
@@ -3465,6 +3599,7 @@ window.SW.talents = [
     "name": "Engineered Redundancies",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Emergency repair patches work on you as on a droid (still 5 stim packs and/or patches a day in total), and others can heal you with Mechanics as if you were a droid.",
     "sources": [
       {
@@ -3525,6 +3660,7 @@ window.SW.talents = [
     "name": "Exceed Specifications",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Before a check using an item: add [BOOST]. The GM can spend [THREAT][THREAT] to damage it by one step, or [DESPAIR] to wreck it, plus other effects that fit the item.",
     "sources": [
       {
@@ -3538,6 +3674,7 @@ window.SW.talents = [
     "name": "Exceed Specifications (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Exceed Specifications upgrades the check once in place of adding [BOOST].",
     "sources": [
       {
@@ -3551,6 +3688,7 @@ window.SW.talents = [
     "name": "Exceed Specifications (Supreme)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "If a check boosted by Exceed Specifications rolls [TRIUMPH], you can damage the item by one step to roll one more [PROFICIENCY] and add it. If it rolls [DESPAIR], roll a [CHALLENGE] and add it.",
     "sources": [
       {
@@ -3578,6 +3716,7 @@ window.SW.talents = [
     "name": "Exhaust Port",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Before attacking a vehicle or starship, spend a Destiny Point: ignore Massive for that attack.",
     "sources": [
       {
@@ -3595,6 +3734,7 @@ window.SW.talents = [
     "name": "Exhaustive Questioning",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Each passed social check you make against a captured enemy in short range lowers their strain threshold by 2 until the session ends. You can also spend [ADVANTAGE] to deal them 1 strain.",
     "sources": [
       {
@@ -3608,6 +3748,7 @@ window.SW.talents = [
     "name": "Expert Handler",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Survival checks to ride beasts.",
     "sources": [
       {
@@ -3626,6 +3767,7 @@ window.SW.talents = [
     "name": "Expert Tracker",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank when finding or following tracks. Tracking with Survival takes half the usual time (does not grow with ranks).",
     "sources": [
       {
@@ -3652,6 +3794,7 @@ window.SW.talents = [
     "name": "Extended Reach",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Holding a two-handed melee weapon, suffer 1 strain: attack a target up to short range away with it, not just engaged. Difficulty stays Average ([DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -3673,6 +3816,7 @@ window.SW.talents = [
     "name": "Eye for Detail",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "After rolling a Computers or Mechanics check, before reading it: suffer strain up to your ranks in Eye for Detail and turn that many [SUCCESS] into [ADVANTAGE]. You still need 1 [SUCCESS] left to pass.",
     "sources": [
       {
@@ -3701,6 +3845,7 @@ window.SW.talents = [
     "name": "Fall Back!",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "While engaged with an opponent, suffer strain up to your ranks in Leadership: that many allies disengage from it at once, out of turn.",
     "sources": [
       {
@@ -3747,6 +3892,7 @@ window.SW.talents = [
     "name": "Familiar Suns",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per session, as a maneuver: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Core Worlds) or Knowledge (Outer Rim) check. Pass: you know this kind of world, whether it is likely settled and where, plus odd hazards, dangerous predators and chances for profit.",
     "sources": [
       {
@@ -3786,6 +3932,7 @@ window.SW.talents = [
     "name": "Fancy Paint Job",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Upgrade Charm, Deception and Negotiation checks once when made in sight of your Signature Vehicle.",
     "sources": [
       {
@@ -3858,6 +4005,7 @@ window.SW.talents = [
     "name": "Fearsome",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When an enemy becomes engaged with you, you can make it take a fear check with difficulty equal to your ranks in Fearsome. The GM may rule some enemies immune.",
     "sources": [
       {
@@ -3875,6 +4023,7 @@ window.SW.talents = [
     "name": "Fearsome Rep",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [ADVANTAGE] per rank to Coercion checks.",
     "sources": [
       {
@@ -3893,6 +4042,7 @@ window.SW.talents = [
     "name": "Feint",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When a Brawl, Lightsaber or Melee attack misses, spend [TRIUMPH] or [ADVANTAGE][ADVANTAGE][ADVANTAGE]: that opponent's next attack on you this encounter is upgraded once per rank.",
     "sources": [
       {
@@ -3906,6 +4056,7 @@ window.SW.talents = [
     "name": "Feral Strength",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 damage per rank to one hit of passed Brawl and Melee attacks.",
     "sources": [
       {
@@ -3929,6 +4080,7 @@ window.SW.talents = [
     "name": "Field Commander",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Average ([DIFFICULTY][DIFFICULTY]) Leadership check. Pass: allies up to your Presence in number may each suffer 1 strain to take a maneuver right away. It does not count toward their maneuvers for their turn. You decide the order they go in.",
     "sources": [
       {
@@ -3965,6 +4117,7 @@ window.SW.talents = [
     "name": "Field Commander (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Field Commander reaches allies up to twice your Presence. Spend [TRIUMPH] from the check to let one ally suffer 1 strain and take an action in place of a maneuver.",
     "sources": [
       {
@@ -3991,6 +4144,7 @@ window.SW.talents = [
     "name": "Fine Tuning",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Repair 1 extra system strain per rank whenever you repair system strain on a vehicle or starship.",
     "sources": [
       {
@@ -4012,6 +4166,7 @@ window.SW.talents = [
     "name": "Fire Control",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Aboard a vehicle or starship, as a maneuver: until your next turn starts, the craft's combat checks treat their target's silhouette as 1 higher. Does not stack with itself.",
     "sources": [
       {
@@ -4025,6 +4180,7 @@ window.SW.talents = [
     "name": "Fire Support",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "After you pass a combat check with a vehicle weapon, add [BOOST] per rank to whichever ally checks next.",
     "sources": [
       {
@@ -4038,6 +4194,7 @@ window.SW.talents = [
     "name": "Fire When Ready",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: pick crew aboard your ship up to your Presence in number. Their next Gunnery check is downgraded once, +1 per 2 extra [SUCCESS].",
     "sources": [
       {
@@ -4067,6 +4224,7 @@ window.SW.talents = [
     "name": "First Among Brothers",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When a check you make ends with no [THREAT] left, add [ADVANTAGE] per rank. Spend those only on effects for allied clones.",
     "sources": [
       {
@@ -4104,6 +4262,7 @@ window.SW.talents = [
     "name": "Flyer",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "This mount can fly. Speed 1 while on the ground.",
     "sources": [
       {
@@ -4142,6 +4301,7 @@ window.SW.talents = [
     "name": "For the Republic!",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per encounter, out of turn, when an ally goes down or dies: Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: that fate waits until the end of next round. If their wounds or strain drop back under threshold by then, they stay up.",
     "sources": [
       {
@@ -4171,6 +4331,7 @@ window.SW.talents = [
     "name": "Forager",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Remove up to [SETBACK][SETBACK] when looking for food, water or shelter. Foraging with Survival takes half the time.",
     "sources": [
       {
@@ -4236,6 +4397,7 @@ window.SW.talents = [
     "name": "Force of Will",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: roll one skill check with Willpower in place of its usual characteristic. Explain how sheer will gets you through.",
     "sources": [
       {
@@ -4319,6 +4481,7 @@ window.SW.talents = [
     "name": "Form On Me",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you Gain the Advantage, allied vehicles in close range, up to your ranks in Leadership, share it against that target. They keep it until they leave close range of you or you lose it.",
     "sources": [
       {
@@ -4337,6 +4500,7 @@ window.SW.talents = [
     "name": "Formation Tactics",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: pick 1 ally in short range per [SUCCESS]. Attacks on them are upgraded once until your next turn ends. Does not stack.",
     "sources": [
       {
@@ -4369,6 +4533,7 @@ window.SW.talents = [
     "name": "Fortified Vacuum Seal",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle gets +1 hull trauma threshold per rank.",
     "sources": [
       {
@@ -4382,6 +4547,7 @@ window.SW.talents = [
     "name": "Fortune Favors the Bold",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, out of turn: suffer 2 strain to flip a [DARK] Destiny Point to [LIGHT]. You cannot use it to interrupt someone spending a Destiny Point.",
     "sources": [
       {
@@ -4401,6 +4567,7 @@ window.SW.talents = [
     "name": "Freerunning",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, before a Move maneuver, suffer 1 strain: that Move can take you anywhere in short range, vertical included, if there is a surface to cross or a route to follow.",
     "sources": [
       {
@@ -4424,6 +4591,7 @@ window.SW.talents = [
     "name": "Freerunning (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, before a Move maneuver, suffer 4 strain: that Move can take you anywhere in medium range, vertical included, if there is a surface to cross or a route to follow.",
     "sources": [
       {
@@ -4447,6 +4615,7 @@ window.SW.talents = [
     "name": "Frenzied Attack",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "On a Brawl or Melee combat check, suffer strain up to your ranks in Frenzied Attack: upgrade the check once per strain.",
     "sources": [
       {
@@ -4475,6 +4644,7 @@ window.SW.talents = [
     "name": "Full Stop",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Piloting a vehicle or starship, as a maneuver: drop to speed 0 at once. The craft takes 1 system strain per point of speed it lost.",
     "sources": [
       {
@@ -4492,6 +4662,7 @@ window.SW.talents = [
     "name": "Full Throttle",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Piloting check. Pass: your craft's top speed is +1 for rounds equal to your Cunning. It still cannot do things it normally could not (such as actions with a minimum speed).",
     "sources": [
       {
@@ -4526,6 +4697,7 @@ window.SW.talents = [
     "name": "Full Throttle (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Suffer 1 strain to use Full Throttle as a maneuver. Its check drops to Average ([DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -4552,6 +4724,7 @@ window.SW.talents = [
     "name": "Full Throttle (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Full Throttle raises top speed by 2, not 1.",
     "sources": [
       {
@@ -4573,6 +4746,7 @@ window.SW.talents = [
     "name": "Galaxy Mapper",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Astrogation checks. Astrogation takes half the usual time (does not grow with ranks).",
     "sources": [
       {
@@ -4599,6 +4773,7 @@ window.SW.talents = [
     "name": "Gearhead",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Mechanics checks. Adding mods to attachments costs half the credits (does not grow with ranks).",
     "sources": [
       {
@@ -4625,6 +4800,7 @@ window.SW.talents = [
     "name": "Get The Drop",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session: you and any allies in the encounter add [SUCCESS] equal to your ranks in Stealth to Initiative checks. Explain how your quiet approach catches the enemy off guard.",
     "sources": [
       {
@@ -4644,6 +4820,7 @@ window.SW.talents = [
     "name": "Go Without",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: your next check this turn counts as having the right tools.",
     "sources": [
       {
@@ -4660,6 +4837,7 @@ window.SW.talents = [
     "name": "Good Cop",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Spend [ADVANTAGE][ADVANTAGE] from a Negotiation or Charm check: one ally's next social skill check against that same target this encounter is upgraded once per rank. A check can gain this only once.",
     "sources": [
       {
@@ -4687,6 +4865,7 @@ window.SW.talents = [
     "name": "Grapple",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round, as a maneuver: until your next turn starts, enemies need 2 maneuvers, not 1, to move from engaged with you to short range.",
     "sources": [
       {
@@ -4707,6 +4886,7 @@ window.SW.talents = [
     "name": "Greased Palms",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Before a social check, as a maneuver: pay 50 credits per upgrade, up to 1 upgrade per rank. The money can be bribes, gifts or bought information.",
     "sources": [
       {
@@ -4728,6 +4908,7 @@ window.SW.talents = [
     "name": "Grit",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 strain threshold per rank.",
     "sources": [
       {
@@ -4763,6 +4944,7 @@ window.SW.talents = [
     "name": "Guns Blazing",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you attack with two Ranged (Light) weapons at once, suffer 2 strain to skip the extra difficulty for two weapons.",
     "sources": [
       {
@@ -4802,6 +4984,7 @@ window.SW.talents = [
     "name": "Hard Headed",
     "ranked": true,
     "activation": "Action",
+    "force": false,
     "description": "On a turn you are staggered or disoriented, you can still take this action: Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check, 1 step easier per additional rank, to Easy at best. Pass: no longer staggered or disoriented.",
     "sources": [
       {
@@ -4844,6 +5027,7 @@ window.SW.talents = [
     "name": "Hard Headed (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "If your strain put you out, on your next turn use Hard Headed: Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check, 1 step easier per rank of Hard Headed past the first, to Easy at best. Pass: your strain drops to 1 under your threshold.",
     "sources": [
       {
@@ -4886,6 +5070,7 @@ window.SW.talents = [
     "name": "Hard-Boiled",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "On your end-of-encounter strain recovery check, spend [ADVANTAGE] to heal 1 wound each, up to your ranks in Hard-Boiled.",
     "sources": [
       {
@@ -4918,6 +5103,7 @@ window.SW.talents = [
     "name": "Headbutt",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter, suffer 2 wounds: one engaged target (not a vehicle) up to 1 silhouette bigger than you is knocked prone and disoriented until the end of next round.",
     "sources": [
       {
@@ -4967,6 +5153,7 @@ window.SW.talents = [
     "name": "Heavy Hitter",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, spend [TRIUMPH] on a passed Gunnery or Ranged (Heavy) check: the attack gains Breach 1, or +1 Breach if it has some.",
     "sources": [
       {
@@ -4991,6 +5178,7 @@ window.SW.talents = [
     "name": "Heightened Awareness",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Allies in short range add [BOOST] to Perception and Vigilance checks. Engaged allies add [BOOST][BOOST]. Not ranked, per the errata.",
     "sources": [
       {
@@ -5018,6 +5206,7 @@ window.SW.talents = [
     "name": "Heroic Fortitude",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: until the encounter ends, your ongoing Critical Injuries do not affect Brawn or Agility checks. You still have the injuries.",
     "sources": [
       {
@@ -5042,6 +5231,7 @@ window.SW.talents = [
     "name": "Heroic Resilience",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Right after a combat check hits you, before damage is worked out, spend a Destiny Point: gain soak equal to your ranks in Resilience against it.",
     "sources": [
       {
@@ -5062,6 +5252,7 @@ window.SW.talents = [
     "name": "Hidden Storage",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your large gear, vehicles and droids have hidden smuggling compartments. You choose how many, but together they hold no more than your ranks in Hidden Storage in encumbrance. Size scales with the host: a humanoid droid can hide a one-handed weapon, a silhouette 4 ship could hide people. Spotting them is Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -5079,6 +5270,7 @@ window.SW.talents = [
     "name": "Hidden Storage (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Hidden Storage can also hide an item inside your own body, if it has been altered for it (cybernetics, surgery or prosthetics).",
     "sources": [
       {
@@ -5096,6 +5288,7 @@ window.SW.talents = [
     "name": "High-G Training",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "When a craft you pilot would take system strain, by choice or not, suffer strain up to your ranks in High-G Training: the craft takes that much less (minimum 0).",
     "sources": [
       {
@@ -5120,6 +5313,7 @@ window.SW.talents = [
     "name": "Hindering Shot",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Add one [DIFFICULTY] to a Gunnery attack by choice. If it passes and deals hull trauma, then until the encounter ends, each time the target vehicle moves it takes system strain equal to its speed at that moment.",
     "sources": [
       {
@@ -5138,6 +5332,7 @@ window.SW.talents = [
     "name": "Hit And Run",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Wearing a jetpack: after you attack an opponent you are engaged with, disengage right away as an incidental.",
     "sources": [
       {
@@ -5151,6 +5346,7 @@ window.SW.talents = [
     "name": "Hold Together",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Right after a vehicle you repaired this encounter takes hull trauma, spend a Destiny Point: explain why the damage only looked bad. That damage becomes system strain.",
     "sources": [
       {
@@ -5192,6 +5388,7 @@ window.SW.talents = [
     "name": "Hunter",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to all checks dealing with wild beasts and animals, combat included. +10 per rank to your Critical Injury rolls against animals.",
     "sources": [
       {
@@ -5209,6 +5406,7 @@ window.SW.talents = [
     "name": "Hunter's Quarry",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action, against an opponent in long range: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Survival check. Pass: until your next turn ends, every attack on that target is upgraded once.",
     "sources": [
       {
@@ -5241,6 +5439,7 @@ window.SW.talents = [
     "name": "Hunter's Quarry (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Suffer 2 strain to use Hunter's Quarry as a maneuver.",
     "sources": [
       {
@@ -5263,6 +5462,7 @@ window.SW.talents = [
     "name": "Hyperspace Assault",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you pilot or command a starship in an encounter, roll Initiative with Astrogation or Knowledge (Warfare). Spend [TRIUMPH] from it to place every allied ship at the start.",
     "sources": [
       {
@@ -5282,6 +5482,7 @@ window.SW.talents = [
     "name": "Ichor Blade",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you buy this, pick one low-tech Brawl or Melee weapon you own (a sword or staff, not a vibroknife or electrostaff). It gains Cortosis and Pierce 2, and its Crit rating drops by 1 (minimum 1). Anyone else using it adds [SETBACK]. If it is lost or destroyed, apply this to a new one. Out of your hands for more than a scene or encounter, it loses these effects until you get it back.",
     "sources": [
       {
@@ -5321,6 +5522,7 @@ window.SW.talents = [
     "name": "Ichor Transfusion",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Once per encounter, as a maneuver: heal any number of wounds by suffering that much strain +1, or heal any amount of strain by suffering that many wounds +1.",
     "sources": [
       {
@@ -5337,6 +5539,7 @@ window.SW.talents = [
     "name": "Idealist",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "No summary yet. See the source book and page for this talent's rule.",
     "sources": []
   },
@@ -5414,6 +5617,7 @@ window.SW.talents = [
     "name": "Improved Armor Master",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "+1 defense while you wear armor with soak 2 or more.",
     "sources": [
       {
@@ -5443,6 +5647,7 @@ window.SW.talents = [
     "name": "Improved Barrel Roll",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Barrel Roll lowers the damage of every hit of the attack, not just one.",
     "sources": [
       {
@@ -5456,6 +5661,7 @@ window.SW.talents = [
     "name": "Improved Blooded",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Take the Improved Blooded action: a Resilience check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) minus 1 step per rank of Blooded (Simple at best). Pass: shake off every poison and every drug side effect or aftereffect.",
     "sources": [
       {
@@ -5484,6 +5690,7 @@ window.SW.talents = [
     "name": "Improved Body Guard",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per session, if an ally under your Body Guard would be hit by a combat check, take that hit yourself.",
     "sources": [
       {
@@ -5508,6 +5715,7 @@ window.SW.talents = [
     "name": "Improved Bodyguard",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per session, if an ally under your Body Guard would be hit by a combat check, take that hit yourself.",
     "sources": [
       {
@@ -5532,6 +5740,7 @@ window.SW.talents = [
     "name": "Improved Brace",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you Brace, name one environmental condition. Brace applies against it for the rest of the encounter. Bracing again does not stack, but you can name another condition each time.",
     "sources": [
       {
@@ -5587,6 +5796,7 @@ window.SW.talents = [
     "name": "Improved Clanker Killer",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Brawl and Melee attacks on droids: the weapon's Crit rating counts as lower by your ranks in Clanker Killer (minimum 1).",
     "sources": [
       {
@@ -5606,6 +5816,7 @@ window.SW.talents = [
     "name": "Improved Commanding Presence",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, as an action: pick a minion, minion group or rival, then roll Cool, opposed by its Discipline. Pass: it stands down for the encounter. It takes no hostile or overt action and will not engage the PCs, but defends itself if attacked, and an attack on it ends the effect. Works in social scenes too, such as waving a guard aside or getting a rival to quit a debate. The GM sets the details.",
     "sources": [
       {
@@ -5626,6 +5837,7 @@ window.SW.talents = [
     "name": "Improved Comrades in Arms",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you use Comrades in Arms, spend [ADVANTAGE][ADVANTAGE][ADVANTAGE] or [TRIUMPH] to give yourself or one affected ally +1 soak as well.",
     "sources": [
       {
@@ -5639,6 +5851,7 @@ window.SW.talents = [
     "name": "Improved Confidence",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Spend [TRIUMPH] from your fear check to steady your allies: each ally in short range making that fear check adds [SUCCESS] equal to your ranks in Confidence.",
     "sources": [
       {
@@ -5656,6 +5869,7 @@ window.SW.talents = [
     "name": "Improved Consider Our Options",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "When you use Consider Our Options, it can also cover attacks on allies within short range. It ends for everyone if you or any covered ally damages an enemy.",
     "sources": [
       {
@@ -5669,6 +5883,7 @@ window.SW.talents = [
     "name": "Improved Corellian Sendoff",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Corellian Sendoff causes a major collision, not a minor one.",
     "sources": [
       {
@@ -5682,7 +5897,8 @@ window.SW.talents = [
     "name": "Improved Dead to Rights",
     "ranked": false,
     "activation": "Active (Incidental)",
-    "description": "Dead to Rights now adds your full Agility as damage, not half.",
+    "force": false,
+    "description": "Dead to Rights now adds damage equal to your Agility, not half of it.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -5702,6 +5918,7 @@ window.SW.talents = [
     "name": "Improved Defensive Slicing",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "In place of the usual [SETBACK], upgrade the difficulty of intruders' checks once per rank of Defensive Slicing.",
     "sources": [
       {
@@ -5719,6 +5936,7 @@ window.SW.talents = [
     "name": "Improved Distracting Behavior",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "NPCs under Distracting Behavior add [THREAT][THREAT], not [THREAT], to checks that target your allies.",
     "sources": [
       {
@@ -5732,6 +5950,7 @@ window.SW.talents = [
     "name": "Improved Dodge",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "After Dodge, once the attack is resolved, take a Move maneuver out of turn as an incidental.",
     "sources": [
       {
@@ -5745,6 +5964,7 @@ window.SW.talents = [
     "name": "Improved Double or Nothing",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Double or Nothing also doubles your remaining [SUCCESS] after canceling.",
     "sources": [
       {
@@ -5758,6 +5978,7 @@ window.SW.talents = [
     "name": "Improved Exceed Specifications",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Exceed Specifications upgrades the check once in place of adding [BOOST].",
     "sources": [
       {
@@ -5771,6 +5992,7 @@ window.SW.talents = [
     "name": "Improved Field Commander",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Field Commander reaches allies up to twice your Presence. Spend [TRIUMPH] from the check to let one ally suffer 1 strain and take an action in place of a maneuver.",
     "sources": [
       {
@@ -5797,6 +6019,7 @@ window.SW.talents = [
     "name": "Improved Formation Tactics",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Formation Tactics needs only an Average ([DIFFICULTY][DIFFICULTY]) check. Spend [TRIUMPH] or 6 [ADVANTAGE] to make its effect last all encounter.",
     "sources": [
       {
@@ -5814,6 +6037,7 @@ window.SW.talents = [
     "name": "Improved Freerunning",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per round, before a Move maneuver, suffer 4 strain: that Move can take you anywhere in medium range, vertical included, if there is a surface to cross or a route to follow.",
     "sources": [
       {
@@ -5833,6 +6057,7 @@ window.SW.talents = [
     "name": "Improved Full Throttle",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Suffer 1 strain to use Full Throttle as a maneuver. Its check drops to Average ([DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -5859,6 +6084,7 @@ window.SW.talents = [
     "name": "Improved Hard Headed",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "If your strain put you out, on your next turn use Hard Headed: Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check, 1 step easier per rank of Hard Headed past the first, to Easy at best. Pass: your strain drops to 1 under your threshold.",
     "sources": [
       {
@@ -5916,6 +6142,7 @@ window.SW.talents = [
     "name": "Improved Hidden Storage",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Hidden Storage can also hide an item inside your own body, if it has been altered for it (cybernetics, surgery or prosthetics).",
     "sources": [
       {
@@ -5929,6 +6156,7 @@ window.SW.talents = [
     "name": "Improved Hunter's Quarry",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Suffer 2 strain to use Hunter's Quarry as a maneuver.",
     "sources": [
       {
@@ -5951,6 +6179,7 @@ window.SW.talents = [
     "name": "Improved Ichor Blade",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Your Ichor Blade weapon also gains Sunder and Defensive 1, and +2 damage.",
     "sources": [
       {
@@ -5964,6 +6193,7 @@ window.SW.talents = [
     "name": "Improved Improvised Detonation",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Improvised Detonation needs only an Average ([DIFFICULTY][DIFFICULTY]) check. Its damage becomes your ranks in Intellect + twice your ranks in Mechanics + [SUCCESS] on the check, early blasts from [DESPAIR] included.",
     "sources": [
       {
@@ -5982,6 +6212,7 @@ window.SW.talents = [
     "name": "Improved In the Know",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, as an action: Deception check opposed by the Vigilance of an NPC you name (they need not be here), downgraded as many times as your ranks in In the Know. Pass: invent one simple false fact, such as a fake base location, a supposed traitor or a sham battle plan. The NPC already believes it and does not know it came from you. Explain how you leaked it to them.",
     "sources": [
       {
@@ -6012,6 +6243,7 @@ window.SW.talents = [
     "name": "Improved Indistinguishable",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Indistinguishable also covers allies in short range, up to your ranks in Deception in number.",
     "sources": [
       {
@@ -6030,6 +6262,7 @@ window.SW.talents = [
     "name": "Improved Inspiring Rhetoric",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Allies helped by Inspiring Rhetoric add [BOOST] to all checks for rounds equal to your ranks in Leadership. Does not stack with itself.",
     "sources": [
       {
@@ -6060,6 +6293,7 @@ window.SW.talents = [
     "name": "Improved Know Their Weakness",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Know Their Weakness also covers enemies in short range, up to your Presence in number.",
     "sources": [
       {
@@ -6073,6 +6307,7 @@ window.SW.talents = [
     "name": "Improved Known Programming",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Allies under Known Programming also upgrade their checks against the chosen droid model once.",
     "sources": [
       {
@@ -6086,6 +6321,7 @@ window.SW.talents = [
     "name": "Improved Nobody's Fool",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "When you are the target of a Coercion, Charm or Deception check, spend [DESPAIR] or [THREAT][THREAT][THREAT] from it: the one who made it suffers strain equal to your ranks in Nobody's Fool.",
     "sources": [
       {
@@ -6099,6 +6335,7 @@ window.SW.talents = [
     "name": "Improved Overcharge",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per round, when you Overcharge, spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH] from its Mechanics check to take one more action right away.",
     "sources": [
       {
@@ -6125,16 +6362,14 @@ window.SW.talents = [
         "book": "Unlimited Power",
         "page": 33
       }
-    ],
-    "use": {
-      "limit": "round"
-    }
+    ]
   },
   {
     "key": "IMPROVEDPARR",
     "name": "Improved Parry",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After an engaged enemy's combat check resolves, spend [THREAT][THREAT][THREAT] or [DESPAIR] from it to disarm them. Take the weapon, or have it land somewhere in short range of your choosing.",
     "sources": [
       {
@@ -6152,6 +6387,7 @@ window.SW.talents = [
     "name": "Improved Plausible Deniability",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Coercion check. Pass: bystanders with no part in events, 1 per rank of Plausible Deniability, leave without asking questions. If asked later, they saw nothing, or forgot anything that mattered.",
     "sources": [
       {
@@ -6180,6 +6416,7 @@ window.SW.talents = [
     "name": "Improved Positive Spin",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, while no PC has had Duty trigger: as an action, Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm check, 1 step easier per rank of Positive Spin. Pass: another PC you pick has their Duty count as triggered this session (mechanics only; the GM sets the story impact). Explain the event you staged to show off their work for the cause.",
     "sources": [
       {
@@ -6211,6 +6448,7 @@ window.SW.talents = [
     "name": "Improved Precision Strike",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per round, when your Brawl or Melee weapon inflicts a Critical Injury, suffer 2 strain: swap it for any Average-severity Critical Injury.",
     "sources": [
       {
@@ -6238,6 +6476,7 @@ window.SW.talents = [
     "name": "Improved Pride and Joy",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Aboard your Pride and Joy, recover 1 extra strain whenever you recover strain. On a strain recovery check, spend [ADVANTAGE] to let an ally aboard recover 1 strain.",
     "sources": [
       {
@@ -6251,6 +6490,7 @@ window.SW.talents = [
     "name": "Improved Quick Draw",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Quick Draw works twice per round, not once.",
     "sources": [
       {
@@ -6267,6 +6507,7 @@ window.SW.talents = [
     "name": "Improved Ready For Anything",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "On a Cool or Vigilance check for Initiative, spend [TRIUMPH] to add [SUCCESS] equal to your ranks in Ready for Anything.",
     "sources": [
       {
@@ -6304,6 +6545,7 @@ window.SW.talents = [
     "name": "Improved Researcher",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a passed Knowledge check to learn something, you and your allies add [ADVANTAGE] per rank of Researcher on checks that act on it, until your next turn ends.",
     "sources": [
       {
@@ -6325,6 +6567,7 @@ window.SW.talents = [
     "name": "Improved Resist Questioning",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When an opposed social check targets an ally in short range, you can use Resist Questioning on that check. If it fails, you can spend [DESPAIR] to say the ally gave false or misleading answers that were believed.",
     "sources": [
       {
@@ -6352,6 +6595,7 @@ window.SW.talents = [
     "name": "Improved Savvy Negotiator",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "During a debate or argument, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Negotiation check. Pass: bystanders, 1 per rank of Savvy Negotiator, see one opposing point you pick as spitefully unreasonable. The GM rules on what those listeners could believe and may offer a toned-down version (an Imperial officer will not oppose beating the Rebels, but might call the Death Star barbaric).",
     "sources": [
       {
@@ -6380,6 +6624,7 @@ window.SW.talents = [
     "name": "Improved Scathing Tirade",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Enemies hit by Scathing Tirade add [SETBACK] to all checks for rounds equal to your ranks in Coercion. Does not stack with itself.",
     "sources": [
       {
@@ -6406,6 +6651,7 @@ window.SW.talents = [
     "name": "Improved Scrap 'Em!",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Scrap 'Em! affects allies up to twice your ranks in Leadership, and they add [BOOST][BOOST] to combat checks, not [BOOST].",
     "sources": [
       {
@@ -6424,6 +6670,7 @@ window.SW.talents = [
     "name": "Improved Secrets of the Jedi",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Discipline as a career skill. Also use Secrets of the Jedi when you install lightsaber mods.",
     "sources": [
       {
@@ -6442,6 +6689,7 @@ window.SW.talents = [
     "name": "Improved Shortcut",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut. (Activation per the errata.)",
     "sources": [
       {
@@ -6468,6 +6716,7 @@ window.SW.talents = [
     "name": "Improved Side Step",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "After you Side Step, until your next turn starts, spend [THREAT][THREAT][THREAT] or [DESPAIR] from an attack on you: hit that attacker once with the Ranged (Light) or Ranged (Heavy) weapon you hold, for its base damage plus any talents or abilities that add to it. Not usable if the attack puts you down.",
     "sources": [
       {
@@ -6481,6 +6730,7 @@ window.SW.talents = [
     "name": "Improved Speaks Binary",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "An NPC droid you direct to assist a check adds one more [BOOST] beyond the normal assist.",
     "sources": [
       {
@@ -6498,6 +6748,7 @@ window.SW.talents = [
     "name": "Improved Spur",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Suffer 1 strain to use Spur as a maneuver. Its check drops to Average ([DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -6516,6 +6767,7 @@ window.SW.talents = [
     "name": "Improved Stand Firm!",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Allies under Stand Firm! also gain strain threshold equal to your Presence. Does not stack with repeat uses.",
     "sources": [
       {
@@ -6529,6 +6781,7 @@ window.SW.talents = [
     "name": "Improved Stim Application",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "When you use Stim Application, you can raise its Medicine check to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). If you do, the target suffers 1 strain, not 4.",
     "sources": [
       {
@@ -6555,6 +6808,7 @@ window.SW.talents = [
     "name": "Improved Street Smarts",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, as an action: Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise or Knowledge (Underworld) check, 1 step easier per rank of Street Smarts. Pass: the GM gives you one key clue to a mystery you are working on. It may be something you could not learn otherwise, need not solve it, and should clear a false lead or move things forward. Flavor it to the skill: street urchins for Streetwise, your own grasp of the criminal world for Underworld.",
     "sources": [
       {
@@ -6592,6 +6846,7 @@ window.SW.talents = [
     "name": "Improved Stunning Blow",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "When you deal strain damage with a Brawl or Melee check, spend [TRIUMPH] to stagger the target 1 round per [TRIUMPH] spent.",
     "sources": [
       {
@@ -6615,6 +6870,7 @@ window.SW.talents = [
     "name": "Improved Sunder",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Each [ADVANTAGE] spent on a weapon's Sunder damages the target item 2 steps, not 1.",
     "sources": [
       {
@@ -6628,6 +6884,7 @@ window.SW.talents = [
     "name": "Improved Tactical Advance",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Pay for Tactical Advance with [ADVANTAGE][ADVANTAGE] from any check you make, or [THREAT][THREAT] from an attack on you, in place of strain.",
     "sources": [
       {
@@ -6655,6 +6912,7 @@ window.SW.talents = [
     "name": "Improved Time to Go",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "When you use Time to Go, one ally engaged with you can also take a Move maneuver out of turn, as an incidental, to reach cover or get clear of a blast. They do it after learning the blast would hit them, before damage.",
     "sources": [
       {
@@ -6672,6 +6930,7 @@ window.SW.talents = [
     "name": "Improved Toughened",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session: heal wounds equal to your ranks in Toughened.",
     "sources": [
       {
@@ -6688,6 +6947,7 @@ window.SW.talents = [
     "name": "Improved Unrelenting Skeptic",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "When a Deception check against you fails, spend a Destiny Point to add [DESPAIR] to its results after the fact.",
     "sources": [
       {
@@ -6704,6 +6964,7 @@ window.SW.talents = [
     "name": "Improved Utility Belt",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per session, Utility Belt can produce up to 5 identical items in place of one.",
     "sources": [
       {
@@ -6720,6 +6981,7 @@ window.SW.talents = [
     "name": "Improved Wise Warrior",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "When you use Wise Warrior, one ally in short range can roll their next combat check before your next turn ends with the characteristic you chose.",
     "sources": [
       {
@@ -6763,6 +7025,7 @@ window.SW.talents = [
     "name": "Improvised Defenses",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Average ([DIFFICULTY][DIFFICULTY]) Survival check to throw up small defenses from scrap. Pass: up to 4 characters get cover from it for the encounter. Spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH] to raise its ranged defense to 2.",
     "sources": [
       {
@@ -6791,6 +7054,7 @@ window.SW.talents = [
     "name": "Improvised Detonation",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check to rig a bomb from what is at hand. Set it off any sensible way (timer, pressure plate, fuse). Damage and Blast rating both equal your ranks in Intellect + ranks in Mechanics + [SUCCESS] rolled. [TRIUMPH] adds 2 damage. [DESPAIR] blows it up in your face at once: full damage if the check passed, or just Intellect + Mechanics ranks if it failed.",
     "sources": [
       {
@@ -6824,6 +7088,7 @@ window.SW.talents = [
     "name": "Improvised Detonation (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Improvised Detonation needs only an Average ([DIFFICULTY][DIFFICULTY]) check. Its damage becomes your ranks in Intellect + twice your ranks in Mechanics + [SUCCESS] on the check, early blasts from [DESPAIR] included.",
     "sources": [
       {
@@ -6846,6 +7111,7 @@ window.SW.talents = [
     "name": "Improvised Position",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check and 12 hours' work: build a secure position for your group and its vehicles (silhouettes totaling 4 or less). It gives cover, plus whatever else the GM allows. Spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH] to raise its ranged defense to 2.",
     "sources": [
       {
@@ -6874,6 +7140,7 @@ window.SW.talents = [
     "name": "In The Know",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to gather information from people or spread news. Minions who question you do not work out your allegiance unless you state or show it.",
     "sources": [
       {
@@ -6887,6 +7154,7 @@ window.SW.talents = [
     "name": "In The Know (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Deception check opposed by the Vigilance of an NPC you name (they need not be here), downgraded as many times as your ranks in In the Know. Pass: invent one simple false fact, such as a fake base location, a supposed traitor or a sham battle plan. The NPC already believes it and does not know it came from you. Explain how you leaked it to them.",
     "sources": [
       {
@@ -6917,6 +7185,7 @@ window.SW.talents = [
     "name": "Incite Distraction",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "In a crowd or busy place, as an action: Average ([DIFFICULTY][DIFFICULTY]) Deception check. Pass: for enemies, the area is difficult terrain until the encounter ends. Spend [TRIUMPH] to make it impassable to them.",
     "sources": [
       {
@@ -6945,6 +7214,7 @@ window.SW.talents = [
     "name": "Incite Rebellion",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Coercion check. Pass: beings up to your ranks in Coercion turn on an authority that has power over them for the rest of the encounter, stirred by you or by grudges they already held.",
     "sources": [
       {
@@ -6974,6 +7244,7 @@ window.SW.talents = [
     "name": "Indistinguishable",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your look is so ordinary that checks to identify you are upgraded once per rank.",
     "sources": [
       {
@@ -6995,6 +7266,7 @@ window.SW.talents = [
     "name": "Indistinguishable (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Indistinguishable also covers allies in short range, up to your ranks in Deception in number.",
     "sources": [
       {
@@ -7041,6 +7313,7 @@ window.SW.talents = [
     "name": "Informant",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: produce a contact who knows about a subject you choose. Explain how you know them and why they can help. They are reachable, but the GM sets their price.",
     "sources": [
       {
@@ -7061,6 +7334,7 @@ window.SW.talents = [
     "name": "Ingrained Loyalty",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "On a Leadership check that targets only clones: change one [CHALLENGE] to any face that is not blank.",
     "sources": [
       {
@@ -7096,6 +7370,7 @@ window.SW.talents = [
     "name": "Inside Knowledge",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, inside an enemy base or ship, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Skulduggery check. Pass: find a personal-scale weapon or device you hid there earlier (rarity up to your Cunning +2), or learn something useful: door codes, where the commander's office is, staff quirks, which cameras are down, hidden rooms and the like.",
     "sources": [
       {
@@ -7125,6 +7400,7 @@ window.SW.talents = [
     "name": "Inside Person",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, spend a Destiny Point: reveal you once worked undercover in a named enemy base or large vessel. For the rest of the session, checks by you and your allies tied to that place (attacking it, or talking to its staff) add [ADVANTAGE][ADVANTAGE].",
     "sources": [
       {
@@ -7183,6 +7459,7 @@ window.SW.talents = [
     "name": "Inspiring Leadership",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "As an action: Average ([DIFFICULTY][DIFFICULTY]) Leadership check. Pass: allies in short range, up to your Presence in number, add [SUCCESS] to their next check.",
     "sources": [
       {
@@ -7211,6 +7488,7 @@ window.SW.talents = [
     "name": "Inspiring Rhetoric",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Average ([DIFFICULTY][DIFFICULTY]) Leadership check. Each [SUCCESS] lets one ally in close range recover 1 strain. Each [ADVANTAGE] gives one of those allies 1 more.",
     "sources": [
       {
@@ -7255,6 +7533,7 @@ window.SW.talents = [
     "name": "Inspiring Rhetoric (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Allies helped by Inspiring Rhetoric add [BOOST] to all checks for rounds equal to your ranks in Leadership. Does not stack with itself.",
     "sources": [
       {
@@ -7289,6 +7568,7 @@ window.SW.talents = [
     "name": "Inspiring Rhetoric (Supreme)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Suffer 1 strain to use Inspiring Rhetoric as a maneuver, not an action.",
     "sources": [
       {
@@ -7323,6 +7603,7 @@ window.SW.talents = [
     "name": "Intense Focus",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Maneuver before a check, plus 1 strain: upgrade that check once.",
     "sources": [
       {
@@ -7349,6 +7630,7 @@ window.SW.talents = [
     "name": "Intense Presence",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Spend a Destiny Point: recover strain equal to your Presence.",
     "sources": [
       {
@@ -7376,6 +7658,7 @@ window.SW.talents = [
     "name": "Interjection",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Out of turn, after someone else's social check: suffer 3 strain and roll Average ([DIFFICULTY][DIFFICULTY]) Vigilance. For each [SUCCESS] you roll, add [SUCCESS] or [FAILURE] to their check. For each [ADVANTAGE] you roll, add [ADVANTAGE] or [THREAT].",
     "sources": [
       {
@@ -7407,6 +7690,7 @@ window.SW.talents = [
     "name": "Intimidating",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Making a Coercion check: suffer strain up to your ranks in Intimidating and downgrade its difficulty once per strain. Targeted by one: suffer strain up to your ranks in Intimidating and upgrade its difficulty once per strain.",
     "sources": [
       {
@@ -7525,6 +7809,7 @@ window.SW.talents = [
     "name": "Inventor",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When building new items or modding attachments, per rank either add [BOOST] or remove [SETBACK].",
     "sources": [
       {
@@ -7563,6 +7848,7 @@ window.SW.talents = [
     "name": "Iron Body",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Coordination and Resilience checks. Your unarmed attacks get Crit rating -1 per rank (minimum 1).",
     "sources": [
       {
@@ -7586,6 +7872,7 @@ window.SW.talents = [
     "name": "Iron Soul",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "While what you carry totals no more than 2 encumbrance (after reductions such as worn armor), heal all your strain at the end of each encounter. The GM may deny this if you just dropped your usual gear for the moment.",
     "sources": [
       {
@@ -7599,6 +7886,7 @@ window.SW.talents = [
     "name": "It's Not that Bad",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, just before an ally takes a Critical Injury: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check. Pass: they do not get the injury or any of its effects.",
     "sources": [
       {
@@ -7628,6 +7916,7 @@ window.SW.talents = [
     "name": "Jetpack Expertise",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Spend [ADVANTAGE] from any of your checks to clear 1 system strain from the jetpack you wear, as often as you like.",
     "sources": [
       {
@@ -7641,6 +7930,7 @@ window.SW.talents = [
     "name": "Jump Up",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round on your turn: stand up from prone or seated as an incidental.",
     "sources": [
       {
@@ -7665,6 +7955,7 @@ window.SW.talents = [
     "name": "Jury Rigged",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Per rank, pick one personal weapon or armor you own and give it one of: +1 weapon damage; the [ADVANTAGE] cost of its Crit or another single effect -1 (minimum 1); +1 melee or ranged defense for armor; or encumbrance -2 (minimum 1). Works only while you use it. If it is lost or destroyed, apply this to a new item.",
     "sources": [
       {
@@ -7690,6 +7981,7 @@ window.SW.talents = [
     "name": "Just Kidding!",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, when you or an ally in short range rolls [DESPAIR] on a social check, spend a Destiny Point: turn one [DESPAIR] into [FAILURE]. Say how you smooth over the gaffe.",
     "sources": [
       {
@@ -7726,6 +8018,7 @@ window.SW.talents = [
     "name": "Keen Eyed",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Perception and Vigilance checks. Searching an area takes half the usual time (does not grow with ranks).",
     "sources": [
       {
@@ -7745,6 +8038,7 @@ window.SW.talents = [
     "name": "Kill With Kindness",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Charm and Leadership checks.",
     "sources": [
       {
@@ -7772,6 +8066,7 @@ window.SW.talents = [
     "name": "Knockdown",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a melee hit, spend [TRIUMPH] to knock the target prone. Bigger targets cost one more [TRIUMPH] per silhouette above yours.",
     "sources": [
       {
@@ -7793,6 +8088,7 @@ window.SW.talents = [
     "name": "Know Somebody",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, buying a legal item: lower its rarity by 1 per rank.",
     "sources": [
       {
@@ -7817,6 +8113,7 @@ window.SW.talents = [
     "name": "Know the Enemy",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "You can roll Knowledge (Warfare) for Initiative.",
     "sources": [
       {
@@ -7835,6 +8132,7 @@ window.SW.talents = [
     "name": "Know Their Weakness",
     "ranked": true,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action, pick one target in short range: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Perception check. Pass: your social checks against them are downgraded once per rank.",
     "sources": [
       {
@@ -7864,6 +8162,7 @@ window.SW.talents = [
     "name": "Know Their Weakness (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Know Their Weakness also covers enemies in short range, up to your Presence in number.",
     "sources": [
       {
@@ -7877,6 +8176,7 @@ window.SW.talents = [
     "name": "Know-It-All",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, as if spending a Destiny Point: recall one key fact you learned before, exactly. If the player has forgotten the details, the GM fills them in (as long as the character really came across it).",
     "sources": [
       {
@@ -7933,6 +8233,7 @@ window.SW.talents = [
     "name": "Knowledge Specialization",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you buy this, pick one Knowledge skill. On checks with it, spend [TRIUMPH] to add [SUCCESS] equal to your ranks in Knowledge Specialization.",
     "sources": [
       {
@@ -7954,6 +8255,7 @@ window.SW.talents = [
     "name": "Knowledgeable Healing",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After your Medicine check heals an ally, spend a Destiny Point: they heal extra wounds equal to your ranks in Knowledge (Xenology).",
     "sources": [
       {
@@ -7974,6 +8276,7 @@ window.SW.talents = [
     "name": "Known Programming",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, as an action: name a droid model you have met before and roll Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Vigilance. Pass: for the encounter, that model's minion and rival droids upgrade their checks against you once, and against 1 more ally per extra [SUCCESS].",
     "sources": [
       {
@@ -8000,6 +8303,7 @@ window.SW.talents = [
     "name": "Known Schematic",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per session, as a maneuver: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. Pass: you know the layout of this building or capital ship: where its key systems and rooms are, where you are, and odd routes around obstacles. Extra [SUCCESS], [ADVANTAGE] or [TRIUMPH] can reveal more (GM's call).",
     "sources": [
       {
@@ -8041,6 +8345,7 @@ window.SW.talents = [
     "name": "Knows the Ropes",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Bound in binders or other restraints, add [BOOST] equal to your ranks in Knowledge (Underworld) to escape. Spend [TRIUMPH] to free every other bound character in short range.",
     "sources": [
       {
@@ -8059,6 +8364,7 @@ window.SW.talents = [
     "name": "Koiogran Turn",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Piloting a vehicle or starship at speed 4 or more, maneuver plus 2 strain: cancel every Gain the Advantage enemies hold on your craft.",
     "sources": [
       {
@@ -8077,6 +8383,7 @@ window.SW.talents = [
     "name": "Larger Project",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle can be 1 silhouette larger per rank.",
     "sources": [
       {
@@ -8094,6 +8401,7 @@ window.SW.talents = [
     "name": "Lateral Thinking",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per encounter, when an enemy passes a check against you, spend a Destiny Point (free against droids): they must reroll it.",
     "sources": [
       {
@@ -8111,6 +8419,7 @@ window.SW.talents = [
     "name": "Lead From The Back",
     "ranked": true,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per round, when an enemy's combat check hits you, spend a Destiny Point: one allied NPC who answers to you in short range becomes the target instead. The GM may allow one farther away if they stand between you and the attacker.",
     "sources": [
       {
@@ -8127,6 +8436,7 @@ window.SW.talents = [
     "name": "Lead From The Front",
     "ranked": true,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "After you pass a check to lead, rally or inspire (Leadership or otherwise), spend a Destiny Point: each ally in short range upgrades their next combat check once.",
     "sources": [
       {
@@ -8145,6 +8455,7 @@ window.SW.talents = [
     "name": "Learning Opportunity",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, spend [ADVANTAGE][ADVANTAGE][ADVANTAGE] from a check you failed: upgrade your next check once.",
     "sources": [
       {
@@ -8161,6 +8472,7 @@ window.SW.talents = [
     "name": "Let's Ride",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round on your turn: mount or dismount a beast or vehicle, or drop into a cockpit or gunnery station, as an incidental, not a maneuver.",
     "sources": [
       {
@@ -8185,6 +8497,7 @@ window.SW.talents = [
     "name": "Lethal Blows",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+10 per rank to Critical Injury rolls you inflict on opponents.",
     "sources": [
       {
@@ -8214,6 +8527,7 @@ window.SW.talents = [
     "name": "Leverage",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Cool and Negotiation checks.",
     "sources": [
       {
@@ -8233,7 +8547,8 @@ window.SW.talents = [
     "name": "Loom",
     "ranked": false,
     "activation": "Passive",
-    "description": "When an engaged ally passes a Charm, Deception or Negotiation check, add [ADVANTAGE] to it for each rank you have in Coercion.",
+    "force": false,
+    "description": "When an engaged ally passes a Charm, Deception or Negotiation check, add [ADVANTAGE] to it equal to your ranks in Coercion.",
     "sources": [
       {
         "book": "Dangerous Covenants",
@@ -8254,6 +8569,7 @@ window.SW.talents = [
     "name": "Lose Them",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "When followed or chased, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Stealth check. Pass: checks to follow you add [SETBACK][SETBACK] for the encounter. Spend [TRIUMPH] to shake them off entirely.",
     "sources": [
       {
@@ -8282,6 +8598,7 @@ window.SW.talents = [
     "name": "Machine Mender",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you heal someone with Mechanics (usually a droid), they heal 1 extra wound per rank.",
     "sources": [
       {
@@ -8304,6 +8621,7 @@ window.SW.talents = [
     "name": "Made You Talk",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: opposed social check against a captured enemy in short range, adding [BOOST] per 2 strain they have suffered this encounter. Pass against a minion: PCs add [BOOST] to Initiative next time they fight its group. Against a rival: PCs add [BOOST] to all checks against that rival and its group in the next encounter. Against a nemesis: next session each PC gets one personal [LIGHT] Destiny Point, discarded once spent rather than flipped.",
     "sources": [
       {
@@ -8402,6 +8720,7 @@ window.SW.talents = [
     "name": "Martial Grace",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: one hit of a passed Brawl attack deals extra damage equal to your ranks in Coordination.",
     "sources": [
       {
@@ -8429,6 +8748,7 @@ window.SW.talents = [
     "name": "Master Artisan",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Mechanics check, or next check to craft or modify an item, is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8455,6 +8775,7 @@ window.SW.talents = [
     "name": "Master Demolitionist",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Resolving an attack with a personal explosive or ordnance, spend [ADVANTAGE] or [TRIUMPH]: its Blast hits everyone in short range, not just engaged. If it already reaches short range, it now reaches medium.",
     "sources": [
       {
@@ -8468,6 +8789,7 @@ window.SW.talents = [
     "name": "Master Doctor",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Medicine check is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8494,6 +8816,7 @@ window.SW.talents = [
     "name": "Master Driver",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, driving with Piloting (Planetary), suffer 2 strain: take any action as a maneuver.",
     "sources": [
       {
@@ -8520,6 +8843,7 @@ window.SW.talents = [
     "name": "Master Grenadier",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Blast costs 1 fewer [ADVANTAGE] to trigger on any weapon you use (minimum 1), on a miss too.",
     "sources": [
       {
@@ -8537,6 +8861,7 @@ window.SW.talents = [
     "name": "Master Instructor",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per round, out of turn, suffer 2 strain: an ally in short range uses your Discipline ranks for their next Discipline check.",
     "sources": [
       {
@@ -8563,6 +8888,7 @@ window.SW.talents = [
     "name": "Master Leader",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Leadership check is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8585,6 +8911,7 @@ window.SW.talents = [
     "name": "Master Merchant",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Before a check to buy or sell (or to take on or pay off Obligation), suffer 2 strain. Pass: sell for 25% over base cost, buy for 25% under, pay off 1 more Obligation, or take on 1 less.",
     "sources": [
       {
@@ -8607,6 +8934,7 @@ window.SW.talents = [
     "name": "Master of Shadows",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Skulduggery or Stealth check is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8659,6 +8987,7 @@ window.SW.talents = [
     "name": "Master Pilot",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, flying a starship with Piloting (Space), suffer 2 strain: take any action as a maneuver.",
     "sources": [
       {
@@ -8686,6 +9015,7 @@ window.SW.talents = [
     "name": "Master Slicer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Computers or other slicing check is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8712,6 +9042,7 @@ window.SW.talents = [
     "name": "Master Starhopper",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, suffer 2 strain: your next Astrogation check is 1 step easier (Easy at best).",
     "sources": [
       {
@@ -8742,6 +9073,7 @@ window.SW.talents = [
     "name": "Master Strategist",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per mass combat phase, out of turn, suffer 2 strain: the next Mass Combat check is 1 step easier.",
     "sources": [
       {
@@ -8779,6 +9111,7 @@ window.SW.talents = [
     "name": "Menace",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, spend a maneuver: a fearsome bonded animal (Animal Bond) of silhouette 2 or more, within short range of an enemy, uses Menace on it. That enemy adds [SETBACK] to its next attack on you this encounter. Enemies immune to fear are immune to this, and the GM decides if the beast can cow that foe.",
     "sources": [
       {
@@ -8809,6 +9142,7 @@ window.SW.talents = [
     "name": "Mental Fortress",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: until the encounter ends, your ongoing Critical Injuries do not affect Intellect or Cunning checks. You still have the injuries.",
     "sources": [
       {
@@ -8871,6 +9205,7 @@ window.SW.talents = [
     "name": "Mind Over Matter",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Spend a Destiny Point: recover strain equal to your Willpower.",
     "sources": [
       {
@@ -8898,6 +9233,7 @@ window.SW.talents = [
     "name": "Mission Critical",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, once you have rolled a Piloting check (Planetary or Space) but before resolving it: spend a Destiny Point for [SUCCESS] and/or [ADVANTAGE], in any mix, totaling your ranks in that skill.",
     "sources": [
       {
@@ -8919,6 +9255,7 @@ window.SW.talents = [
     "name": "Momentum",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Melee attacks deal extra damage equal to the range bands you moved this round.",
     "sources": [
       {
@@ -8932,6 +9269,7 @@ window.SW.talents = [
     "name": "More Machine Than Man",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 cybernetics cap per rank.",
     "sources": [
       {
@@ -8945,6 +9283,7 @@ window.SW.talents = [
     "name": "Most Impressive",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Spend [TRIUMPH] from any check: allies in short range, up to your Presence in number, add [ADVANTAGE] to their next check.",
     "sources": [
       {
@@ -8958,6 +9297,7 @@ window.SW.talents = [
     "name": "Moving Target",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Once you have acted this round, +1 ranged defense per rank.",
     "sources": [
       {
@@ -8971,6 +9311,7 @@ window.SW.talents = [
     "name": "Multiple Opponents",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] to Brawl, Lightsaber and Melee attacks while engaged with more than one opponent, a single minion group included.",
     "sources": [
       {
@@ -8995,6 +9336,7 @@ window.SW.talents = [
     "name": "Museum Worthy",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check about one relic, ruin or bit of galactic history (GM approves). Pass: the more [SUCCESS], the more you know about it.",
     "sources": [
       {
@@ -9024,6 +9366,7 @@ window.SW.talents = [
     "name": "Natural Athlete",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Coordination or Athletics check.",
     "sources": [
       {
@@ -9048,6 +9391,7 @@ window.SW.talents = [
     "name": "Natural Blademaster",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Melee or Lightsaber check.",
     "sources": [
       {
@@ -9068,6 +9412,7 @@ window.SW.talents = [
     "name": "Natural Brawler",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Melee or Brawl check.",
     "sources": [
       {
@@ -9092,6 +9437,7 @@ window.SW.talents = [
     "name": "Natural Champion",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session: reroll one Lightsaber or Leadership check.",
     "sources": [
       {
@@ -9112,6 +9458,7 @@ window.SW.talents = [
     "name": "Natural Charmer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Charm or Deception check.",
     "sources": [
       {
@@ -9140,6 +9487,7 @@ window.SW.talents = [
     "name": "Natural Commando",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session: reroll one Stealth or Ranged (Light) check.",
     "sources": [
       {
@@ -9160,6 +9508,7 @@ window.SW.talents = [
     "name": "Natural Doctor",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Medicine check.",
     "sources": [
       {
@@ -9187,6 +9536,7 @@ window.SW.talents = [
     "name": "Natural Driver",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Gunnery or Piloting (Planetary) check.",
     "sources": [
       {
@@ -9211,6 +9561,7 @@ window.SW.talents = [
     "name": "Natural Enforcer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Streetwise or Coercion check.",
     "sources": [
       {
@@ -9235,6 +9586,7 @@ window.SW.talents = [
     "name": "Natural Hunter",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Vigilance or Perception check.",
     "sources": [
       {
@@ -9263,6 +9615,7 @@ window.SW.talents = [
     "name": "Natural Instructor",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Leadership or Discipline check.",
     "sources": [
       {
@@ -9283,6 +9636,7 @@ window.SW.talents = [
     "name": "Natural Leader",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Leadership or Cool check.",
     "sources": [
       {
@@ -9311,6 +9665,7 @@ window.SW.talents = [
     "name": "Natural Marksman",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Ranged (Heavy) or Ranged (Light) check.",
     "sources": [
       {
@@ -9339,6 +9694,7 @@ window.SW.talents = [
     "name": "Natural Merchant",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Negotiation or Streetwise check.",
     "sources": [
       {
@@ -9376,6 +9732,7 @@ window.SW.talents = [
     "name": "Natural Negotiator",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Negotiation or Cool check.",
     "sources": [
       {
@@ -9404,6 +9761,7 @@ window.SW.talents = [
     "name": "Natural Operator",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Piloting (Space) or Piloting (Planetary) check.",
     "sources": [
       {
@@ -9424,6 +9782,7 @@ window.SW.talents = [
     "name": "Natural Outdoorsman",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Survival or Resilience check.",
     "sources": [
       {
@@ -9452,6 +9811,7 @@ window.SW.talents = [
     "name": "Natural Pilot",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Gunnery or Piloting (Space) check.",
     "sources": [
       {
@@ -9476,6 +9836,7 @@ window.SW.talents = [
     "name": "Natural Programmer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Astrogation or Computers check.",
     "sources": [
       {
@@ -9500,6 +9861,7 @@ window.SW.talents = [
     "name": "Natural Rogue",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Stealth or Skulduggery check.",
     "sources": [
       {
@@ -9528,6 +9890,7 @@ window.SW.talents = [
     "name": "Natural Scholar",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one check with any Knowledge skill.",
     "sources": [
       {
@@ -9552,6 +9915,7 @@ window.SW.talents = [
     "name": "Natural Tinkerer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Mechanics check.",
     "sources": [
       {
@@ -9579,6 +9943,7 @@ window.SW.talents = [
     "name": "Natural Trooper",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: reroll one Ranged (Heavy) or Gunnery check.",
     "sources": [
       {
@@ -9637,6 +10002,7 @@ window.SW.talents = [
     "name": "Nobody's Fool",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Charm, Coercion and Deception checks against you are upgraded once per rank.",
     "sources": [
       {
@@ -9658,6 +10024,7 @@ window.SW.talents = [
     "name": "Not Today",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, when your Signature Vehicle would be destroyed: it survives, for one Destiny Point. If a Critical Hit would destroy it, you still take the Critical Hit but ignore its effect. For anything else, player and GM decide how it pulls through.",
     "sources": [
       {
@@ -9722,6 +10089,7 @@ window.SW.talents = [
     "name": "Offensive Driving",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "As a maneuver: give your vehicle system strain up to its highest defense, and pick a vehicle in close range. That vehicle's pilot has their next Piloting check this encounter upgraded once per strain you took.",
     "sources": [
       {
@@ -9741,6 +10109,7 @@ window.SW.talents = [
     "name": "On My Order",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: pick crew aboard your ship up to your Presence in number. Their next Gunnery check is upgraded once, +1 per 2 extra [SUCCESS].",
     "sources": [
       {
@@ -9789,6 +10158,7 @@ window.SW.talents = [
     "name": "One Person's Trash",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action, searching a battlefield, wreck, junkyard or other salvage site: Perception check for a specific item, difficulty equal to half its rarity, rounded down. Pass: you find it free, but it needs moderate repairs.",
     "sources": [
       {
@@ -9807,6 +10177,7 @@ window.SW.talents = [
     "name": "One with Nature",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "In the wilderness, recover strain after an encounter with a Simple Survival check in place of Discipline or Cool.",
     "sources": [
       {
@@ -9871,6 +10242,7 @@ window.SW.talents = [
     "name": "Ordnance Saturation",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you trigger Blast on a planetary-scale weapon, or an ally does while under your Fire When Ready or On My Order, every vehicle in close range of the target takes damage equal to the Blast rating (+1 per extra [SUCCESS], as normal).",
     "sources": [
       {
@@ -9884,6 +10256,7 @@ window.SW.talents = [
     "name": "Outdoorsman",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to cross terrain or deal with terrain and the elements. Overland travel takes half as long (does not grow with ranks).",
     "sources": [
       {
@@ -9905,6 +10278,7 @@ window.SW.talents = [
     "name": "Outmaneuver",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Warfare) check. Pass: pick 1 enemy vehicle in the encounter per [SUCCESS]. Until your next turn ends, they need one extra maneuver to move or change range relative to your ship or your allies.",
     "sources": [
       {
@@ -9937,6 +10311,7 @@ window.SW.talents = [
     "name": "Overbalance",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After an engaged enemy's combat check resolves, spend [DESPAIR] or [THREAT][THREAT][THREAT] from it: stagger them until their next turn ends.",
     "sources": [
       {
@@ -9954,6 +10329,7 @@ window.SW.talents = [
     "name": "Overcharge",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, as an action: pick a cybernetic of yours that gives +1 to a characteristic, a skill rank or a ranked talent rank, and roll Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics. Pass: until the encounter ends, it gives +1 more to each of those (characteristics max 7, skills max 5). The GM can spend [DESPAIR] to burn it out once the encounter is over; then it does nothing until you spend a few hours on an Average ([DIFFICULTY][DIFFICULTY]) Mechanics check to fix it.",
     "sources": [
       {
@@ -9983,6 +10359,7 @@ window.SW.talents = [
     "name": "Overcharge (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per round, when you Overcharge, spend [ADVANTAGE][ADVANTAGE] or [TRIUMPH] from its Mechanics check to take one more action right away.",
     "sources": [
       {
@@ -10002,6 +10379,7 @@ window.SW.talents = [
     "name": "Overstocked Ammo",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Weapons on your Signature Vehicle get +1 Limited Ammo per rank.",
     "sources": [
       {
@@ -10015,6 +10393,7 @@ window.SW.talents = [
     "name": "Overwhelm Defenses",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "After a missed attack with a vehicle or starship weapon, spend up to 2 [ADVANTAGE] per rank: the targeted defense zone loses 1 defense per [ADVANTAGE][ADVANTAGE] spent, until the encounter ends.",
     "sources": [
       {
@@ -10032,6 +10411,7 @@ window.SW.talents = [
     "name": "Overwhelm Emotions",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "On Charm, Coercion and Deception checks, add [FORCE] equal to your Force rating. Each [LIGHT] adds [SUCCESS] to Charm; each [DARK] adds [SUCCESS] to Coercion or Deception. But every 2 [LIGHT] add [FAILURE] to Coercion or Deception, and every 2 [DARK] add [FAILURE] to Charm. No effect on targets immune to Force powers.",
     "sources": [
       {
@@ -10085,6 +10465,7 @@ window.SW.talents = [
     "name": "Parry",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "While you hold a Melee or Lightsaber weapon, when a Brawl, Lightsaber or Melee attack hits you, after damage is worked out but before soak: suffer 3 strain to cut that hit's damage by 2 + your ranks in Parry. Once per hit.",
     "sources": [
       {
@@ -10123,6 +10504,7 @@ window.SW.talents = [
     "name": "Parry (Improved)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When you Parry a Brawl, Lightsaber or Melee hit, after the attack spend [DESPAIR] or [THREAT][THREAT][THREAT]: the attacker takes one automatic hit from your Brawl, Lightsaber or Melee weapon, for its base damage plus any talents or abilities that add to it. Not usable if the attack puts you down.",
     "sources": [
       {
@@ -10195,6 +10577,7 @@ window.SW.talents = [
     "name": "Persistent Targeting",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once you have hit a target with a combat check, add [BOOST] to your combat checks against it for the rest of the encounter.",
     "sources": [
       {
@@ -10208,6 +10591,7 @@ window.SW.talents = [
     "name": "Physical Training",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to Athletics and Resilience checks.",
     "sources": [
       {
@@ -10239,6 +10623,7 @@ window.SW.talents = [
     "name": "Physician",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you heal someone's wounds with Medicine, they also recover 1 strain per rank.",
     "sources": [
       {
@@ -10257,6 +10642,7 @@ window.SW.talents = [
     "name": "Pilot Training",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Piloting (Space) and Piloting (Planetary) as career skills.",
     "sources": [
       {
@@ -10276,6 +10662,7 @@ window.SW.talents = [
     "name": "Pin",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Athletics check opposed by an engaged opponent. Pass: they are immobilized until your next turn ends. Each [TRIUMPH] you spend adds 1 round.",
     "sources": [
       {
@@ -10304,6 +10691,7 @@ window.SW.talents = [
     "name": "Planet Mapper",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Streetwise or Survival checks to find your way on a planet. Those checks take half as long (does not grow with ranks).",
     "sources": [
       {
@@ -10331,6 +10719,7 @@ window.SW.talents = [
     "name": "Plausible Deniability",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Coercion and Deception checks.",
     "sources": [
       {
@@ -10358,6 +10747,7 @@ window.SW.talents = [
     "name": "Plausible Deniability (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Coercion check. Pass: bystanders with no part in events, 1 per rank of Plausible Deniability, leave without asking questions. If asked later, they saw nothing, or forgot anything that mattered.",
     "sources": [
       {
@@ -10394,6 +10784,7 @@ window.SW.talents = [
     "name": "Point Blank",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "At short range or engaged, your Ranged (Light) and Ranged (Heavy) attacks deal +1 damage per rank to one hit.",
     "sources": [
       {
@@ -10425,6 +10816,7 @@ window.SW.talents = [
     "name": "Positive Spin",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Whenever any character's Duty goes up, it goes up 1 more per rank.",
     "sources": [
       {
@@ -10442,6 +10834,7 @@ window.SW.talents = [
     "name": "Positive Spin (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, while no PC has had Duty trigger: as an action, Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm check, 1 step easier per rank of Positive Spin. Pass: another PC you pick has their Duty count as triggered this session (mechanics only; the GM sets the story impact). Explain the event you staged to show off their work for the cause.",
     "sources": [
       {
@@ -10529,6 +10922,7 @@ window.SW.talents = [
     "name": "Powerful Blast",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 Blast damage per rank with grenades, explosives and explosive weapons.",
     "sources": [
       {
@@ -10550,6 +10944,7 @@ window.SW.talents = [
     "name": "Practiced Strategist",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, in combat or mass combat, as an action: Knowledge (Warfare) check opposed by the enemy leader's Knowledge (Warfare). Pass: reveal an edge your planning set up, such as reinforcements arriving on time, sabotaged enemy gear or a spy in their ranks. The GM has the final word, but it should be a big help.",
     "sources": [
       {
@@ -10596,6 +10991,7 @@ window.SW.talents = [
     "name": "Precise Aim",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, as a maneuver before an attack: suffer strain up to your ranks in Precise Aim. For that attack, the target's melee and ranged defense drop by 1 per strain.",
     "sources": [
       {
@@ -10625,6 +11021,7 @@ window.SW.talents = [
     "name": "Precision Strike",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When your Brawl, Lightsaber or Melee weapon inflicts a Critical Injury, suffer 1 strain: swap it for any Easy-severity Critical Injury. You can always take down a minion or rival without killing them, however hard the situation makes it.",
     "sources": [
       {
@@ -10660,6 +11057,7 @@ window.SW.talents = [
     "name": "Precision Strike (Improved)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per round, when your Brawl or Melee weapon inflicts a Critical Injury, suffer 2 strain: swap it for any Average-severity Critical Injury.",
     "sources": [
       {
@@ -10695,6 +11093,7 @@ window.SW.talents = [
     "name": "Precision Strike (Supreme)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Once per session, when your unarmed attack inflicts a Critical Injury, suffer 3 strain: swap it for any Hard-severity Critical Injury. No weapons at all.",
     "sources": [
       {
@@ -10760,6 +11159,7 @@ window.SW.talents = [
     "name": "Prepare to be Boarded!",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per encounter, as an action: Coercion check opposed by an enemy captain's Discipline (comms count; you need not meet in person). Pass: they suffer 1 strain per net [SUCCESS]. Spend [TRIUMPH] or 4 [ADVANTAGE] for extra strain equal to your ranks in Coercion. If this takes them past their strain threshold, they surrender the ship to you.",
     "sources": [
       {
@@ -10809,6 +11209,7 @@ window.SW.talents = [
     "name": "Pressure Point",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "On an unarmed Brawl check against a living foe, you may deal its damage as strain, not wounds, plus extra strain equal to your ranks in Medicine. Soak does not reduce this strain.",
     "sources": [
       {
@@ -10832,6 +11233,7 @@ window.SW.talents = [
     "name": "Prey on the Weak",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+1 damage per rank to one hit of passed attacks on disoriented targets.",
     "sources": [
       {
@@ -10853,6 +11255,7 @@ window.SW.talents = [
     "name": "Pride and Joy",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Choose one starship or vehicle you own, silhouette 4 or more. Upgrade your social checks once while within short range of it. If it is lost or destroyed, pick a new one that qualifies (refitting may take time, GM's call). No two characters can share one.",
     "sources": [
       {
@@ -10866,6 +11269,7 @@ window.SW.talents = [
     "name": "Prime Positions",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you or an ally in short range take cover, whoever took it gets +1 soak per rank against ranged attacks while they stay there.",
     "sources": [
       {
@@ -10907,6 +11311,7 @@ window.SW.talents = [
     "name": "Push Aside",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "After you pass a Brawl, Lightsaber or Melee attack on an engaged foe, out of turn: push them to short range, in a direction they pick. Spend [TRIUMPH] to also knock them prone.",
     "sources": [
       {
@@ -10927,6 +11332,7 @@ window.SW.talents = [
     "name": "Push the Specs",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Aboard a starship or vehicle, as an action: Average ([DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. Pass: top speed +1 for rounds equal to your Intellect. Each [ADVANTAGE] spent, plus 2 system strain to the craft, adds 1 more round. It still cannot do things it normally could not (such as actions with a minimum speed).",
     "sources": [
       {
@@ -10955,6 +11361,7 @@ window.SW.talents = [
     "name": "Quick Draw",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round on your turn: draw or stow an easy-to-reach item or weapon as an incidental, not a maneuver. Weapons that take several maneuvers to ready or stow take 1 fewer.",
     "sources": [
       {
@@ -10979,6 +11386,7 @@ window.SW.talents = [
     "name": "Quick Draw (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Quick Draw works twice per round, not once.",
     "sources": [
       {
@@ -11003,6 +11411,7 @@ window.SW.talents = [
     "name": "Quick Fix",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: roll one skill check with Agility in place of its usual characteristic. Explain how speed and dexterity win the day.",
     "sources": [
       {
@@ -11038,6 +11447,7 @@ window.SW.talents = [
     "name": "Quick Strike",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to combat checks against a target that has not acted yet this encounter.",
     "sources": [
       {
@@ -11059,6 +11469,7 @@ window.SW.talents = [
     "name": "Rain of Death",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "As a maneuver: your attacks this turn get no extra difficulty from Auto-fire.",
     "sources": [
       {
@@ -11076,6 +11487,7 @@ window.SW.talents = [
     "name": "Rapid Fire",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Before a Ranged (Light) attack with a weapon lacking Limited Ammo: the attack gains Auto-fire, and the weapon is out of ammo afterward.",
     "sources": [
       {
@@ -11094,6 +11506,7 @@ window.SW.talents = [
     "name": "Rapid Reaction",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "On a Cool or Vigilance check for Initiative, suffer strain up to your ranks in Rapid Reaction: add 1 [SUCCESS] per strain.",
     "sources": [
       {
@@ -11124,6 +11537,7 @@ window.SW.talents = [
     "name": "Rapid Recovery",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Recover 1 extra strain per rank when you recover strain after an encounter.",
     "sources": [
       {
@@ -11165,6 +11579,7 @@ window.SW.talents = [
     "name": "Ready for Anything",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Cool or Vigilance checks for Initiative, and from mass combat checks when you are part of the acting force.",
     "sources": [
       {
@@ -11184,6 +11599,7 @@ window.SW.talents = [
     "name": "Ready for Anything (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "On a Cool or Vigilance check for Initiative, spend [TRIUMPH] to add [SUCCESS] equal to your ranks in Ready for Anything.",
     "sources": [
       {
@@ -11203,6 +11619,7 @@ window.SW.talents = [
     "name": "Reconstruct the Scene",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, at a crime scene or similar, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Perception check. Pass: for each [SUCCESS], learn the main physical traits of one person who was there in the past 24 hours.",
     "sources": [
       {
@@ -11236,6 +11653,7 @@ window.SW.talents = [
     "name": "Redundant Systems",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Easy ([DIFFICULTY]) Mechanics check. Pass: strip parts from a working device to fix a broken one, and the working one still works. You need no spares, materials or repair kit (and take no penalty for lacking one). The donor must be at least as big and as advanced as what you fix (a hold-out blaster won't fix a freighter).",
     "sources": [
       {
@@ -11383,6 +11801,7 @@ window.SW.talents = [
     "name": "Reinforced Frame",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle gains Massive 1 (weapons attacking it count their Crit rating as 1 higher).",
     "sources": [
       {
@@ -11415,6 +11834,7 @@ window.SW.talents = [
     "name": "Repair Patch Specialization",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Emergency repair patches you use heal 1 extra wound per rank. The daily limit of 5 still applies. A droid can use this on itself.",
     "sources": [
       {
@@ -11428,6 +11848,7 @@ window.SW.talents = [
     "name": "Reroute Processors",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, on an engaged droid, as an action: Average ([DIFFICULTY][DIFFICULTY]) Computers check. Pass: until the encounter ends, one of its characteristics drops by 1 (min 0) and another rises by 1 (max 7). A droid can do this to itself.",
     "sources": [
       {
@@ -11461,6 +11882,7 @@ window.SW.talents = [
     "name": "Researcher",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Knowledge checks. Research takes half the time (does not grow with ranks).",
     "sources": [
       {
@@ -11482,6 +11904,7 @@ window.SW.talents = [
     "name": "Researcher (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a passed Knowledge check to learn something, you and your allies add [ADVANTAGE] per rank of Researcher on checks that act on it, until your next turn ends.",
     "sources": [
       {
@@ -11503,6 +11926,7 @@ window.SW.talents = [
     "name": "Resist Disarm",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When you would be disarmed, or your weapon damaged or destroyed, suffer 2 strain to ignore it.",
     "sources": [
       {
@@ -11521,6 +11945,7 @@ window.SW.talents = [
     "name": "Resist Questioning",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When an opposed social check targets you, suffer 2 strain: add [SETBACK] to it. If it fails, you can spend [DESPAIR] to say you gave false or misleading answers they believe.",
     "sources": [
       {
@@ -11543,6 +11968,7 @@ window.SW.talents = [
     "name": "Resist Questioning (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When an opposed social check targets an ally in short range, you can use Resist Questioning on that check. If it fails, you can spend [DESPAIR] to say the ally gave false or misleading answers that were believed.",
     "sources": [
       {
@@ -11560,6 +11986,7 @@ window.SW.talents = [
     "name": "Resolve",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Strain you suffer against your will is 1 less per rank, to a minimum of 1. Strain you choose to take is not reduced.",
     "sources": [
       {
@@ -11589,6 +12016,7 @@ window.SW.talents = [
     "name": "Resource Allocation",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "At the start of a mass combat, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm or Negotiation check. Pass: your force is one step stronger for the encounter. Spend [TRIUMPH] to also upgrade its first Mass Combat check once.",
     "sources": [
       {
@@ -11619,6 +12047,7 @@ window.SW.talents = [
     "name": "Resourceful Refit",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action, rework an attachment already on one of your items or vehicles: Average ([DIFFICULTY][DIFFICULTY]) Mechanics check. Pass: scrap it, and the next attachment you buy and fit to that item costs that much less (minimum 0). You still have to find the new one (rarity, location and so on apply).",
     "sources": [
       {
@@ -11647,6 +12076,7 @@ window.SW.talents = [
     "name": "Respected Delegate",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Social checks with government institutions beyond your homeworld are downgraded once per rank.",
     "sources": [
       {
@@ -11664,6 +12094,7 @@ window.SW.talents = [
     "name": "Respected Scholar",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Checks dealing with schools and other learned institutions are downgraded once per rank.",
     "sources": [
       {
@@ -11790,6 +12221,7 @@ window.SW.talents = [
     "name": "Savvy",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to Charm and Negotiation checks.",
     "sources": [
       {
@@ -11809,6 +12241,7 @@ window.SW.talents = [
     "name": "Savvy Negotiator",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Negotiation and Streetwise checks.",
     "sources": [
       {
@@ -11828,6 +12261,7 @@ window.SW.talents = [
     "name": "Savvy Negotiator (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "During a debate or argument, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Negotiation check. Pass: bystanders, 1 per rank of Savvy Negotiator, see one opposing point you pick as spitefully unreasonable. The GM rules on what those listeners could believe and may offer a toned-down version (an Imperial officer will not oppose beating the Rebels, but might call the Death Star barbaric).",
     "sources": [
       {
@@ -11856,6 +12290,7 @@ window.SW.talents = [
     "name": "Scathing Tirade",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "As an action: Average ([DIFFICULTY][DIFFICULTY]) Coercion check. Each [SUCCESS] deals 1 strain to one enemy in short range. Each [ADVANTAGE] deals 1 more strain to an enemy already hit.",
     "sources": [
       {
@@ -11900,6 +12335,7 @@ window.SW.talents = [
     "name": "Scathing Tirade (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Enemies hit by Scathing Tirade add [SETBACK] to all checks for rounds equal to your ranks in Coercion. Does not stack with itself.",
     "sources": [
       {
@@ -11934,6 +12370,7 @@ window.SW.talents = [
     "name": "Scathing Tirade (Supreme)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Suffer 1 strain to use Scathing Tirade as a maneuver, not an action.",
     "sources": [
       {
@@ -11968,6 +12405,7 @@ window.SW.talents = [
     "name": "Scrap 'Em!",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After you pass a combat check, suffer 2 strain: allies up to your ranks in Leadership add [BOOST] to combat checks against your target until your next turn starts.",
     "sources": [
       {
@@ -11986,6 +12424,7 @@ window.SW.talents = [
     "name": "Scrap 'Em! (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Scrap 'Em! affects allies up to twice your ranks in Leadership, and they add [BOOST][BOOST] to combat checks, not [BOOST].",
     "sources": [
       {
@@ -12004,6 +12443,7 @@ window.SW.talents = [
     "name": "Second Chances",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter, after rolling a check but before resolving it: reroll positive dice up to your ranks in Second Chances (not [FORCE]). The new roll stands.",
     "sources": [
       {
@@ -12024,6 +12464,7 @@ window.SW.talents = [
     "name": "Second Wind",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter: recover 1 strain per rank.",
     "sources": [
       {
@@ -12051,6 +12492,7 @@ window.SW.talents = [
     "name": "Secret Lore",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Knowledge (Lore) checks. All Knowledge (Lore) checks are 1 step easier (does not grow with ranks).",
     "sources": [
       {
@@ -12069,6 +12511,7 @@ window.SW.talents = [
     "name": "Secrets of the Force",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Lightsaber and Knowledge (Lore) as career skills.",
     "sources": [
       {
@@ -12088,6 +12531,7 @@ window.SW.talents = [
     "name": "Secrets of the Jedi",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Lightsaber as a career skill. Checks to build or repair lightsaber hilts (not to fit mods) are easier by half your Knowledge (Lore) ranks, round up, to Easy at best.",
     "sources": [
       {
@@ -12107,6 +12551,7 @@ window.SW.talents = [
     "name": "Seen A Lot of Things",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you fail a Knowledge check, spend [ADVANTAGE][ADVANTAGE][ADVANTAGE] to try it again on your next turn.",
     "sources": [
       {
@@ -12120,6 +12565,7 @@ window.SW.talents = [
     "name": "Seize the Initiative",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per session, as a maneuver, make a bold distraction: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Athletics check. Pass: any other PCs who have not acted this round can take their turns now, as if that many PC slots came next. They count as having acted this round. Normal order resumes next round.",
     "sources": [
       {
@@ -12149,6 +12595,7 @@ window.SW.talents = [
     "name": "Selective Detonation",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "With Blast weapons or explosives, spend [ADVANTAGE] per target to leave it out of the blast, up to your ranks in Selective Detonation. Or spend one [TRIUMPH] to leave out several, up to the same limit.",
     "sources": [
       {
@@ -12304,6 +12751,7 @@ window.SW.talents = [
     "name": "Shortcut",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "In a chase, add [BOOST] per rank to checks to catch or escape someone.",
     "sources": [
       {
@@ -12329,6 +12777,7 @@ window.SW.talents = [
     "name": "Shortcut (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut. (Activation per the errata.)",
     "sources": [
       {
@@ -12359,6 +12808,7 @@ window.SW.talents = [
     "name": "Showboat",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round while piloting, suffer 2 strain: if your next check passes, add [TRIUMPH]; if it fails, add [DESPAIR]. These add only the symbol's special effect, not its [SUCCESS] or [FAILURE].",
     "sources": [
       {
@@ -12410,6 +12860,7 @@ window.SW.talents = [
     "name": "Side Step",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round on your turn, as a maneuver: suffer strain up to your ranks in Side Step. Until your next turn, ranged attacks against you are upgraded once per strain suffered.",
     "sources": [
       {
@@ -12439,6 +12890,7 @@ window.SW.talents = [
     "name": "Signature Vehicle",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Choose one starship or vehicle you own, silhouette 3 or less. Upgrade Mechanics checks to work on it once. If it is lost or destroyed, pick a new one that qualifies (refitting may take time, GM's call). No two characters can share one.",
     "sources": [
       {
@@ -12461,6 +12913,7 @@ window.SW.talents = [
     "name": "Sincerest Flattery",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter, when you use a skill someone else already used this encounter: add [BOOST][BOOST].",
     "sources": [
       {
@@ -12477,6 +12930,7 @@ window.SW.talents = [
     "name": "Situational Awareness",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Aboard a vehicle or starship with working comms: allies in short range add [BOOST] to Perception and Vigilance checks, and allies in close range add [BOOST][BOOST]. Uses planetary-scale ranges.",
     "sources": [
       {
@@ -12496,6 +12950,7 @@ window.SW.talents = [
     "name": "Sixth Sense",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "+1 ranged defense.",
     "sources": [
       {
@@ -12517,6 +12972,7 @@ window.SW.talents = [
     "name": "Skilled Jockey",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Piloting (Space) and Piloting (Planetary) checks.",
     "sources": [
       {
@@ -12544,6 +13000,7 @@ window.SW.talents = [
     "name": "Skilled Slicer",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "On a Computers check, spend [TRIUMPH] to take partial control of the target system. Further Computers checks in it take only a maneuver.",
     "sources": [
       {
@@ -12566,6 +13023,7 @@ window.SW.talents = [
     "name": "Skilled Teacher",
     "ranked": true,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Before an ally in short range makes a check with a skill where they have fewer ranks than you, suffer strain up to your ranks in Skilled Teacher: add 1 [SUCCESS] per strain to their check.",
     "sources": [
       {
@@ -12636,6 +13094,7 @@ window.SW.talents = [
     "name": "Smart Handling",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, on a starship no smaller than silhouette 4, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. Pass: until next round starts, the ship's handling is +2, +1 more per [ADVANTAGE] (to +4 at most). Spend [TRIUMPH] to make it last the encounter.",
     "sources": [
       {
@@ -12665,6 +13124,7 @@ window.SW.talents = [
     "name": "Smooth Talker",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "When you buy this, pick Charm, Coercion, Deception or Negotiation. On checks with it, spend [TRIUMPH] to add [SUCCESS] equal to your ranks in Smooth Talker.",
     "sources": [
       {
@@ -12694,6 +13154,7 @@ window.SW.talents = [
     "name": "Sniper Shot",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round, as a maneuver before a ranged attack (not a thrown weapon): extend your weapon's maximum range by up to 1 band per rank. Each band past its normal maximum upgrades the check once, on top of the usual range difficulty.",
     "sources": [
       {
@@ -12718,6 +13179,7 @@ window.SW.talents = [
     "name": "Soft Spot",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After a passed attack with a personal weapon, spend a Destiny Point: one hit deals extra damage equal to your Cunning.",
     "sources": [
       {
@@ -12742,6 +13204,7 @@ window.SW.talents = [
     "name": "Solid Repairs",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Repair 1 extra hull trauma per rank whenever you repair hull trauma on a vehicle or starship.",
     "sources": [
       {
@@ -12763,6 +13226,7 @@ window.SW.talents = [
     "name": "Something to Prove",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session, suffer 4 strain: reroll a check you failed. Heal 4 strain if the reroll passes.",
     "sources": [
       {
@@ -12782,6 +13246,7 @@ window.SW.talents = [
     "name": "Soothing Tone",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, riding a beast, as an action: Average ([DIFFICULTY][DIFFICULTY]) Knowledge (Xenology) check. Pass: your mount recovers 1 strain per [SUCCESS] (or heals that many wounds if it has no strain threshold).",
     "sources": [
       {
@@ -12834,6 +13299,7 @@ window.SW.talents = [
     "name": "Sorry About the Mess",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Against targets that have not acted yet this encounter, your personal weapons get Crit rating -1 (minimum 1).",
     "sources": [
       {
@@ -12851,6 +13317,7 @@ window.SW.talents = [
     "name": "Sound Investments",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "At the start of each session, gain 100 credits per rank. Player and GM decide where it comes from (investments, deals, a side business). The GM can rule the money out of reach given current events.",
     "sources": [
       {
@@ -12868,6 +13335,7 @@ window.SW.talents = [
     "name": "Spare Clip",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "[DESPAIR] never empties your weapon. Weapons with Limited Ammo still run out as normal.",
     "sources": [
       {
@@ -12889,6 +13357,7 @@ window.SW.talents = [
     "name": "Speaks Binary",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "NPC droids you direct get [BOOST] per rank on the tasks you give them.",
     "sources": [
       {
@@ -12910,6 +13379,7 @@ window.SW.talents = [
     "name": "Speaks Binary (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "An NPC droid you direct to assist a check adds one more [BOOST] beyond the normal assist.",
     "sources": [
       {
@@ -12931,6 +13401,7 @@ window.SW.talents = [
     "name": "Speaks Binary (Supreme)",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per encounter, as a maneuver, name a skill: until your next turn starts, NPC droids that are not minions, up to your ranks in Speaks Binary, use your ranks in that skill in place of their own.",
     "sources": [
       {
@@ -12955,6 +13426,7 @@ window.SW.talents = [
     "name": "Spitfire",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "After a passed attack with two Ranged (Light) weapons, you can send each extra hit to any other target in the weapon's range.",
     "sources": [
       {
@@ -12973,6 +13445,7 @@ window.SW.talents = [
     "name": "Spur",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Riding a beast, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Survival check. Pass: its top speed is +1. At the start of each of your turns, end it or keep it going for 2 strain to the beast. It still cannot do things it normally could not (such as actions with a minimum speed).",
     "sources": [
       {
@@ -13001,6 +13474,7 @@ window.SW.talents = [
     "name": "Spur (Improved)",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Suffer 1 strain to use Spur as a maneuver. Its check drops to Average ([DIFFICULTY][DIFFICULTY]).",
     "sources": [
       {
@@ -13019,6 +13493,7 @@ window.SW.talents = [
     "name": "Spur (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Keeping Spur going costs your mount 1 strain, not 2.",
     "sources": [
       {
@@ -13037,6 +13512,7 @@ window.SW.talents = [
     "name": "Stalker",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Add [BOOST] per rank to Coordination and Stealth checks.",
     "sources": [
       {
@@ -13064,6 +13540,7 @@ window.SW.talents = [
     "name": "Stand Firm!",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per encounter, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: pick 1 ally in medium range per [SUCCESS]. They gain wound threshold equal to your Presence until the encounter ends. Does not stack with repeat uses.",
     "sources": [
       {
@@ -13093,6 +13570,7 @@ window.SW.talents = [
     "name": "Steady Aim",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "You keep your Aim bonus when you take other maneuvers or actions, moving included. It ends with the encounter.",
     "sources": [
       {
@@ -13106,6 +13584,7 @@ window.SW.talents = [
     "name": "Steady Nerves",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Cool or Skulduggery checks.",
     "sources": [
       {
@@ -13125,6 +13604,7 @@ window.SW.talents = [
     "name": "Steely Nerves",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: until the encounter ends, your ongoing Critical Injuries do not affect Presence or Willpower checks. You still have the injuries.",
     "sources": [
       {
@@ -13149,6 +13629,7 @@ window.SW.talents = [
     "name": "Stim Application",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Needs drugs, a medpac or stimpacks. As an action: Average ([DIFFICULTY][DIFFICULTY]) Medicine check. Pass: one engaged ally (or you) gets +1 to a characteristic you pick for the encounter, and suffers 4 strain. Each characteristic of a character can gain this only once per encounter.",
     "sources": [
       {
@@ -13188,6 +13669,7 @@ window.SW.talents = [
     "name": "Stim Application (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you use Stim Application, you can raise its Medicine check to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). If you do, the target suffers 1 strain, not 4.",
     "sources": [
       {
@@ -13214,6 +13696,7 @@ window.SW.talents = [
     "name": "Stim Application (Supreme)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you use Stim Application, each [TRIUMPH] can raise one more characteristic by 1.",
     "sources": [
       {
@@ -13235,6 +13718,7 @@ window.SW.talents = [
     "name": "Stimpack Specialization",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Stimpacks you use heal 1 extra wound per rank. The daily limit of 5 still applies.",
     "sources": [
       {
@@ -13285,6 +13769,7 @@ window.SW.talents = [
     "name": "Street Smarts",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from Knowledge (Underworld) and Streetwise checks.",
     "sources": [
       {
@@ -13312,6 +13797,7 @@ window.SW.talents = [
     "name": "Street Smarts (Improved)",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise or Knowledge (Underworld) check, 1 step easier per rank of Street Smarts. Pass: the GM gives you one key clue to a mystery you are working on. It may be something you could not learn otherwise, need not solve it, and should clear a false lead or move things forward. Flavor it to the skill: street urchins for Streetwise, your own grasp of the criminal world for Underworld.",
     "sources": [
       {
@@ -13353,6 +13839,7 @@ window.SW.talents = [
     "name": "Stroke of Genius",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: roll one skill check with Intellect in place of its usual characteristic. Explain how your brains crack it.",
     "sources": [
       {
@@ -13373,6 +13860,7 @@ window.SW.talents = [
     "name": "Strong Arm",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Thrown weapons reach one range band farther, up to medium.",
     "sources": [
       {
@@ -13390,6 +13878,7 @@ window.SW.talents = [
     "name": "Stubborn",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Checks to train this mount: upgrade difficulty 1 per rank.",
     "sources": []
   },
@@ -13398,6 +13887,7 @@ window.SW.talents = [
     "name": "Studious Plotting",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Roll Streetwise or Survival checks to find your way on a planet with Intellect in place of Cunning.",
     "sources": [
       {
@@ -13417,6 +13907,7 @@ window.SW.talents = [
     "name": "Stunning Blow",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "On Melee checks, you can deal damage as strain, not wounds. Soak still applies.",
     "sources": [
       {
@@ -13439,6 +13930,7 @@ window.SW.talents = [
     "name": "Stunning Blow (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you deal strain damage with a Brawl or Melee check, spend [TRIUMPH] to stagger the target 1 round per [TRIUMPH] spent.",
     "sources": [
       {
@@ -13485,6 +13977,7 @@ window.SW.talents = [
     "name": "Summon Item",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "When you buy this, pick one item you own with encumbrance no higher than 4. Spend a maneuver to call it to your hand or send it away to Dathomir's depths, wherever you are. Once per session, spend an hour of ritual to bind a different item instead. Only one item at a time.",
     "sources": [
       {
@@ -13501,6 +13994,7 @@ window.SW.talents = [
     "name": "Sunder (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Each [ADVANTAGE] spent on a weapon's Sunder damages the target item 2 steps, not 1.",
     "sources": [
       {
@@ -13536,6 +14030,7 @@ window.SW.talents = [
     "name": "Superior Reflexes",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "+1 melee defense.",
     "sources": [
       {
@@ -13557,6 +14052,7 @@ window.SW.talents = [
     "name": "Supporting Evidence",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you assist an ally's Leadership, Charm, Negotiation or Deception check, add [ADVANTAGE] per rank to it.",
     "sources": [
       {
@@ -13578,6 +14074,7 @@ window.SW.talents = [
     "name": "Suppressing Fire",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "You and each ally in short range can spend [ADVANTAGE] on a failed attack to deal 1 strain per rank to its target. Each character can do this once per round.",
     "sources": [
       {
@@ -13602,6 +14099,7 @@ window.SW.talents = [
     "name": "Supreme Armor Master",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per round, when you suffer a Critical Injury, suffer 3 strain: lower the Critical Injury roll by 10 per point of your soak (never below 1).",
     "sources": [
       {
@@ -13621,6 +14119,7 @@ window.SW.talents = [
     "name": "Supreme Barrel Roll",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "When Barrel Roll lowers damage from an Auto-fire, Blast or Guided weapon, spend [DESPAIR] or [THREAT][THREAT][THREAT]: after the attack, deal one hit at that attack's base damage to the attacker, or to another enemy vehicle in close range.",
     "sources": [
       {
@@ -13634,6 +14133,7 @@ window.SW.talents = [
     "name": "Supreme Body Guard",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Body Guard can protect engaged characters up to your ranks in Resilience, not just one.",
     "sources": [
       {
@@ -13652,6 +14152,7 @@ window.SW.talents = [
     "name": "Supreme Brace",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you Brace, every ally within short range gets the benefit too.",
     "sources": [
       {
@@ -13679,6 +14180,7 @@ window.SW.talents = [
     "name": "Supreme Double or Nothing",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Double or Nothing also doubles [TRIUMPH] and [DESPAIR].",
     "sources": [
       {
@@ -13692,6 +14194,7 @@ window.SW.talents = [
     "name": "Supreme Exceed Specifications",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "If a check boosted by Exceed Specifications rolls [TRIUMPH], you can damage the item by one step to roll one more [PROFICIENCY] and add it. If it rolls [DESPAIR], roll a [CHALLENGE] and add it.",
     "sources": [
       {
@@ -13705,6 +14208,7 @@ window.SW.talents = [
     "name": "Supreme Full Throttle",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Full Throttle raises top speed by 2, not 1.",
     "sources": [
       {
@@ -13726,6 +14230,7 @@ window.SW.talents = [
     "name": "Supreme Inspiring Rhetoric",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Suffer 1 strain to use Inspiring Rhetoric as a maneuver, not an action.",
     "sources": [
       {
@@ -13748,6 +14253,7 @@ window.SW.talents = [
     "name": "Supreme Overcharge",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Overcharge can boost any number of your cybernetics. Upgrade its Mechanics check once per cybernetic past the first. The GM can spend [DESPAIR] to have any one of them burn out at encounter end.",
     "sources": [
       {
@@ -13785,6 +14291,7 @@ window.SW.talents = [
     "name": "Supreme Precision Strike",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per session, when your unarmed attack inflicts a Critical Injury, suffer 3 strain: swap it for any Hard-severity Critical Injury. No weapons at all.",
     "sources": [
       {
@@ -13804,6 +14311,7 @@ window.SW.talents = [
     "name": "Supreme Pride and Joy",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session, aboard your Pride and Joy: it counts as 2 silhouette smaller (minimum 0) for combat and movement, for this round and the next. Its real size does not change.",
     "sources": [
       {
@@ -13839,6 +14347,7 @@ window.SW.talents = [
     "name": "Supreme Scathing Tirade",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Suffer 1 strain to use Scathing Tirade as a maneuver, not an action.",
     "sources": [
       {
@@ -13861,6 +14370,7 @@ window.SW.talents = [
     "name": "Supreme Speaks Binary",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Once per encounter, as a maneuver, name a skill: until your next turn starts, NPC droids that are not minions, up to your ranks in Speaks Binary, use your ranks in that skill in place of their own.",
     "sources": [
       {
@@ -13881,6 +14391,7 @@ window.SW.talents = [
     "name": "Supreme Spur",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Keeping Spur going costs your mount 1 strain, not 2.",
     "sources": [
       {
@@ -13899,6 +14410,7 @@ window.SW.talents = [
     "name": "Supreme Stim Application",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "When you use Stim Application, each [TRIUMPH] can raise one more characteristic by 1.",
     "sources": [
       {
@@ -13916,6 +14428,7 @@ window.SW.talents = [
     "name": "Surgeon",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "When you heal someone's wounds with Medicine, they heal 1 extra wound per rank.",
     "sources": [
       {
@@ -13962,6 +14475,7 @@ window.SW.talents = [
     "name": "Survivor's Instincts",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "Once per session, when you suffer a Critical Injury but before it is rolled, spend a Destiny Point: the attacker rolls twice and you pick which result applies.",
     "sources": [
       {
@@ -13978,6 +14492,7 @@ window.SW.talents = [
     "name": "Swift",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Difficult terrain costs you nothing extra: no penalty, no extra maneuvers.",
     "sources": [
       {
@@ -14003,6 +14518,7 @@ window.SW.talents = [
     "name": "Tactical Advance",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "In cover, suffer 2 strain: until your next turn ends, you and allies in short range keep cover's benefits even after leaving it.",
     "sources": [
       {
@@ -14021,6 +14537,7 @@ window.SW.talents = [
     "name": "Tactical Advance (Improved)",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "Pay for Tactical Advance with [ADVANTAGE][ADVANTAGE] from any check you make, or [THREAT][THREAT] from an attack on you, in place of strain.",
     "sources": [
       {
@@ -14034,6 +14551,7 @@ window.SW.talents = [
     "name": "Tactical Combat Training",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Ranged (Heavy) and Melee as career skills.",
     "sources": [
       {
@@ -14057,6 +14575,7 @@ window.SW.talents = [
     "name": "Tactical Evasion",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Ranged attacks on you are upgraded once per maneuver you spent moving this round.",
     "sources": [
       {
@@ -14070,6 +14589,7 @@ window.SW.talents = [
     "name": "Tactical Planning",
     "ranked": false,
     "activation": "Active (Incidental)",
+    "force": false,
     "description": "Once per session: use Knowledge (Warfare) in place of whatever skill a task calls for. Explain how planning ahead gets you through.",
     "sources": [
       {
@@ -14089,6 +14609,7 @@ window.SW.talents = [
     "name": "Talk the Talk",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When a Knowledge check is needed, spend a Destiny Point to roll Streetwise or Knowledge (Underworld) in its place. The GM may give what you learn a criminal slant.",
     "sources": [
       {
@@ -14113,6 +14634,7 @@ window.SW.talents = [
     "name": "Targeted Blow",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "After a passed attack in combat with a personal weapon, spend a Destiny Point: one hit deals extra damage equal to your Agility.",
     "sources": [
       {
@@ -14133,6 +14655,7 @@ window.SW.talents = [
     "name": "Targeted Firepower",
     "ranked": false,
     "activation": "Active (Action)",
+    "force": false,
     "description": "Once per session, as an action: name one enemy you have detected (a person, vehicle, ship or structure) and roll Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Warfare). Pass: for the encounter, allies in short range of you add 1 [ADVANTAGE] per [SUCCESS] you rolled to their attacks on that target.",
     "sources": [
       {
@@ -14162,6 +14685,7 @@ window.SW.talents = [
     "name": "Technical Aptitude",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Computer tasks take 25% less time per rank.",
     "sources": [
       {
@@ -14268,6 +14792,7 @@ window.SW.talents = [
     "name": "That's How It's Done",
     "ranked": true,
     "activation": "Incidental",
+    "force": false,
     "description": "After you pass a check, suffer 1 strain: allies in short range, up to your Willpower in number, add [ADVANTAGE] to that same skill until your next turn starts. Each rank past the first extends the reach by one range band.",
     "sources": [
       {
@@ -14328,6 +14853,7 @@ window.SW.talents = [
     "name": "Thorough Assessment",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, as an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) check with whichever Knowledge skill fits (player and GM agree). Pass: hand out [BOOST] for one check by someone who could use the knowledge, +1 more check per extra [SUCCESS]. Max one per check. Unused ones are lost when the encounter ends.",
     "sources": [
       {
@@ -14348,6 +14874,7 @@ window.SW.talents = [
     "name": "Throwing Credits",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "At the start of a session, after the Obligation roll, spend 100 credits: ignore any strain threshold penalty from Obligation. Your own triggered Obligation can still cause story trouble. Think of it as paying off a problem for now, or a night out to forget it.",
     "sources": [
       {
@@ -14361,6 +14888,7 @@ window.SW.talents = [
     "name": "Time to Go",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "Spend a Destiny Point: Move out of turn, as an incidental, to reach cover or get clear of a blast. You do it after learning the blast would hit you, before damage.",
     "sources": [
       {
@@ -14378,6 +14906,7 @@ window.SW.talents = [
     "name": "Time to Go (Improved)",
     "ranked": false,
     "activation": "Maneuver",
+    "force": false,
     "description": "When you use Time to Go, one ally engaged with you can also take a Move maneuver out of turn, as an incidental, to reach cover or get clear of a blast. They do it after learning the blast would hit them, before damage.",
     "sources": [
       {
@@ -14395,6 +14924,7 @@ window.SW.talents = [
     "name": "Tinkerer",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Per rank, give one piece of gear +1 hard point (once per item). If you lose it, move the bonus to a new item.",
     "sources": [
       {
@@ -14420,6 +14950,7 @@ window.SW.talents = [
     "name": "To The Death!",
     "ranked": false,
     "activation": "Active (Maneuver)",
+    "force": false,
     "description": "Once per session, as a maneuver: suffer strain up to your Willpower. Each strain adds +10 to Critical Injury rolls you inflict and that you take, until the encounter ends.",
     "sources": [
       {
@@ -14461,6 +14992,7 @@ window.SW.talents = [
     "name": "Toughened",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "+2 wound threshold per rank.",
     "sources": [
       {
@@ -14482,6 +15014,7 @@ window.SW.talents = [
     "name": "Toughened (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: heal wounds equal to your ranks in Toughened.",
     "sources": [
       {
@@ -14506,6 +15039,7 @@ window.SW.talents = [
     "name": "Trained Mount",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "A rider on this mount adds [BOOST] per rank to Survival checks.",
     "sources": [],
     "use": {
@@ -14519,6 +15053,7 @@ window.SW.talents = [
     "name": "Translation Error",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per encounter: remove one [DESPAIR] from a social check you make.",
     "sources": [
       {
@@ -14549,6 +15084,7 @@ window.SW.talents = [
     "name": "Tricky Target",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Vehicles you pilot count as 1 silhouette smaller when attacked (minimum 0).",
     "sources": [
       {
@@ -14570,6 +15106,7 @@ window.SW.talents = [
     "name": "True Aim",
     "ranked": true,
     "activation": "Maneuver",
+    "force": false,
     "description": "Once per round, as a maneuver before a ranged attack: get every benefit of aiming, and upgrade the attack once per rank.",
     "sources": [
       {
@@ -14590,6 +15127,7 @@ window.SW.talents = [
     "name": "Trust No One",
     "ranked": false,
     "activation": "Active (Incidental, Out of Turn)",
+    "force": false,
     "description": "When a social check targets you, suffer 1 strain: add [FAILURE] to it. If it fails with [DESPAIR], take a maneuver right away, out of turn.",
     "sources": [
       {
@@ -14608,6 +15146,7 @@ window.SW.talents = [
     "name": "Trust the Captain",
     "ranked": true,
     "activation": "Active (Action)",
+    "force": false,
     "description": "As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check. Pass: for the encounter, allies in short range gain Discipline ranks equal to your ranks in Trust the Captain.",
     "sources": [
       {
@@ -14637,6 +15176,7 @@ window.SW.talents = [
     "name": "Tuned Maneuvering Thrusters",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Your Signature Vehicle gets +1 handling per rank.",
     "sources": [
       {
@@ -14650,6 +15190,7 @@ window.SW.talents = [
     "name": "Twisted Words",
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
+    "force": false,
     "description": "When a social check targets you, spend [DESPAIR] or [THREAT][THREAT] from it and suffer 1 strain: the one who made it suffers strain equal to your ranks in Coercion.",
     "sources": [
       {
@@ -14672,6 +15213,7 @@ window.SW.talents = [
     "name": "Unarmed Parry",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "You can Parry with no weapon. Unarmed, Parry costs 1 less strain (minimum 1).",
     "sources": [
       {
@@ -14757,6 +15299,7 @@ window.SW.talents = [
     "name": "Unrelenting Skeptic",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Deception checks against you add [FAILURE] equal to your ranks in Vigilance.",
     "sources": [
       {
@@ -14774,6 +15317,7 @@ window.SW.talents = [
     "name": "Unrelenting Skeptic (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When a Deception check against you fails, spend a Destiny Point to add [DESPAIR] to its results after the fact.",
     "sources": [
       {
@@ -14794,6 +15338,7 @@ window.SW.talents = [
     "name": "Unstoppable",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "If your Critical Injury roll is 1, or is lowered to 1, you take no injury and none of its effects.",
     "sources": [
       {
@@ -14811,6 +15356,7 @@ window.SW.talents = [
     "name": "Up the Ante",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Gambling wins pay 10% more per rank.",
     "sources": [
       {
@@ -14824,6 +15370,7 @@ window.SW.talents = [
     "name": "Utility Belt",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: pull a small, essential tool of rarity 4 or less from your belt, bag or pockets, one nobody knew you had. No weapons, unless it has Limited Ammo 1.",
     "sources": [
       {
@@ -14848,6 +15395,7 @@ window.SW.talents = [
     "name": "Utility Belt (Improved)",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Once per session, Utility Belt can produce up to 5 identical items in place of one.",
     "sources": [
       {
@@ -14872,6 +15420,7 @@ window.SW.talents = [
     "name": "Utinni!",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Remove [SETBACK] per rank from checks to find or scavenge gear (Negotiation, Perception or others, GM's call). They take half the time (does not grow with ranks).",
     "sources": [
       {
@@ -14917,6 +15466,7 @@ window.SW.talents = [
     "name": "Valuable Facts",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per encounter, as an action: Average ([DIFFICULTY][DIFFICULTY]) check with whichever Knowledge skill fits (player and GM agree). Pass: add [TRIUMPH] to one later check by an ally this encounter. That check should tie to what you learned, or the player explains why it helps.",
     "sources": [
       {
@@ -14941,6 +15491,7 @@ window.SW.talents = [
     "name": "Vehicle Combat Training",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Piloting (Planetary) and Gunnery as career skills.",
     "sources": [
       {
@@ -14964,6 +15515,7 @@ window.SW.talents = [
     "name": "Walk the Walk",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Spend a Destiny Point: one hit of a passed Brawl check deals extra damage equal to your ranks in Streetwise.",
     "sources": [
       {
@@ -14984,6 +15536,7 @@ window.SW.talents = [
     "name": "Weak Foundation",
     "ranked": false,
     "activation": "Action",
+    "force": false,
     "description": "Once per session, pick a bunker, gun emplacement or other fixed defense (GM approves). As an action: Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Warfare) check. Pass: until the encounter ends, you and every ally add either [ADVANTAGE][ADVANTAGE] or [SUCCESS] (attacker's choice) to attacks on it.",
     "sources": [
       {
@@ -15013,6 +15566,7 @@ window.SW.talents = [
     "name": "Well Read",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Pick 3 Knowledge skills. They are career skills for good.",
     "sources": [
       {
@@ -15026,6 +15580,7 @@ window.SW.talents = [
     "name": "Well Rounded",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Pick 2 skills. They are career skills for good.",
     "sources": [
       {
@@ -15047,6 +15602,7 @@ window.SW.talents = [
     "name": "Well Traveled",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Knowledge (Outer Rim) and Knowledge (Core Worlds) as career skills.",
     "sources": [
       {
@@ -15074,6 +15630,7 @@ window.SW.talents = [
     "name": "Well-Traveled",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "Gain Knowledge (Outer Rim) and Knowledge (Core Worlds) as career skills.",
     "sources": [
       {
@@ -15101,6 +15658,7 @@ window.SW.talents = [
     "name": "Wheel and Deal",
     "ranked": true,
     "activation": "Passive",
+    "force": false,
     "description": "Selling legal goods to a legitimate buyer earns 10% more per rank, based on the original sale price.",
     "sources": [
       {
@@ -15139,6 +15697,7 @@ window.SW.talents = [
     "name": "Wise Warrior",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per round, on a combat check, spend a Destiny Point: roll it with any characteristic.",
     "sources": [
       {
@@ -15155,6 +15714,7 @@ window.SW.talents = [
     "name": "Wise Warrior (Improved)",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "When you use Wise Warrior, one ally in short range can roll their next combat check before your next turn ends with the characteristic you chose.",
     "sources": [
       {
@@ -15168,6 +15728,7 @@ window.SW.talents = [
     "name": "Witchcraft",
     "ranked": false,
     "activation": "Passive",
+    "force": false,
     "description": "You gain Force rating 1. No effect if you already have 1 or more.",
     "sources": [
       {
@@ -15181,6 +15742,7 @@ window.SW.talents = [
     "name": "Works Like a Charm",
     "ranked": false,
     "activation": "Incidental",
+    "force": false,
     "description": "Once per session: roll one skill check with Presence in place of its usual characteristic. Explain how your charm wins through.",
     "sources": [
       {

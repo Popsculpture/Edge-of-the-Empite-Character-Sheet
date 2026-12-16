@@ -117,8 +117,16 @@ const TalentPlan = (() => {
     // The data carries these worked out ahead (talent.use, talent.force), so
     // the wording is free to be short. Older data without them is read from
     // the wording as before.
-    const u = talent && talent.use;
-    if (u && typeof u === 'object') {
+    // A character's talent list (Engine.derive) carries the name, not the
+    // catalogue entry, so the worked-out fields are fetched by name.
+    let u = talent && talent.use, force = talent && talent.force;
+    if (!u && typeof force !== 'boolean' && talent && talent.name && typeof SW !== 'undefined' && Array.isArray(SW.talents)) {
+      const cat = SW.talents.find(x => x.name === talent.name);
+      if (cat) { u = cat.use; force = cat.force; }
+    }
+    // A talent with nothing to track carries no use object, only its Force flag.
+    if ((u && typeof u === 'object') || typeof force === 'boolean') {
+      u = u || {};
       const out = {
         active: !!act && !/passive/i.test(act),
         timing: /action/i.test(act) ? 'Action' : /maneuver/i.test(act) ? 'Maneuver' : /incidental/i.test(act) ? 'Incidental' : '',
@@ -128,7 +136,7 @@ const TalentPlan = (() => {
         destiny: u.destiny || 0,
         recover: u.recover ? Object.assign({}, u.recover) : null,
         check: u.check ? JSON.parse(JSON.stringify(u.check)) : null,
-        force: !!talent.force,
+        force: !!force,
       };
       if (key) _cache.set(key, out);
       return out;
@@ -221,10 +229,10 @@ const TalentPlan = (() => {
       return n == null ? all : `${all} (${mark(n)})`;
     });
     const rankOfName = of => (of ? talentRank(of, talent, d) : rank) || 0;
-    t = t.replace(/\bper additional rank(?: of ([A-Z][\w'!]*(?: [A-Z][\w'!]*)*))?(?=[,.;)]| to | in )/g,
+    t = t.replace(/\b[Pp]er additional rank(?: of ([A-Z][\w'!]*(?: [A-Z][\w'!]*)*))?(?=[,.;:)]|\s|$)/g,
       (all, of) => `${all} (${mark(Math.max(0, rankOfName(of) - 1))} for you)`);
-    t = t.replace(/\bper rank(?: of ([A-Z][\w'!]*(?: [A-Z][\w'!]*)*))?(?=[,.;)]| to | in | on )/g, (all, of) => `${all} (${mark(rankOfName(of))} for you)`);
-    t = t.replace(new RegExp(`\\b(equal to (?:their|his|her|the character's|your) )(${STATS.join('|')})(?: rating)?\\b`, 'gi'), (all, pre, stat) => {
+    t = t.replace(/\b[Pp]er rank(?: of ([A-Z][\w'!]*(?: [A-Z][\w'!]*)*))?(?=[,.;:)]|\s|$)/g, (all, of) => `${all} (${mark(rankOfName(of))} for you)`);
+    t = t.replace(new RegExp(`\\b((?:equal to|up to) (?:their|his|her|the character's|your) )(${STATS.join('|')})(?: rating)?\\b`, 'gi'), (all, pre, stat) => {
       const v = statOf(stat, d, state);
       return v == null ? all : `${all} (${mark(v)})`;
     });

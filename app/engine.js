@@ -2082,6 +2082,8 @@ const Engine = (() => {
         activation:  t ? (t.activation  || '') : '',
         description: t ? (t.description || '') : '',
         sources:     t ? (t.sources || []) : [],   // books that print it: [{book, page}]
+        use:         t ? t.use : undefined,     // limits, strain, checks worked out ahead (TalentPlan.parse)
+        force:       t ? !!t.force : false,
         source:      fromGear && !fromTree && !fromSpecies ? 'gear'
                    : fromTree && fromSpecies ? 'both' : fromSpecies ? 'species' : 'tree',
         fromGear:    fromGear,
