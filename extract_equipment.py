@@ -25,18 +25,34 @@ CORE_BOOKS = {
     "Force and Destiny Core Rulebook",
 }
 
-# Real item descriptions scraped from the FFG wiki (see scrape_equipment_descriptions.py)
+# Item descriptions are carried over from the current data files
 def _norm_name(s):
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 def _load_descs():
-    path = os.path.join(OUT, "equipment_descriptions.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            raw = json.load(f)
-    except FileNotFoundError:
-        return {}
-    return {_norm_name(title): desc for title, desc in raw.items()}
+    # Descriptions are the project's own wording, kept in the published data
+    # files. Re-running this script carries them over by item name, so the
+    # rewritten text is never replaced. New items start with no description.
+    out = {}
+    for fname in ['weapons.js', 'armor.js', 'gear.js']:
+        path = os.path.join(OUT, fname)
+        try:
+            src = open(path, encoding="utf-8").read()
+        except FileNotFoundError:
+            continue
+        for line in src.splitlines():
+            m = re.match(r"^\s*(\{.*\})", line)
+            if not m:
+                continue
+            body = re.sub(r",?\s*//.*$", "", m.group(1))
+            try:
+                rec = json.loads(body)
+            except ValueError:
+                continue
+            if rec.get("description"):
+                out.setdefault(_norm_name(rec.get("name")), rec["description"])
+    return out
+
 
 DESCS = _load_descs()
 
@@ -48,7 +64,7 @@ def desc_for(name):
     nb = _norm_name(base)
     if nb != n and nb in DESCS:
         return DESCS[nb]
-    # Safe prefix match: exactly one long wiki title is a prefix of (or prefixed by) this name
+    # Safe prefix match: exactly one long known name is a prefix of (or prefixed by) this name
     if len(n) >= 9:
         cands = [k for k in DESCS if len(k) >= 9 and (k.startswith(n) or n.startswith(k))]
         if len(cands) == 1:

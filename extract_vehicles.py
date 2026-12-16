@@ -34,13 +34,28 @@ def _norm(s):
 
 
 def _load_descs():
-    path = os.path.join(OUT, "vehicle_descriptions.json")
-    try:
-        with open(path, encoding="utf-8") as f:
-            raw = json.load(f)
-    except FileNotFoundError:
-        return {}
-    return {_norm(title): desc for title, desc in raw.items()}
+    # Descriptions are the project's own wording, kept in the published data
+    # files. Re-running this script carries them over by item name, so the
+    # rewritten text is never replaced. New items start with no description.
+    out = {}
+    for fname in ['vehicles.js']:
+        path = os.path.join(OUT, fname)
+        try:
+            src = open(path, encoding="utf-8").read()
+        except FileNotFoundError:
+            continue
+        for line in src.splitlines():
+            m = re.match(r"^\s*(\{.*\})", line)
+            if not m:
+                continue
+            body = re.sub(r",?\s*//.*$", "", m.group(1))
+            try:
+                rec = json.loads(body)
+            except ValueError:
+                continue
+            if rec.get("description"):
+                out.setdefault(_norm(rec.get("name")), rec["description"])
+    return out
 
 
 DESCS = _load_descs()

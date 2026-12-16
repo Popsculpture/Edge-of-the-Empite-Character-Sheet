@@ -7956,7 +7956,7 @@ const Wizard = (() => {
   // tap-a-name pop-out so the two can never disagree about an item.
   function itemDescHtml(it) {
     if (!it) return '';
-    if (it.description) return esc(it.description);
+    if (it.description) return sym(it.description);
     const srcTxt = (it.sources || []).length
       ? 'Please see ' + it.sources.map(s => `page ${s.page} of the ${s.book}`).join(', ') + ' for details.'
       : '';
@@ -8911,7 +8911,7 @@ const Wizard = (() => {
 
         ${v.description
           ? `<div class="veh-detail-section"><div class="veh-detail-lbl">Description</div>
-             <p class="eq-detail-desc">${esc(v.description)}</p></div>`
+             <p class="eq-detail-desc">${sym(v.description)}</p></div>`
           : ''}`;
   }
 
