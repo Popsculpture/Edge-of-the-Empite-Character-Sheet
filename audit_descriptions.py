@@ -3,9 +3,8 @@
 Both files list every weapon, armor, gear and vehicle entry whose description
 field is empty. A weapon, armor or gear entry then shows a "please see page N of
 BOOK" message in place of the text, and a vehicle shows no Description block at
-all. They are the worklist that scrape_equipment_descriptions.py and
-scrape_vehicle_descriptions.py exist to burn down, so they go stale as that work
-happens. Run this to refresh them:
+all. They are the worklist for writing new descriptions in the project's own
+words, so they go stale as that work happens. Run this to refresh them:
 
     python audit_descriptions.py            # rewrite both files
     python audit_descriptions.py --check    # report drift, write nothing

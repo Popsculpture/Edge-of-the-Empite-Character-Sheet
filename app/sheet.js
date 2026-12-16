@@ -3353,7 +3353,7 @@ const Sheet = (() => {
       : '';
     const src = (it.sources || []).filter(s => s && s.book);
     const desc = it.description
-      ? esc(it.description)
+      ? symText(it.description)
       : src.length ? esc('See ' + src.map(s => (s.page ? `page ${s.page} of the ` : 'the ') + s.book).join(', ') + '.') : '';
     return `
         <div class="card-detail item-detail ${cls || ''}">
@@ -3421,7 +3421,7 @@ const Sheet = (() => {
               <div class="wpn-field"><label>Encum</label><div class="wpn-val">${w.encumbrance ?? '-'}</div></div>
               <div class="wpn-field"><label>Special Qualities</label><div class="wpn-val wpn-quals">${quals}</div></div>
             </div>
-            ${w.description ? `<div class="sheet-eq-desc-title">Description</div><div class="sheet-eq-desc">${esc(w.description)}</div>` : ''}
+            ${w.description ? `<div class="sheet-eq-desc-title">Description</div><div class="sheet-eq-desc">${symText(w.description)}</div>` : ''}
           </div>
         </div>`;
     }).join('');
