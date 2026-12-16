@@ -4990,9 +4990,17 @@ html[data-skin="eote"] .derived-cell,
   border: 1px solid #c3262f;
   box-shadow: 0 0 12px rgba(210, 30, 42, 0.6), inset 0 1px 3px rgba(255, 255, 255, 0.12);
 }
-.destiny-token span { width: 14px; height: 14px; border-radius: 50%; display: block; }
-.destiny-token.light span { border: 2px solid #6f88ad; }
-.destiny-token.dark span { background: #e0323b; box-shadow: 0 0 6px rgba(255, 60, 70, 0.8); }
+/* The face of each token: the Jedi crest on light, the Sith crest on dark. The
+   crest is a mask on the inner box, so the span can still throw its glow. */
+.destiny-token span { width: 74%; height: 74%; display: block; }
+.destiny-token span::before {
+  content: ''; display: block; width: 100%; height: 100%;
+  -webkit-mask: var(--crest) center / contain no-repeat;
+          mask: var(--crest) center / contain no-repeat;
+}
+.destiny-token.light span::before { --crest: url("../icons/fd-jedi.svg"); background: #2f4f80; }
+.destiny-token.dark span::before { --crest: url("../icons/fd-sith.svg"); background: #ff3b45; }
+.destiny-token.dark span { filter: drop-shadow(0 0 3px rgba(255, 60, 70, 0.65)); }
 .destiny-token:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .destiny-token.flip { animation: destiny-flip 0.38s ease-out; }
 .destiny-token.roll-in { animation: destiny-in 0.42s cubic-bezier(.2, .9, .3, 1.3) calc(var(--d, 0) * 70ms) both; }
@@ -5773,11 +5781,10 @@ html.vp-mobile .ship-dmg-row .track-bar { grid-column: 1 / -1; }
 .destiny-panel:not(.open) > .sheet-panel-title .card-chev { margin-left: auto; }
 .destiny-panel.open .destiny-count { margin-left: auto; }
 .destiny-token.mini { width: 22px; height: 22px; }
-.destiny-token.mini span { width: 8px; height: 8px; }
+.destiny-token.mini span { width: 80%; height: 80%; }
 .destiny-token.mini.light { box-shadow: 0 0 6px rgba(205, 228, 255, 0.7), inset 0 -1px 2px rgba(60, 90, 140, 0.35); }
-.destiny-token.mini.light span { border-width: 1.5px; }
 .destiny-token.mini.dark { box-shadow: 0 0 6px rgba(210, 30, 42, 0.6); }
-.destiny-token.mini.dark span { box-shadow: 0 0 4px rgba(255, 60, 70, 0.8); }
+.destiny-token.mini.dark span { filter: none; }
 html.vp-mobile .destiny-token.mini { width: 26px; height: 26px; }
 .destiny-mini-empty { font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; color: var(--muted); font-style: italic; }
 /* Sized from a small basis and grown, so the trace never pushes the status
