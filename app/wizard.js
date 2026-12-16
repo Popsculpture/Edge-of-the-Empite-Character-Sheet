@@ -11785,7 +11785,7 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     if (!rolls.length) return '<p class="lg-empty">No rolls yet. Rolls from the player&rsquo;s dice tray show here.</p>';
     return `<ol class="rl-list">${rolls.slice().reverse().map(r => {
       const v = rollVerdict(r), dice = r.dice || {};
-      const pool = ROLL_DICE.map(k => `<i class="rl-die rl-${k}"></i>`.repeat(Math.min(12, dice[k] | 0))).join('');
+      const pool = ROLL_DICE.map(k => `<i class="rl-die es k-${k}"></i>`.repeat(Math.min(12, dice[k] | 0))).join('');
       const said = ROLL_DICE.filter(k => dice[k]).map(k => `${dice[k]} ${k}`).join(', ');
       return `<li class="rl-row">
           <div class="rl-top"><span class="rl-what">${esc(r.label || 'Dice tray')}</span><span class="rl-when">${rollWhen(r.t)}</span></div>

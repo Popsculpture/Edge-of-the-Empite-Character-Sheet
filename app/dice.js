@@ -18,10 +18,10 @@ const Dice = (() => {
     force:       { label: 'Force', faces: [{ dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 1 }, { dk: 2 }, { lt: 1 }, { lt: 1 }, { lt: 2 }, { lt: 2 }, { lt: 2 }] },
   };
   const ORDER = ['boost', 'ability', 'proficiency', 'setback', 'difficulty', 'challenge', 'force'];
-  // Tray chip outlines, drawn to the proportions of the Dice Array artwork:
+  // Tray chip outlines, drawn to the proportions of the symbol font's dice:
   // six-sided dice are squares, eight-sided are diamonds, twelve-sided are hexagons.
   const SHAPE_D6 = '<rect x="10.5" y="10.5" width="103" height="103"/>';
-  const SHAPE_D8 = '<polygon points="62 2.6 121.4 62 62 121.4 2.6 62"/>';
+  const SHAPE_D8 = '<polygon points="62 2.6 106.6 62 62 121.4 17.4 62"/>';
   const SHAPE_D12 = '<polygon points="2.6 62 32.3 10.6 91.7 10.6 121.4 62 91.7 113.4 32.3 113.4"/>';
   const DIE_SHAPE = {
     boost: SHAPE_D6, setback: SHAPE_D6,
@@ -221,28 +221,22 @@ const Dice = (() => {
     return { a: mark(tip('a').concat(lib.a)), tr: mark(tip('tr').concat(lib.tr)), h: mark(tip('h').concat(lib.h)), de: mark(tip('de').concat(lib.de)) };
   }
 
-  // Result symbols drawn with the Edge of the Empire symbol font (see .es /
-  // @font-face in the stylesheet). Each entry is [glyph letter, canonical
-  // colour]. The letters are fixed by the font: s Success, a Advantage,
-  // f Failure, t Threat, x Triumph, y Despair, z Force pip.
+  // Result symbols drawn with the Edge of the Empire symbol font. Each is the
+  // kind the stylesheet knows it by, which sets its letter and its color
+  // ("Dice and symbol colors" in style.css), and its spoken name.
   const GLYPH = {
-    s:  ['s', '#e9c84a'], a:  ['a', '#4fc0e8'], f:  ['f', '#e0674f'],
-    h:  ['t', '#e0952f'], tr: ['x', '#ffd24a'], de: ['y', '#e8281c'],
-    lt: ['z', '#f4f7fa'], dk: ['z', '#3a3a3a'],
+    s: 'success', a: 'advantage', tr: 'triumph', f: 'failure', h: 'threat', de: 'despair',
+    lt: 'light', dk: 'dark',
   };
 
   // One result glyph. Size is set in CSS by context (.dc-tchip vs .dc-perdie).
-  // Totals chips sit on a neutral background, so each glyph is coloured by symbol.
-  // Per-die boxes ('die' mode) sit on the die's own colour, so the glyph inherits
-  // a contrasting monochrome set per die in CSS. Force pips carry a marker class
-  // (dc-lt / dc-dk) in both modes so light and dark stay distinct: on the white
-  // die and on the dark totals chip alike.
+  // Totals chips sit on a neutral background, so each glyph wears its own color
+  // there, and its name is printed beside it. Per-die boxes ('die' mode) sit on
+  // the die's own color, so CSS gives the glyph a contrasting ink instead.
   function sym(t, mode) {
-    const g = GLYPH[t];
-    if (!g) return '';
-    const pip = t === 'lt' ? ' dc-lt' : t === 'dk' ? ' dc-dk' : '';
-    if (mode === 'die') return `<span class="es dc-sym${pip}">${g[0]}</span>`;
-    return `<span class="es dc-sym${pip}" style="color:${g[1]}">${g[0]}</span>`;
+    const k = GLYPH[t];
+    if (!k) return '';
+    return `<span class="es dc-sym k-${k}" ${mode === 'die' ? `role="img" aria-label="${k}${t === 'lt' || t === 'dk' ? ' side' : ''}"` : 'aria-hidden="true"'}></span>`;
   }
 
   // The collapse tab shows an arrow plus the dice icon (falling back to the word

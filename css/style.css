@@ -1415,7 +1415,7 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
   color: var(--success); border: 1px solid var(--success);
   border-radius: 999px; padding: 1px 7px;
 }
-.talent-effect.boost  { color: #7fd3f7; border-color: #7fd3f7; }
+.talent-effect.boost  { color: var(--d-boost); border-color: var(--d-boost); }
 .talent-effect.career { color: var(--accent); border-color: var(--accent); }
 .talent-source {
   font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
@@ -1556,6 +1556,7 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
 }
 /* The roll icon (three dice circled by arrows) on every send-to-pool button.
    Sized to the button's text; the arrows use currentColor. */
+.force-hex { fill: var(--d-force); stroke: var(--d-force-rim); stroke-width: 5; }
 .roll-icon { display: inline-block; flex: none; width: 1.3em; height: 1.27em; vertical-align: -0.28em; }
 .skill-roll .roll-icon { display: block; }
 .sheet-skill-row:hover .skill-roll { opacity: 0.9; }
@@ -1581,14 +1582,16 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
   width: 13px; height: 13px; flex: none;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-.die polygon { stroke-width: 1.2; }
-.die-ability polygon { fill: #4caf50; stroke: #2f7d33; }
-.die-prof    polygon { fill: #f4cf2e; stroke: #b07e0a; }
-/* Removed setback die: black d6 with a red strike */
-.die-setback-out rect { fill: #15171a; stroke: #45474c; stroke-width: 1; }
-.die-setback-out line { stroke: #e23b3b; stroke-width: 2.6; stroke-linecap: round; }
+/* Their colors are the symbols' own: see "Dice and symbol colors". */
+.die polygon, .die rect { stroke-width: 1.4; paint-order: stroke fill; }
+.die-ability polygon { fill: var(--d-ability); }
+.die-prof    polygon { fill: var(--d-proficiency); stroke: var(--d-proficiency-rim); }
+/* Removed setback die: the setback die with a red dash through it. */
+.die-setback-out { filter: drop-shadow(0 0 0.6px var(--d-hair)) drop-shadow(0 0 0.6px var(--d-hair)); }
+.die-setback-out rect { fill: var(--d-setback); stroke: var(--d-setback-rim); stroke-width: 1.8; }
+.die-setback-out line { stroke: var(--d-dash); stroke-width: 3.4; }
 .skill-setback-set { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
-.die-boost rect { fill: #7fd3f7; stroke: #4aa8d8; stroke-width: 1; }
+.die-boost rect { fill: var(--d-boost); stroke: var(--d-boost-rim); }
 .skill-boost-set { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
 /* Automatic advantage from an implant: a result rather than a die, so it is
    the advantage symbol, sitting after the dice it is added to. */
@@ -2118,13 +2121,14 @@ body.gm-mode .dcg-toggle { display: inline-flex; }
   line-height: 15px; text-align: center; display: none;
 }
 .dc-step:hover .dc-mn { display: block; }
-.dc-chip[data-dc-die="boost"]       { fill: #6cc4e8; color: #000; }
-.dc-chip[data-dc-die="ability"]     { fill: #4fae54; color: #000; }
-.dc-chip[data-dc-die="proficiency"] { fill: #e6c01f; color: #000; }
-.dc-chip[data-dc-die="setback"]     { fill: #3a3a3a; color: #fff; }
-.dc-chip[data-dc-die="difficulty"]  { fill: #8a5bb0; color: #000; }
-.dc-chip[data-dc-die="challenge"]   { fill: #c43a2d; color: #000; }
-.dc-chip[data-dc-die="force"]       { fill: #eef2f5; color: #000; }
+.dc-chip[data-dc-die="boost"]       { fill: var(--d-boost); color: #000; }
+.dc-chip[data-dc-die="ability"]     { fill: var(--d-ability); color: #000; }
+.dc-chip[data-dc-die="proficiency"] { fill: var(--d-proficiency); color: #000; }
+.dc-chip[data-dc-die="setback"]     { fill: var(--d-setback); color: #fff; }
+.dc-chip[data-dc-die="difficulty"]  { fill: var(--d-difficulty); color: #fff; }
+.dc-chip[data-dc-die="challenge"]   { fill: var(--d-challenge); color: #000; }
+.dc-chip[data-dc-die="force"]       { fill: var(--d-force); color: #000; }
+.dc-chip[data-dc-die="setback"] .dc-shape { stroke: var(--d-setback-rim); stroke-width: 12; filter: drop-shadow(0 0 0.6px var(--d-hair)) drop-shadow(0 0 0.6px var(--d-hair)); }
 .dc-die-lbl { font-size: 0.5rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 
 .dc-diff { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
@@ -2158,10 +2162,10 @@ body.gm-mode .dcg-toggle { display: inline-flex; }
 .dc-tchip .dc-c { font-weight: 800; }
 .dc-perdie { display: flex; gap: 6px; flex-wrap: wrap; }
 .dc-pd { width: 34px; height: 34px; border-radius: 7px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1px; border: 1px solid rgba(255,255,255,.15); padding: 2px; }
-.dc-pd[data-dc-die="boost"] { background: #6cc4e8; } .dc-pd[data-dc-die="ability"] { background: #4fae54; }
-.dc-pd[data-dc-die="proficiency"] { background: #e6c01f; } .dc-pd[data-dc-die="setback"] { background: #3a3a3a; border-color: #54657a; }
-.dc-pd[data-dc-die="difficulty"] { background: #8a5bb0; } .dc-pd[data-dc-die="challenge"] { background: #c43a2d; }
-.dc-pd[data-dc-die="force"] { background: #eef2f5; border-color: #9fb0c2; }
+.dc-pd[data-dc-die="boost"] { background: var(--d-boost); } .dc-pd[data-dc-die="ability"] { background: var(--d-ability); }
+.dc-pd[data-dc-die="proficiency"] { background: var(--d-proficiency); } .dc-pd[data-dc-die="setback"] { background: var(--d-setback); border: 2px solid var(--d-setback-rim); box-shadow: 0 0 0 1px var(--d-hair); }
+.dc-pd[data-dc-die="difficulty"] { background: var(--d-difficulty); } .dc-pd[data-dc-die="challenge"] { background: var(--d-challenge); }
+.dc-pd[data-dc-die="force"] { background: #FFFFFF; border-color: #15171A; }
 .dc-pd.blank::after { content: "-"; opacity: .4; font-size: 0.7rem; }
 .dc-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
 
@@ -2268,18 +2272,12 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
    shares its home die's hue (gold Success on the yellow Proficiency die, etc.). */
 .dc-sym { display: inline-block; line-height: 1; }
 .dc-tchip .dc-sym { font-size: 1.2rem; }
-/* The dark Force pip (#3a3a3a) is nearly the chip's own colour, so give it a
-   brighter ring on the totals chip to separate the dark circle from the chip. */
-.dc-tchip .dc-dk { -webkit-text-stroke: 0.8px rgba(206, 216, 230, 0.9); text-stroke: 0.8px rgba(206, 216, 230, 0.9); }
-.dc-perdie .dc-sym { font-size: 0.98rem; -webkit-text-stroke: 0; text-stroke: 0; }
+.dc-perdie .dc-sym { font-size: 0.98rem; }
 /* Faces with two symbols grow the box sideways instead of wrapping, so the
    glyphs stay large; single-symbol and blank faces keep the square minimum. */
 .dc-pd { color: #16170f; width: auto; min-width: 34px; flex-wrap: nowrap; }
 .dc-pd[data-dc-die="setback"],
-.dc-pd[data-dc-die="difficulty"],
-.dc-pd[data-dc-die="challenge"] { color: #eef2f6; }
-.dc-pd .dc-dk { color: #16170f; }
-.dc-pd[data-dc-die="force"] .dc-lt { color: #ffffff; -webkit-text-stroke: 0.6px #6f6f6f; text-stroke: 0.6px #6f6f6f; }
+.dc-pd[data-dc-die="difficulty"] { color: #eef2f6; }
 
 @media print {
   .dc-console { display: none !important; }
@@ -3002,7 +3000,7 @@ span.dc-opt-name { cursor: inherit; text-decoration: none; }
 .tws-dice { display: inline-flex; align-items: center; gap: 2px; }
 .tws-dice .die { width: 15px; height: 15px; }
 .tws-dice em { font-style: normal; font-size: 0.8rem; color: var(--muted); margin: 0 3px; }
-.die-diff polygon { fill: #7a4fc2; stroke: #4c2b86; }
+.die-diff polygon { fill: var(--d-difficulty); }
 .tws-rule { font-size: 0.76rem; color: var(--muted); }
 .tws-rule b { color: var(--text); }
 .tws-build { display: grid; gap: 10px; padding: 10px; border: 1px dashed var(--border); border-radius: var(--radius); }
@@ -4497,18 +4495,71 @@ html.vp-xnarrow {
   src: url(data:font/otf;base64,T1RUTwALAIAAAwAwQ0ZGIG9xn/0AAAX4AAAPlUZGVE1pnlT1AAAVuAAAABxHREVGAGUAJAAAFZAAAAAoT1MvMmhxahIAAAEgAAAAYGNtYXCJzVXhAAAEhAAAAVJoZWFkBKq0KQAAALwAAAA2aGhlYQh3BB8AAAD0AAAAJGhtdHi4YAP8AAAV1AAAANhtYXhwADZQAAAAARgAAAAGbmFtZTXJ82sAAAGAAAADA3Bvc3T/uAAyAAAF2AAAACAAAQAAAAEAQctzf05fDzz1AAsD6AAAAADQfzhkAAAAANB/OGQAAP7CBI0DeQAAAAgAAgAAAAAAAAABAAAD6P84AAAEsAAAAAAEjQABAAAAAAAAAAAAAAAAAAAANgAAUAAANgAAAAMDcQGQAAUACAKKAlgAAABLAooCWAAAAV4AMgEsAAAAAAUAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAFVLV04AQAAgAHoDIP84AMgD6ADIAAAAAQAAAAADEAMQACAAIAABAAAAEADGAAEAAAAAAAAAAAACAAEAAAAAAAEACwAbAAEAAAAAAAIACgA9AAEAAAAAAAMAMwCwAAEAAAAAAAQACwD8AAEAAAAAAAUAPAGCAAEAAAAAAAYAFQHrAAEAAAAAABIAEwIpAAMAAQQJAAAAAAAAAAMAAQQJAAEAFgADAAMAAQQJAAIAFAAnAAMAAQQJAAMAZgBIAAMAAQQJAAQAFgDkAAMAAQQJAAUAeAEIAAMAAQQJAAYAKgG/AAMAAQQJABIAJgIBAAAAAEUAbwB0AEUAIABTAHkAbQBiAG8AbAAARW90RSBTeW1ib2wAAFIAZQBnAHUAbABhAHIATQBvAGQAAFJlZ3VsYXJNb2QAAEYAbwBuAHQARgBvAHIAZwBlACAAMgAuADAAIAA6ACAARQBvAHQARQAgAFMAeQBtAGIAbwBsAC0AUgBlAGcAdQBsAGEAcgAgAE0AbwBkACAAOgAgADQALQAxADEALQAyADAAMQA0AABGb250Rm9yZ2UgMi4wIDogRW90RSBTeW1ib2wtUmVndWxhciBNb2QgOiA0LTExLTIwMTQAAEUAbwB0AEUAIABTAHkAbQBiAG8AbAAARW90RSBTeW1ib2wAAFYAZQByAHMAaQBvAG4AIAAxAC4AMAAwADEAOwBQAFMAIAAwADAAMQAuADAAMAAxADsAaABvAHQAYwBvAG4AdgAgADEALgAwAC4ANwAwADsAbQBhAGsAZQBvAHQAZgAuAGwAaQBiADIALgA1AC4ANQA4ADMAMgA5AABWZXJzaW9uIDEuMDAxO1BTIDAwMS4wMDE7aG90Y29udiAxLjAuNzA7bWFrZW90Zi5saWIyLjUuNTgzMjkAAEUAbwB0AEUAUwB5AG0AYgBvAGwALQBSAGUAZwB1AGwAYQByAE0AbwBkAABFb3RFU3ltYm9sLVJlZ3VsYXJNb2QAAEUAbwB0AEUAIABTAHkAbQBiAG8AbAAgAFIAZQBnAHUAbABhAHIAAEVvdEUgU3ltYm9sIFJlZ3VsYXIAAAAAAAMAAAADAAAAHAABAAAAAABMAAMAAQAAABwABAAwAAAACAAIAAIAAAAgAFoAev//AAAAIABBAGH////h/8H/uwABAAAAAAAAAAAAAAEGAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobAAAAAAAAHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAP+1ADIAAAAAAAAAAAAAAAAAAAAAAAAAAAEABAQAAQEBFkVvdEVTeW1ib2wtUmVndWxhck1vZAABAgABAC/4GwD4HAH4HQL4HgP4GARZDAOL+9IcBI36DQUcAIUPHAAAEBwA8BEcADYcDoISAAQCAAEAAgACABkAJDJFb3RFIFN5bWJvbC1SZWd1bGFyIE1vZEVvdEUgU3ltYm9sAAAAAAEAIgAjACQAJQAmACcAKAApACoAKwAsAC0ALgAvADAAMQAyADMANAA1ADYANwA4ADkAOgA7AEIAQwBEAEUARgBHAEgASQBKAEsATABNAE4ATwBQAFEAUgBTAFQAVQBWAFcAWABZAFoAWwA2AgABAE4ATwBRAHcAtQDiAOQCAwIEAgYCBwIIAgkCCgILAgwCDQIPAhACEQITAhUCFgIXAhkCGwIdAvsHEgcnB0sHaQdqB8MHxAfGB8gHyQfKB8wHzQfPB/oH/Af9B/4IawkGCQcJCQkLCmIMsA0i/OWLvfjsvQGLvfgkvQOLBPiI+VD8iAb3jvvFFfs+95P36IsF+yD7wBX3PveTi/ySBfwGXhX3PveT9z77kwX8Bvi/Ffc++5P7PvuTBQ4O9g4u+yPH+a/HAbbH+a7HA/pR+ZgV/ib+J/omBk/56xX9r/2u+a8HDvb7Ssf57scBrvr+AxwEjffHFfuu+H38yYv7r/x996/8ffjJiwX3afh9FfuM/EH8g4v7jPhB94z4QfiDiwUOLvvSHAS3Abr6HwP6TvezFfxa+O78Wfzu+Fn88QXvBPwO+I34DviK+A78igUOLg4u//9lAxL/ADv/7P8DOgAYxwH/ACn6f/8APAAh+DH4bQP/A7b6oP8B9wMSFXL/ADkAAmm9YbZgtlmtUaNSpE2XSotKi01/UnJRc1lpYGBhYGlZ///m/57//8b//ghzUX5Ni0qLS5hNo1H/ABgAYv//xv/trVm2YLZgvWnF///oABPEcsl+zIvMi8mYxKQIxf8AF//tva22tra2rb2j/wA5ABOjxZjJi8uLzH7Jc8UI/Ej//an/7BVS//////9WllihWaBfqGaxZbBu/wAsABN1vXa+gMCLxIvElsGgvaH/ADIAAqi3sbEIsLC3qL2hvqDAlsSLCIv///g87Iv//9TAAIs+i/ssi///ewMSi///YPzui/sgiz2L///kQAAFDg6SDg4ODg4ODg6SDg4OLg6SDg4Okg4uDi4OLvs7x/nOxwGmx/nOxwP6PPh/FXLEab1htmC2Wa1Ro1KkTZdKi0qLTX9SclFzWWlgYGFgaVlyUghzUX5Ni0qLS5hNo1GjUq1ZtmC2YL1pxXPEcsl+zIvMi8mYxKQIxaO9rba2tratvaPEo8WYyYvLi8x+yXPFCFT77hV1WW5fZWZmZV9uWXZZdVWAUotSi1aWWKFZoF+oZrFlsG63db0Idr6AwIvEi8SWwaC9ob2ot7GxsLC3qL2hvqDAlsSLxIvBgL12CL11t26wZrFlqF+hWaBZllWLUotSgFZ2WAgO9vs0ufjI92IS/wB97hT/AKoR7P//pYAA/wCNgAD3Lfdc9yz3Iv//o4AA/wCrjM0T3PqH93gVe5OJngUT2pGWkZaTlpKWk5aTl56ll62Psv8AAWPY/wAK1UD/AACwoP8ACuj2i/8ACvHqi/8AHHS+///7T2D/ABywIP//9pwo/wAcKsKCqH6jeqAIeqB3nXWbdZpzmXKWcpZylXKUCIIGp3qgeZp3mneVeJB3/wADIAD///OAAP8AAZAg///zgACL///zgACL///4gAD///9v4P//+IAA///+4AD///iAAIh4h3iD///t//4IE9x7YW5gYmGoWpxej2GM///1gAD/AACAAP//9cAAi///9fgRi///4efv///7gAD//+PgAIJwf2h6a3RudP//5AACc///5v/+c3cIcnZ1e3V+dn99g4OHCIAGg499k3aXdph1m3Kgc59z/wAZAAJ0/wAb//50qHqrf67///YzdP8AGyMT///7UKT/ABxFoov/AB6x64v/AAoGZ/8AAIAA/wAKSLT/AAD76P8ACpZFCI+1nLiouwgT6mK1brZ7tYP/ABIAAoeeiJ7///7gAP8AB4AA////b+D/AAeAAIv/AAeAAIv/AAyAAP8AAZAg/wAMgAD/AAMgAP8ADIAAkJ+Vnpqfmp+gnaecCIMGcoJxgXKAcoBzfXV8dXt3eXp2enZ+c4Ju///2nGr//+McaP//+05W///jHKyL///jfO6L///1CLT/AACxqv//9RcM/wABY5b///UqwAgT3I9kl2qfcZN/k4CSgJKAkYCRgAiKeHuDe5AFgo+AkH6UfZR8l3ube5x7oHumCIl6i2gFj22UcJhzmHSad5x5m3mdfJ1/nX+cgZqDm4SXhZWICJuFlISOfoCCcYIF///38m////6JPf//92k3////EoP///bgQYv///ypOIv///yWh/8AAB++///8hFr/AABEgn6Lfo59kJKElYKX///0//6XgJn///QAApt/nH6ef6B+CJ9+on+jgKSApIKmg6WDpIWhhqGHnoiai5qKk42NjgiMjY+Li4kFjYiTiZqMmouejqGPoZCkkaWTppOklKSWpJail5+YoJiel5uYCJuXmf8AC//+l5aX/wALAAKVlJKSfYZ+iH6LCIEGgouDjIOMCHGUgJSNmJWSm5EFlY6XkZuSmpOclZ2XnZedmpudnJ2an5ijmKKUpo+pCIuuiZwFe3B7dnt6e3t8f32CfYKAhoKHCPwU920VmJGXk5WVlZWTl5CZkf8ADP/+jpqLmouaiJqFmIaZg5aBloGVf5N+kQh+kH2OfIt8i32IfoZ+hX+DgYGBgIOAhn2Ffoh8i3yLfI58kf//8wACCJB9k3+VgZWBl4OYhZiFmYmai5qLmY2YkQgOLjP5rwHy+a4D8vlXFf2v+a75rwcO9vsP+e8B8/p0A/nk+w8V94z4QfuM+EL8hIv7jPxC94z8QQUOLvtu+oMB9w75iAP4iPtuFfgO+Iz8DviL/A78iwUODpI2+d8ByfpkA/m3+T0VOnk3gjOLM4s3lDqdOZ09pUCszlvIVMNNwk68SLZEtUOtP6Y6CKY6nTiUNZThnd6m3Kbcrde10rbTvM3CyMPJyMLOvD9pPXI6eQgODpIOkg4ODi4ODi4OkvuddvpBuwH3FLr5groD+qL4whUgCvx87BUhCvwL/AsVIgr4L/wJFSMKDpIODg4u+zb6UQGz+iwD+Jv5rxU6++H8IvdS97D7y/uU+xv3mmBW+9n3hveN93z7elr3yfeWtPt49x73Ofd7+6RBBSH7zhX7FfsXpvc4+xqg9yrb+wX3EPc6PLf3Rbr7Fvcjsi/7FfcUPvsgdaX7MwUOkvsP9xHw3feH3PH3EAHg+jYD+TD49xXR9xD8DYvS+xAFNVgVQvcQ+1D72vchiwX5qRb7UPfaQvsQ9wr7XgX8TPcrFfsI+1/3CPtf94CL9wf3X/sH918FW/vYFfshi0b3DdD3Dvchi9D7DgX88FgV91D72tL3EPsK914F+KT7XhXU+xD3UPfa+yOLBfxM+5EVRPsR+A2LRfcRBQ4Okg6SDi77ILv5fbsSwbv33uM5/wBLgAD//8GAAL3387oT5vpH9x8VRpYFmbOStou7i8OBv3a8d71vtmexaLFhqVujW6JXmVSOCIX3SF+LhftIBVSIV31cdFtzYW1oZWdlb2B3WXZagVeLU4tUlVeeW59bpmCtZQitZrNsuXMIE/K5c7x8wIUIizTjpIvJBamPqZGnlKeUppekmgjCYmS/BbKjrKiorqiuobOatggT6vxN5xX7qdX3ePsuKPsiBRPy9yXVkHWL+yYFXZFgmWOgY6Bnpm6sba10sXq2erWCuYu7i7uUup22nbejsautCKqsr6e0nwgT6rWguJe7jwj3E/xZFfck92D7WPskfPgdBbyHuH+1drV3sHCqaapqo2WdX51glFyLWotghGJ8ZAj7mVgV946fBXxpd21yb3Nvb3NsdwgT8vsw3BX3EioFeIF2gnaFdoR1h3WICA6S+512/wKpGZj/ADnmgP8Ayf/muwH3FLr5groD/wIXCbz/AAAXwBX///wC0P8ADKJ9///0sez/AC03gf//+1iU/wAMooL//+4LhP8ANTMs///pY9b/ADKKPv//5BHs/wAv4Uj//+Nnrv8AL+FI///faj7/ACvj1v//22zM/wApOuII///OIAD/ADHgAAX//+lj2P8AFUeu///nZR7/ABPzMv//5rrh/wASnvr/AByYUv//811y/wAdQo////Sxqv8AHezO///2sOT/AAv4Uv///KzO/wAr45T///QHbP8ADKMU///9Vwr/ADXc7P//811y/wA33Gz///oEGP8AOoUei/8AOoUgi/8AN9xo/wAF++j/ADXc8P8AC/hQ/wAMoxD/AAKpOP8AK+OY/wAMopD/AAv4UP8AA1MyCP8AHezM/wAJTxz/AB1CkP8ACqPW/wAcmFT/AA1NDv//5rrg///tYQb//+dlIP//62KQ///pY9T//+q4Uv//91sk///3WyT//99qQP//4BQ4///3Wpz///awpP//22zQ///WxR7//99qPP//1Bxs///jZ7D//9Aedv//5BHo///QyPb//+lj2P//zXXC///uC4T//8rM1P//+1iU///zXX7///SyMP//0sfB///8Aoz///NdgQj///iu3P//4BQ9///6rhT//+AUgf///KzM///faoD///yszP8AIJWA///6rhT/AB/rf///+K7c/wAf7IMI/wH29kT/Ai3oQBUgCvx87BUhCvwL/AsVIgr4L/wJFSMKDi4g+c4B4/nNA/oF+GcVdr1tt2awZbFgqFihWaBWllKLUotVgFl2WXVfbmVlZmZtX3ZZCHZYgFaLUotSllWgWaBZqV+wZrFlt269db12wYDEi8SLwJa9oAi+obaosbGwsKm3oL2hvZXBi8SLxIHAdb4IDvjsFPrZFfvS93357aMGHgoDfwwJlAwKiwwLxwq9lcz5MssMDMcLvZX5cgwNHgoG/wwSHAA2EwAEAQFahKzWYHdfe159QPcJ+xfZ+yqL+ymL+xg9QPsJXplfnGCesW+wba1rb1J8TItHCIv7dfdE+0z3cn+WW5NbkFqQvJO7lrv3cpf3RPdMi/d1i858y2/DrauwqrGnCAv3FIv3BUvOKnmGeYZ4hzp5N4IzizOLN5Q6nniPeY95kM/s9wTL9xSLCAuLwpe+n7oIsmMFwk28SbZDtUOtP6Y7kniQd5F4+1Kd+yn3NIv3VwgLkZ6Qn5Keptut17XSttO8zcLJmJmYmJiYn12XV4tVi/tX+yn7NPtSeQgLAAAAAAEAAAAOAAAAGAAgAAAAAgABAAEANQABAAQAAAACAAAAAQAAAAEAAAAAAAEAAAAAzBdyYwAAAADNB6pkAAAAANB/OC0B9AAAAlgAAASwAAAD6AArBLAAIwPoAC8D6AAAA+gAKQJYAAAETAAAAlgAAAJYAAACWAAAAlgAAAJYAAACWAAAAlgAAARMAAACWAAAAlgAAAPoAAAETAAAAlgAAAJYAAAETAAAA+gAAAPoAAAD6AAbBLAALQPoAGcEsABoA+gAegJYAAAETAA+AlgAAARMAAAETAAAAlgAAAJYAAAD6AAAAlgAAAPoAAAETAA+BEwAAAJYAAACWAAAA+gAKARMAFUCWAAABEwAAARMAAAD6AA2BEwAPgPoAFg=) format('opentype');
   font-display: swap;
 }
-/* A single dice/result symbol from the EotE Symbol font. A faint outline keeps
-   dark glyphs (e.g. the Setback die) legible on the dark theme. */
+/* ── Dice and symbol colors ──────────────────────────────────────────
+   The one place they are set, from the owner's two reference sheets (locked
+   15 Dec 2026): the first block is the sheet for dark skins, the second the
+   sheet for white. A light panel inside a dark skin, or the reverse, joins
+   the other block's selector list. */
+:root,
+html[data-skin="aor"] :is(.dc-console, .derived-cell) {
+  --d-boost: #00FFFF;       --d-boost-rim: transparent;
+  --d-ability: #2FA84F;
+  --d-proficiency: #FFFF00; --d-proficiency-rim: transparent;
+  --d-setback: #15171A;     --d-setback-rim: #292B2E;  --d-dash: #FF0000;
+  --d-difficulty: #800080;
+  --d-challenge: #FF0000;
+  --d-success: #EDE3CF;
+  --d-advantage: #4FA3F2;
+  --d-triumph: #B8860B;
+  --d-failure: #FF0000;
+  --d-threat: #C4500C;
+  --d-despair: #9B1B30;
+  --d-dark: #15171A;
+  /* Force die and light pip: solid white (the owner's change to the sheet,
+     same day). On white they gain a thin black rim. */
+  --d-force: #FFFFFF;       --d-force-rim: transparent;
+  /* A hairline round the two black ones, setback and the dark pip. Several
+     skins are as dark as they are, and without it they cannot be seen. */
+  --d-hair: rgba(180, 196, 216, 0.6);
+}
+html[data-skin="aor"],
+html[data-skin="eote"] .derived-cell,
+.dc-pd[data-dc-die="force"] {
+  --d-boost-rim: #15171A;
+  --d-proficiency-rim: #15171A;
+  --d-success: #15171A;
+  --d-force-rim: #15171A;
+  --d-hair: transparent;
+}
+/* A single die or result symbol from the EotE Symbol font. k-<kind> picks the
+   letter and the color. */
 .es {
+  display: inline-block;
   font-family: 'EotE Symbol';
   font-style: normal;
+  font-weight: 400;
   line-height: 1;
-  -webkit-text-stroke: 0.5px rgba(180, 196, 216, 0.55);
-  text-stroke: 0.5px rgba(180, 196, 216, 0.55);
+  text-transform: none;
+  letter-spacing: 0;
 }
-/* Despair is thin lines, and the pale outline turned its red pink at text
-   size, so it is outlined in its own red. */
-.es[style*="#e8281c" i] { -webkit-text-stroke-color: currentColor; text-stroke-color: currentColor; }
+.es::before { content: var(--g); }
+.k-boost       { --g: 'b'; color: var(--d-boost); -webkit-text-stroke: 2px var(--d-boost-rim); paint-order: stroke fill; }
+.k-ability     { --g: 'd'; color: var(--d-ability); }
+.k-proficiency { --g: 'c'; color: var(--d-proficiency); -webkit-text-stroke: 2px var(--d-proficiency-rim); paint-order: stroke fill; }
+.k-setback     { --g: 'b'; color: var(--d-setback); -webkit-text-stroke: 0.1em var(--d-setback-rim); filter: drop-shadow(0 0 0.6px var(--d-hair)) drop-shadow(0 0 0.6px var(--d-hair)); }
+.k-difficulty  { --g: 'd'; color: var(--d-difficulty); }
+.k-challenge   { --g: 'c'; color: var(--d-challenge); }
+.k-force       { --g: 'c'; color: var(--d-force); -webkit-text-stroke: 2px var(--d-force-rim); paint-order: stroke fill; }
+.k-success     { --g: 's'; color: var(--d-success); }
+.k-advantage   { --g: 'a'; color: var(--d-advantage); }
+.k-triumph     { --g: 'x'; color: var(--d-triumph); }
+.k-failure     { --g: 'f'; color: var(--d-failure); }
+.k-threat      { --g: 't'; color: var(--d-threat); }
+.k-despair     { --g: 'y'; color: var(--d-despair); -webkit-text-stroke: 0.5px var(--d-despair); }   /* thin lines, so thickened in its own color */
+.k-light       { --g: 'z'; color: var(--d-force); -webkit-text-stroke: 2px var(--d-force-rim); paint-order: stroke fill; }
+.k-dark        { --g: 'z'; color: var(--d-dark); filter: drop-shadow(0 0 0.6px var(--d-hair)) drop-shadow(0 0 0.6px var(--d-hair)); }
+/* On a rolled die's own color the symbol is inked to stand out from it. */
+.dc-pd:not([data-dc-die="force"]) .es { color: inherit; -webkit-text-stroke: 0; filter: none; }
 .es-inline { font-size: 1.05em; vertical-align: -0.12em; margin: 0 1px; }
 
 /* ── Reference tab ─────────────────────────────────────────────────── */
@@ -6563,9 +6614,6 @@ html.vp-mobile .jp-ctl select { min-height: 40px; }
 .dc-vmain.dk { color: #ff6a70; text-shadow: 0 0 12px rgba(214, 40, 50, 0.6); }
 .dc-pd.lt, .dc-tchip.lt { --hot: 140, 195, 255; }
 .dc-pd.dk, .dc-tchip.dk { --hot: 226, 44, 54; }
-.dc-pd.dk[data-dc-die="force"] { background: #1d090c; border-color: #8a1f28; }
-.dc-pd.dk[data-dc-die="force"] .dc-dk { color: #ff5a62; }
-.dc-pd.lt[data-dc-die="force"] { background: #f3f9ff; border-color: #9cc8ff; }
 .dc-pd:is(.lt, .dk) { box-shadow: 0 0 0 2px rgba(var(--hot), 0.8), 0 0 8px 1px rgba(var(--hot), 0.35); }
 .dc-tchip:is(.lt, .dk) { border-color: rgba(var(--hot), 0.9); box-shadow: 0 0 12px rgba(var(--hot), 0.4); }
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -7585,16 +7633,8 @@ html.vp-mobile .tb-aw-note { flex-basis: 100%; min-height: 40px; }
 .rl-what { min-width: 0; font-size: 0.86rem; color: var(--text); overflow-wrap: anywhere; }
 .rl-when { flex: none; font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
 .rl-pool { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; padding-top: 2px; }
-.rl-die { display: block; width: 12px; height: 12px; flex: none; }
-/* The dice's own shapes: square boost and setback, diamond ability and
-   difficulty, hexagon proficiency and challenge, round Force. */
-.rl-boost, .rl-setback { clip-path: inset(1px); }
-.rl-ability, .rl-difficulty { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.rl-proficiency, .rl-challenge { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
-.rl-force { border-radius: 50%; }
-.rl-boost { background: #6cc4e8; } .rl-ability { background: #4fae54; } .rl-proficiency { background: #e6c01f; }
-.rl-setback { background: #3a3a3a; box-shadow: inset 0 0 0 1px #54657a; } .rl-difficulty { background: #8a5bb0; }
-.rl-challenge { background: #c43a2d; } .rl-force { background: #eef2f5; }
+/* The dice as symbols, in the symbols' own colors. */
+.rl-die { font-size: 0.86rem; flex: none; }
 .rl-res { flex: none; max-width: 62%; text-align: right; font-weight: 700; font-size: 0.84rem; color: var(--text); }
 .rl-res.s { color: #4bd5a0; } .rl-res.f { color: #ff8f8f; } .rl-res.lt { color: #dfe9ff; } .rl-res.dk { color: #ff6a70; }
 .rl-res small { display: block; margin-top: 2px; font-weight: 400; font-size: 0.74rem; color: var(--muted); }
@@ -10108,16 +10148,6 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
   html[data-skin="aor"] :is(.fps-budget b, .fps-chip.commit, .fhl-ico) { color: var(--ar-ink); }
   html[data-skin="aor"] .dc-diff button { color: var(--ar-force); }
   html[data-skin="aor"] .pf-tag.owned-tag, html[data-skin="aor"] .pf-tag-borrowed { color: var(--ar-org-d); border-color: var(--ar-org); }
-
-  /* Dice symbols in running text carry the roller's colours, which are
-     tints for a dark tray. In print they are inked darker; the white Force
-     pip gets an outline so it shows on card. */
-  html[data-skin="aor"] .es:is([style*="#e9c84a" i], [style*="#ffd24a" i], [style*="#FBEC5D" i]):not(.dc-console *) { color: #7A6200 !important; }
-  html[data-skin="aor"] .es:is([style*="#4fc0e8" i], [style*="#90D5FF" i]):not(.dc-console *) { color: #1B6C96 !important; }
-  html[data-skin="aor"] .es:is([style*="#e0674f" i], [style*="#e8281c" i], [style*="#FA5053" i]):not(.dc-console *) { color: #A3261D !important; }
-  html[data-skin="aor"] .es[style*="#e0952f" i]:not(.dc-console *) { color: #8A4E00 !important; }
-  html[data-skin="aor"] .es[style*="#0BDA51" i]:not(.dc-console *) { color: #1B7A34 !important; }
-  html[data-skin="aor"] .es:is([style*="#FAFAFA" i], [style*="#f4f7fa" i]):not(.dc-console *) { color: #fff !important; -webkit-text-stroke: 1px var(--ar-ink); paint-order: stroke fill; }
 
   /* The dice tray: the chest box itself. A dark case, so its own colours
      (and every die's) stay as they are on the app's dark skins; the keys on

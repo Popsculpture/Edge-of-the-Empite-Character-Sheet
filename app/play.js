@@ -276,8 +276,8 @@ const Play = (() => {
   // Three little dice for a pool: yellow Proficiency, green Ability and
   // purple Difficulty, the same shapes the HUD draws.
   const DIE_P = '<svg class="die die-prof" viewBox="0 0 20 20" aria-hidden="true"><polygon points="19,10 14.5,2.2 5.5,2.2 1,10 5.5,17.8 14.5,17.8"/></svg>';
-  const DIE_A = '<svg class="die die-ability" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 19,10 10,19 1,10"/></svg>';
-  const DIE_D = '<svg class="die die-diff" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 19,10 10,19 1,10"/></svg>';
+  const DIE_A = '<svg class="die die-ability" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,0.8 16.9,10 10,19.2 3.1,10"/></svg>';
+  const DIE_D = '<svg class="die die-diff" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,0.8 16.9,10 10,19.2 3.1,10"/></svg>';
   const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 
   // What the page remembers between redraws, for this visit only: which

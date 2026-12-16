@@ -13,18 +13,20 @@
 // stylesheet). Exposed as a top-level const (like Sheet / Engine).
 const Reference = (() => {
 
-  // A single glyph from the EotE Symbol font, in the given color.
-  function es(letter, color, cls) {
-    return `<span class="es ${cls || ''}" style="color:${color}">${letter}</span>`;
+  // One die or result symbol. kind names it (boost, setback, success, ...); the
+  // stylesheet holds its letter in the symbol font and its color, for dark
+  // skins and for light ones ("Dice and symbol colors" in style.css).
+  // Hidden from a screen reader here, since the name is printed beside it.
+  function es(kind, cls) {
+    return `<span class="es k-${kind} ${cls || ''}" aria-hidden="true"></span>`;
   }
 
-  // Result symbols (letter mapping fixed by the font; colors match the roller).
-  const SUC = c => es('s', '#e9c84a', c);   // Success  (gold)
-  const FAI = c => es('f', '#e0674f', c);   // Failure  (salmon)
-  const ADV = c => es('a', '#4fc0e8', c);   // Advantage (cyan)
-  const THR = c => es('t', '#e0952f', c);   // Threat   (orange)
-  const TRI = c => es('x', '#ffd24a', c);   // Triumph  (bright gold)
-  const DES = c => es('y', '#e8281c', c);   // Despair  (red)
+  const SUC = c => es('success', c);
+  const FAI = c => es('failure', c);
+  const ADV = c => es('advantage', c);
+  const THR = c => es('threat', c);
+  const TRI = c => es('triumph', c);
+  const DES = c => es('despair', c);
   // inline versions for use inside sentences
   const i = f => f('es-inline');
 
@@ -32,19 +34,19 @@ const Reference = (() => {
   // colored glyph. Lets the rules below be written as plain HTML with symbol
   // tokens instead of hand-built spans.
   const TOKENS = {
-    SUCCESS: ['s', '#e9c84a'], FAILURE: ['f', '#e0674f'], ADVANTAGE: ['a', '#4fc0e8'],
-    THREAT:  ['t', '#e0952f'], TRIUMPH: ['x', '#ffd24a'], DESPAIR:   ['y', '#e8281c'],
-    BOOST: ['b', '#90D5FF'], ABILITY: ['d', '#0BDA51'], PROFICIENCY: ['c', '#FBEC5D'],
-    SETBACK: ['b', '#353839'], DIFFICULTY: ['d', '#51158C'], CHALLENGE: ['c', '#FA5053'],
-    FORCE: ['F', '#FAFAFA'], LIGHT: ['z', '#FAFAFA'], DARK: ['z', '#3a3a3a'],
+    SUCCESS: 'success', FAILURE: 'failure', ADVANTAGE: 'advantage',
+    THREAT: 'threat', TRIUMPH: 'triumph', DESPAIR: 'despair',
+    BOOST: 'boost', ABILITY: 'ability', PROFICIENCY: 'proficiency',
+    SETBACK: 'setback', DIFFICULTY: 'difficulty', CHALLENGE: 'challenge',
+    FORCE: 'force', LIGHT: 'light', DARK: 'dark',
     // A Force point is the pip you spend, as opposed to FORCE, the die you
-    // commit. The books draw it as the white pip, the same as a light side
+    // commit. The books draw it as the light pip, the same as a light side
     // result, so the two deliberately render alike.
-    FORCEPOINT: ['z', '#FAFAFA'],
+    FORCEPOINT: 'light',
   };
+  const token = k => `<span class="es es-inline k-${TOKENS[k]}" role="img" aria-label="${SPOKEN[k]}"></span>`;
   function fmt(html) {
-    return String(html).replace(/@([A-Z]+)@/g, (m, k) =>
-      TOKENS[k] ? `<span class="es es-inline" style="color:${TOKENS[k][1]}">${TOKENS[k][0]}</span>` : m);
+    return String(html).replace(/@([A-Z]+)@/g, (m, k) => (TOKENS[k] ? token(k) : m));
   }
 
   // Public token converter shared with the rest of the app. Turns dice/result
@@ -63,27 +65,27 @@ const Reference = (() => {
   function symbols(text) {
     return String(text || '').replace(/@([A-Z]+)@|\[([A-Z]+)\]/g, (m, a, b) => {
       const k = a || b;
-      return TOKENS[k] ? `<span class="es es-inline" role="img" aria-label="${SPOKEN[k]}" style="color:${TOKENS[k][1]}">${TOKENS[k][0]}</span>` : m;
+      return TOKENS[k] ? token(k) : m;
     });
   }
 
-  // The seven dice. Boost/Setback share a shape (b), Ability/Difficulty share
-  // one (d), and Proficiency/Challenge/Force share one (c); color tells them
-  // apart, exactly as the physical dice do.
+  // The seven dice. Boost/Setback share a shape, as do Ability/Difficulty and
+  // Proficiency/Challenge; color tells them apart, exactly as the physical
+  // dice do.
   const DICE_POS = [
-    { name: 'Boost',       letter: 'b', color: '#90D5FF', role: 'A bonus die for something in your favour: aiming, a good tool, a helping hand.' },
-    { name: 'Ability',     letter: 'd', color: '#0BDA51', role: 'Your raw capability, from a characteristic or a trained skill.' },
-    { name: 'Proficiency', letter: 'c', color: '#FBEC5D', role: 'Real training. The only positive die that can roll a Triumph.' },
+    { name: 'Boost',       kind: 'boost', role: 'A bonus die for something in your favour: aiming, a good tool, a helping hand.' },
+    { name: 'Ability',     kind: 'ability', role: 'Your raw capability, from a characteristic or a trained skill.' },
+    { name: 'Proficiency', kind: 'proficiency', role: 'Real training. The only positive die that can roll a Triumph.' },
   ];
   const DICE_NEG = [
-    { name: 'Setback',    letter: 'b', color: '#353839', role: 'A small hindrance: poor light, bad footing, cover in the way.' },
-    { name: 'Difficulty', letter: 'd', color: '#51158C', role: 'How hard the task itself is (see Difficulty).' },
-    { name: 'Challenge',  letter: 'c', color: '#FA5053', role: 'Serious, skilled opposition. The only die that can roll a Despair.' },
+    { name: 'Setback',    kind: 'setback', role: 'A small hindrance: poor light, bad footing, cover in the way.' },
+    { name: 'Difficulty', kind: 'difficulty', role: 'How hard the task itself is (see Difficulty).' },
+    { name: 'Challenge',  kind: 'challenge', role: 'Serious, skilled opposition. The only die that can roll a Despair.' },
   ];
-  const DIE_FORCE = { name: 'Force', letter: 'F', color: '#FAFAFA', role: 'Rolled for Force powers and the Destiny pool. Shows light and dark side pips.' };
+  const DIE_FORCE = { name: 'Force', kind: 'force', role: 'Rolled for Force powers and the Destiny pool. Shows light and dark side pips.' };
 
   function dieItem(d) {
-    return `<div class="ref-item">${es(d.letter, d.color)}
+    return `<div class="ref-item">${es(d.kind)}
       <div><div class="ref-item-name">${d.name}</div><div class="ref-item-desc">${d.role}</div></div></div>`;
   }
   function symItem(glyph, name, desc) {

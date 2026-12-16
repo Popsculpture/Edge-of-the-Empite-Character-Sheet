@@ -7,14 +7,15 @@ const Sheet = (() => {
   // dice keep their own colours. Shared with wizard.js and play.js.
   const DICE_ICON = '<svg class="roll-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false" stroke="#000" stroke-linejoin="round">'
     + '<path d="M16.39 48.58A48 48 0 0 1 29.38 29.33M93.62 29.33A48 48 0 0 1 106.61 48.58M73.92 111.36A48 48 0 0 1 49.08 111.36" fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round"/>'
-    + '<path d="M61.5 2 84.5 27.5 61.5 53 38.5 27.5Z" fill="#0bda51" stroke-width="2"/>'
-    + '<rect x="2" y="59" width="44" height="44" fill="#90d5ff" stroke-width="2"/>'
-    + '<polygon points="121 81 108.5 102.65 83.5 102.65 71 81 83.5 59.35 108.5 59.35" fill="#ebeb00" stroke-width="2"/>'
+    + '<path d="M61.5 2 80.6 27.5 61.5 53 42.4 27.5Z" style="fill:var(--d-ability)" stroke-width="2"/>'
+    + '<rect x="2" y="59" width="44" height="44" style="fill:var(--d-boost)" stroke-width="2"/>'
+    + '<polygon points="121 81 108.5 102.65 83.5 102.65 71 81 83.5 59.35 108.5 59.35" style="fill:var(--d-proficiency)" stroke-width="2"/>'
     + '</svg>';
-  // The Force Pool's roll button: a white Force die instead of the pool icon.
+  // The Force Pool's roll button: the Force die, a solid white hexagon (rimmed
+  // in black on a light skin), instead of the pool icon.
   // Same 123 x 120 frame as the pool icon, so the two sit at the same size.
   const FORCE_ICON = '<svg class="roll-icon force-die-icon" viewBox="0 0 123 120" aria-hidden="true" focusable="false">'
-    + '<polygon points="121 60 91.25 111.53 31.75 111.53 2 60 31.75 8.47 91.25 8.47" fill="#fafafa" stroke="#000" stroke-width="2" stroke-linejoin="round"/>'
+    + '<polygon class="force-hex" points="115 60 88.25 106.4 34.75 106.4 8 60 34.75 13.6 88.25 13.6" stroke-linejoin="miter"/>'
     + '</svg>';
   // The galactic credit sign. Goes in front of an amount in place of the
   // letters "cr"; its gold comes from .credit-icon in style.css.
@@ -1689,12 +1690,12 @@ const Sheet = (() => {
   // FFG narrative dice glyphs (Edge of the Empire Core, p.102):
   // a skill check rolls max(characteristic, rank) dice, with min(characteristic,
   // rank) of them upgraded from green Ability (d8) to yellow Proficiency (d12).
-  const DIE_ABILITY = '<svg class="die die-ability" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 19,10 10,19 1,10"/></svg>';
+  const DIE_ABILITY = '<svg class="die die-ability" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,0.8 16.9,10 10,19.2 3.1,10"/></svg>';
   const DIE_PROF    = '<svg class="die die-prof" viewBox="0 0 20 20" aria-hidden="true"><polygon points="19,10 14.5,2.2 5.5,2.2 1,10 5.5,17.8 14.5,17.8"/></svg>';
   // A black Setback die (d6) struck out in red = "remove one setback" from a talent.
-  const DIE_SETBACK_OUT = '<svg class="die die-setback-out" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/><line x1="2.6" y1="10" x2="17.4" y2="10"/></svg>';
+  const DIE_SETBACK_OUT = '<svg class="die die-setback-out" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="0.6"/><line x1="1.2" y1="10" x2="18.8" y2="10"/></svg>';
   // A light blue Boost die (d6) = "add one boost" from a talent.
-  const DIE_BOOST = '<svg class="die die-boost" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/></svg>';
+  const DIE_BOOST = '<svg class="die die-boost" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13"/></svg>';
 
   // Build the dice-pool glyphs for a characteristic value + skill rank.
   // addedBoost prepends that many boost dice and removedSetback appends that
@@ -1705,7 +1706,7 @@ const Sheet = (() => {
     // Automatic advantage is a result, not a die, so it is drawn as the
     // advantage symbol rather than as another square.
     const advGlyphs = aa
-      ? `<span class="skill-auto-adv" title="Implant adds ${aa} automatic Advantage to this skill">${'<span class="es es-inline" style="color:#4fc0e8">a</span>'.repeat(aa)}</span>`
+      ? `<span class="skill-auto-adv" title="Implant adds ${aa} automatic Advantage to this skill">${'<span class="es es-inline k-advantage" role="img" aria-label="advantage"></span>'.repeat(aa)}</span>`
       : '';
     const r = Math.max(0, Number(rank)    || 0);
     const rsb = Math.max(0, Number(removedSetback) || 0);
@@ -2273,9 +2274,9 @@ const Sheet = (() => {
     const actions = turnAttacks(state, d).map(w => opt('a', w.what, esc(w.sub), w.attrs, aSpent));
     if ((d.force_rating || 0) > 0) actions.push(opt('a', 'Use a Force power', 'Logs your action and opens the Force Powers panel to roll it.', ' data-turn-go=".fph-panel"', aSpent));
     actions.push(opt('a', 'Make a skill check', 'Medicine on an ally, slicing a lock, talking them down: opens your skills.', ' data-turn-go=".skills-panel"', aSpent));
-    for (const t of tal.a) actions.push(opt('a', t.name, `${esc(first(t))} ${tipOf(t.name)}`, '', aSpent));
+    for (const t of tal.a) actions.push(opt('a', t.name, `${symText(first(t))} ${tipOf(t.name)}`, '', aSpent));
     const maneuvers = TurnPlan.MANEUVERS.map(m => opt('m', m.what, esc(m.t), m.what === 'Use a stimpack' ? ' data-turn-go=".med-panel"' : '', mSpent));
-    for (const t of tal.m) maneuvers.push(opt('m', t.name, `${esc(first(t))} ${tipOf(t.name)}`, '', mSpent));
+    for (const t of tal.m) maneuvers.push(opt('m', t.name, `${symText(first(t))} ${tipOf(t.name)}`, '', mSpent));
     const chipT = t => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(t.name)}">${esc(t.name)}</span>`;
     // The group's name wears the fold underline; its hint (in a span) does not.
     const group = (title, body, open) => `<details class="turn-group"${open ? ' open' : ''}><summary>${title.replace(/^([^<]+?)(\s*<|$)/, '<span class="fold-lbl">$1</span>$2')}</summary>${body}</details>`;

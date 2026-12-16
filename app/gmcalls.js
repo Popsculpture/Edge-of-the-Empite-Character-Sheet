@@ -117,7 +117,7 @@ const GMCalls = (() => {
       return `<span class="dcg-vs-wait">Pick the skill ${esc(f ? f.name : 'they')} oppose${f ? 's' : ''} with to set the dice.</span>`;
     }
     const p = vsPool();
-    const dice = '<i class="rl-die rl-challenge"></i>'.repeat(p.c) + '<i class="rl-die rl-difficulty"></i>'.repeat(p.d);
+    const dice = '<i class="rl-die es k-challenge"></i>'.repeat(p.c) + '<i class="rl-die es k-difficulty"></i>'.repeat(p.d);
     const words = [p.c ? `${p.c} Challenge` : '', p.d ? `${p.d} Difficulty` : ''].filter(Boolean).join(' + ') || 'no dice';
     return `<span class="rl-pool" aria-hidden="true">${dice}</span> Opposed by ${words}`;
   }
