@@ -2079,8 +2079,70 @@
     "strain_threshold": 10,
     "strain_threshold_stat": "Willpower",
     "starting_xp": 100,
-    "special_abilities": [
-      "Special Abilities: Each subspecies has its own abilities."
+    "special_abilities": [],
+    "subspecies": [
+      {
+        "key": "red",
+        "label": "Red",
+        "special_abilities": [
+          "Red Nikto: Start with one rank in Resilience. Max rank 2 in it at creation. Remove [SETBACK] added by heat or dry conditions."
+        ],
+        "free_skill_ranks": [
+          {
+            "skill": "RESIL"
+          }
+        ]
+      },
+      {
+        "key": "green",
+        "label": "Green",
+        "special_abilities": [
+          "Green Nikto: Start with one rank in Coordination. Max rank 2 in it at creation. Add [BOOST] to Athletics checks to climb trees or anything else your claws can dig into.",
+          "Claws: Your Brawl attacks deal +1 damage with Critical 3."
+        ],
+        "free_skill_ranks": [
+          {
+            "skill": "COORD"
+          }
+        ]
+      },
+      {
+        "key": "mountain",
+        "label": "Mountain",
+        "special_abilities": [
+          "Mountain Nikto: Start with one rank in Survival. Max rank 2 in it at creation. Start with one rank in the Natural Outdoorsman talent."
+        ],
+        "free_skill_ranks": [
+          {
+            "skill": "SURV"
+          }
+        ]
+      },
+      {
+        "key": "pale",
+        "label": "Pale",
+        "special_abilities": [
+          "Pale Nikto: Start with one rank in Athletics. Max rank 2 in it at creation.",
+          "Swimmer: Take no movement penalty in water. Hold your breath for rounds equal to twice your Brawn before you start to drown."
+        ],
+        "free_skill_ranks": [
+          {
+            "skill": "ATHL"
+          }
+        ]
+      },
+      {
+        "key": "southern",
+        "label": "Southern",
+        "special_abilities": [
+          "Southern Nikto: Start with one rank in Perception. Max rank 2 in it at creation. Add [BOOST] to Perception and Vigilance checks to hear something."
+        ],
+        "free_skill_ranks": [
+          {
+            "skill": "PERC"
+          }
+        ]
+      }
     ],
     "free_skill_ranks": [],
     "sources": [

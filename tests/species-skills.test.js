@@ -13,8 +13,11 @@ const { Engine: E, SW } = app;
 const skillKeys = new Set(SW.skills.map(s => s.key));
 const POOLS = new Set(['any', 'noncareer', 'Combat', 'Knowledge', 'General']);
 
+// Every species, and every subspecies with ranks of its own.
+const kinds = SW.species.concat(...SW.species.map(sp => (sp.subspecies || []).map(x => ({ free_skill_ranks: [], ...x, key: `${sp.key}/${x.key}` }))));
+
 test('every species free-rank grant names real skills or a known pool', () => {
-  for (const sp of SW.species) {
+  for (const sp of kinds) {
     assert.ok(Array.isArray(sp.free_skill_ranks), `${sp.key} lists its free skill ranks`);
     for (const g of sp.free_skill_ranks) {
       if (g.skill) { assert.ok(skillKeys.has(g.skill), `${sp.key}: ${g.skill}`); continue; }
@@ -39,7 +42,7 @@ test('species.js and species.json carry the same free ranks', () => {
 test('a species whose text grants a skill rank has data for it', () => {
   // Talent ranks ("one rank in the Durable talent") are handled elsewhere, and
   // droids get extra career and specialization picks rather than a species rank.
-  for (const sp of SW.species) {
+  for (const sp of kinds) {
     if (sp.key === 'droid') continue;
     const text = (sp.special_abilities || []).join(' ')
       .replace(/(?:one|two) ranks? (?:in|of) the [^.]*? talents?/gi, '');
@@ -236,5 +239,23 @@ test('species.js and species.json carry the same subspecies', () => {
     for (const x of sp.subspecies || []) {
       assert.ok(x.key && x.label && x.special_abilities.length, sp.key);
     }
+  }
+});
+
+test('each Nikto subspecies gives its own skill, and only what it should', () => {
+  const s = makeCharacter(app, { speciesKey: 'nikto' });
+  const got = () => {
+    const d = E.derive(s);
+    return [Object.keys(E.speciesSkillRanks(s)).join(), d.talents.filter(t => t.source === 'species').map(t => t.name).join(),
+      E.ownSpecies(s).special_abilities.slice(1).map(a => a.split(':')[0]).join()];
+  };
+  assert.deepEqual(got(), ['', '', '']);
+  const want = { red: ['RESIL', '', ''], green: ['COORD', '', 'Claws'], mountain: ['SURV', 'Natural Outdoorsman', ''],
+    pale: ['ATHL', '', 'Swimmer'], southern: ['PERC', '', ''] };
+  assert.deepEqual([...E.getSpecies('nikto').subspecies.map(x => x.key)], Object.keys(want));
+  for (const [k, w] of Object.entries(want)) {
+    s.subspeciesKey = k;
+    assert.deepEqual(got(), w, k);
+    assert.equal(E.skillFreeRanks(s, w[0]), 1, k);
   }
 });

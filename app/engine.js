@@ -98,7 +98,10 @@ const Engine = (() => {
   // the abilities of the subspecies taken.
   function ownSpecies(state) {
     const sp = state ? getSpecies(state.speciesKey) : null, sub = getSubspecies(state);
-    return sub ? Object.assign({}, sp, { special_abilities: [...(sp.special_abilities || []), ...sub.special_abilities] }) : sp;
+    return sub ? Object.assign({}, sp, {
+      special_abilities: [...(sp.special_abilities || []), ...sub.special_abilities],
+      free_skill_ranks: [...(sp.free_skill_ranks || []), ...(sub.free_skill_ranks || [])],
+    }) : sp;
   }
   function getCareer(key)   { return SW.careers.find(c => c.key === key); }
   function getSpec(key)     { return SW.specializations.find(s => s.key === key); }
@@ -1631,7 +1634,7 @@ const Engine = (() => {
   // position. Fixed grants are never stored, so a save made before this
   // existed picks them up as it loads and can never count them twice.
   function speciesSkillGrants(state) {
-    const sp = state ? getSpecies(state.speciesKey) : null;
+    const sp = ownSpecies(state);
     return (sp && Array.isArray(sp.free_skill_ranks)) ? sp.free_skill_ranks : [];
   }
   function speciesGrantOptions(grant) {

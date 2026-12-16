@@ -2691,7 +2691,8 @@ const Wizard = (() => {
     if (type === 'ability') {
       const sp = SW.species.find(s => s.key === spKey);
       if (!sp) return `<div class="tt-title">${name}</div>`;
-      const full = sp.special_abilities.find(a => {
+      const all = sp.special_abilities.concat(...(sp.subspecies || []).map(x => x.special_abilities));
+      const full = all.find(a => {
         const colon = a.indexOf(':');
         return colon > 0 && a.slice(0, colon).trim().toLowerCase() === name.toLowerCase();
       });
@@ -5156,13 +5157,22 @@ const Wizard = (() => {
       `<button type="button" class="arch-pill${x.key === cur ? ' active' : ''}" data-subspecies="${esc(x.key)}" aria-pressed="${x.key === cur}">${esc(x.label)}</button>`).join('')}</div>`;
   }
 
+  // A subspecies by name, opening its full text, and what it gives in short.
+  function subspeciesName(sp, x) {
+    return tipLink('ability', x.special_abilities[0].split(':')[0], sp.key, esc(x.label));
+  }
+  function subspeciesGains(sp, x) {
+    const { skills, talents, named } = parseSpeciesCard(x);
+    return [...skills.map(s => tipLink('skill', s) + ' 1'), ...talents.map(t => tipLink('talent', t) + ' 1'),
+      ...named.map(n => tipLink('ability', n, sp.key))].join(', ');
+  }
   function subspeciesOwedHtml() {
     if (Engine.subspeciesChosen(state)) return '';
     const sp = Engine.getSpecies(state.speciesKey);
     return `<div class="skills-section" id="subspecies-host" style="margin-bottom:20px">
         <h3>${esc(sp.name)} Subspecies: <span>choose below</span></h3>
         <p style="margin:0 0 10px;font-size:0.78rem;color:var(--muted)">Pick which kind you are. ${sp.subspecies.map(x =>
-          `${esc(x.label)} gives ${parseSpeciesCard(x).talents.map(t => tipLink('talent', t)).join(', ')}`).join('; ')}.</p>
+          `${subspeciesName(sp, x)} gives ${subspeciesGains(sp, x)}`).join('; ')}.</p>
         ${subspeciesPills(sp, null)}
       </div>`;
   }
@@ -5229,10 +5239,9 @@ const Wizard = (() => {
           skills.length  ? `<div><span class="sp-key">Skills</span><span class="sp-val">${skills.map(skillTips).join(', ')}</span></div>` : '',
           talents.length ? `<div><span class="sp-key">Talents</span><span class="sp-val">${talents.map(t => tipLink('talent', t) + ' 1').join(', ')}</span></div>` : '',
           named.length   ? `<div><span class="sp-key">Abilities</span><span class="sp-val">${named.map(n => tipLink('ability', n, sp.key)).join(', ')}</span></div>` : '',
-          // What every kind shares, then each subspecies and the talent it brings.
-          sp.subspecies  ? `<div><span class="sp-key">Abilities</span><span class="sp-val">${tipLink('ability', 'Special Abilities', sp.key)}</span></div>` : '',
-          ...(sp.subspecies || []).map(x => `<div><span class="sp-key">${esc(x.label)}</span><span class="sp-val">${
-            parseSpeciesCard(x).talents.map(t => tipLink('talent', t) + ' 1').join(', ')}</span></div>`),
+          // What every kind shares, then each subspecies and what it brings.
+          sp.subspecies && sp.special_abilities.length ? `<div><span class="sp-key">Abilities</span><span class="sp-val">${tipLink('ability', 'Special Abilities', sp.key)}</span></div>` : '',
+          ...(sp.subspecies || []).map(x => `<div><span class="sp-key">${subspeciesName(sp, x)}</span><span class="sp-val">${subspeciesGains(sp, x)}</span></div>`),
         ].join('');
         card.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
@@ -5242,7 +5251,7 @@ const Wizard = (() => {
           <div class="sp-stats">${statRows}</div>
           ${sp.subspecies ? subspeciesPills(sp, sel ? state.subspeciesKey : null) : ''}`;
         card.addEventListener('click', e => {
-          const prev = state.speciesKey;
+          const prev = state.speciesKey, prevSub = state.subspeciesKey;
           const pill = e.target.closest('[data-subspecies]');
           state.speciesKey = sp.key;
           if (pill) state.subspeciesKey = pill.dataset.subspecies;
@@ -5252,6 +5261,8 @@ const Wizard = (() => {
               brawn: sp.brawn, agility: sp.agility, intellect: sp.intellect,
               cunning: sp.cunning, willpower: sp.willpower, presence: sp.presence,
             };
+          }
+          if (prev !== sp.key || prevSub !== state.subspeciesKey) {
             // The old species' skill choices mean nothing to the new one, and
             // its fixed ranks may now crowd out picks or purchases.
             state.speciesSkillPicks = {};
@@ -5800,6 +5811,7 @@ const Wizard = (() => {
           const pill = e.target.closest('[data-subspecies]');
           if (!pill) return;
           state.subspeciesKey = pill.dataset.subspecies;
+          trimSkillPurchases();
           saveState(); hideTooltip(); renderStep(); renderNav();
         });
       }

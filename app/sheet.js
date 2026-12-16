@@ -1621,7 +1621,7 @@ const Sheet = (() => {
     const list = ((species && species.special_abilities) || []).slice();
     // A character made before the app asked which subspecies they are.
     if (state && !Engine.subspeciesChosen(state)) {
-      list.push(`Subspecies not chosen: Pick ${species.subspecies.map(x => x.label).join(' or ')} on the Skills tab to gain its talent.`);
+      list.push(`Subspecies not chosen: Pick ${species.subspecies.map(x => x.label).join(', ').replace(/, ([^,]*)$/, ' or $1')} on the Skills tab to gain its abilities.`);
     }
     const sources = ((species && species.sources) || []).map(parseSourceString).filter(Boolean);
     return list.map(raw => {
