@@ -3048,7 +3048,7 @@ const Sheet = (() => {
             <div class="cstat-chips">${st.talents.map(([nm, r]) => `<span class="qual-chip" data-tip-type="talent" data-tip-name="${esc(nm)}">${esc(nm)}${r > 1 ? ' ' + r : ''}</span>`).join('')}</div></div>` : '';
     const abilities = (st.abilities || []).length ? `
           <div class="cstat-sec"><div class="cstat-lbl">Abilities</div>
-            ${st.abilities.map(a => `<div class="cstat-ab"><b>${esc(a.name)}</b>${a.text ? ' ' + esc(a.text) : ''}</div>`).join('')}</div>` : '';
+            ${st.abilities.map(a => `<div class="cstat-ab"><b>${esc(a.name)}</b>${a.text ? ' ' + symText(a.text) : ''}</div>`).join('')}</div>` : '';
     const xBtn = (act, attrs, label) => own ? `<button type="button" class="cstat-x" data-comp-kit="${act}" ${attrs} ${ref}>${label}</button>` : '';
     const wRows = (st.weapons || []).filter(wp => !kit.off.w.includes(wp.name)).map(wp => Object.assign({ src: 'book' }, wp)).concat(kit.weapons);
     const weapons = wRows.length ? `
