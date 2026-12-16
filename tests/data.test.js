@@ -207,17 +207,16 @@ test('vehicle weapon option groups have at least two labelled choices', () => {
   none(bad);
 });
 
-// data/force-powers-plain.js lays a plain-words wording over the generated
-// power trees. Every power and every upgrade box must have one, or the Force
-// tab would mix the two styles.
+// data/force-powers.js carries our own plain wording for every power and
+// upgrade box, each opening with its cost, and no book text.
 test('every Force power and upgrade has its plain-words text', () => {
   const missing = [];
   const TOKENS = new Set(['FORCEPOINT', 'FORCE', 'LIGHT', 'DARK', 'DIFFICULTY', 'SETBACK', 'BOOST', 'SUCCESS',
     'FAILURE', 'ADVANTAGE', 'THREAT', 'TRIUMPH', 'DESPAIR']);
   for (const p of SW.forcePowers) {
-    if (!p.summary || !p.bookText) missing.push(`${p.name}: basic power`);
+    if (!p.summary || !p.baseText || 'bookText' in p) missing.push(`${p.name}: basic power`);
     for (const [i, c] of p.cells.entries()) {
-      if (!c.bookText) missing.push(`${p.name}: box ${i} (${c.name})`);
+      if (!c.text || 'bookText' in c) missing.push(`${p.name}: box ${i} (${c.name})`);
       for (const m of String(c.text).matchAll(/\[([A-Z]+)\]/g)) if (!TOKENS.has(m[1])) missing.push(`${p.name}: box ${i} unknown symbol ${m[0]}`);
     }
     for (const m of String(p.baseText).matchAll(/\[([A-Z]+)\]/g)) if (!TOKENS.has(m[1])) missing.push(`${p.name}: unknown symbol ${m[0]}`);

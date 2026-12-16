@@ -133,6 +133,12 @@ def main():
             continue
         d['page'] = i + 1
         out.append(d)
+    # Layout only: the wording in data/force-powers.js is our own, so the
+    # book's box text never leaves this script.
+    for d in out:
+        d['baseText'] = ''
+        for c in d['cells']:
+            c['text'] = ''
     json.dump(out, open(sys.argv[2], 'w'), indent=1)
     print(f'{len(out)} powers extracted, {len(bad)} failed {bad}')
     for d in out:
