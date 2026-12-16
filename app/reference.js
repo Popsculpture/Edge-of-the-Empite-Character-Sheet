@@ -24,7 +24,7 @@ const Reference = (() => {
   const ADV = c => es('a', '#4fc0e8', c);   // Advantage (cyan)
   const THR = c => es('t', '#e0952f', c);   // Threat   (orange)
   const TRI = c => es('x', '#ffd24a', c);   // Triumph  (bright gold)
-  const DES = c => es('y', '#d6493a', c);   // Despair  (red)
+  const DES = c => es('y', '#e8281c', c);   // Despair  (red)
   // inline versions for use inside sentences
   const i = f => f('es-inline');
 
@@ -33,7 +33,7 @@ const Reference = (() => {
   // tokens instead of hand-built spans.
   const TOKENS = {
     SUCCESS: ['s', '#e9c84a'], FAILURE: ['f', '#e0674f'], ADVANTAGE: ['a', '#4fc0e8'],
-    THREAT:  ['t', '#e0952f'], TRIUMPH: ['x', '#ffd24a'], DESPAIR:   ['y', '#d6493a'],
+    THREAT:  ['t', '#e0952f'], TRIUMPH: ['x', '#ffd24a'], DESPAIR:   ['y', '#e8281c'],
     BOOST: ['b', '#90D5FF'], ABILITY: ['d', '#0BDA51'], PROFICIENCY: ['c', '#FBEC5D'],
     SETBACK: ['b', '#353839'], DIFFICULTY: ['d', '#51158C'], CHALLENGE: ['c', '#FA5053'],
     FORCE: ['F', '#FAFAFA'], LIGHT: ['z', '#FAFAFA'], DARK: ['z', '#3a3a3a'],

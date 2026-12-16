@@ -227,7 +227,7 @@ const Dice = (() => {
   // f Failure, t Threat, x Triumph, y Despair, z Force pip.
   const GLYPH = {
     s:  ['s', '#e9c84a'], a:  ['a', '#4fc0e8'], f:  ['f', '#e0674f'],
-    h:  ['t', '#e0952f'], tr: ['x', '#ffd24a'], de: ['y', '#d6493a'],
+    h:  ['t', '#e0952f'], tr: ['x', '#ffd24a'], de: ['y', '#e8281c'],
     lt: ['z', '#f4f7fa'], dk: ['z', '#3a3a3a'],
   };
 

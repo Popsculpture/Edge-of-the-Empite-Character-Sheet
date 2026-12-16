@@ -4506,6 +4506,9 @@ html.vp-xnarrow {
   -webkit-text-stroke: 0.5px rgba(180, 196, 216, 0.55);
   text-stroke: 0.5px rgba(180, 196, 216, 0.55);
 }
+/* Despair is thin lines, and the pale outline turned its red pink at text
+   size, so it is outlined in its own red. */
+.es[style*="#e8281c" i] { -webkit-text-stroke-color: currentColor; text-stroke-color: currentColor; }
 .es-inline { font-size: 1.05em; vertical-align: -0.12em; margin: 0 1px; }
 
 /* ── Reference tab ─────────────────────────────────────────────────── */
@@ -10111,7 +10114,7 @@ html.vp-mobile .hn-page .hn-page-inner { height: 62vh; }
      pip gets an outline so it shows on card. */
   html[data-skin="aor"] .es:is([style*="#e9c84a" i], [style*="#ffd24a" i], [style*="#FBEC5D" i]):not(.dc-console *) { color: #7A6200 !important; }
   html[data-skin="aor"] .es:is([style*="#4fc0e8" i], [style*="#90D5FF" i]):not(.dc-console *) { color: #1B6C96 !important; }
-  html[data-skin="aor"] .es:is([style*="#e0674f" i], [style*="#d6493a" i], [style*="#FA5053" i]):not(.dc-console *) { color: #A3261D !important; }
+  html[data-skin="aor"] .es:is([style*="#e0674f" i], [style*="#e8281c" i], [style*="#FA5053" i]):not(.dc-console *) { color: #A3261D !important; }
   html[data-skin="aor"] .es[style*="#e0952f" i]:not(.dc-console *) { color: #8A4E00 !important; }
   html[data-skin="aor"] .es[style*="#0BDA51" i]:not(.dc-console *) { color: #1B7A34 !important; }
   html[data-skin="aor"] .es:is([style*="#FAFAFA" i], [style*="#f4f7fa" i]):not(.dc-console *) { color: #fff !important; -webkit-text-stroke: 1px var(--ar-ink); paint-order: stroke fill; }
