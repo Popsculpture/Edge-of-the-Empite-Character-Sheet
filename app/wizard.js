@@ -2695,7 +2695,7 @@ const Wizard = (() => {
       });
       const body = full ? full.slice(full.indexOf(':') + 1).trim() : '';
       return `<div class="tt-title">${name}</div>
-              ${body ? `<div class="tt-body">${body}</div>` : ''}`;
+              ${body ? `<div class="tt-body">${sym(body)}</div>` : ''}`;
     }
     if (type === 'quality') {
       // data-tip-name carries the quality key (e.g. "ACCURATE"); fall back to a
