@@ -8874,7 +8874,7 @@ const Wizard = (() => {
 
     const modsHtml = (v.baseMods || []).length
       ? `<div class="veh-detail-section"><div class="veh-detail-lbl">Special Features</div>
-         ${v.baseMods.map(m => `<p class="veh-detail-mod">${esc(m)}</p>`).join('')}</div>` : '';
+         ${v.baseMods.map(m => `<p class="veh-detail-mod">${sym(m)}</p>`).join('')}</div>` : '';
 
     return `
         <div class="veh-primary-stats">
@@ -8952,7 +8952,7 @@ const Wizard = (() => {
           ${(vd.baseMods || []).length ? `
           <div class="veh-fleet-card-mods">
             <div class="veh-detail-lbl">Special Features</div>
-            ${vd.baseMods.map(m => `<p class="veh-detail-mod">${esc(m)}</p>`).join('')}
+            ${vd.baseMods.map(m => `<p class="veh-detail-mod">${sym(m)}</p>`).join('')}
           </div>` : ''}
           <div class="veh-fleet-card-footer">
             <label class="cart-flag" style="gap:5px">
