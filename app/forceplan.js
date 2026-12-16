@@ -6,7 +6,7 @@
 // and wizard.js applies the price (strain, Conflict, a Destiny flip, dice
 // committed to an ongoing effect).
 //
-// The costs come from the plain wording in data/force-powers-plain.js, which
+// The costs come from the plain wording in data/force-powers.js, which
 // always opens with them: "Spend [FORCEPOINT][FORCEPOINT]: ...", "Commit
 // [FORCE] ...", "Suffer 4 strain: ...", "Add an opposed Discipline check ...".
 //

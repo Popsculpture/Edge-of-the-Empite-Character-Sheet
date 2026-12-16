@@ -1,16 +1,20 @@
 window.SW = window.SW || {};
-// Force powers, read from the printed trees. Box 0 of links is the basic
-// power; the rest index into cells. An upgrade may only be bought if it
-// links to the basic power or to an upgrade already owned.
+// Force powers. The tree layout (rows, boxes, XP, links) follows the printed
+// trees; the wording of every power and upgrade is our own, written in plain
+// words that open with the cost ("Spend [FORCEPOINT]: ...", "Commit [FORCE] ..."),
+// which app/forceplan.js reads. Book and page are in source/page. Box 0 of
+// links is the basic power; the rest index into cells. An upgrade may only be
+// bought if it links to the basic power or to an upgrade already owned.
 window.SW.forcePowers = [
   {
     "key": "fp_alter",
     "name": "Alter",
+    "summary": "Reshape the ground and the air around you.",
     "prereqRating": 1,
     "source": "Unlimited Power 42",
     "page": 174,
     "baseXp": 15,
-    "baseText": "The Force user can tap into the Living Force of their surroundings, manipulating the nearby environs. The Force user may spend [FORCEPOINT] to make all terrain currently within short range difficult terrain until the end of their next turn. The Force user may spend [FORCEPOINT] to make all terrain currently within short range normal terrain until the end of their next turn.",
+    "baseText": "You must be touching the ground, and it only works on loose natural ground such as dirt, sand, mud or thick plants. Difficult: spend [FORCEPOINT] to turn all the ground within short range of you into difficult terrain until the end of your next turn. Normal: spend [FORCEPOINT] to make all the ground within short range of you normal terrain until the end of your next turn.",
     "rows": 4,
     "cells": [
       {
@@ -19,7 +23,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] and make an Average ([DIFFICULTY][DIFFICULTY]) Survival check to instantly discover food, water, or other critical supplies within extreme range."
+        "text": "Spend [FORCEPOINT] and pass an Average ([DIFFICULTY][DIFFICULTY]) Survival check: you find food, water or other vital supplies within extreme range at once."
       },
       {
         "row": 0,
@@ -27,7 +31,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -35,7 +39,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "The Force user may spend [FORCEPOINT] to give all characters within short range of the user concealment adding [SETBACK] or [BOOST] to appropriate checks."
+        "text": "Spend [FORCEPOINT]: everyone within short range of you gains concealment while the power lasts. Ranged attacks and Perception checks against them add [SETBACK]; their Stealth checks add [BOOST]."
       },
       {
         "row": 1,
@@ -43,7 +47,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to share the senses of animals within range of this power, adding [BOOST] to Perception and Vigilance checks, and gaining other benefits."
+        "text": "Spend [FORCEPOINT]: share the senses of the animals in the area. Add [BOOST] to your Perception and Vigilance checks, plus whatever else the GM allows."
       },
       {
         "row": 1,
@@ -51,7 +55,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "The power can affect firm terrain, such as packed earth, stone, or ice."
+        "text": "The power also works on solid ground: packed earth, stone or ice."
       },
       {
         "row": 1,
@@ -59,7 +63,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 10,
-        "text": "Commit [FORCE] after successfully activating the power to sustain its effects while the user remains within range of the affected area."
+        "text": "After the power works, commit [FORCE] to keep the effect going for as long as you stay in range of the area."
       },
       {
         "row": 1,
@@ -67,7 +71,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to allow a number of targets equal to the number of Strength upgrades to ignore this power's effects."
+        "text": "Spend [FORCEPOINT]: choose one target for each Strength upgrade you own. They ignore the power's effects."
       },
       {
         "row": 2,
@@ -75,7 +79,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -83,7 +87,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to make a small patch of terrain within the affected area impassable."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: a patch of ground inside the area, up to 3 meters across, becomes impassable while the power lasts. You can do this again for another patch."
       },
       {
         "row": 2,
@@ -91,7 +95,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to allow a number of targets equal to the number of Strength upgrades to ignore this power's effects."
+        "text": "Spend [FORCEPOINT]: choose one target for each Strength upgrade you own. They ignore the power's effects."
       },
       {
         "row": 2,
@@ -99,7 +103,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to create a corrosive atmosphere in a small area (up to 3m across) within the affected area."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the air in a spot up to 3 meters across inside the area turns corrosive while the power lasts, with a rating equal to your Force rating. You can do this again for another spot."
       },
       {
         "row": 3,
@@ -107,7 +111,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to upgrade the difficulty of all checks made by opponents while in the power's area of effect once."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: upgrade the difficulty of every check your opponents make inside the area once. You can pay for this only once per check."
       },
       {
         "row": 3,
@@ -115,7 +119,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 25,
-        "text": "When the user activates this power without spending [FORCEPOINT] generated from [DARK] results, add [LIGHT] to all other Force power checks made within this power's area of effect. When the user activates this power without spending [FORCEPOINT] generated from [LIGHT] results, add [DARK] to all other Force power checks made within this power's area of effect."
+        "text": "If you used no dark side pips, add [LIGHT] to every other Force power check made inside the area. If you used no light side pips, add [DARK] to them instead."
       },
       {
         "row": 3,
@@ -123,7 +127,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to allow a number of targets equal to the number of Strength upgrades to ignore this power's effects."
+        "text": "Spend [FORCEPOINT]: choose one target for each Strength upgrade you own. They ignore the power's effects."
       }
     ],
     "links": [
@@ -200,11 +204,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_battle_meditation",
     "name": "Battle Meditation",
+    "summary": "Link your allies' minds so they fight as one.",
     "prereqRating": 2,
     "source": "Force and Destiny core 284",
     "page": 175,
     "baseXp": 15,
-    "baseText": "The Force user directs allies in battle, making them more effective as a coordinated unit. The user may spend [FORCEPOINT] to add one automatic [SUCCESS] to all checks made by a number of engaged friendly targets up to his Presence before the end of his next turn. If the user used any [DARK] to generate [FORCEPOINT], reduce each target's Willpower by 1 (to a minimum of 1) until the end of the encounter.",
+    "baseText": "Spend [FORCEPOINT]: choose engaged allies, up to your Presence (you are not one of them). Each adds one automatic [SUCCESS] to every check until the end of your next turn. If you used any dark side pips, each of them has Willpower 1 lower (minimum 1) for the rest of the encounter.",
     "rows": 4,
     "cells": [
       {
@@ -213,7 +218,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to affect a number of additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: affect more allies, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -221,7 +226,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -229,7 +234,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "When making a Battle Meditation power check, the user may make an Easy ([DIFFICULTY]) Leadership check as part of the pool. If the user is able to activate the power and succeeds on the check, he may send simple orders as part of the power."
+        "text": "Add an Easy ([DIFFICULTY]) Leadership check to the roll. If the power works and the check succeeds, you can also send simple orders to everyone affected."
       },
       {
         "row": 1,
@@ -237,7 +242,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to affect a number of additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: affect more allies, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -245,7 +250,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -253,7 +258,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to add one additional automatic [SUCCESS] to affected characters' checks."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: affected allies add a second automatic [SUCCESS]."
       },
       {
         "row": 2,
@@ -261,7 +266,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to affect a number of additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: affect more allies, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -269,7 +274,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -277,7 +282,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Duration",
         "xp": 25,
-        "text": "Commit [FORCE][FORCE][FORCE] to sustain the ongoing effects of the power on each affected target while it remains in range."
+        "text": "Commit [FORCE][FORCE][FORCE] to keep the effect on each ally for as long as they stay in range."
       },
       {
         "row": 3,
@@ -285,7 +290,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to affect a number of additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: affect more allies, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 3,
@@ -293,7 +298,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "May suffer 4 strain to change the range of power and range upgrades to planetary scale."
+        "text": "Suffer 4 strain before you roll: for this use only, the power starts at close range on the planetary scale instead of engaged, and each Range upgrade adds planetary-scale range bands."
       },
       {
         "row": 3,
@@ -301,7 +306,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 25,
-        "text": "If no [DARK] was used to generate [FORCEPOINT], choose one skill. While affected by the power, each affected character counts as having the same number of ranks in the chosen skill as the affected character with the most ranks in the skill. If the user used any [DARK] to generate [FORCEPOINT], each affected character must make an Easy ([DIFFICULTY]) Discipline check if he wishes to resist obeying orders."
+        "text": "With no dark side pips: pick one skill, and everyone affected counts as having as many ranks in it as the best of them. With dark side pips: anyone affected must pass an Easy ([DIFFICULTY]) Discipline check to refuse your orders."
       }
     ],
     "links": [
@@ -366,11 +371,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_bind",
     "name": "Bind",
+    "summary": "Hold an enemy in place.",
     "prereqRating": 2,
     "source": "Force and Destiny core 286",
     "page": 176,
     "baseXp": 15,
-    "baseText": "The Force user restrains an enemy, preventing the target from acting. The user may spend [FORCEPOINT] to immobilize a target within short range until the end of the user's next turn. If the user used any [DARK] to generate [FORCEPOINT], the target also suffers 1 wound per [FORCEPOINT] spent on the check (ignoring soak).",
+    "baseText": "Spend [FORCEPOINT]: one target within short range is immobilized (it cannot take maneuvers) until the end of your next turn. If you used any dark side pips, it also suffers 1 wound, ignoring soak, for each Force point you spent.",
     "rows": 4,
     "cells": [
       {
@@ -379,7 +385,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -387,7 +393,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hold one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -395,7 +401,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to Disorient the target for a number of rounds equal to Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the target is also disoriented, for one round per Strength upgrade you own."
       },
       {
         "row": 0,
@@ -403,7 +409,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT], whenever a target affected by Bind takes an action, that target suffers strain equal to user's Willpower"
+        "text": "Spend [FORCEPOINT]: each time a held target takes an action, it suffers strain equal to your Willpower."
       },
       {
         "row": 1,
@@ -411,7 +417,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -419,7 +425,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 20,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hold one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -427,7 +433,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to Disorient the target for a number of rounds equal to Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the target is also disoriented, for one round per Strength upgrade you own."
       },
       {
         "row": 1,
@@ -435,7 +441,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 15,
-        "text": "Commit [FORCE][FORCE][FORCE] to sustain the ongoing effects of the power on each affected target."
+        "text": "After the power works, commit [FORCE][FORCE][FORCE]: every target you immobilized or staggered stays that way for as long as the dice stay committed and it stays in range."
       },
       {
         "row": 2,
@@ -443,7 +449,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to move the target one range band closer or farther away."
+        "text": "Spend [FORCEPOINT]: move the target one range band closer or further away."
       },
       {
         "row": 2,
@@ -451,7 +457,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 25,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hold one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -459,7 +465,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to Disorient the target for a number of rounds equal to Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the target is also disoriented, for one round per Strength upgrade you own."
       },
       {
         "row": 3,
@@ -467,7 +473,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -475,7 +481,7 @@ window.SW.forcePowers = [
         "span": 3,
         "name": "Mastery",
         "xp": 25,
-        "text": "When the user is making a Bind power check, if the check was not already opposed, the user may roll an opposed Discipline vs. Discipline check against one target of the power. If no [DARK] were used to generate [FORCEPOINT] and the user succeeds on the check, he may immediately stagger the target until the end of his next turn. If any [DARK] were used to generate [FORCEPOINT] and the check succeeds, the target suffers a Critical Injury, adding +10 to the roll per [FORCEPOINT] spent on the check."
+        "text": "If the check is not already opposed, you may add an opposed Discipline check against one target. If the power works and you win: with no dark side pips the target is staggered until the end of your next turn; with any dark side pips it suffers a Critical Injury, +10 to the roll for each Force point spent."
       }
     ],
     "links": [
@@ -544,11 +550,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_conjure",
     "name": "Conjure",
+    "summary": "Call a weapon or a tool out of thin air.",
     "prereqRating": 1,
     "source": "Unlimited Power 40",
     "page": 177,
     "baseXp": 20,
-    "baseText": "The Force user calls forth a spectral object to their hand, which lasts for a short time The user may spend [FORCEPOINT] to create a facsimile of a Brawl or Melee weapon anywhere within engaged range. At the end of the user's next turn, this item dissipates. At the GM's discretion, the user can instead conjure a simple tool or other useful low-tech item with an encumbrance no greater than 1.",
+    "baseText": "Spend [FORCEPOINT]: a spectral Brawl or Melee weapon appears within engaged range of you. It has Damage +3, Critical 3, Range Engaged and Cortosis, and works like a normal weapon. It vanishes at the end of your next turn, or at once if it goes beyond short range of you. If the GM agrees, you can make a simple low-tech tool or item of encumbrance 1 or less instead.",
     "rows": 4,
     "cells": [
       {
@@ -557,7 +564,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 15,
-        "text": "Commit [FORCE] to sustain 1 conjuration per Duration upgrade purchased, while it remains at short range."
+        "text": "After the power works, commit [FORCE]: one conjured item for each Duration upgrade you own stays in existence for as long as it remains within short range of you. Any that goes further vanishes."
       },
       {
         "row": 0,
@@ -565,7 +572,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Number",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to create additional identical conjurations equal to ranks in Number upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: create one more identical copy for each Number upgrade you own."
       },
       {
         "row": 0,
@@ -573,7 +580,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase the maximum encumbrance of the facsimile that can be conjured by 2 per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: the item can have 2 more encumbrance for each Magnitude upgrade you own. When conjuring a creature with Mastery, it can instead be one silhouette larger for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -581,7 +588,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Magnitude",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to increase the maximum encumbrance of the facsimile that can be conjured by 2 per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: the item can have 2 more encumbrance for each Magnitude upgrade you own. When conjuring a creature with Mastery, it can instead be one silhouette larger for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -589,7 +596,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to add 1 of the following weapon qualities to the conjuration: Defensive 1, Deflection 1, Stun 4."
+        "text": "Spend [FORCEPOINT]: one conjured weapon gains Defensive 1, Deflection 1 or Stun 4. You can do this again for a different one of these qualities, but not the same one twice."
       },
       {
         "row": 1,
@@ -597,7 +604,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 15,
-        "text": "Commit [FORCE] to sustain 1 conjuration per Duration upgrade purchased, while it remains at short range."
+        "text": "After the power works, commit [FORCE]: one conjured item for each Duration upgrade you own stays in existence for as long as it remains within short range of you. Any that goes further vanishes."
       },
       {
         "row": 2,
@@ -605,7 +612,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Number",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to create additional identical conjurations equal to ranks in Number upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: create one more identical copy for each Number upgrade you own."
       },
       {
         "row": 2,
@@ -613,7 +620,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to add 1 of the following weapon qualities to the conjuration: Burn 3, Pierce 3, Vicious 3."
+        "text": "Spend [FORCEPOINT]: one conjured weapon gains Burn 3, Pierce 3 or Vicious 3. You can do this again for a different one of these qualities, but not the same one twice."
       },
       {
         "row": 2,
@@ -621,7 +628,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to increase the range at which the facsimile can be conjured and sustained by 1 (to a maximum of extreme)."
+        "text": "Spend [FORCEPOINT]: conjure and keep the item one range band further away, out to extreme."
       },
       {
         "row": 2,
@@ -629,7 +636,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 15,
-        "text": "Commit [FORCE] to sustain 1 conjuration per Duration upgrade purchased, while it remains at short range."
+        "text": "After the power works, commit [FORCE]: one conjured item for each Duration upgrade you own stays in existence for as long as it remains within short range of you. Any that goes further vanishes."
       },
       {
         "row": 3,
@@ -637,7 +644,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT] to summon the facsimile of a creature of silhouette 1 or smaller instead of an object. This creature is bound to the user's will, and mindlessly follows that character's commands until the end of the Force user's next turn. If the user has the corpse of the creature being conjured to imbue with false life, this facsimile lasts until the end of the encounter instead, but the user gains 7 conflict for doing so."
+        "text": "Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: conjure a creature of silhouette 1 or smaller instead of an item, using the profile of a minion of your choice. It obeys you until the end of your next turn; spend a maneuver to have it take an action and a maneuver. If you have a corpse of silhouette 1 or smaller, you can animate it instead with its own profile, and it then lasts until the end of the encounter, but you gain 7 Conflict."
       }
     ],
     "links": [
@@ -710,11 +717,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_ebb_flow",
     "name": "Ebb/Flow",
+    "summary": "Drain your enemies' energy, or restore your own.",
     "prereqRating": 1,
     "source": "Disciples of Harmony 38",
     "page": 178,
     "baseXp": 10,
-    "baseText": "The Force user's actions empower himself or sap strength from his foes. Ebb: When the Force user makes a skill check, he may roll an Ebb power check as part of roll. The user may spend [FORCEPOINT] to suffer 1 strain, then inflict 1 strain on all other engaged characters. The Force user may not activate this multiple times. Flow: When the Force user makes a skill check, he may roll a Flow power check as part of the roll. The user may spend [FORCEPOINT] to heal 1 strain. The Force user may not activate this multiple times.",
+    "baseText": "Roll this together with any skill check, choosing Ebb or Flow. Ebb: spend [FORCEPOINT] to suffer 1 strain and deal 1 strain to everyone else engaged with you. Flow: spend [FORCEPOINT] to recover 1 strain. Either can be done only once per check.",
     "rows": 4,
     "cells": [
       {
@@ -723,7 +731,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to exclude number of targets equal to Magnitude upgrades purchased from being affected."
+        "text": "Spend [FORCEPOINT]: leave out one target for each Magnitude upgrade you own, so your friends are spared."
       },
       {
         "row": 0,
@@ -731,7 +739,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect all other characters at short range."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: affect everyone within short range, not only those engaged with you. This widens the strain only: the Threat and Failure upgrades still reach engaged opponents."
       },
       {
         "row": 0,
@@ -739,7 +747,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "The Force user may spend [FORCEPOINT] to increase the strain healed or inflicted by 1."
+        "text": "Spend [FORCEPOINT]: the strain dealt or recovered goes up by 1. The strain you suffer yourself from Ebb stays at 1."
       },
       {
         "row": 1,
@@ -747,7 +755,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT][FORCEPOINT] once per encounter to ask the GM a single yes/no question."
+        "text": "Once per encounter, spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: ask the GM one yes-or-no question about current events. The GM must answer truthfully, though the answer can still mislead."
       },
       {
         "row": 1,
@@ -755,7 +763,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ebb: When making a combined Ebb power check may spend [FORCEPOINT] to add [THREAT] to any checks made by the engaged opponents until the end of next turn. Flow: When making a combined Flow power check may spend [FORCEPOINT] to add [ADVANTAGE] to any checks using the same skill until the end of next turn."
+        "text": "Ebb: spend [FORCEPOINT] to add [THREAT] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [ADVANTAGE] to your own checks with the same skill until the end of your next turn."
       },
       {
         "row": 1,
@@ -763,7 +771,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "The Force user may spend [FORCEPOINT] to increase the [THREAT] or [ADVANTAGE] added by 1."
+        "text": "Spend [FORCEPOINT]: the [THREAT] or [ADVANTAGE] added by the upgrade before this one goes up by 1."
       },
       {
         "row": 2,
@@ -771,7 +779,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to exclude number of targets equal to Magnitude upgrades purchased from being affected."
+        "text": "Spend [FORCEPOINT]: leave out one target for each Magnitude upgrade you own, so your friends are spared."
       },
       {
         "row": 2,
@@ -779,7 +787,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ebb: When making a combined Ebb power check may spend [FORCEPOINT] to add [FAILURE] to any checks made by the engaged opponents until the end of next turn. Flow: When making a combined Flow power check may spend [FORCEPOINT] to add [SUCCESS] to any checks using the same skill until the end of next turn."
+        "text": "Ebb: spend [FORCEPOINT] to add [FAILURE] to every check made by engaged opponents until the end of your next turn. Flow: spend [FORCEPOINT] to add [SUCCESS] to your own checks with the same skill until the end of your next turn."
       },
       {
         "row": 2,
@@ -787,7 +795,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "The Force user may spend [FORCEPOINT] to increase the [SUCCESS] or [FAILURE] added by 1."
+        "text": "Spend [FORCEPOINT]: the [SUCCESS] or [FAILURE] added by the upgrade before this one goes up by 1."
       },
       {
         "row": 3,
@@ -795,7 +803,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Commit [FORCE] until the end of the current encounter. For the remainder of the current encounter, add [FORCE] to all skill checks. Each [LIGHT] and [DARK] adds either [SUCCESS] or [ADVANTAGE] to the check; each [DARK] causes the user to suffer 1 strain and gain 1 conflict."
+        "text": "Commit [FORCE] for the rest of the encounter: roll a Force die with every skill check. Each pip, light or dark, adds [SUCCESS] or [ADVANTAGE]. Each dark pip also costs you 1 strain and 1 Conflict."
       },
       {
         "row": 3,
@@ -803,7 +811,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "Ebb: Once per session, if a target suffered at least 5 strain from this power, add [DESPAIR] to the target's next check. Flow: Once per session, if the user healed at least 5 strain from this power, add [TRIUMPH] to user's next check."
+        "text": "Once per session for each side. Ebb: if one use of this power dealt 5 or more strain to a character, you may add an automatic [DESPAIR] to that character's next skill check. Flow: if one use of it recovered 5 or more of your strain, you may add an automatic [TRIUMPH] to your next skill check."
       }
     ],
     "links": [
@@ -864,11 +872,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_endure",
     "name": "Endure",
+    "summary": "Push through a Critical Injury as if it were not there.",
     "prereqRating": 1,
     "source": "Knights of Fate 36",
     "page": 179,
     "baseXp": 10,
-    "baseText": "When the character suffers a Critical Injury with a severity no greater than Easy ([DIFFICULTY]) the character may activate Endure as an out-of-turn incidental and commit [FORCE] to temporarily ignore the effects of that injury. The character does not apply any results from the Critical Injury or add +10 to further rolls on the Critical Injury Result table while [FORCE] remains committed. When this ongoing effect ends, the character suffers all effects of the Critical Injury (unless it has been treated).",
+    "baseText": "When you suffer a Critical Injury of Easy ([DIFFICULTY]) severity, you can commit [FORCE] at once, even out of turn, to ignore it: it has no effect and does not add +10 to later injury rolls. When you take the die back, the injury hits you in full, unless it has been treated.",
     "rows": 4,
     "cells": [
       {
@@ -877,7 +886,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Increase the severity of Critical Injury that can be affected by one per Strength upgrade purchased."
+        "text": "Endure works on injuries one severity step worse for each Strength upgrade you own. The Dead result box is not one of these steps."
       },
       {
         "row": 0,
@@ -885,7 +894,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "The character can commit one additional [FORCE] to temporarily ignore one additional Critical Injury per Control upgrade purchased."
+        "text": "Commit one more [FORCE] to ignore one more Critical Injury, once for each Control upgrade you own."
       },
       {
         "row": 0,
@@ -893,7 +902,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Duration",
         "xp": 10,
-        "text": "As an incidental, the character can activate Endure to temporarily ignore a Critical Injury the character is already suffering, and which is of a severity that Endure could affect normally."
+        "text": "As an incidental, use Endure on an injury you already have, if it is one Endure could affect."
       },
       {
         "row": 1,
@@ -901,7 +910,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "The character can commit one additional [FORCE] to temporarily ignore one additional Critical Injury per Control upgrade purchased."
+        "text": "Commit one more [FORCE] to ignore one more Critical Injury, once for each Control upgrade you own."
       },
       {
         "row": 1,
@@ -909,7 +918,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Increase the severity of Critical Injury that can be affected by one per Strength upgrade purchased."
+        "text": "Endure works on injuries one severity step worse for each Strength upgrade you own. The Dead result box is not one of these steps."
       },
       {
         "row": 1,
@@ -917,7 +926,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Magnitude",
         "xp": 10,
-        "text": "The character can use Endure to affect allies at short range. The ongoing effect ends if the distance between the characters increases beyond short for any reason."
+        "text": "Use Endure for an ally within short range. It ends if they move further away."
       },
       {
         "row": 2,
@@ -925,7 +934,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Increase the severity of Critical Injury that can be affected by one per Strength upgrade purchased."
+        "text": "Endure works on injuries one severity step worse for each Strength upgrade you own. The Dead result box is not one of these steps."
       },
       {
         "row": 2,
@@ -933,7 +942,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "The character can commit one additional [FORCE] to temporarily ignore one additional Critical Injury per Control upgrade purchased."
+        "text": "Commit one more [FORCE] to ignore one more Critical Injury, once for each Control upgrade you own."
       },
       {
         "row": 2,
@@ -941,7 +950,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Endure may also be used on a Critical Injury result of Dead, ignoring it until the end of the encounter or until the [FORCE] is no longer committed."
+        "text": "Endure can also hold off a Dead result, but only until the end of the encounter or until you take the die back. A Dead result can't be treated or healed."
       },
       {
         "row": 2,
@@ -949,7 +958,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "The character can use Endure to affect allies within medium range. The ongoing effect ends if the distance between the characters increases beyond medium for any reason."
+        "text": "Use Endure for an ally within medium range. It ends if they move further away."
       },
       {
         "row": 3,
@@ -957,7 +966,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "When activating Endure, the character may make an Endure power check, making a Discipline check with a difficulty equal to the severity of the Critical Injury and adding [FORCE] up to the character's Force rating. If the character succeeds on the check and generates [FORCEPOINT] equal to the Severity of the Critical Injury, the Critical Injury is not suffered."
+        "text": "When you use Endure you may roll a Discipline check instead of committing [FORCE]: its difficulty is the injury's severity, with Force dice added up to your Force rating. If it succeeds and you roll at least as many Force points as the severity has [DIFFICULTY], you never suffer the injury. This can't stop a Dead result."
       }
     ],
     "links": [
@@ -1010,11 +1019,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_enhance",
     "name": "Enhance",
+    "summary": "Let the Force power your body: run, leap and react beyond your limits.",
     "prereqRating": 1,
     "source": "Age of Rebellion core 298, Force and Destiny core 288",
     "page": 180,
     "baseXp": 10,
-    "baseText": "When making an Athletics check, the Force user may roll an Enhance power check as part of the pool. The user may spend [FORCEPOINT] to gain [SUCCESS] or [ADVANTAGE] (user's choice) on the check.",
+    "baseText": "Roll this together with an Athletics check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] (your choice) to the check, once for every point you have.",
     "rows": 4,
     "cells": [
       {
@@ -1023,7 +1033,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Enhance may be used with the Coordination skill."
+        "text": "Enhance also works with Coordination checks."
       },
       {
         "row": 0,
@@ -1031,7 +1041,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Enhance may be used with the Resilience skill."
+        "text": "Enhance also works with Resilience checks."
       },
       {
         "row": 0,
@@ -1039,7 +1049,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Take a Force Leap action: make a Enhance power check. The user may spend [FORCEPOINT] to jump horizontally to any location in short range."
+        "text": "Force Leap: as an action, roll your Force dice. Spend [FORCEPOINT] to jump across to anywhere within short range."
       },
       {
         "row": 1,
@@ -1047,7 +1057,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Enhance may be used with the Piloting (Planetary) skill."
+        "text": "Enhance also works with Piloting (Planetary) checks."
       },
       {
         "row": 1,
@@ -1055,7 +1065,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Enhance may be used with the Brawl skill."
+        "text": "Enhance also works with Brawl checks."
       },
       {
         "row": 1,
@@ -1063,7 +1073,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "When performing Force Leap, the user can jump vertically in addition to jumping horizontally."
+        "text": "Force Leap can go straight up as well as across."
       },
       {
         "row": 2,
@@ -1071,7 +1081,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Enhance may be used with the Piloting (Space) skill."
+        "text": "Enhance also works with Piloting (Space) checks."
       },
       {
         "row": 2,
@@ -1079,7 +1089,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. The user increases his Brawn characteristic by 1 (to a maximum of 6)."
+        "text": "Commit [FORCE]: your Brawn is 1 higher (up to 6) for as long as you hold it. It adds to other bonuses, but not to itself."
       },
       {
         "row": 2,
@@ -1087,7 +1097,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase Force Leap range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: Force Leap reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -1095,7 +1105,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. The user increases his Agility characteristic by 1 (to a maximum of 6)."
+        "text": "Commit [FORCE]: your Agility is 1 higher (up to 6) for as long as you hold it. It adds to other bonuses, but not to itself."
       },
       {
         "row": 3,
@@ -1103,7 +1113,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "The user can perform a Force Leap as a maneuver instead of action."
+        "text": "Force Leap takes a maneuver instead of an action."
       }
     ],
     "links": [
@@ -1156,11 +1166,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_farsight",
     "name": "Farsight",
+    "summary": "See what eyes alone cannot.",
     "prereqRating": 1,
     "source": "Savage Spirits 36",
     "page": 181,
     "baseXp": 5,
-    "baseText": "The Force user expands normal visual senses through a connection to the Force. The user may spend [FORCEPOINT] to ignore the effects of darkness or blindness and see normally at up to medium range for the remainder of the round (or one minute). This allows the user to view everything most sentients could normally be able to see on a well lit day.",
+    "baseText": "Spend [FORCEPOINT]: ignore darkness or blindness and see normally out to medium range for the rest of the round (about a minute outside a fight).",
     "rows": 3,
     "cells": [
       {
@@ -1169,7 +1180,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to see microscopic details of a single object within engaged range."
+        "text": "Spend [FORCEPOINT]: see microscopic detail on one object within reach."
       },
       {
         "row": 0,
@@ -1177,7 +1188,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to see through a single object at a medium range."
+        "text": "Spend [FORCEPOINT]: see through one object within medium range."
       },
       {
         "row": 0,
@@ -1185,7 +1196,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to make out fine details on a single object within medium range."
+        "text": "Spend [FORCEPOINT]: make out fine detail on one object within medium range."
       },
       {
         "row": 0,
@@ -1193,7 +1204,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to Duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the sight lasts one more round (or minute) for each Duration upgrade you own."
       },
       {
         "row": 1,
@@ -1201,7 +1212,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by one range band equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: see one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -1209,7 +1220,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to Duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the sight lasts one more round (or minute) for each Duration upgrade you own."
       },
       {
         "row": 1,
@@ -1217,7 +1228,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "When making a Vigilance or Perception check, make a Farsight power check as part of the pool and spend [FORCEPOINT] to gain [SUCCESS] or [ADVANTAGE] on the check."
+        "text": "Roll this together with a Vigilance or Perception check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] to it."
       },
       {
         "row": 1,
@@ -1225,7 +1236,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by one range band equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: see one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -1233,7 +1244,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "This power gains the ongoing effect: Commit [FORCE] after successfully activating the Farsight power to increase ranks in Perception by 1."
+        "text": "After the power works, commit [FORCE]: you gain 1 rank in Perception (to a maximum of 5) for as long as you hold the die. It adds to other bonuses, but not to itself."
       },
       {
         "row": 2,
@@ -1241,7 +1252,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to see in every direction simultaneously, noticing and observing things in a full 360-degree arc."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: see in every direction at once."
       },
       {
         "row": 2,
@@ -1249,7 +1260,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "Spend [FORCEPOINT][FORCEPOINT]. The user now can see as though from a spot within close range (planetary scale) of the user's body."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: see as if you stood somewhere else, anywhere within close range at planetary scale, far beyond normal sight."
       }
     ],
     "links": [
@@ -1314,11 +1325,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_foresee",
     "name": "Foresee",
+    "summary": "Glimpse what is about to happen.",
     "prereqRating": 1,
     "source": "Age of Rebellion core 300, Force and Destiny core 290",
     "page": 182,
     "baseXp": 10,
-    "baseText": "The Force user can feel the Force flowing around everything, seeing what is and what will be. The user may spend [FORCEPOINT] to gain vague hints of events to come, up to a day into his future.",
+    "baseText": "Spend [FORCEPOINT]: gain vague hints about your own future, up to a day ahead.",
     "rows": 4,
     "cells": [
       {
@@ -1327,7 +1339,7 @@ window.SW.forcePowers = [
         "span": 3,
         "name": "Control",
         "xp": 10,
-        "text": "When making a skill check to determine initiative, the Force user may roll a Foresee power check as part of the pool. He may spend [FORCEPOINT] to gain [SUCCESS] on the check."
+        "text": "Roll this together with your initiative check. Spend [FORCEPOINT] to add [SUCCESS] to it."
       },
       {
         "row": 0,
@@ -1335,7 +1347,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to pick out specific details equal to Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: pick out one specific detail for each Strength upgrade you own."
       },
       {
         "row": 1,
@@ -1343,7 +1355,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to affect a number of targets equal to Magnitude upgrades purchased within engaged range."
+        "text": "Spend [FORCEPOINT]: share the benefit with one engaged ally for each Magnitude upgrade you own. They get everything it gives you, the vision included."
       },
       {
         "row": 1,
@@ -1351,7 +1363,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase the range to affect additional targets by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: reach allies one range band further away for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -1359,7 +1371,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Affected targets increase their ranged and Melee defense by 2 for the first round of combat."
+        "text": "When rolled with initiative, everyone affected has +2 melee and ranged defense in the first round of combat."
       },
       {
         "row": 1,
@@ -1367,7 +1379,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase the number of days into the future the user can see equal to Duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: see one more day ahead for each Duration upgrade you own."
       },
       {
         "row": 2,
@@ -1375,7 +1387,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to affect a number of targets equal to Magnitude upgrades purchased within engaged range."
+        "text": "Spend [FORCEPOINT]: share the benefit with one engaged ally for each Magnitude upgrade you own. They get everything it gives you, the vision included."
       },
       {
         "row": 2,
@@ -1383,7 +1395,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase the range to affect additional targets by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: reach allies one range band further away for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -1391,7 +1403,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase the range to affect additional targets by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: reach allies one range band further away for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -1399,7 +1411,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to pick out specific details equal to Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: pick out one specific detail for each Strength upgrade you own."
       },
       {
         "row": 3,
@@ -1407,7 +1419,7 @@ window.SW.forcePowers = [
         "span": 3,
         "name": "Control",
         "xp": 15,
-        "text": "When performing a Foresee power check as part of an initiative check, the Force user may spend [FORCEPOINT] to allow all affected targets to take one free maneuver before the first round of combat begins."
+        "text": "When rolled with initiative, spend [FORCEPOINT]: everyone affected takes one free maneuver before the first round starts."
       },
       {
         "row": 3,
@@ -1415,7 +1427,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase the number of days into the future the user can see equal to Duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: see one more day ahead for each Duration upgrade you own."
       }
     ],
     "links": [
@@ -1476,11 +1488,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_heal_harm",
     "name": "Heal/Harm",
+    "summary": "Mend a living body, or tear at it.",
     "prereqRating": 1,
     "source": "Force and Destiny core 292",
     "page": 183,
     "baseXp": 15,
-    "baseText": "The Force user bolsters his ally with renewed vigor, or saps his foe of vital energy. Heal (Light side Force user only): Spend [FORCEPOINT] to heal a number of wounds equal to Intellect from an engaged living creature (including user). Harm: Spend [FORCEPOINT] to inflict a number of wounds equal to Intellect (Ignoring soak) on an engaged living target. The user gains 1 Conflict.",
+    "baseText": "Heal (light side users only): spend [FORCEPOINT] to heal wounds equal to your Intellect on one living creature you are engaged with, or on yourself. This counts as one stimpack use on that target. Harm: spend [FORCEPOINT] to deal wounds equal to your Intellect, ignoring soak, to one engaged living target. Harm gives you 1 Conflict.",
     "rows": 3,
     "cells": [
       {
@@ -1489,7 +1502,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -1497,7 +1510,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: affect one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -1505,7 +1518,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: affect one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -1513,7 +1526,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "Heal: If no [DARK] generated [FORCEPOINT] target heals strain equal to wounds healed. Harm: If any [DARK] were used to generate [FORCEPOINT] user heals strain equal to wounds inflicted."
+        "text": "Heal: if you used no dark side pips, the target also recovers strain equal to the wounds healed. Harm: if you used any dark side pips, you recover strain equal to the wounds you dealt to one target."
       },
       {
         "row": 1,
@@ -1521,7 +1534,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -1529,7 +1542,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: affect one more target in range for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -1537,7 +1550,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Heal: Spend [FORCEPOINT] to increase wounds healed by 1 per rank of Strength upgrades purchased. Harm: Spend [FORCEPOINT] to increase wounds inflicted by 1 per rank of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: heal or deal 1 more wound for each Strength upgrade you own."
       },
       {
         "row": 1,
@@ -1545,7 +1558,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "Heal: Spend [FORCEPOINT] to remove one status effect from target. Harm: The user may spend [FORCEPOINT] to heal wounds equal to wounds inflicted on target. Healed character gains 1 Conflict."
+        "text": "Heal: spend [FORCEPOINT] to end staggered, immobilized or disoriented on one target. Harm: spend [FORCEPOINT] to heal one engaged living creature (you may pick yourself) by the wounds you dealt to one target; it counts as a stimpack use and that character gains 1 Conflict. Each use must heal someone different."
       },
       {
         "row": 2,
@@ -1553,7 +1566,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "Heal: Heal additional wounds equal to ranks in Medicine. Harm: Inflict additional wounds equal to ranks in Medicine."
+        "text": "Heal or deal extra wounds equal to your ranks in Medicine."
       },
       {
         "row": 2,
@@ -1561,7 +1574,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 20,
-        "text": "Heal: May make a Heal power check combined with a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check. If check succeeds, one target who heals wounds also heals one Critical Injury. Harm: May make a Harm power check combined with an opposed Medicine vs. Resilience check. If check succeeds, one target who suffers wounds also suffers one Critical Injury (adding +10 to the roll per [ADVANTAGE][ADVANTAGE])."
+        "text": "Heal: add a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Medicine check to the roll. If you heal a target at least 1 wound and the check succeeds, that target also loses one Critical Injury. Harm: if the check is not already opposed, add an opposed Medicine check against the target's Resilience. If you wound the target and win, it also suffers a Critical Injury, +10 to the roll for each [ADVANTAGE][ADVANTAGE] you spend."
       },
       {
         "row": 2,
@@ -1569,7 +1582,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Mastery",
         "xp": 20,
-        "text": "Heal: Once per session, spend [FORCEPOINT][FORCEPOINT][FORCEPOINT][FORCEPOINT] to restore 1 target who died after end of user's last turn to life. Harm: Once per session, when this power kills a target, may restore one engaged character who dies this encounter to life. Each character gains 7 conflict."
+        "text": "Once per session. Heal: spend [FORCEPOINT][FORCEPOINT][FORCEPOINT][FORCEPOINT] to revive one target of the power who died since the end of your last turn; the injury that killed them is removed. Harm: when this power kills a sentient living target, revive one engaged character who died this encounter; the injury that killed them is removed, and you and they each gain 7 Conflict."
       },
       {
         "row": 2,
@@ -1577,7 +1590,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Heal: Spend [FORCEPOINT] to increase wounds healed by 1 per rank of Strength upgrades purchased. Harm: Spend [FORCEPOINT] to increase wounds inflicted by 1 per rank of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: heal or deal 1 more wound for each Strength upgrade you own."
       }
     ],
     "links": [
@@ -1646,11 +1659,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_imbue",
     "name": "Imbue",
+    "summary": "Lend an ally your strength for a moment.",
     "prereqRating": 2,
     "source": "Disciples of Harmony 36",
     "page": 184,
     "baseXp": 15,
-    "baseText": "The Force user lends strength to allies, making them more potent, resourceful, or resilient for a time. The user may spend [FORCEPOINT][FORCEPOINT] to increase one of another engaged character's characteristics by 1 (to a maximum of 6) until the end of the Force user's next turn. This can only be used once per character per encounter. If the user uses [DARK] to generate [FORCEPOINT], the target increases a second characteristic by 1 (to a maximum of 6) until the end of the user's next turn, but both the Force user and target suffer 3 strain.",
+    "baseText": "Spend [FORCEPOINT][FORCEPOINT]: raise one characteristic of another engaged character by 1 (up to 6) until the end of your next turn. One character per check, and each character once per encounter. If you used dark side pips, raise a second characteristic too, but you and the target each suffer 3 strain.",
     "rows": 4,
     "cells": [
       {
@@ -1659,7 +1673,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 5,
-        "text": "If no [DARK] were used to generate [FORCEPOINT] decrease all Critical Injuries suffered and inflicted by the target by 10 per Strength upgrade purchased. If no [LIGHT] were used to generate [FORCEPOINT] increase all Critical Injuries suffered and inflicted by 10 per Strength upgrade purchased."
+        "text": "With no dark side pips: Critical Injuries the target suffers or deals roll 10 lower for each Strength upgrade you own. With no light side pips: they roll 10 higher instead."
       },
       {
         "row": 0,
@@ -1667,7 +1681,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to allow the target to count as having ranks in a skill equal to user's ranks in the skill."
+        "text": "Spend [FORCEPOINT]: while the boost lasts, the target counts as having your ranks in one skill that uses the characteristic you raised."
       },
       {
         "row": 0,
@@ -1675,7 +1689,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -1683,7 +1697,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -1691,7 +1705,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -1699,7 +1713,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 10,
-        "text": "If no [DARK] were used to generate [FORCEPOINT] decrease all Critical Injuries suffered and inflicted by the target by 10 per Strength upgrade purchased. If no [LIGHT] were used to generate [FORCEPOINT] increase all Critical Injuries suffered and inflicted by 10 per Strength upgrade purchased."
+        "text": "With no dark side pips: Critical Injuries the target suffers or deals roll 10 lower for each Strength upgrade you own. With no light side pips: they roll 10 higher instead."
       },
       {
         "row": 2,
@@ -1707,7 +1721,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Mastery",
         "xp": 25,
-        "text": "Increase characteristics boosted by this power by 2 (to a maximum of 7) instead of 1 (to a maximum of 6)."
+        "text": "The boost is +2 (up to 7) instead of +1."
       },
       {
         "row": 2,
@@ -1715,7 +1729,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 10,
-        "text": "Commit [FORCE][FORCE] to sustain the effects of this power as long as the target remains in range."
+        "text": "After the power works, commit [FORCE][FORCE] to keep the boost going for as long as the target stays in range."
       },
       {
         "row": 3,
@@ -1723,7 +1737,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -1731,7 +1745,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 20,
-        "text": "If no [DARK] were used to generate [FORCEPOINT] decrease all Critical Injuries suffered and inflicted by the target by 10 per Strength upgrade purchased. If no [LIGHT] were used to generate [FORCEPOINT] increase all Critical Injuries suffered and inflicted by 10 per Strength upgrade purchased."
+        "text": "With no dark side pips: Critical Injuries the target suffers or deals roll 10 lower for each Strength upgrade you own. With no light side pips: they roll 10 higher instead."
       },
       {
         "row": 3,
@@ -1739,7 +1753,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 20,
-        "text": "Reduce the commitment needed to sustain the effects of this power to [FORCE]."
+        "text": "Keeping the boost going takes only [FORCE] committed instead of [FORCE][FORCE]."
       }
     ],
     "links": [
@@ -1796,11 +1810,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_influence",
     "name": "Influence",
+    "summary": "Touch another mind: calm it, frighten it, or bend it.",
     "prereqRating": 1,
     "source": "Edge of the Empire core 282, Force and Destiny core 294",
     "page": 185,
     "baseXp": 10,
-    "baseText": "The character may attempt to guide, shape, and even twist the thoughts and feelings of others. Special Rule ([LIGHT]/[DARK] use): When guiding and shaping thoughts, only [FORCEPOINT] generated from [DARK] may be used to generate negative emotions such as rage, fear, and hatred. Only [FORCEPOINT] generated from [LIGHT] may be used to generate positive emotions such as peace, tranquility, and friendliness. Other emotions such as confusion can be created from [FORCEPOINT] generated from either [LIGHT] or [DARK]. The character may spend [FORCEPOINT] to stress the mind of one living target he is engaged with, inflicting 1 strain.",
+    "baseText": "Spend [FORCEPOINT]: one living target you are engaged with suffers 1 strain. When you shape feelings, light side pips can only stir good ones (calm, friendship) and dark side pips only bad ones (fear, rage, hatred). Either can cause confusion.",
     "rows": 4,
     "cells": [
       {
@@ -1809,7 +1824,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -1817,7 +1832,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: affect one more target for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -1825,7 +1840,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "The Force user may make an opposed Discipline vs Discipline check combined with an Influence Power check. If the user spends [FORCEPOINT] and succeeds on the check, he can force the target to adopt an emotional state or believe something untrue, lasting for 1 round or 5 minutes."
+        "text": "Add an opposed Discipline check against the target. If it succeeds and you spend [FORCEPOINT], the target feels an emotion you choose or believes something untrue, for 1 round or 5 minutes."
       },
       {
         "row": 1,
@@ -1833,7 +1848,7 @@ window.SW.forcePowers = [
         "span": 3,
         "name": "Control",
         "xp": 15,
-        "text": "When making a Coercion, Charm, Deception, Leadership, or Negotiation check, the Force user may roll an Influence Power check as part of his dice pool. He may spend [FORCEPOINT] to gain [SUCCESS] or [ADVANTAGE] (user's choice) on the check."
+        "text": "Roll this together with a Coercion, Charm, Deception, Leadership or Negotiation check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] (your choice) to it."
       },
       {
         "row": 1,
@@ -1841,7 +1856,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "When stressing the mind of a target, the character inflicts 2 strain."
+        "text": "The basic power deals 2 strain instead of 1."
       },
       {
         "row": 2,
@@ -1849,7 +1864,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -1857,7 +1872,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: affect one more target for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -1865,7 +1880,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the effect lasts one more round (or minute) for each Duration upgrade you own."
       },
       {
         "row": 2,
@@ -1873,7 +1888,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the effect lasts one more round (or minute) for each Duration upgrade you own."
       },
       {
         "row": 3,
@@ -1881,7 +1896,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -1889,7 +1904,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: affect one more target for each Magnitude upgrade you own."
       },
       {
         "row": 3,
@@ -1897,7 +1912,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the effect lasts one more round (or minute) for each Duration upgrade you own."
       },
       {
         "row": 3,
@@ -1905,7 +1920,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase duration by number of rounds (or minutes) equal to duration upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the effect lasts one more round (or minute) for each Duration upgrade you own."
       }
     ],
     "links": [
@@ -1974,11 +1989,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_manipulate",
     "name": "Manipulate",
+    "summary": "Mend machines with a thought.",
     "prereqRating": 1,
     "source": "Endless Vigil 36",
     "page": 186,
     "baseXp": 10,
-    "baseText": "The Force user shapes machine components on a molecular level, allowing him to mend damaged mechanical systems. The Force user may spend [FORCEPOINT] to cause one vehicle or starship he is engaged with to recover one system strain. The user may activate this multiple times.",
+    "baseText": "Spend [FORCEPOINT]: one vehicle or starship you are engaged with recovers 1 system strain. You can do this several times in one use.",
     "rows": 4,
     "cells": [
       {
@@ -1987,7 +2003,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "Ongoing effect: Commit [FORCE]. One damaged weapon or item counts as being undamaged."
+        "text": "Commit [FORCE]: one damaged weapon or item works as if undamaged for as long as the die stays committed. Commit another [FORCE] for each further item."
       },
       {
         "row": 0,
@@ -1995,7 +2011,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "When using this power, spend [FORCEPOINT] to cause targets to recover 1 additional strain or system strain, or heal 1 additional wound for every Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT]: the target recovers 1 more strain or system strain, or heals 1 more wound, for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -2003,7 +2019,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. Increase the system strain threshold of 1 vehicle or starship at engaged range by 3 per [FORCE] committed."
+        "text": "Commit [FORCE]: the system strain threshold of one engaged vehicle is 3 higher for each die committed."
       },
       {
         "row": 1,
@@ -2011,7 +2027,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "When making a Mechanics skill check, the user may roll a Manipulate power check as part of the pool and may spend [FORCEPOINT] to gain [SUCCESS] or [ADVANTAGE] on the check."
+        "text": "Roll this together with a Mechanics check. Spend [FORCEPOINT] to add [SUCCESS] or [ADVANTAGE] to it."
       },
       {
         "row": 1,
@@ -2019,7 +2035,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase the power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -2027,7 +2043,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "The user may spend [FORCEPOINT] to heal a number of wounds equal to his Intellect in an engaged droid."
+        "text": "Spend [FORCEPOINT]: an engaged droid heals wounds equal to your Intellect. This counts as one use of an emergency repair patch on that droid."
       },
       {
         "row": 1,
@@ -2035,7 +2051,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "When performing a combat check against a droid, ship vehicle or other mechanical construct within engaged range, the user may spend [FORCEPOINT] to inflict 1 additional strain or system strain on the target."
+        "text": "When you attack a droid, vehicle or other machine at engaged range, spend [FORCEPOINT] to deal 1 extra strain or system strain."
       },
       {
         "row": 2,
@@ -2043,7 +2059,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 15,
-        "text": "Ongoing effect: Commit [FORCE]. Increase the hull trauma threshold of 1 vehicle or starship at engaged range by 3 per committed [FORCE]."
+        "text": "Commit [FORCE]: the hull trauma threshold of one engaged vehicle is 3 higher for each die committed."
       },
       {
         "row": 2,
@@ -2051,7 +2067,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase the power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -2059,7 +2075,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "When using this power, spend [FORCEPOINT] to cause targets to recover 1 additional strain or system strain, or heal 1 additional wound for every Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT]: the target recovers 1 more strain or system strain, or heals 1 more wound, for each Strength upgrade you own."
       },
       {
         "row": 3,
@@ -2067,7 +2083,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Ongoing effect: Commit [FORCE]. Upgrade the ability of Computers and Mechanics checks once."
+        "text": "Commit [FORCE]: upgrade your Computers and Mechanics checks once for as long as you hold it."
       },
       {
         "row": 3,
@@ -2075,7 +2091,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase the power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -2083,7 +2099,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "When performing a Manipulate power check as part of a Mechanics skill check, the user may spend [FORCEPOINT][FORCEPOINT] to gain [TRIUMPH] on the check."
+        "text": "When rolled with a Mechanics check, spend [FORCEPOINT][FORCEPOINT] to add [TRIUMPH] to it."
       }
     ],
     "links": [
@@ -2160,11 +2176,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_misdirect",
     "name": "Misdirect",
+    "summary": "Hide things in plain sight, or show what is not there.",
     "prereqRating": 1,
     "source": "Force and Destiny core 296",
     "page": 187,
     "baseXp": 15,
-    "baseText": "The Force user creates illusions to fool those around him. The user may spend [FORCEPOINT] to make a target at up to short range unable to perceive a chosen person or object of silhouette 1 or smaller. Until the beginning of the user's next turn, the target cannot see or sense the hidden person or object.",
+    "baseText": "Spend [FORCEPOINT]: one living target within short range stops perceiving one person or object of silhouette 1 or smaller that it could otherwise see. It can't see or sense it in any way until the start of your next turn.",
     "rows": 4,
     "cells": [
       {
@@ -2173,7 +2190,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -2181,7 +2198,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Commit [FORCE][FORCE] to sustain this power while the beguiled target remains in range."
+        "text": "Commit [FORCE][FORCE] to keep the illusion going for as long as the fooled target stays in range."
       },
       {
         "row": 0,
@@ -2189,7 +2206,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase the silhouette of the object obscured or illusion created by 1 per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hide or create something one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -2197,7 +2214,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "The user may alter the perceived appearance of the chosen person or object instead of hiding it."
+        "text": "Change how the person or object looks, instead of hiding it."
       },
       {
         "row": 1,
@@ -2205,7 +2222,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to affect additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: fool more targets, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -2213,7 +2230,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to affect additional targets equal to Presence per rank of Magnitude purchased."
+        "text": "Spend [FORCEPOINT]: fool more targets, as many again as your Presence for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -2221,7 +2238,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase the silhouette of the object obscured or illusion created by 1 per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hide or create something one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 1,
@@ -2229,7 +2246,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "May use this power to force the target to perceive a single illusory person or object."
+        "text": "Instead of hiding something, show the target a phantom person, creature or object of silhouette 1 or smaller. Add an opposed Deception check against the target's Vigilance to the roll; the illusion works only if you also win it. If you used dark side pips, each target also suffers 1 strain for each Force point you spent."
       },
       {
         "row": 2,
@@ -2237,7 +2254,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -2245,7 +2262,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Commit one or more [FORCE]. Add [THREAT] per [FORCE] to all combat checks targeting the Force user."
+        "text": "Commit one or more [FORCE]: attacks against you add [THREAT] for each die committed."
       },
       {
         "row": 2,
@@ -2253,7 +2270,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase the silhouette of the object obscured or illusion created by 1 per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hide or create something one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -2261,7 +2278,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Mastery",
         "xp": 20,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to obscure additional object or create illusions equal to Cunning plus Deception."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hide or create extra things, as many as your Cunning plus your ranks in Deception."
       },
       {
         "row": 3,
@@ -2269,7 +2286,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -2277,7 +2294,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase the silhouette of the object obscured or illusion created by 1 per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: hide or create something one silhouette larger for each Strength upgrade you own."
       }
     ],
     "links": [
@@ -2350,11 +2367,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_move",
     "name": "Move",
+    "summary": "Lift, push and throw things without touching them.",
     "prereqRating": 1,
     "source": "Age of Rebellion core 296, Edge of the Empire core 284, Force and Destiny core 298",
     "page": 188,
     "baseXp": 10,
-    "baseText": "The Force user can move small objects via the power of the Force. The user may spend [FORCEPOINT] to move one object of silhouette 0 that is within short range up to his maximum range. The default maximum range is short range.",
+    "baseText": "Spend [FORCEPOINT]: move one object of silhouette 0 (something a person could carry) that is within short range to anywhere within the power's range. The range starts at short. This can be done once per check; Magnitude moves more.",
     "rows": 4,
     "cells": [
       {
@@ -2363,7 +2381,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move one more object for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -2371,7 +2389,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase silhouette able to be targeted equal to strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -2379,7 +2397,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -2387,7 +2405,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -2395,7 +2413,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move one more object for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -2403,7 +2421,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase silhouette able to be targeted equal to strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 1,
@@ -2411,7 +2429,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "The Force user can hurl objects to damage targets, by making a Discipline check (difficulty equal to the SIL of the object being thrown) combined with a Move Power check, dealing damage equal to 10 times silhouette (SIL 0 equals 5 damage)."
+        "text": "Hurl objects as a ranged attack: add a Discipline check to the roll, with difficulty equal to the object's silhouette instead of the range difficulty. You need enough Force points to move the object to the target, and you must succeed. It hits for 10 damage per silhouette (5 for silhouette 0) plus net [SUCCESS], and the object is damaged too. Ranged defense, aiming and soak work as normal; several objects at several targets use the Auto-fire rules."
       },
       {
         "row": 2,
@@ -2419,7 +2437,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move one more object for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -2427,7 +2445,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase silhouette able to be targeted equal to strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -2435,7 +2453,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 5,
-        "text": "The Force user can pull objects out of secure mountings or out of an opponent's grasp."
+        "text": "Pull objects out of secure mountings, or out of someone's grip."
       },
       {
         "row": 2,
@@ -2443,7 +2461,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -2451,7 +2469,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move one more object for each Magnitude upgrade you own."
       },
       {
         "row": 3,
@@ -2459,7 +2477,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to increase silhouette able to be targeted equal to strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: move objects one silhouette larger for each Strength upgrade you own."
       },
       {
         "row": 3,
@@ -2467,7 +2485,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 15,
-        "text": "The character can perform fine manipulation of items, allowing him to do whatever he would normally with his hands via this power at this power's range."
+        "text": "Fine control: do anything at range that you could do with your hands."
       }
     ],
     "links": [
@@ -2540,11 +2558,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_protect_unleash",
     "name": "Protect/Unleash",
+    "summary": "Turn energy aside, or hurl it at your enemies.",
     "prereqRating": 3,
     "source": "Force and Destiny core 300",
     "page": 189,
     "baseXp": 20,
-    "baseText": "The Force user guides the flow of energy, protecting himself and others or unleashing blasts of power upon his foes. Protect: The user makes a Protect power check and rolls Average ([DIFFICULTY][DIFFICULTY]) Discipline check as part of the pool. Spend [FORCEPOINT][FORCEPOINT] to reduce damage from an energy-based weapon that hits himself or an engaged character by amount equal to Willpower plus 1 per [SUCCESS]. Dark side Force users may only protect themselves. Unleash: The user makes an Unleash power check as ranged attack and rolls an Average ([DIFFICULTY][DIFFICULTY]) Discipline check for difficulty. If check succeeds and spends [FORCEPOINT][FORCEPOINT] the attack hits. It has a range of short, a base damage equal to Willpower, and a critical rating of 4. User gains 1 Conflict.",
+    "baseText": "Protect: choose yourself or an engaged ally (dark side users: only yourself). Roll your Force dice with an Average ([DIFFICULTY][DIFFICULTY]) Discipline check, spend [FORCEPOINT][FORCEPOINT] and pass the check. Until the start of your next turn, the first energy hit on that character (blaster, lightsaber, Force power and the like) loses damage equal to your Willpower plus 1 for each [SUCCESS]. Unleash: roll your Force dice as a ranged attack, with an Average ([DIFFICULTY][DIFFICULTY]) Discipline check in place of the range difficulty. It hits only if the check succeeds and you spend [FORCEPOINT][FORCEPOINT]: short range, base damage equal to your Willpower plus net [SUCCESS], Crit 4. Unleash gives you 1 Conflict.",
     "rows": 4,
     "cells": [
       {
@@ -2553,7 +2572,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 0,
@@ -2561,7 +2580,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to decrease damage or add damage equal to ranks of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -2569,7 +2588,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to decrease damage or add damage equal to ranks of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -2577,7 +2596,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Protect: Spend [ADVANTAGE] to gain ranged and melee defense equal to [ADVANTAGE] spent until the start of his next turn. Unleash: Spend [ADVANTAGE] to inflict 1 strain on target."
+        "text": "Protect: for each [ADVANTAGE] you spend from the Discipline check, you gain +1 ranged and melee defense until the start of your next turn. Unleash: for each [ADVANTAGE] you spend from the Discipline check, the target suffers 1 strain, and soak doesn't reduce it."
       },
       {
         "row": 1,
@@ -2585,7 +2604,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -2593,7 +2612,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Protect: spend [FORCEPOINT] to shield one more character for each Magnitude upgrade you own; it still cuts the damage of only one hit among them all. Unleash: spend [FORCEPOINT] to also hit one more enemy engaged with your target for each Magnitude upgrade you own, for the same damage; each enemy can be hit only once."
       },
       {
         "row": 1,
@@ -2601,7 +2620,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT][FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT][FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -2609,7 +2628,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Protect: Spend [FORCEPOINT] to allow power to protect against all types of attack. Unleash: Spend [FORCEPOINT] to give the attack Ensnare 2."
+        "text": "Protect: spend [FORCEPOINT] to guard against every kind of attack, not only energy. Unleash: spend [FORCEPOINT] to give the attack Ensnare 2."
       },
       {
         "row": 2,
@@ -2617,7 +2636,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to affect 1 additional target within range per rank of Magnitude purchased."
+        "text": "Protect: spend [FORCEPOINT] to shield one more character for each Magnitude upgrade you own; it still cuts the damage of only one hit among them all. Unleash: spend [FORCEPOINT] to also hit one more enemy engaged with your target for each Magnitude upgrade you own, for the same damage; each enemy can be hit only once."
       },
       {
         "row": 2,
@@ -2625,7 +2644,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to decrease damage or add damage equal to ranks of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -2633,7 +2652,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 20,
-        "text": "Spend [FORCEPOINT] to decrease damage or add damage equal to ranks of Strength upgrades purchased."
+        "text": "Spend [FORCEPOINT]: Protect blocks 1 more damage, or Unleash deals 1 more, for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -2641,7 +2660,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 15,
-        "text": "Protect: If no [DARK] generated [FORCEPOINT] the power reduces damage of all attacks hitting the target. Unleash: Spend [FORCEPOINT] to give the attack Burn 2."
+        "text": "Protect: if you used no dark side pips, the barrier cuts every energy attack that hits the target before the start of your next turn, not just the first. Unleash: spend [FORCEPOINT] to give the attack Burn 2."
       },
       {
         "row": 3,
@@ -2649,7 +2668,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 25,
-        "text": "Protect: Light side Force users may spend 1 Destiny Point to use Protect as an out-of-turn-incidental once per session. Unleash: Dark side Force users may spend 1 Destiny Point to use Unleash as a maneuver once per session."
+        "text": "Once per session, by spending a Destiny point: light side users may use Protect out of turn as an incidental; dark side users may use Unleash as a maneuver."
       },
       {
         "row": 3,
@@ -2657,7 +2676,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 25,
-        "text": "Protect: Light side Force user may spend [FORCEPOINT][FORCEPOINT] to reflect all attacks they reduce to 0 damage, dealing damage equal to initial attack to attacker. Unleash: Dark side Force users may spend [FORCEPOINT] to reduce critical rating of attacks to 1."
+        "text": "Protect (light side users): spend [FORCEPOINT][FORCEPOINT]: every attack this power brings to 0 damage, counted before soak, rebounds on its attacker for the damage it would have done before your reduction. Unleash (dark side users): spend [FORCEPOINT] to lower the attack's Crit rating to 1."
       }
     ],
     "links": [
@@ -2738,11 +2757,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_seek",
     "name": "Seek",
+    "summary": "Let the Force lead you to what is lost or hidden.",
     "prereqRating": 1,
     "source": "Force and Destiny core 302",
     "page": 190,
     "baseXp": 10,
-    "baseText": "The Force user allows the will of the Force to lead the way to something lost or forgotten. The user may spend [FORCEPOINT][FORCEPOINT] to gain insight into the general location or direction of a person or object that he knows about, regardless of current distance. The user may spend [FORCEPOINT] and succeed at an Average ([DIFFICULTY][DIFFICULTY]) Vigilance check (or opposed Vigilance vs. Discipline check) to see through illusions.",
+    "baseText": "Spend [FORCEPOINT][FORCEPOINT]: learn roughly where a person or object you know of is, or which way it lies, however far away. Or spend [FORCEPOINT] and pass an Average ([DIFFICULTY][DIFFICULTY]) Vigilance check rolled with the power to see through every trick fooling your senses: holograms, cloaking, Force illusions, even disguises if the GM allows (not lies). If another Force user made the illusion, your Vigilance is opposed by their Discipline instead.",
     "rows": 4,
     "cells": [
       {
@@ -2751,7 +2771,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to gain additional detail per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: learn one more detail about where the target is for each Magnitude upgrade you own."
       },
       {
         "row": 0,
@@ -2759,7 +2779,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. Upgrade the ability of Vigilance and Perception checks once."
+        "text": "Commit [FORCE]: upgrade your Vigilance and Perception checks once for as long as you hold it."
       },
       {
         "row": 1,
@@ -2767,7 +2787,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to eliminate 1 Force-based illusion per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT]: dispel one Force illusion for each Strength upgrade you own."
       },
       {
         "row": 1,
@@ -2775,7 +2795,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to gain additional detail per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: learn one more detail about where the target is for each Magnitude upgrade you own."
       },
       {
         "row": 1,
@@ -2783,7 +2803,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to gain additional detail per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: learn one more detail about where the target is for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -2791,7 +2811,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to track one additional target."
+        "text": "Spend [FORCEPOINT]: track one more target."
       },
       {
         "row": 2,
@@ -2799,7 +2819,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to eliminate 1 Force-based illusion per Strength upgrade purchased."
+        "text": "Spend [FORCEPOINT]: dispel one Force illusion for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -2807,7 +2827,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 15,
-        "text": "Spend [FORCEPOINT] to gain additional detail per Magnitude upgrade purchased."
+        "text": "Spend [FORCEPOINT]: learn one more detail about where the target is for each Magnitude upgrade you own."
       },
       {
         "row": 3,
@@ -2815,7 +2835,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 20,
-        "text": "Commit [FORCE] to continue tracking target, even when it moves."
+        "text": "Commit [FORCE] to keep tracking the target as it moves."
       },
       {
         "row": 3,
@@ -2823,7 +2843,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 15,
-        "text": "Ongoing effect: Commit [FORCE][FORCE][FORCE]. The user's attacks gain Pierce with rating equal to Cunning plus ranks in Perception."
+        "text": "Commit [FORCE][FORCE][FORCE]: your attacks gain Pierce equal to your Cunning plus your ranks in Perception, or add that much to a Pierce rating they already have."
       },
       {
         "row": 3,
@@ -2831,7 +2851,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Mastery",
         "xp": 20,
-        "text": "Make Seek power check and spend [FORCEPOINT][FORCEPOINT][FORCEPOINT] to add [TRIUMPH] to combat checks against one target for remainder of encounter."
+        "text": "Roll your Force dice and spend [FORCEPOINT][FORCEPOINT][FORCEPOINT]: add [TRIUMPH] to your attacks against one target for the rest of the encounter."
       }
     ],
     "links": [
@@ -2888,11 +2908,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_sense",
     "name": "Sense",
+    "summary": "Feel the living things, and the feelings, around you.",
     "prereqRating": 1,
     "source": "Edge of the Empire core 280, Force and Destiny core 304",
     "page": 191,
     "baseXp": 10,
-    "baseText": "The Force User can sense the Force interacting with the world around him. The user may spend [FORCEPOINT] to sense all living things within short range (including sentient and non-sentient beings). The user may spend [FORCEPOINT] to sense the current emotional state of one living target with whom he is engaged.",
+    "baseText": "Spend [FORCEPOINT]: sense every living thing within short range. Or spend [FORCEPOINT] to feel the current emotions of one living target you are engaged with.",
     "rows": 4,
     "cells": [
       {
@@ -2901,7 +2922,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. Once per round, when an attack targets the Force user, he upgrades the difficulty of the pool once."
+        "text": "Commit [FORCE]: once per round, when you are attacked, upgrade the difficulty of that attack once."
       },
       {
         "row": 0,
@@ -2909,7 +2930,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Effect: Spend [FORCEPOINT]. The Force user senses the current thoughts of one living target with whom he is engaged."
+        "text": "Spend [FORCEPOINT]: read the surface thoughts of one living target you are engaged with."
       },
       {
         "row": 1,
@@ -2917,7 +2938,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Duration",
         "xp": 10,
-        "text": "Sense's ongoing effects may be triggered one additional time per round."
+        "text": "Each committed effect of Sense can trigger one more time per round."
       },
       {
         "row": 1,
@@ -2925,7 +2946,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: you sense living things one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -2933,7 +2954,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: sense the emotions or thoughts of one more target for each Magnitude upgrade you own."
       },
       {
         "row": 2,
@@ -2941,7 +2962,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 10,
-        "text": "When using Sense's ongoing effects, upgrade the pool twice, instead of once."
+        "text": "The committed effects of Sense upgrade twice instead of once."
       },
       {
         "row": 2,
@@ -2949,7 +2970,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: you sense living things one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -2957,7 +2978,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: sense the emotions or thoughts of one more target for each Magnitude upgrade you own."
       },
       {
         "row": 3,
@@ -2965,7 +2986,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 10,
-        "text": "Ongoing effect: Commit [FORCE]. Once per round, when making a combat check, he upgrades the ability of that check once."
+        "text": "Commit [FORCE]: once per round, when you make an attack, upgrade it once."
       },
       {
         "row": 3,
@@ -2973,7 +2994,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: you sense living things one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -2981,7 +3002,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Magnitude",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to increase number of targets affected by power equal to magnitude upgrades purchased."
+        "text": "Spend [FORCEPOINT]: sense the emotions or thoughts of one more target for each Magnitude upgrade you own."
       }
     ],
     "links": [
@@ -3034,11 +3055,12 @@ window.SW.forcePowers = [
   {
     "key": "fp_suppress",
     "name": "Suppress",
+    "summary": "Smother other Force users' powers.",
     "prereqRating": 1,
     "source": "Keeping the Peace 39",
     "page": 192,
     "baseXp": 10,
-    "baseText": "The Force user can dampen the effect of incoming Force powers, dramatically diminishing their effect on himself and his allies. The user may spend [FORCEPOINT] to add automatic [FAILURE] to Force power checks made against him or any ally within short range until the end of his next turn.",
+    "baseText": "Spend [FORCEPOINT]: until the end of your next turn, an enemy who makes a skill check as part of a Force power check against you or any ally within short range adds one automatic [FAILURE] to it.",
     "rows": 4,
     "cells": [
       {
@@ -3047,7 +3069,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to add additional automatic [FAILURE] equal to Strength upgrades purchased to hostile Force power checks."
+        "text": "Spend [FORCEPOINT]: add one more automatic [FAILURE] for each Strength upgrade you own."
       },
       {
         "row": 0,
@@ -3055,7 +3077,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Duration",
         "xp": 5,
-        "text": "Ongoing effect: Commit [FORCE] to sustain ongoing effects of the power on each affected target while within range."
+        "text": "Commit [FORCE] to keep the effect on each protected ally while they stay in range."
       },
       {
         "row": 0,
@@ -3063,7 +3085,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 1,
@@ -3071,7 +3093,7 @@ window.SW.forcePowers = [
         "span": 3,
         "name": "Control",
         "xp": 10,
-        "text": "Commit one or more [FORCE] When an opponent targets the user with a Force power, after the opponent generates [FORCEPOINT], reduce the total [FORCEPOINT] generated by 1 per [FORCE] committed. to a minimum of 0."
+        "text": "Commit one or more [FORCE]: when an enemy uses a Force power on you, it has 1 fewer Force point for each die committed."
       },
       {
         "row": 1,
@@ -3079,7 +3101,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 2,
@@ -3087,7 +3109,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Strength",
         "xp": 10,
-        "text": "Spend [FORCEPOINT] to add additional automatic [FAILURE] equal to Strength upgrades purchased to hostile Force power checks."
+        "text": "Spend [FORCEPOINT]: add one more automatic [FAILURE] for each Strength upgrade you own."
       },
       {
         "row": 2,
@@ -3095,7 +3117,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Control",
         "xp": 10,
-        "text": "Spend 1 Destiny Point to use Suppress as an out of turn incidental once per session."
+        "text": "Once per session, spend a Destiny point to use Suppress out of turn, as an incidental."
       },
       {
         "row": 2,
@@ -3103,7 +3125,7 @@ window.SW.forcePowers = [
         "span": 1,
         "name": "Range",
         "xp": 5,
-        "text": "Spend [FORCEPOINT] to increase power's range by a number of range bands equal to Range upgrades purchased."
+        "text": "Spend [FORCEPOINT]: the power reaches one range band further for each Range upgrade you own."
       },
       {
         "row": 3,
@@ -3111,7 +3133,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Mastery",
         "xp": 20,
-        "text": "The user may make a Suppress power check along with an opposed Discipline vs. Discipline check targeting another Force user within short range. If the user spends [FORCEPOINT][FORCEPOINT] and succeeds on the check, the target Force user immediately uncommits all [FORCE] and ends all ongoing effects of Force powers and Force talents that required committed [FORCE]."
+        "text": "Add an opposed Discipline check against another Force user within short range. If it succeeds and you spend [FORCEPOINT][FORCEPOINT], the target takes back all its committed Force dice and everything they were sustaining ends."
       },
       {
         "row": 3,
@@ -3119,7 +3141,7 @@ window.SW.forcePowers = [
         "span": 2,
         "name": "Control",
         "xp": 15,
-        "text": "Whenever a Force user targets a character affected by Suppress with a hostile Force power, if that opponent used [DARK] to generate [FORCEPOINT] on the check, he suffers strain equal to the user's ranks in Discipline."
+        "text": "When an enemy targets you or anyone else under your Suppress with a hostile Force power and uses dark side pips to generate Force points, that enemy suffers strain equal to your ranks in Discipline."
       }
     ],
     "links": [

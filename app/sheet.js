@@ -1975,7 +1975,7 @@ const Sheet = (() => {
   // The powers the character owns, ready to use: each card rolls the free
   // Force dice for that power (the dice tray reads the light and dark side),
   // and opens to the basic power and the upgrades owned, in the plain words
-  // of data/force-powers-plain.js. Buying and refunding stay on the Force tab.
+  // of data/force-powers.js. Buying and refunding stay on the Force tab.
   // A character with no Force rating gets no panel.
   function forcePowersBlock(state, d) {
     if (!document.body.classList.contains('play-mode') || !d || !d.force_sensitive) return '';
