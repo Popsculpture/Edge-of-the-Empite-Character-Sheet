@@ -2639,10 +2639,12 @@ const Wizard = (() => {
       const meta = tal ? `${tal.activation} &bull; ${tal.ranked ? 'Ranked' : 'Not Ranked'}` : '';
       const desc = tal ? tal.description || '' : ((SW.adversaryTalents || {})[name] || '');
       const isPageRef = desc.toLowerCase().startsWith('please see page');
+      const src = tal ? Sheet.sourceList(tal.sources, state.game) : [];
       return `<div class="tt-title">${name}</div>
               ${meta ? `<div class="tt-meta">${meta}</div>` : ''}
-              ${desc && !isPageRef ? `<div class="tt-body">${desc}</div>` : ''}
-              ${desc && isPageRef ? `<div class="tt-body tt-ref">${desc}</div>` : ''}`;
+              ${desc && !isPageRef ? `<div class="tt-body">${tal ? sym(desc) : desc}</div>` : ''}
+              ${desc && isPageRef ? `<div class="tt-body tt-ref">${desc}</div>` : ''}
+              ${src.length ? `<div class="tt-meta tt-src">Source: ${esc(src.join('; '))}</div>` : ''}`;
     }
     if (type === 'ability') {
       const sp = SW.species.find(s => s.key === spKey);
@@ -6543,7 +6545,7 @@ const Wizard = (() => {
     showSheet({
       kicker: `${esc(sig.name)} &middot; ${cost} XP`,
       title,
-      body: `<p>${sym(text)}</p>`,
+      body: `<p>${sym(text)}</p><div class="talent-foot">${Sheet.bookChip('sig:' + sig.key, sig.sources, state.game)}</div>`,
       note, noteCls,
       actions: [
         { label: '&#8249;', aria: 'Previous box', act: () => step(-1) },
@@ -7157,7 +7159,8 @@ const Wizard = (() => {
         kicker: `${esc(sp.name)} &middot; ${free[i] ? 'free' : TALENT_COSTS[i >> 2] + ' XP'}`,
         title: names[i],
         tags: `<span class="pf-tag">Row ${(i >> 2) + 1}</span>` + (tal ? `<span class="pf-tag">${esc(tal.activation || 'Passive')}</span><span class="pf-tag">${tal.ranked ? 'Ranked' : 'Not ranked'}</span>` : ''),
-        body: tal && tal.description ? `<p>${sym(tal.description)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>',
+        body: (tal && tal.description ? `<p>${sym(tal.description)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>')
+          + (tal ? `<div class="talent-foot">${Sheet.bookChip('tal:' + tal.name, tal.sources, state.game)}</div>` : ''),
         actions: [
           { label: '&#8249;', aria: 'Previous talent', act: () => step(-1) },
           { label: '&#8250;', aria: 'Next talent', act: () => step(1) },
@@ -7339,12 +7342,12 @@ const Wizard = (() => {
             .map(rq => esc(rq.name || '?')).join(', ');
           return `<div class="sig-offer">
             <div class="sig-offer-main">
-              <div class="sig-offer-name">${esc(sig.name)} <span class="pf-tag">${sig.baseXp} XP</span>
-                <span class="pf-tag">${esc(sig.source)}</span></div>
+              <div class="sig-offer-name">${esc(sig.name)} <span class="pf-tag">${sig.baseXp} XP</span></div>
               <div class="sig-need">Attaches through: ${need || 'no nodes'}</div>
               <div class="att-base">${sym(sig.baseText)}</div>
               <details class="sig-ups"><summary>Its ${sig.upgrades.length} upgrades</summary>
                 <ul>${sig.upgrades.map(u => `<li><strong>${esc(u.name)}</strong> (${u.xp} XP): ${sym(u.text)}</li>`).join('')}</ul></details>
+              <div class="talent-foot">${Sheet.bookChip('sig:' + sig.key, sig.sources, state.game)}</div>
             </div>
             <div class="spick-buy">
               ${taken ? `<em>on ${esc((Engine.getSpec(taken) || {}).name || taken)}</em>`
@@ -7381,7 +7384,6 @@ const Wizard = (() => {
       sigSection = `<div class="sig-panel">
         <div class="sig-head"><strong>${esc(sig.name)}</strong>
           <span class="pf-tag">signature ability</span>
-          <span class="pf-tag">${esc(sig.source)}</span>
           ${sigCanUnlearn(attached) ? `<button type="button" class="btn btn-secondary btn-sm sig-change" data-sig-change="${esc(attached)}">Unlearn</button>` : ''}</div>
         <div class="sig-base ${baseOwned ? 'owned' : 'open'}" data-sig-base="${esc(attached)}">
           <div class="sig-up-name">Basic form <span class="sig-up-xp">${sig.baseXp} XP</span>
@@ -7869,7 +7871,8 @@ const Wizard = (() => {
         kicker: `${esc(spec.name)} &middot; ${cost} XP`,
         title: name,
         tags,
-        body: desc ? `<p class="${isRef ? 'dsheet-ref' : ''}">${sym(desc)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>',
+        body: (desc ? `<p class="${isRef ? 'dsheet-ref' : ''}">${sym(desc)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>')
+          + (tal ? `<div class="talent-foot">${Sheet.bookChip('tal:' + tal.name, tal.sources, state.game)}</div>` : ''),
         note, noteCls,
         keepScroll: true,
         actions: [
@@ -13868,6 +13871,21 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       flipTalentCard(card);
     });
     // Wound / strain trackers on the sheet (clamped to 0..threshold).
+    // A Source chip, wherever it sits (a card, a tree's bottom sheet), opens
+    // to show the book and page. It runs first and stops there, so the tap
+    // does not also open or close the card under it.
+    document.addEventListener('click', e => {
+      const book = e.target.closest && e.target.closest('[data-book-chip]');
+      if (!book) return;
+      e.stopPropagation();
+      e.preventDefault();
+      const open = Sheet.toggleBook(book.dataset.bookChip);
+      document.querySelectorAll('[data-book-chip]').forEach(b => {
+        if (b.dataset.bookChip !== book.dataset.bookChip) return;
+        b.classList.toggle('open', open);
+        b.setAttribute('aria-expanded', String(open));
+      });
+    }, true);
     $('#step-content').addEventListener('click', e => {
       // Tap an enhanced (green) stat value to reveal its "+N from talents" note.
       const enh = e.target.closest('[data-enhance]');
@@ -13881,15 +13899,6 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       if (dualToggle) {
         const card = dualToggle.closest('.wpn-card-dual');
         if (card) card.classList.toggle('expanded');
-        return;
-      }
-      // A card's book chip shows or hides the page number, without also
-      // opening or closing the card it sits on.
-      const book = e.target.closest('[data-book-chip]');
-      if (book) {
-        const open = Sheet.toggleBook(book.dataset.bookChip);
-        book.classList.toggle('open', open);
-        book.setAttribute('aria-pressed', String(open));
         return;
       }
       // An active talent's Use box (Sheet.talentUseBox).

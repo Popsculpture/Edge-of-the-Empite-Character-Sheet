@@ -112,6 +112,7 @@ const Engine = (() => {
   // prefix and testing for the substring agree.
   function isForceTalent(name) {
     const t = name && getTalent(name);
+    if (t && typeof t.force === 'boolean') return t.force;
     return !!t && /^\s*Force talent\./.test(t.description || '');
   }
 
@@ -1955,8 +1956,8 @@ const Engine = (() => {
     const forceBase = Math.max(forceSpecBase, (talentCounts['Witchcraft'] || 0) > 0 ? 1 : 0);
     const forceSensitive = forceBase >= 1;
 
-    // Force talents "can only be USED by individuals who have a Force rating of
-    // 1 or higher" (EotE Core p.286). Owning one is legal; using it is not. So
+    // A Force talent works only for a character with a Force rating
+    // (EotE Core p.286). Owning one is legal; using it is not. So
     // they are bought like any other talent and simply contribute nothing while
     // the character has no rating, rather than being blocked at the till. The
     // raw counts survive for display so the sheet can still list them.
@@ -2021,10 +2022,8 @@ const Engine = (() => {
     const defMBonus   = rk('Superior Reflexes');
     const defRBonus   = rk('Sixth Sense');
     // Becoming Force sensitive grants a Force rating of 1, which Force Rating
-    // talents then build on. It is a floor rather than a bonus: "when a
-    // character purchases this specialization, he automatically receives a
-    // Force rating of 1, if he did not already have it. If he already has a
-    // Force rating of 1 or higher, it does not increase" (EotE Core p.284), so
+    // talents then build on. It is a floor rather than a bonus: the spec
+    // sets the rating to 1 only if it is below 1 (EotE Core p.284), so
     // a second source adds nothing; the Force Rating talent then builds on it,
     // and reads 0 here when the character is not Force sensitive because rk
     // sees the suppressed counts.
@@ -2366,7 +2365,11 @@ const Engine = (() => {
       const t = getTalent(name);
       if (!t) continue;
       const text = t.description || '';
-      const named = re && re.test(text) && !/Out of Turn/i.test(t.activation || '') && !NOT_YOUR_CHECK.test(text);
+      // talent.use.mentions lists the skills the talent works with, worked out
+      // ahead so the short wording need not name them the book's way.
+      const mentions = t.use && Array.isArray(t.use.mentions) ? t.use.mentions : null;
+      const names = mentions ? (sk && mentions.includes(sk.key)) : (re && re.test(text) && !NOT_YOUR_CHECK.test(text));
+      const named = names && !/Out of Turn/i.test(t.activation || '');
       if (named || (ctx.combat && COMBAT_INFO.includes(name))) out.info.push(name);
     }
     return out;

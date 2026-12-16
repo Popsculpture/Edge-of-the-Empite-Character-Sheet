@@ -41,8 +41,8 @@ const TalentPlan = (() => {
   // strain an ally or a target suffers. The subject is what comes before
   // "suffer" in the same sentence.
   // Whoever is named last before "suffer" in the sentence is the one who
-  // suffers it: "When an ally fails a check, the character may suffer 1
-  // strain" is the character; "the target suffers one strain" is not.
+  // suffers it: "after an ally's check, the character may suffer 1 strain"
+  // is the character; "the target suffers one strain" is not.
   const OTHER_RE = /\b(ally|allies|target|targets|enemy|enemies|opponent|opponents|minion|NPC|beast|mount|ship|vehicle|starship|jetpack|droid|attacker|other characters?|engaged characters?|each|it)\b/gi;
   const SELF_RE = /\b(the character|character|they|he|she|you)\b/gi;
   const lastAt = (re, s) => { let at = -1; re.lastIndex = 0; for (let m; (m = re.exec(s));) at = m.index; return at; };
@@ -51,7 +51,8 @@ const TalentPlan = (() => {
     for (let m; (m = re.exec(t));) {
       const start = Math.max(0, t.lastIndexOf('. ', m.index) + 1);
       const before = t.slice(start, m.index);
-      // "any enemy who attacks the character suffers 2 strain": the enemy.
+      // Strain that an attacker takes (e.g. "a foe that attacks the character
+      // suffers strain") belongs to the foe, not the character.
       if (/\b(who|that) \w+s? (the character|them)\s*$/i.test(before)) continue;
       if (lastAt(OTHER_RE, before) > lastAt(SELF_RE, before)) continue;
       if (/\b(beginning|start|end) of each\b/i.test(t.slice(m.index, m.index + 80))) continue;   // upkeep, not the price
@@ -89,9 +90,8 @@ const TalentPlan = (() => {
 
   // The character's own check: "an Average difficulty Leadership check",
   // "a Hard (DDD) Piloting (Space) check", "an opposed Deception check".
-  // Checks somebody else makes ("Any other character ... may attempt to
-  // disarm it with a Hard difficulty Survival check") are not the
-  // character's.
+  // Checks somebody else makes (another character trying to disarm a trap
+  // the character set, say) are not the character's.
   function ownCheck(t) {
     const list = `${SKILL_PHRASE}(?:,? or ${SKILL_PHRASE})*`;
     const re = new RegExp(`\\b(Simple|Easy|Average|Hard|Daunting|Formidable)(?: difficulty)?(?: \\([^)]*\\))? (${list})(?: combat)? check|\\bopposed (${list})(?: versus| vs\\.?| check)`, 'g');
@@ -111,9 +111,28 @@ const TalentPlan = (() => {
   // What the rules text says about using the talent. Parsed once per talent.
   const _cache = new Map();
   function parse(talent) {
-    const key = talent && (talent.key || talent.name);
+    const key = talent && (talent.name || talent.key);   // names are unique; three keys are shared
     if (key && _cache.has(key)) return _cache.get(key);
     const act = String((talent && talent.activation) || '');
+    // The data carries these worked out ahead (talent.use, talent.force), so
+    // the wording is free to be short. Older data without them is read from
+    // the wording as before.
+    const u = talent && talent.use;
+    if (u && typeof u === 'object') {
+      const out = {
+        active: !!act && !/passive/i.test(act),
+        timing: /action/i.test(act) ? 'Action' : /maneuver/i.test(act) ? 'Maneuver' : /incidental/i.test(act) ? 'Incidental' : '',
+        outOfTurn: /out of turn/i.test(act),
+        limit: u.limit || '',
+        strain: u.strain ? JSON.parse(JSON.stringify(u.strain)) : null,
+        destiny: u.destiny || 0,
+        recover: u.recover ? Object.assign({}, u.recover) : null,
+        check: u.check ? JSON.parse(JSON.stringify(u.check)) : null,
+        force: !!talent.force,
+      };
+      if (key) _cache.set(key, out);
+      return out;
+    }
     const t = tidy(talent && talent.description);
     const out = {
       active: !!act && !/passive/i.test(act),
@@ -209,7 +228,7 @@ const TalentPlan = (() => {
       const v = statOf(stat, d, state);
       return v == null ? all : `${all} (${mark(v)})`;
     });
-    t = t.replace(/\b(?:their|his|her|the character's) (?:current )?Force rating\b/g, all => (d && d.force_rating != null ? `${all} (${mark(d.force_rating)})` : all));
+    t = t.replace(/\b(?:their|his|her|the character's|your) (?:current )?Force rating\b/g, all => (d && d.force_rating != null ? `${all} (${mark(d.force_rating)})` : all));
     return t.replace(/\u0001(\d+)\u0001/g, (all, i) => held[+i]);
   }
 

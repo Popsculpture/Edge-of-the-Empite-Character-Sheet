@@ -1689,20 +1689,31 @@ const Sheet = (() => {
       || list.find(s => Object.values(CORE_BOOK).includes(s.book))
       || list[0];
   }
-  const pageText = p => (p ? (/[-,]/.test(p) ? 'pp. ' : 'p. ') + p : '');
+  const pageText = p => (p ? (/[-,]/.test(p) ? 'pp. ' : 'p. ') + p : '');   // p may be a number
   const _openBooks = new Set();
   function toggleBook(id) {
     if (_openBooks.has(id)) _openBooks.delete(id); else _openBooks.add(id);
     return _openBooks.has(id);
   }
+  // The Source chip at the foot of a card. It reads "Source"; a tap opens it
+  // to every book and page that prints the entry, the character's own core
+  // rulebook first. The page is all the site gives: the rules themselves are
+  // summed up in the card's own words.
+  // Talent and ability text carries dice as [BOOST]-style tokens.
+  const symHtml = h => ((typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(h) : h);
+  const symText = t => symHtml(esc(t));
+  function sourceList(sources, game) {
+    const list = (sources || []).filter(s => s && s.book);
+    const first = pickSource(list, game);
+    return (first ? [first, ...list.filter(s => s !== first)] : list)
+      .map(s => s.book + (s.page ? ', ' + pageText(String(s.page)) : ''));
+  }
   function bookChip(id, sources, game) {
-    const src = pickSource(sources, game);
-    if (!src) return '';
+    const lines = sourceList(sources, game);
+    if (!lines.length) return '';
     const open = _openBooks.has(id);
-    const all = (sources || []).filter(s => s && s.book)
-      .map(s => s.book + (s.page ? ' ' + pageText(s.page) : '')).join('; ');
-    return `<button type="button" class="talent-book${open ? ' open' : ''}" data-book-chip="${esc(id)}"
-      aria-pressed="${open}" title="${esc(all)}"><span class="talent-book-abbr">${esc(bookAbbr(src.book))}</span><span class="talent-book-page"${src.page ? '' : ' hidden'}>${esc(pageText(src.page))}</span></button>`;
+    return `<button type="button" class="talent-book src-chip${open ? ' open' : ''}" data-book-chip="${esc(id)}"
+      aria-expanded="${open}" aria-label="Source: ${esc(lines.join('; '))}"><span class="talent-book-abbr">Source</span><span class="talent-book-page">${lines.map(l => `<span>${esc(l)}</span>`).join('')}</span></button>`;
   }
 
   // FFG narrative dice glyphs (Edge of the Empire Core, p.102):
@@ -1928,7 +1939,7 @@ const Sheet = (() => {
       const cardId = 'gear:' + id;
       const tg = cardToggle(cardId);
       const desc = it && it.description
-        ? `<div class="talent-desc">${esc(it.description)}</div>`
+        ? `<div class="talent-desc">${symText(it.description)}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
       return `
         <div class="talent-card talent-card-gear${tg.cls}"${tg.attrs} data-kind="passive">
@@ -2783,7 +2794,7 @@ const Sheet = (() => {
       // The rules text with the character's own numbers written in.
       const TP = typeof TalentPlan !== 'undefined' ? TalentPlan : null;
       const desc     = t.description
-        ? `<div class="talent-desc">${TP ? TP.withNumbers(t, d, state) : esc(t.description)}</div>`
+        ? `<div class="talent-desc">${symHtml(TP ? TP.withNumbers(t, d, state) : esc(t.description))}</div>`
         : `<div class="talent-desc talent-desc-empty">No description on file.</div>`;
       const use = isActive && TP && document.body.classList.contains('play-mode') ? talentUseBox(t, TP.info(t, d, state), d, state) : '';
       if (use && /tu-lim/.test(use)) limited = true;
@@ -4032,7 +4043,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, bookChip, sourceList, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapScene, mapSideHtml, mapToolsHtml, mapBanner, mapPlaces, planetXY, worldFacts,
            memberCard, partyStripHtml, viewHtml, partyCard, safeFace, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };
