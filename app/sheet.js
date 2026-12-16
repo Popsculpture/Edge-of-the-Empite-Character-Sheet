@@ -747,7 +747,7 @@ const Sheet = (() => {
             <span class="crit-name">${esc(row.name)}</span>
             <span class="crit-sev" title="Healing: ${CRIT_SEV[row.sev]} Medicine check">${'<i class="crit-die"></i>'.repeat(row.sev)}<span class="crit-sev-name">${CRIT_SEV[row.sev]}</span></span>
           </div>
-          <div class="crit-effect">${esc(row.effect)}${stat}</div>
+          <div class="crit-effect">${symText(row.effect)}${stat}</div>
           <div class="crit-foot"><span class="crit-heal-note">Heals with ${row.sev <= 2 ? 'an' : 'a'} ${CRIT_SEV[row.sev]} Medicine check</span>
             <button class="btn btn-secondary btn-sm crit-heal" data-crit="heal" data-id="${esc(c.id)}">Healed</button></div>
         </div>`;
@@ -2245,7 +2245,7 @@ const Sheet = (() => {
     if (noFree) warn.push('You carry too much: over your encumbrance threshold by your Brawn or more, so there is no free maneuver. Each one costs 2 strain or your action.');
     for (const c of Array.isArray(state.crits) ? state.crits : []) {
       const r = critLookup(c.roll);
-      if (r) warn.push(`<b>${esc(r.name)}</b>: ${esc(r.effect)}`);
+      if (r) warn.push(`<b>${esc(r.name)}</b>: ${symText(r.effect)}`);
     }
 
     // The options, with the character's own weapons and talents.
@@ -3132,7 +3132,7 @@ const Sheet = (() => {
                 <span class="crit-name">${esc(r.name)}</span>
                 ${r.sev ? `<span class="crit-sev" title="${SEV[r.sev]} ${fixSkill} check">${'<i class="crit-die"></i>'.repeat(r.sev)}<span class="crit-sev-name">${SEV[r.sev]}</span></span>` : ''}
               </div>
-              <div class="crit-effect">${esc(r.effect)}</div>
+              <div class="crit-effect">${symText(r.effect)}</div>
               <div class="crit-foot"><span class="crit-heal-note">${r.sev ? `${droid ? 'Repairs' : 'Heals'} with ${r.sev <= 2 ? 'an' : 'a'} ${SEV[r.sev]} ${fixSkill} check` : 'Nothing left to treat'}</span>
                 <button type="button" class="btn btn-secondary btn-sm" data-comp-crit="fix" data-id="${esc(c.id)}" ${ref}>${r.sev ? (droid ? 'Repaired' : 'Healed') : 'Remove'}</button></div>
             </div>`;
@@ -3757,7 +3757,7 @@ const Sheet = (() => {
                 <span class="crit-name">${esc(r.name)}</span>
                 ${r.sev ? `<span class="crit-sev" title="Repair: ${SEV[r.sev]} Mechanics check">${'<i class="crit-die"></i>'.repeat(r.sev)}<span class="crit-sev-name">${SEV[r.sev]}</span></span>` : ''}
               </div>
-              <div class="crit-effect">${esc(r.effect)}</div>
+              <div class="crit-effect">${symText(r.effect)}</div>
               <div class="crit-foot"><span class="crit-heal-note">${r.sev ? `Repairs with ${r.sev <= 2 ? 'an' : 'a'} ${SEV[r.sev]} Mechanics check` : 'Nothing left to repair'}</span>
                 <button type="button" class="btn btn-secondary btn-sm" data-ship-crit="fix" data-id="${esc(c.id)}" ${ref}>${r.sev ? 'Repaired' : 'Remove'}</button></div>
             </div>`;
@@ -3883,7 +3883,7 @@ const Sheet = (() => {
           ${crewHtml}
           ${(v.baseMods || []).length
             ? `<div class="sveh-mods"><div class="sveh-weapons-title">Special Features</div>
-               ${v.baseMods.map(m => `<p>${esc(m)}</p>`).join('')}</div>`
+               ${v.baseMods.map(m => `<p>${symText(m)}</p>`).join('')}</div>`
             : ''}
           ${wRows ? `<div class="sveh-weapons"><div class="sveh-weapons-title">Weapons</div><div class="wpn-cards">${wRows}</div></div>` : ''}
           ${opts && opts.notesHtml != null ? opts.notesHtml : (entry.notes ? `<div class="sveh-notes">${esc(entry.notes)}</div>` : '')}

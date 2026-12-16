@@ -352,7 +352,7 @@ const Reference = (() => {
         const SEV = ['', 'Easy ' + D(1), 'Average ' + D(2), 'Hard ' + D(3), 'Daunting ' + D(4)];
         const rows = (window.SW && window.SW.criticalInjuries || []).map(c =>
           [c.max >= 9999 ? c.min + '+' : c.min + '-' + c.max,
-           `<strong>${esc(c.name)}</strong><span class="ref-cell-note">Heal: ${SEV[c.sev] || ''}</span>`, esc(c.effect)]);
+           `<strong>${esc(c.name)}</strong><span class="ref-cell-note">Heal: ${SEV[c.sev] || ''}</span>`, symbols(esc(c.effect))]);
         return `
         ${lead('A lasting injury on top of wounds. It stays until someone heals it, even after the wounds are gone.')}
         ${sub('When you get one')}

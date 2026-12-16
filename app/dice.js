@@ -521,7 +521,7 @@ const Dice = (() => {
       const r = critRow(critRes.total);
       const sev = r ? (ship && !r.sev ? 'nothing to repair' : `${DIFF_WORD[r.sev] || 'Daunting'} to ${ship ? 'repair' : 'heal'}`) : '';
       res = `<div class="dc-crit-res"><div class="dc-crit-n">${critRes.d100}${critRes.add ? ` + ${critRes.add} = <b>${critRes.total}</b>` : ''}</div>
-        ${r ? `<div><b>${esc(r.name)}</b> <span class="dc-crit-sev">${esc(sev)}</span></div><div>${esc(r.effect)}</div>
+        ${r ? `<div><b>${esc(r.name)}</b> <span class="dc-crit-sev">${esc(sev)}</span></div><div>${fpSym(r.effect)}</div>
           <div class="dc-crit-sev">The table speaks to the one hurt: "you" is your target.</div>` : `<div>No result on the table for ${critRes.total}.</div>`}</div>`;
     }
     return `${why}
