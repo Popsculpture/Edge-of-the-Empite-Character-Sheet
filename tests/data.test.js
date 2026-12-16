@@ -257,3 +257,24 @@ test('the owner\'s icons are all present and draw as one filled path', () => {
   }
   assert.equal(SW.icon('nope'), '');
 });
+
+// A chip with an unknown quality opens an empty pop-out.
+test('every item quality is one the app can explain', () => {
+  const bad = [];
+  for (const cat of ['weapons', 'armor', 'gear'])
+    for (const it of SW[cat]) for (const q of it.qualities || [])
+      if (!SW.weaponQualities[q.key]) bad.push(`${it.name}: ${q.key}`);
+  none(bad);
+});
+
+// The species cards read starting skills out of the ability text, one tag for
+// each skill, and each tag opens that skill's description.
+test('every starting skill on a species card is a real skill', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app/wizard.js'), 'utf8');
+  const from = src.indexOf('function parseSpeciesCard');
+  const parse = new Function(`return (${src.slice(from, src.indexOf('// ── Step: Species', from)).trim()})`)();
+  const bad = [];
+  for (const sp of SW.species) for (const str of parse(sp).skills) for (const s of str.split(/\s+or\s+/))
+    if (/\band\b/.test(s) || !E.getSkill(E.nameToKey(s))) bad.push(`${sp.name}: ${s}`);
+  none(bad);
+});

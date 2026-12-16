@@ -2661,7 +2661,7 @@ const Wizard = (() => {
   function tooltipContent(type, name, spKey) {
     if (type === 'skill') {
       const sk = SW.skills.find(s => s.name.toLowerCase() === name.toLowerCase()) ||
-                 SW.skills.find(s => Engine.normSkillName(s.name) === Engine.normSkillName(name));
+                 Engine.getSkill(Engine.nameToKey(name));   // "Knowledge (Lore)", "Piloting (Space)"
       const char = sk ? sk.characteristic : '';
       const skType = sk ? sk.type : '';
       const desc  = SKILL_DESCS[sk ? sk.name : name] || SKILL_DESCS[name] || '';
@@ -5118,7 +5118,7 @@ const Wizard = (() => {
 
     // Skills: "one rank in X" from first entry only, X starts uppercase, not a talent ref
     const firstText = (sp.special_abilities[0] || '').replace(/^Special Abilities:\s*/i, '');
-    const skRe = /one rank[s]? in (?:either )?((?!the )[A-Z][\w ()]+?)(?=\s+or\s+one|\s*[.,]|\s+[Tt]hey|\s+[Cc]haracters|\s+[Dd]uring|\s+at\s+|$)/g;
+    const skRe = /one rank[s]? in (?:either )?((?!the )[A-Z][\w ()]+?)(?=\s+(?:or|and)\s+one|\s*[.,]|\s+[Tt]hey|\s+[Cc]haracters|\s+[Dd]uring|\s+at\s+|$)/g;
     let m;
     while ((m = skRe.exec(firstText)) !== null) {
       let sk = m[1].trim();
@@ -12974,6 +12974,9 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     const c = $('#step-content');
     const id = GM_TAB_MOVED[STEPS[state.step].id] || STEPS[state.step].id;
     GM.render(id, c);
+    // Tap a talent on a stat block to read it. On the fresh blocks, not on c,
+    // which outlives them and would gather a listener with every redraw.
+    [...c.children].forEach(initTipListeners);
     // The shared tools fold away, and stay as they were left.
     c.querySelectorAll('details.tb-tool').forEach(d => d.addEventListener('toggle', () => {
       if (d.open) _tb.tools.add(d.dataset.tool); else _tb.tools.delete(d.dataset.tool);
