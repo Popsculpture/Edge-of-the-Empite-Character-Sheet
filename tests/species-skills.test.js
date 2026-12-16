@@ -202,3 +202,39 @@ test('a specialization with fewer bonus skills offers only what it has', () => {
   if (!thin) return;   // no such tree in the data today
   assert.equal(E.specPickCount(droid, thin), new Set(E.specBonusSkillKeys(thin, droid)).size);
 });
+
+test('a Mustafarian has the talent of the subspecies they took, and only that one', () => {
+  const s = makeCharacter(app, { speciesKey: 'mustafarian' });
+  const named = st => E.derive(st).talents.filter(t => t.source === 'species').map(t => `${t.name} ${t.rank}`).join();
+  const text = st => E.ownSpecies(st).special_abilities.join(' ');
+  assert.equal(E.subspeciesChosen(s), false);
+  assert.equal(named(s), '');
+  const soak = E.derive(s).soak;
+  s.subspeciesKey = 'northern';
+  assert.equal(E.subspeciesChosen(s), true);
+  assert.equal(named(s), 'Eye for Detail 1');
+  assert.equal(E.derive(s).soak, soak);
+  assert.match(text(s), /heat or dry.*Northern/);
+  s.subspeciesKey = 'southern';
+  assert.equal(named(s), 'Enduring 1');
+  assert.equal(E.derive(s).soak, soak + 1);
+  assert.doesNotMatch(text(s), /Northern/);
+});
+
+test('a subspecies only counts for the species it belongs to', () => {
+  const s = makeCharacter(app, { speciesKey: 'wookiee', subspeciesKey: 'southern' });
+  assert.equal(E.getSubspecies(s), null);
+  assert.equal(E.subspeciesChosen(s), true);
+  assert.equal(E.subspeciesChosen(makeCharacter(app, { speciesKey: 'mustafarian', subspeciesKey: 'eastern' })), false);
+});
+
+test('species.js and species.json carry the same subspecies', () => {
+  const json = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'species.json'), 'utf8'));
+  for (const sp of SW.species) {
+    const twin = json.find(x => x.key === sp.key);
+    assert.deepEqual(twin.subspecies, sp.subspecies && JSON.parse(JSON.stringify(sp.subspecies)), sp.key);
+    for (const x of sp.subspecies || []) {
+      assert.ok(x.key && x.label && x.special_abilities.length, sp.key);
+    }
+  }
+});

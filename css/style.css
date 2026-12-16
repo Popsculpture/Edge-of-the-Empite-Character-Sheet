@@ -510,6 +510,7 @@ body.swiping-tabs { overflow-x: hidden; }
 }
 
 .sp-stats div:last-child { border-bottom: none; }
+.sp-sub { margin: 10px 0 0; }
 
 .sp-key {
   color: var(--muted);

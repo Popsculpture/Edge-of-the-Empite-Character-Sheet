@@ -125,7 +125,7 @@ const Sync = (() => {
   // the written background, contacts, rolls, ships, companions and anything
   // stowed stay behind. eq is the character's gear as it stands now
   // (Engine.mergedEquipment).
-  const CARD_KEYS = ['id', 'game', 'mechanic', 'name', 'speciesKey', 'careerKey', 'specKey', 'extraSpecKeys', 'characteristics',
+  const CARD_KEYS = ['id', 'game', 'mechanic', 'name', 'speciesKey', 'subspeciesKey', 'careerKey', 'specKey', 'extraSpecKeys', 'characteristics',
     'freeCareerSkillPicks', 'specBonusSkillPicks', 'speciesSkillPicks', 'skillPurchases', 'specSkillChoices',
     'talentPurchases', 'dedicationChoices', 'talentSkillChoices', 'talentChoices', 'signatureAbilities',
     'forcePowers', 'forceCommitted', 'fpSustain', 'knightLevel', 'groupResource', 'juryRigged', 'cyberInstallV1',

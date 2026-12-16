@@ -1948,9 +1948,23 @@ window.SW.species = [
     "strain_threshold_stat": "Willpower",
     "starting_xp": 100,
     "special_abilities": [
-      "Special Abilities: Each subspecies has its own abilities, below.",
-      "Special Abilities: Northern: remove up to [SETBACK][SETBACK] from checks to resist heat or dry conditions. Start with one rank in the Eye for Detail talent.",
-      "Special Abilities: Southern: remove up to [SETBACK][SETBACK] from checks to resist heat or dry conditions. Start with one rank in the Enduring talent."
+      "Special Abilities: Remove up to [SETBACK][SETBACK] from checks to resist heat or dry conditions."
+    ],
+    "subspecies": [
+      {
+        "key": "northern",
+        "label": "Northern",
+        "special_abilities": [
+          "Northern Mustafarian: Start with one rank in the Eye for Detail talent."
+        ]
+      },
+      {
+        "key": "southern",
+        "label": "Southern",
+        "special_abilities": [
+          "Southern Mustafarian: Start with one rank in the Enduring talent."
+        ]
+      }
     ],
     "free_skill_ranks": [],
     "sources": [

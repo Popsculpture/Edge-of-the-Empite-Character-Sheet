@@ -411,3 +411,24 @@ test('a pasted invite gives its token, from a whole link or by itself', () => {
   assert.equal(from('hello there'), '');
   assert.equal(from(''), '');
 });
+
+// The app asks again for the campaign it last wanted the moment the seat is
+// empty, before it has forgotten the choice itself.
+test('ending or leaving a campaign yourself is not reported as being removed', async () => {
+  const cloud = new FakeCloud();
+  const { gm, id, link } = await campaign(cloud);
+  const ann = person(cloud, 'ann', 'Ann', { id: 'c1', name: 'Mannix', wound: 0 });
+  await joins(ann, link(), id);
+  await ann.seat.leaveCampaign(id);
+  assert.equal(await ann.seat.open(id), 'gone');
+  assert.deepEqual(ann.gone, []);
+  // Leaving is not for good: she joins again, and is told if she is removed.
+  await joins(ann, link(), id);
+  assert.equal(ann.view().table.role, 'player');
+  await gm.seat.kick('ann');
+  await tick();
+  assert.equal(ann.gone.length, 1);
+  await gm.seat.close();
+  assert.equal(await gm.seat.open(id), 'gone');
+  assert.deepEqual(gm.gone, []);
+});

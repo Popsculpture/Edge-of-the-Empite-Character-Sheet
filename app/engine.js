@@ -84,6 +84,22 @@ const Engine = (() => {
   }
 
   function getSpecies(key)  { return SW.species.find(s => s.key === key); }
+  // Some species come in kinds with abilities of their own (species.subspecies),
+  // and the player takes one. state.subspeciesKey holds it.
+  function getSubspecies(state) {
+    const sp = state ? getSpecies(state.speciesKey) : null;
+    return ((sp && sp.subspecies) || []).find(x => x.key === state.subspeciesKey) || null;
+  }
+  function subspeciesChosen(state) {
+    const sp = state ? getSpecies(state.speciesKey) : null;
+    return !(sp && sp.subspecies && sp.subspecies.length) || !!getSubspecies(state);
+  }
+  // The species as this character has it: what every one of them shares, plus
+  // the abilities of the subspecies taken.
+  function ownSpecies(state) {
+    const sp = state ? getSpecies(state.speciesKey) : null, sub = getSubspecies(state);
+    return sub ? Object.assign({}, sp, { special_abilities: [...(sp.special_abilities || []), ...sub.special_abilities] }) : sp;
+  }
   function getCareer(key)   { return SW.careers.find(c => c.key === key); }
   function getSpec(key)     { return SW.specializations.find(s => s.key === key); }
   function getSkill(key)    { return SW.skills.find(s => s.key === key); }
@@ -1272,7 +1288,7 @@ const Engine = (() => {
   // Shared by derive and by skill pricing so the two never disagree.
   function talentCareerSkillTotals(state) {
     const counts = purchasedTalentCounts(state);
-    for (const [n, r] of Object.entries(speciesTalentGrants(getSpecies(state.speciesKey)))) {
+    for (const [n, r] of Object.entries(speciesTalentGrants(ownSpecies(state)))) {
       counts[n] = (counts[n] || 0) + r;
     }
     const keys = [], slots = [];
@@ -1335,7 +1351,7 @@ const Engine = (() => {
   function talentChoiceSlots(state) {
     if (!state) return [];
     const counts = purchasedTalentCounts(state);
-    for (const [n, r] of Object.entries(speciesTalentGrants(getSpecies(state.speciesKey)))) {
+    for (const [n, r] of Object.entries(speciesTalentGrants(ownSpecies(state)))) {
       counts[n] = (counts[n] || 0) + r;
     }
     const picks = state.talentChoices || {};
@@ -1787,7 +1803,7 @@ const Engine = (() => {
 
   // Compute all derived values for a character state
   function derive(state) {
-    const species = getSpecies(state.speciesKey);
+    const species = ownSpecies(state);
     if (!species) return null;
 
     const chars  = state.characteristics || {};
@@ -2485,7 +2501,7 @@ const Engine = (() => {
     startingOmsValue, OMS_OPTIONS, omsOptionsCost, MORALITY_OPTIONS, KNIGHT_XP, KNIGHT_CREDITS, startingBonus,
     skillFreeRanks, skillPickRanks, skillBoughtRanks, skillOwnedRank, skillNextCost, skillXpSpent,
     speciesSkillGrants, speciesGrantOptions, speciesPoolKeys, speciesGrantState,
-    speciesSkillRanks, speciesPicksComplete, careerPickCount, specPickCount,
+    getSubspecies, subspeciesChosen, ownSpecies, speciesSkillRanks, speciesPicksComplete, careerPickCount, specPickCount,
     skillPaidList, migrateSkillPurchases,
     TALENT_CHOICES, talentChoicePool, talentChoiceSlots, skillCharOverrides,
     nameToKey, skillNameMap,

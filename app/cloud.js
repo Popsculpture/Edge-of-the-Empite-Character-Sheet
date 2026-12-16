@@ -348,6 +348,7 @@ const Cloud = (() => {
     let sentParty = null;           // the party card last sent ('' = taken down), or null: not yet
     let invite = '', blocks = [], unwatchGm = [];   // the GM's: the current invite token, and who is kept out
     let opening = null;    // the campaign being sat down at, while that is under way
+    const left = new Set();   // campaigns this person ended or left here: finding one gone is no news to them
     const claiming = new Set();
     let shared = blankShared(), unwatchShared = [];
     let sentShares = {};            // doc id -> the JSON last sent, for this player's shared things
@@ -537,7 +538,7 @@ const Cloud = (() => {
         }
         const seat = t ? await backend.getMember(id, me.uid) : null;
         if (opening !== id) return null;
-        if (!seat) { gone(id, t ? t.name : '', 'player'); return 'gone'; }
+        if (!seat) { if (!left.has(id)) gone(id, t ? t.name : '', 'player'); return 'gone'; }
         sit(Object.assign({ id }, t), 'player');
         await publish().catch(() => {});
         return 'player';
@@ -652,6 +653,7 @@ const Cloud = (() => {
         const extra = mine();
         stop();
         await backend.leave(id, extra);
+        left.add(id);
         drop();
         return;
       }
@@ -698,6 +700,7 @@ const Cloud = (() => {
       // bare marker to delete it by.
       await backend.dropMessages(id);
       await backend.closeTable(id, who, waiting, extra, token);
+      left.add(id);
       drop();
     }
     // The GM renames the campaign. The invite link stays the same and carries

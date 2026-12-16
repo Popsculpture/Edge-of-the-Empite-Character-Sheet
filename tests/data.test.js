@@ -272,7 +272,7 @@ test('every item quality is one the app can explain', () => {
 test('every starting skill on a species card is a real skill', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app/wizard.js'), 'utf8');
   const from = src.indexOf('function parseSpeciesCard');
-  const parse = new Function(`return (${src.slice(from, src.indexOf('// ── Step: Species', from)).trim()})`)();
+  const parse = new Function(`return (${src.slice(from).match(/^[\s\S]*?\n  \}/)[0]})`)();
   const bad = [];
   for (const sp of SW.species) for (const str of parse(sp).skills) for (const s of str.split(/\s+or\s+/))
     if (/\band\b/.test(s) || !E.getSkill(E.nameToKey(s))) bad.push(`${sp.name}: ${s}`);

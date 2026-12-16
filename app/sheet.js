@@ -1617,8 +1617,12 @@ const Sheet = (() => {
 
   // Parse a species special-ability string into {name, desc}. "Sense the Force:
   // ..." -> name "Sense the Force"; otherwise a generic label.
-  function speciesAbilityCards(species, game) {
-    const list = (species && species.special_abilities) || [];
+  function speciesAbilityCards(species, game, state) {
+    const list = ((species && species.special_abilities) || []).slice();
+    // A character made before the app asked which subspecies they are.
+    if (state && !Engine.subspeciesChosen(state)) {
+      list.push(`Subspecies not chosen: Pick ${species.subspecies.map(x => x.label).join(' or ')} on the Skills tab to gain its talent.`);
+    }
     const sources = ((species && species.sources) || []).map(parseSourceString).filter(Boolean);
     return list.map(raw => {
       const a = raw.replace(/^\s*Special Abilities:\s*/i, '');   // drop the generic prefix
@@ -2748,7 +2752,7 @@ const Sheet = (() => {
   function talentsBlock(d, species, state) {
     const game = state && state.game;
     const list = (d && d.talents) || [];
-    const speciesCards = speciesAbilityCards(species, game);
+    const speciesCards = speciesAbilityCards(state ? Engine.ownSpecies(state) : species, game, state);
     const gearCards = gearBonusCards(d, game);
     if (!list.length && !speciesCards && !gearCards) return '';
 

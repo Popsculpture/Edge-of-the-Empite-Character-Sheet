@@ -1900,6 +1900,7 @@ const Wizard = (() => {
       game: null,
       mechanic: null,          // null = use the game line's native mechanic; or 'obligation' | 'duty' | 'morality'
       speciesKey: null,
+      subspeciesKey: null,    // which kind, for a species that has them (species.subspecies)
       careerKey: null,
       specKey: null,
       characteristics: null,
@@ -2109,6 +2110,7 @@ const Wizard = (() => {
     // A species taken out of the data (homebrew that was removed) leaves the
     // character without one; clear it so the Species step asks again rather
     // than looking finished with nothing behind it.
+    if (!Engine.getSubspecies(s)) s.subspeciesKey = null;
     if (s.speciesKey && !Engine.getSpecies(s.speciesKey)) { s.speciesKey = null; s.speciesSkillPicks = {}; }
     if (!s.speciesSkillPicks || typeof s.speciesSkillPicks !== 'object' || Array.isArray(s.speciesSkillPicks)) s.speciesSkillPicks = {};
     if (!s.skillPurchases || typeof s.skillPurchases !== 'object' || Array.isArray(s.skillPurchases)) s.skillPurchases = {};
@@ -2796,7 +2798,7 @@ const Wizard = (() => {
   const STEPS = [
     { id: 'details', label: 'Identity',        tab: 'Identity', valid: () => (state.name || '').trim().length > 0 },
     { id: 'game',    label: 'Game',            tab: 'Game',     valid: () => !!state.game },
-    { id: 'species', label: 'Species',         tab: 'Species',  valid: () => !!state.speciesKey },
+    { id: 'species', label: 'Species',         tab: 'Species',  valid: () => !!state.speciesKey && Engine.subspeciesChosen(state) },
     { id: 'career',  label: 'Career',          tab: 'Career',   valid: () => !!state.careerKey },
     { id: 'spec',    label: 'Specialization',  tab: 'Spec.',    valid: () => !!state.specKey },
     { id: 'skills',  label: 'Skills',          tab: 'Skills',
@@ -3580,7 +3582,7 @@ const Wizard = (() => {
   // Where a character belongs: Play once it is built, else Creation, at the
   // first build step still to do.
   function enterCharacter() {
-    if (!creationBlocked()) { setPlayMode('play'); return; }
+    if (!stillBuilding()) { setPlayMode('play'); return; }
     const build = buildOrder();
     state.step = build.find(i => !STEPS[i].valid()) ?? build[0];
     setPlayMode('creation');
@@ -3589,7 +3591,7 @@ const Wizard = (() => {
   function resumeMode() {
     const saved = localStorage.getItem(PLAY_KEY);
     if (MODES.includes(saved) && (saved === 'gm' || characterStarted(state))) return saved;
-    return characterStarted(state) ? (creationBlocked() ? 'creation' : 'play') : null;
+    return characterStarted(state) ? (stillBuilding() ? 'creation' : 'play') : null;
   }
   // Under the Opening Crawl skin a finished character's crawl plays when they
   // are opened from Home, once each visit.
@@ -3701,7 +3703,10 @@ const Wizard = (() => {
     const nm = o => (o && o.name) || '';
     if (id === 'details') return (state.name || '').trim();
     if (id === 'game')    return state.game && GAMES[state.game] ? GAMES[state.game].name : '';
-    if (id === 'species') return nm(Engine.getSpecies(state.speciesKey));
+    if (id === 'species') {
+      const sub = Engine.getSubspecies(state);
+      return nm(Engine.getSpecies(state.speciesKey)) + (sub ? `, ${sub.label}` : '');
+    }
     if (id === 'career')  return nm(Engine.getCareer(state.careerKey));
     if (id === 'spec')    return nm(Engine.getSpec(state.specKey));
     if (id === 'skills') {
@@ -3774,7 +3779,7 @@ const Wizard = (() => {
     const add = (id, text, level, draft) => out.push({ step: stepIx(id), text, level, draft: draft !== false });
     for (const i of buildOrder()) {
       const s = STEPS[i];
-      if (DRAFT_TODO[s.id] && !s.valid()) add(s.id, DRAFT_TODO[s.id], 'need');
+      if (DRAFT_TODO[s.id] && !s.valid()) add(s.id, s.id === 'species' && state.speciesKey ? 'Choose a subspecies' : DRAFT_TODO[s.id], 'need');
     }
     if (d && d.xp_remaining < 0) add('chars', `${-d.xp_remaining} XP over budget`, 'warn');
     if (d && state.knightLevel && d.char_xp > d.starting_xp - Engine.KNIGHT_XP) {
@@ -4157,6 +4162,11 @@ const Wizard = (() => {
   // skill ranks, a name ...) is unfinished.
   function creationBlocked() {
     return buildOrder().some(i => !STEPS[i].valid());
+  }
+  // The same, for deciding which mode a character opens in. One finished before
+  // the app asked for a subspecies belongs in Play, where the Skills tab asks.
+  function stillBuilding() {
+    return buildOrder().some(i => (STEPS[i].id === 'species' ? !state.speciesKey : !STEPS[i].valid()));
   }
   // The end of Creation: hand the character to Play mode.
   function beginPlay() {
@@ -5139,6 +5149,24 @@ const Wizard = (() => {
     return { skills, talents, named };
   }
 
+  // The pick between a species' kinds, on its card and, for a character who
+  // still owes it, on Play's Skills tab.
+  function subspeciesPills(sp, cur) {
+    return `<div class="arch-pills sp-sub" role="group" aria-label="${esc(sp.name)} subspecies">${sp.subspecies.map(x =>
+      `<button type="button" class="arch-pill${x.key === cur ? ' active' : ''}" data-subspecies="${esc(x.key)}" aria-pressed="${x.key === cur}">${esc(x.label)}</button>`).join('')}</div>`;
+  }
+
+  function subspeciesOwedHtml() {
+    if (Engine.subspeciesChosen(state)) return '';
+    const sp = Engine.getSpecies(state.speciesKey);
+    return `<div class="skills-section" id="subspecies-host" style="margin-bottom:20px">
+        <h3>${esc(sp.name)} Subspecies: <span>choose below</span></h3>
+        <p style="margin:0 0 10px;font-size:0.78rem;color:var(--muted)">Pick which kind you are. ${sp.subspecies.map(x =>
+          `${esc(x.label)} gives ${parseSpeciesCard(x).talents.map(t => tipLink('talent', t)).join(', ')}`).join('; ')}.</p>
+        ${subspeciesPills(sp, null)}
+      </div>`;
+  }
+
   // ── Step: Species ─────────────────────────────────────────────────────────
   function renderSpecies() {
     const c = $('#step-content');
@@ -5201,16 +5229,24 @@ const Wizard = (() => {
           skills.length  ? `<div><span class="sp-key">Skills</span><span class="sp-val">${skills.map(skillTips).join(', ')}</span></div>` : '',
           talents.length ? `<div><span class="sp-key">Talents</span><span class="sp-val">${talents.map(t => tipLink('talent', t) + ' 1').join(', ')}</span></div>` : '',
           named.length   ? `<div><span class="sp-key">Abilities</span><span class="sp-val">${named.map(n => tipLink('ability', n, sp.key)).join(', ')}</span></div>` : '',
+          // What every kind shares, then each subspecies and the talent it brings.
+          sp.subspecies  ? `<div><span class="sp-key">Abilities</span><span class="sp-val">${tipLink('ability', 'Special Abilities', sp.key)}</span></div>` : '',
+          ...(sp.subspecies || []).map(x => `<div><span class="sp-key">${esc(x.label)}</span><span class="sp-val">${
+            parseSpeciesCard(x).talents.map(t => tipLink('talent', t) + ' 1').join(', ')}</span></div>`),
         ].join('');
         card.innerHTML = `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
             <h3 style="margin:0">${sp.name}</h3>
           </div>
           <div class="char-pips">${pips}</div>
-          <div class="sp-stats">${statRows}</div>`;
-        card.addEventListener('click', () => {
+          <div class="sp-stats">${statRows}</div>
+          ${sp.subspecies ? subspeciesPills(sp, sel ? state.subspeciesKey : null) : ''}`;
+        card.addEventListener('click', e => {
           const prev = state.speciesKey;
+          const pill = e.target.closest('[data-subspecies]');
           state.speciesKey = sp.key;
+          if (pill) state.subspeciesKey = pill.dataset.subspecies;
+          else if (prev !== sp.key) state.subspeciesKey = null;
           if (prev !== sp.key) {
             state.characteristics = {
               brawn: sp.brawn, agility: sp.agility, intellect: sp.intellect,
@@ -5754,8 +5790,19 @@ const Wizard = (() => {
         <div class="step-header"><h2>Skills ${Reference.link('skills')}</h2>
           <p>Train skills with the XP you earn at the table. Any rank you bought can be refunded for
           exactly what it cost, the newest first.</p></div>
+        ${subspeciesOwedHtml()}
         <div class="skills-section" id="species-picks-host" style="margin-bottom:20px"></div>
         ${skillTrainingHtml(false)}`;
+      const owed = c.querySelector('#subspecies-host');
+      if (owed) {
+        initTipListeners(owed);
+        owed.addEventListener('click', e => {
+          const pill = e.target.closest('[data-subspecies]');
+          if (!pill) return;
+          state.subspeciesKey = pill.dataset.subspecies;
+          saveState(); hideTooltip(); renderStep(); renderNav();
+        });
+      }
       // Bind on the freshly-built table, never on #step-content: that element
       // outlives every render, so listeners would stack up one per visit.
       const host = c.querySelector('.sk-train');
