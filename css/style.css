@@ -1485,7 +1485,7 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
 .sess-det > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .derived-strip.stuck .sess-det { display: none; }
 
-/* Source book chip, after the source chip in an open card's foot. Tap it for the page. */
+/* Source and Errata chips at the foot of an open card or a talent's pop-out. Tap to open. */
 .talent-book {
   display: inline-flex; align-items: center; gap: 4px;
   font: inherit; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em;
@@ -1498,11 +1498,20 @@ b.spec-need { border: 0; padding: 0; font-size: inherit; }
 .talent-book.open { color: var(--text); border-style: solid; }
 .talent-book-page { display: none; font-weight: 600; }
 .talent-book.open .talent-book-page:not([hidden]) { display: inline; }
-/* Open, the chip lists each book and page on a line of its own. */
+/* Open, Source lists each book and page as a bullet; Errata shows its note. */
 .talent-book.open { flex-direction: column; align-items: flex-start; gap: 2px;
   border-radius: 10px; padding: 4px 10px; text-align: left; white-space: normal; }
 .talent-book.open .talent-book-page:not([hidden]) { display: flex; flex-direction: column; gap: 1px; }
-.tt-src { margin-top: 6px; opacity: 0.8; }
+.talent-book.open.src-chip .talent-book-page > span { display: list-item; list-style: disc outside; margin-left: 1.2em; }
+.talent-book.open .talent-book-page { line-height: 1.4; }
+/* A taller tap area than the chip itself. */
+.talent-book { position: relative; }
+.talent-book::after { content: ''; position: absolute; inset: -6px -2px; }
+.sw-tooltip .talent-foot { align-items: flex-start; }
+/* The same words in a floating bubble, when a mouse rests on a shut chip. */
+.chip-tip { position: fixed; z-index: 100001; pointer-events: none; padding: 6px 10px; font-size: 0.68rem; line-height: 1.4; color: var(--text); }
+.chip-tip > span { display: block; }
+.chip-tip-list > span { display: list-item; list-style: disc outside; margin-left: 1.2em; }
 
 /* Active / Passive tabs: the panel's data-tab hides the other kind. */
 .talent-tabs { margin: 0 0 12px; }

@@ -110,6 +110,73 @@ const Engine = (() => {
   // 709 talents do. Three of those mention the phrase a second time in an
   // errata note, but all three already carry the leading prefix, so testing the
   // prefix and testing for the substring agree.
+  // The books that print a talent, cut to the ones that matter where it is
+  // being read: one core rulebook (the character's own game first), then the
+  // supplement each specialization comes from. SPEC_BOOK lists only the
+  // specializations a supplement added; the rest are core rulebook ones.
+  const CORE_BOOK = {
+    eote: 'Edge of the Empire Core Rulebook',
+    aor:  'Age of Rebellion Core Rulebook',
+    fad:  'Force and Destiny Core Rulebook',
+  };
+  const SPEC_BOOK = {};
+  for (const [book, keys] of Object.entries({
+    'Enter the Unknown':        'archaeologist big_game_hunter',
+    'Dangerous Covenants':      'demolitionist enforcer',
+    'Far Horizons':             'entrepreneur marshal performer',
+    'Fly Casual':               'charmer gambler gunslinger',
+    'Special Modifications':    'cyber_tech droid_tech modder',
+    'No Disintegrations':       'martial_artist operator skip_tracer',
+    'Stay on Target':           'beast_rider hotshot rigger',
+    'Desperate Allies':         'advocate analyst propagandist',
+    'Lead by Example':          'figurehead instructor strategist',
+    'Forged in Battle':         'trailblazer vanguard',
+    'Fully Operational':        'droid_specialist sapper shipwright',
+    'Cyphers and Masks':        'courier interrogator sleeper_agent',
+    'Savage Spirits':           'executioner hermit navigator',
+    'Keeping the Peace':        'armorer warden warleader',
+    'Disciples of Harmony':     'arbiter ascetic teacher',
+    'Endless Vigil':            'investigator racer sentry',
+    'Unlimited Power':          'alchemist magus prophet',
+    'Knights of Fate':          'colossus juyo_berserker steel_hand_adept',
+    'Rise of the Separatists':  'clone_officer clone_pilot clone_trooper knight padawan force_sensitive_outcast republic_navy_officer republic_representative republic_diplomat scavenger',
+    'Collapse of the Republic': 'arc_trooper clone_commander clone_veteran general master death_watch_warrior nightsister senator separatist_commander',
+    'Dawn of Rebellion':        'force_adherent imperial_academy_cadet padawan_survivor pirate retired_clone_trooper ship_captain',
+  })) for (const k of keys.split(' ')) SPEC_BOOK[k] = [book];
+  // Two specializations are shared by careers of different games, and each
+  // game prints them in a book of its own.
+  function specBooks(key, game) {
+    if (key === 'heavy')  return game === 'eote' ? ['Dangerous Covenants', 'Forged in Battle'] : ['Forged in Battle', 'Dangerous Covenants'];
+    if (key === 'driver') return game === 'eote' ? ['Enter the Unknown'] : [];   // Age of Rebellion's is in its core rulebook
+    return SPEC_BOOK[key] || [];
+  }
+  // specs: the specialization keys the talent is being read on. Leave it out
+  // where there is no such thing (a species ability, a piece of gear) and only
+  // the core rulebooks are cut to one. If nothing is left, every supplement
+  // stays, so an entry never loses its source altogether.
+  function sourcesFor(sources, game, specs) {
+    const list = (sources || []).filter(s => s && s.book);
+    const cores = Object.values(CORE_BOOK);
+    const specGames = (specs || []).flatMap(k => ((getSpec(k) || {}).games) || []);
+    const core = [game, ...specGames].map(g => CORE_BOOK[g] && list.find(s => s.book === CORE_BOOK[g])).find(Boolean)
+      || list.find(s => cores.includes(s.book));
+    const extra = list.filter(s => !cores.includes(s.book));
+    const mine = new Set();
+    for (const k of specs || []) {
+      const b = specBooks(k, game).find(x => extra.some(s => s.book === x));
+      if (b) mine.add(b);
+    }
+    const out = (core ? [core] : []).concat(specs ? extra.filter(s => mine.has(s.book)) : extra);
+    return out.length ? out : extra;
+  }
+  // The specializations whose trees the character bought this talent in.
+  function talentSpecs(state, name) {
+    return Object.entries((state && state.talentPurchases) || {}).filter(([k, bought]) => {
+      const sp = getSpec(k);
+      return sp && treeTalentNames(sp).some((n, i) => n === name && bought && bought[i]);
+    }).map(([k]) => k);
+  }
+
   function isForceTalent(name) {
     const t = name && getTalent(name);
     if (t && typeof t.force === 'boolean') return t.force;
@@ -2081,6 +2148,7 @@ const Engine = (() => {
         ranked:      t ? !!t.ranked : false,
         activation:  t ? (t.activation  || '') : '',
         description: t ? (t.description || '') : '',
+        errata:      t ? (t.errata || '') : '',    // what the errata changed, for the Errata chip
         sources:     t ? (t.sources || []) : [],   // books that print it: [{book, page}]
         use:         t ? t.use : undefined,     // limits, strain, checks worked out ahead (TalentPlan.parse)
         force:       t ? !!t.force : false,
@@ -2427,7 +2495,7 @@ const Engine = (() => {
     vehicleWeaponOptions, activeVehicleMounts,
     COMPANION_TYPES, isCompanionItem, isCybernetic,
     mergedLine, mergedEquipment, mergedFleet,
-    talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned,
+    talentEffect, purchasedTalentCounts, isForceTalent, forceTalentsOwned, sourcesFor, talentSpecs,
     careerSkillPickCount, careerSkillPickPool,
     creditBonusFor, activeMechanic, usesMorality, moralityScore, canAddMorality, moralityAlongside, setMoralityRule,
     specBonusSkillKeys, specSkillChoice, talentCareerSkillKeys,

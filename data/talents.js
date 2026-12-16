@@ -2,7 +2,8 @@ window.SW = window.SW || {};
 // Talents. The description is a short summary of each rule in this site's own
 // words, with dice and results as [BOOST]-style tokens. Read the books for the
 // full rules: sources gives book and page. force marks Force talents; use holds
-// the costs, limits and checks the HUD's Use box works from.
+// the costs, limits and checks the HUD's Use box works from. errata is the note
+// behind the Errata chip, kept out of the description.
 window.SW.talents = [
   {
     "key": "ASTEPAHEAD",
@@ -1891,7 +1892,8 @@ window.SW.talents = [
     "ranked": true,
     "activation": "Passive",
     "force": false,
-    "description": "Remove [SETBACK] per rank from Athletics and Coordination checks. Falls deal 1 less damage and 1 less strain per rank. (Uses the errata wording.)",
+    "description": "Remove [SETBACK] per rank from Athletics and Coordination checks. Falls deal 1 less damage and 1 less strain per rank.",
+    "errata": "Uses the errata wording.",
     "sources": [
       {
         "book": "Force and Destiny Core Rulebook",
@@ -2191,7 +2193,8 @@ window.SW.talents = [
     "ranked": true,
     "activation": "Maneuver",
     "force": false,
-    "description": "As a maneuver: allies engaged with you, up to your ranks in Leadership, add [ADVANTAGE] to combat checks until your next turn starts. Each rank after the first extends the reach by one range band. (Uses the errata wording.)",
+    "description": "As a maneuver: allies engaged with you, up to your ranks in Leadership, add [ADVANTAGE] to combat checks until your next turn starts. Each rank after the first extends the reach by one range band.",
+    "errata": "Uses the errata wording.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -4971,7 +4974,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Incidental",
     "force": true,
-    "description": "When your bonded animal hits with a combat check, you can have it deal no damage. If you do, the target's next check is upgraded once. Stacks across several creatures on one target. (Counts as a Force talent, per the errata.)",
+    "description": "When your bonded animal hits with a combat check, you can have it deal no damage. If you do, the target's next check is upgraded once. Stacks across several creatures on one target.",
+    "errata": "Counts as a Force talent, per the errata.",
     "sources": [
       {
         "book": "Savage Spirits",
@@ -5179,7 +5183,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Passive",
     "force": false,
-    "description": "Allies in short range add [BOOST] to Perception and Vigilance checks. Engaged allies add [BOOST][BOOST]. Not ranked, per the errata.",
+    "description": "Allies in short range add [BOOST] to Perception and Vigilance checks. Engaged allies add [BOOST][BOOST].",
+    "errata": "Not ranked, per the errata.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",
@@ -6690,7 +6695,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Active (Incidental)",
     "force": false,
-    "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut. (Activation per the errata.)",
+    "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut.",
+    "errata": "Activation per the errata.",
     "sources": [
       {
         "book": "No Disintegrations",
@@ -7832,7 +7838,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Incidental (Out of Turn)",
     "force": true,
-    "description": "Once per encounter, out of turn, when an ally in short range makes a Brawn or Agility check: roll one [FORCE]. Each [LIGHT] adds [SUCCESS] to their check, but each [DARK] adds [THREAT]. (Activation per the errata.)",
+    "description": "Once per encounter, out of turn, when an ally in short range makes a Brawn or Agility check: roll one [FORCE]. Each [LIGHT] adds [SUCCESS] to their check, but each [DARK] adds [THREAT].",
+    "errata": "Activation per the errata.",
     "sources": [
       {
         "book": "Age of Rebellion Core Rulebook",
@@ -10043,7 +10050,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Incidental",
     "force": true,
-    "description": "Once per session: pick anyone in this encounter and a single Force power or talent they have. Until the encounter ends you have it too, with their number of ranks, or their upgrades for a power. (Counts as a Force talent, per the errata.)",
+    "description": "Once per session: pick anyone in this encounter and a single Force power or talent they have. Until the encounter ends you have it too, with their number of ranks, or their upgrades for a power.",
+    "errata": "Counts as a Force talent, per the errata.",
     "sources": [
       {
         "book": "Disciples of Harmony",
@@ -12778,7 +12786,8 @@ window.SW.talents = [
     "ranked": false,
     "activation": "Incidental",
     "force": false,
-    "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut. (Activation per the errata.)",
+    "description": "In a chase or race, suffer 2 strain: add [SUCCESS] equal to your ranks in Shortcut.",
+    "errata": "Activation per the errata.",
     "sources": [
       {
         "book": "Edge of the Empire Core Rulebook",

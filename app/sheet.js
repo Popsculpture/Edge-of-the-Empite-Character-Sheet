@@ -1637,38 +1637,10 @@ const Sheet = (() => {
   }
 
   // ── Source book chip ───────────────────────────────────────────────────
-  // Every Talents & Abilities card ends its chip row with the book it comes
-  // from, abbreviated ("EotE", "RotS"). Tapping the chip adds the page. Which
-  // cards show their page is view state, kept out here (like _openCards) so a
-  // redraw from a wound tap does not hide a page the player just looked up.
-  const CORE_BOOK = {
-    eote: 'Edge of the Empire Core Rulebook',
-    aor:  'Age of Rebellion Core Rulebook',
-    fad:  'Force and Destiny Core Rulebook',
-  };
-  const BOOK_ABBR = {
-    'Edge of the Empire Core Rulebook': 'EotE',
-    'Age of Rebellion Core Rulebook': 'AoR',
-    'Force and Destiny Core Rulebook': 'FaD',
-    'Edge of the Empire Beginner Game': 'EotE BG',
-    'Age of Rebellion Beginner Game': 'AoR BG',
-    'Force and Destiny Beginner Game': 'FaD BG',
-    'Age of Rebellion Beta Rulebook': 'AoR Beta',
-  };
-  const MINOR_WORDS = new Set(['a', 'an', 'at', 'by', 'for', 'in', 'of', 'on', 'the', 'to']);
-  // Initials, with small words in lower case and "and" as "&", the way the
-  // community writes them: Rise of the Separatists -> RotS, Cyphers and Masks -> C&M.
-  function bookAbbr(book) {
-    if (BOOK_ABBR[book]) return BOOK_ABBR[book];
-    if (/^homebrew/i.test(book)) return 'HB';
-    return book.split(/\s+/).filter(Boolean).map(w => {
-      const lw = w.toLowerCase();
-      if (lw === 'and') return '&';
-      if (MINOR_WORDS.has(lw)) return lw[0];
-      if (/^[IVX]+$/.test(w)) return w;
-      return w[0].toUpperCase();
-    }).join('');
-  }
+  // Every Talents & Abilities card ends with a Source chip, and an Errata chip
+  // where one applies. Which chips are open is view state, kept out here (like
+  // _openCards) so a redraw from a wound tap does not shut one the player just
+  // opened.
   // Species list their sources as one string each, e.g.
   // "Star Wars Age of Rebellion Roleplaying Game: Core Rulebook (Page 51-52)".
   function parseSourceString(raw) {
@@ -1680,41 +1652,39 @@ const Sheet = (() => {
     if (!core && book.includes(':')) book = book.slice(0, book.indexOf(':')).trim();
     return { book, page: pm ? pm[1].trim() : '' };
   }
-  // The character's own core rulebook when it prints the entry, else any
-  // core rulebook, else the first book listed.
-  function pickSource(sources, game) {
-    const list = (sources || []).filter(s => s && s.book);
-    if (!list.length) return null;
-    return list.find(s => s.book === CORE_BOOK[game])
-      || list.find(s => Object.values(CORE_BOOK).includes(s.book))
-      || list[0];
-  }
   const pageText = p => (p ? (/[-,]/.test(p) ? 'pp. ' : 'p. ') + p : '');   // p may be a number
   const _openBooks = new Set();
   function toggleBook(id) {
     if (_openBooks.has(id)) _openBooks.delete(id); else _openBooks.add(id);
     return _openBooks.has(id);
   }
-  // The Source chip at the foot of a card. It reads "Source"; a tap opens it
-  // to every book and page that prints the entry, the character's own core
-  // rulebook first. The page is all the site gives: the rules themselves are
-  // summed up in the card's own words.
   // Talent and ability text carries dice as [BOOST]-style tokens.
   const symHtml = h => ((typeof Reference !== 'undefined' && Reference.symbols) ? Reference.symbols(h) : h);
   const symText = t => symHtml(esc(t));
-  function sourceList(sources, game) {
-    const list = (sources || []).filter(s => s && s.book);
-    const first = pickSource(list, game);
-    return (first ? [first, ...list.filter(s => s !== first)] : list)
-      .map(s => s.book + (s.page ? ', ' + pageText(String(s.page)) : ''));
-  }
-  function bookChip(id, sources, game) {
-    const lines = sourceList(sources, game);
-    if (!lines.length) return '';
+  // A chip that opens where it stands, at the foot of a card or a pop-up.
+  function footChip(id, label, lines, cls) {
     const open = _openBooks.has(id);
-    return `<button type="button" class="talent-book src-chip${open ? ' open' : ''}" data-book-chip="${esc(id)}"
-      aria-expanded="${open}" aria-label="Source: ${esc(lines.join('; '))}"><span class="talent-book-abbr">Source</span><span class="talent-book-page">${lines.map(l => `<span>${esc(l)}</span>`).join('')}</span></button>`;
+    return `<button type="button" class="talent-book ${cls}${open ? ' open' : ''}" data-book-chip="${esc(id)}"
+      aria-expanded="${open}" aria-label="${label}: ${esc(lines.join('; '))}"><span class="talent-book-abbr">${label}</span><span class="talent-book-page">${lines.map(l => `<span>${esc(l)}</span>`).join('')}</span></button>`;
   }
+  // The Source chip lists the book and page as bullets: one core rulebook, the
+  // character's own game first, then the supplement of the specialization the
+  // talent is read on (see Engine.sourcesFor for what specs means).
+  function bookChip(id, sources, game, specs) {
+    const lines = Engine.sourcesFor(sources, game, specs)
+      .map(s => s.book + (s.page ? ', ' + pageText(String(s.page)) : ''));
+    return lines.length ? footChip(id, 'Source', lines, 'src-chip') : '';
+  }
+  // The Errata chip, after Source, on a talent the official errata changed.
+  function errataChip(id, text) {
+    return text ? footChip('errata:' + id, 'Errata', [text], 'errata-chip') : '';
+  }
+  // Both chips for a talent, from the catalogue or the character's own list.
+  function talentChips(id, t, game, specs) {
+    return t ? bookChip(id, t.sources, game, specs) + errataChip(id, t.errata) : '';
+  }
+  // A pop-up starts with its chips shut each time it opens.
+  function shutChips(id) { _openBooks.delete(id); _openBooks.delete('errata:' + id); }
 
   // FFG narrative dice glyphs (Edge of the Empire Core, p.102):
   // a skill check rolls max(characteristic, rank) dice, with min(characteristic,
@@ -2826,7 +2796,7 @@ const Sheet = (() => {
           ${desc}
           ${use}
           ${ded}
-          <div class="talent-foot">${srcTag}${bookChip(id, t.sources, game)}</div>
+          <div class="talent-foot">${srcTag}${talentChips(id, t, game, Engine.talentSpecs(state, t.name))}</div>
         </div>`;
     }).join('');
 
@@ -4043,7 +4013,7 @@ const Sheet = (() => {
     return ` data-tip-type="item" data-tip-name="${esc(cat + ':' + key)}"`;
   }
 
-  return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, bookChip, sourceList, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
+  return { bountyPuck, showBounty, BOUNTY_TERMS, HUD_PANELS, HUD_ICONS, hudOrder, setHudOrder, hudMarks, setHudMark, markHudPins, resetHud, DICE_ICON, CREDIT_ICON, critLookup, crawlContent, crawlDraft, render, renderSocial, renderMap, renderJobs, notesPreview, vehicleCardHtml, toggleCard, toggleBook, bookChip, talentChips, shutChips, tuPick, turnRound, shipUi, setTalentTab, syncStickyStrip, cardToggle, itemDetail,
            route, jumpTrip, shipShields, crewNames, crewSize, crewSizeText, initSorted, mapScene, mapSideHtml, mapToolsHtml, mapBanner, mapPlaces, planetXY, worldFacts,
            memberCard, partyStripHtml, viewHtml, partyCard, safeFace, tableChart, tableInit, destinyBlock, initBlock, sessionBlock,
     gearBonusChip, companionStats, companionStatsHtml, cleanCompStats, readCompEditor, compEditing, companionKit, compKitOpen, compPool, skillSeed };

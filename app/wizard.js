@@ -2599,12 +2599,47 @@ const Wizard = (() => {
       let top  = ar.bottom + window.scrollY + 6;
       let left = ar.left   + window.scrollX;
       if (left + tw > vw - 10) left = vw - tw - 10;
-      if (top  + th > vh + window.scrollY - 10) top = ar.top + window.scrollY - th - 6;
+      _tipAbove = top + th > vh + window.scrollY - 10;
+      if (_tipAbove) top = ar.top + window.scrollY - th - 6;
       tt.style.top  = top  + 'px';
       tt.style.left = left + 'px';
       tt.style.opacity = '1';
     });
   }
+  // A chip opened or shut inside the pop-out changes its size. It stays on the
+  // side of its anchor it opened on, and moves only as far as it must to keep
+  // its foot on the screen.
+  let _tipAbove = false;
+  function refitTooltip() {
+    const tt = _tooltipEl;
+    if (!tt || tt.style.display === 'none' || !_tipAnchor) return;
+    const ar = _tipAnchor.getBoundingClientRect(), th = tt.offsetHeight, sy = window.scrollY;
+    const left = Math.min(ar.left + window.scrollX, window.innerWidth - tt.offsetWidth - 10);
+    const top = _tipAbove ? ar.top + sy - th - 6 : Math.min(ar.bottom + sy + 6, sy + window.innerHeight - th - 10);
+    tt.style.top  = Math.max(top, sy + 10) + 'px';
+    tt.style.left = Math.max(left, 10) + 'px';
+  }
+
+  // The bubble a mouse gets over a shut Source or Errata chip.
+  let _chipTipEl = null;
+  function showChipTip(chip) {
+    const page = chip.querySelector('.talent-book-page');
+    if (!page) return;
+    if (!_chipTipEl) {
+      _chipTipEl = document.createElement('div');
+      _chipTipEl.setAttribute('aria-hidden', 'true');   // the chip's own label already says it
+      document.body.appendChild(_chipTipEl);
+    }
+    const el = _chipTipEl;
+    el.className = 'sw-tooltip chip-tip' + (chip.classList.contains('src-chip') ? ' chip-tip-list' : '');
+    el.innerHTML = page.innerHTML;
+    el.style.display = 'block';
+    const r = chip.getBoundingClientRect();
+    const below = r.bottom + 6 + el.offsetHeight <= window.innerHeight - 8;
+    el.style.top = (below ? r.bottom + 6 : r.top - 6 - el.offsetHeight) + 'px';
+    el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8)) + 'px';
+  }
+  function hideChipTip() { if (_chipTipEl) _chipTipEl.style.display = 'none'; }
 
   function hideTooltip() {
     if (_tooltipEl) _tooltipEl.style.display = 'none';
@@ -2639,12 +2674,17 @@ const Wizard = (() => {
       const meta = tal ? `${tal.activation} &bull; ${tal.ranked ? 'Ranked' : 'Not Ranked'}` : '';
       const desc = tal ? tal.description || '' : ((SW.adversaryTalents || {})[name] || '');
       const isPageRef = desc.toLowerCase().startsWith('please see page');
-      const src = tal ? Sheet.sourceList(tal.sources, state.game) : [];
+      // On a tree, spKey is its specialization; elsewhere the character's own
+      // trees that hold the talent say which supplement to name.
+      const specs = spKey ? [spKey] : Engine.talentSpecs(state, tal ? tal.name : name);
+      const tipId = 'tip:' + name;
+      Sheet.shutChips(tipId);
+      const chips = Sheet.talentChips(tipId, tal, state.game, specs);
       return `<div class="tt-title">${name}</div>
               ${meta ? `<div class="tt-meta">${meta}</div>` : ''}
               ${desc && !isPageRef ? `<div class="tt-body">${tal ? sym(desc) : desc}</div>` : ''}
               ${desc && isPageRef ? `<div class="tt-body tt-ref">${desc}</div>` : ''}
-              ${src.length ? `<div class="tt-meta tt-src">Source: ${esc(src.join('; '))}</div>` : ''}`;
+              ${chips ? `<div class="talent-foot">${chips}</div>` : ''}`;
     }
     if (type === 'ability') {
       const sp = SW.species.find(s => s.key === spKey);
@@ -5302,7 +5342,7 @@ const Wizard = (() => {
         const treeHtml = (sp.talent_tree || []).map(row =>
           `<div class="tree-row"><div class="tree-cost">${row.cost}</div>${
             (row.talents || []).map(t =>
-              t ? `<div class="tree-cell" data-tip-type="talent" data-tip-name="${t}">${t}</div>`
+              t ? `<div class="tree-cell" data-tip-type="talent" data-tip-name="${t}" data-tip-sp="${sp.key}">${t}</div>`
                 : `<div class="tree-cell empty">-</div>`
             ).join('')}</div>`
         ).join('');
@@ -6554,6 +6594,7 @@ const Wizard = (() => {
       ],
       onClose: () => {
         _sigSheet = null;
+        Sheet.shutChips('sig:' + sig.key);
         document.querySelectorAll('#step-content .fp-armed').forEach(n => n.classList.remove('fp-armed'));
       },
     });
@@ -7151,16 +7192,17 @@ const Wizard = (() => {
       const node = grid.querySelector(`[data-look="${i}"]`);
       grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
       node.classList.add('tt-armed');
-      if (!isPhone()) { showTooltip(node, tooltipContent('talent', names[i])); return; }
+      if (!isPhone()) { showTooltip(node, tooltipContent('talent', names[i], key)); return; }
       hideTooltip();
       const tal = Engine.getTalent(names[i]);
+      Sheet.shutChips('tal:' + names[i]);
       const step = dir => { let j = i; do { j = (j + dir + 20) % 20; } while (!names[j]); read(j); };
       showSheet({
         kicker: `${esc(sp.name)} &middot; ${free[i] ? 'free' : TALENT_COSTS[i >> 2] + ' XP'}`,
         title: names[i],
         tags: `<span class="pf-tag">Row ${(i >> 2) + 1}</span>` + (tal ? `<span class="pf-tag">${esc(tal.activation || 'Passive')}</span><span class="pf-tag">${tal.ranked ? 'Ranked' : 'Not ranked'}</span>` : ''),
         body: (tal && tal.description ? `<p>${sym(tal.description)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>')
-          + (tal ? `<div class="talent-foot">${Sheet.bookChip('tal:' + tal.name, tal.sources, state.game)}</div>` : ''),
+          + (tal ? `<div class="talent-foot">${Sheet.talentChips('tal:' + tal.name, tal, state.game, [key])}</div>` : ''),
         actions: [
           { label: '&#8249;', aria: 'Previous talent', act: () => step(-1) },
           { label: '&#8250;', aria: 'Next talent', act: () => step(1) },
@@ -7793,7 +7835,7 @@ const Wizard = (() => {
         armed = idx;
         grid.querySelectorAll('.tt-armed').forEach(n => n.classList.remove('tt-armed'));
         node.classList.add('tt-armed');
-        showTooltip(node, tooltipContent('talent', node.dataset.tipName));
+        showTooltip(node, tooltipContent('talent', node.dataset.tipName, specKey));
         return;
       }
       armed = null;
@@ -7819,6 +7861,7 @@ const Wizard = (() => {
       const idx = _ttSheet.idx, r = idx >> 2, col = idx & 3;
       const name = names[idx];
       const tal = Engine.getTalent(name);
+      Sheet.shutChips('tal:' + name);
       const bought = !!purchases[idx], auto = autoFlags[idx];
       const buyable = canBuy(r, col);
       const cost = COSTS[r];
@@ -7872,7 +7915,7 @@ const Wizard = (() => {
         title: name,
         tags,
         body: (desc ? `<p class="${isRef ? 'dsheet-ref' : ''}">${sym(desc)}</p>` : '<p class="dsheet-ref">No description on file for this talent.</p>')
-          + (tal ? `<div class="talent-foot">${Sheet.bookChip('tal:' + tal.name, tal.sources, state.game)}</div>` : ''),
+          + (tal ? `<div class="talent-foot">${Sheet.talentChips('tal:' + tal.name, tal, state.game, [specKey])}</div>` : ''),
         note, noteCls,
         keepScroll: true,
         actions: [
@@ -13856,6 +13899,11 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
     function flipTalentCard(card) {
       const open = Sheet.toggleCard(card.dataset.talentToggle);
       card.classList.toggle('open', open);
+      // Its Source and Errata chips shut with it, so it opens fresh next time.
+      if (!open) {
+        Sheet.shutChips(card.dataset.talentToggle);
+        card.querySelectorAll('[data-book-chip]').forEach(b => { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); });
+      }
       if (card.hasAttribute('role')) card.setAttribute('aria-expanded', String(open));
       // A card holding its own controls is worked by its chevron button.
       const chev = card.querySelector(':scope [data-card-chev]');
@@ -13871,21 +13919,31 @@ The ${mods} mod${mods === 1 ? '' : 's'} installed in it ${mods === 1 ? 'comes' :
       flipTalentCard(card);
     });
     // Wound / strain trackers on the sheet (clamped to 0..threshold).
-    // A Source chip, wherever it sits (a card, a tree's bottom sheet), opens
-    // to show the book and page. It runs first and stops there, so the tap
-    // does not also open or close the card under it.
+    // A Source or Errata chip, wherever it sits (a card, a tree's bottom sheet,
+    // a talent's pop-out), opens where it stands. It runs first and stops
+    // there, so the tap does not also open or close the card under it.
     document.addEventListener('click', e => {
       const book = e.target.closest && e.target.closest('[data-book-chip]');
       if (!book) return;
       e.stopPropagation();
       e.preventDefault();
+      hideChipTip();
       const open = Sheet.toggleBook(book.dataset.bookChip);
       document.querySelectorAll('[data-book-chip]').forEach(b => {
         if (b.dataset.bookChip !== book.dataset.bookChip) return;
         b.classList.toggle('open', open);
         b.setAttribute('aria-expanded', String(open));
       });
+      if (book.closest('#sw-tooltip')) refitTooltip();
     }, true);
+    // With a mouse, resting on a shut chip shows the same words in a bubble
+    // beside it. The bubble floats, so nothing on the page moves under the
+    // pointer. Touch has no hover: there the tap does it.
+    document.addEventListener('pointerover', e => {
+      const chip = e.pointerType === 'mouse' && e.target.closest && e.target.closest('[data-book-chip]');
+      if (chip && !chip.classList.contains('open')) showChipTip(chip); else hideChipTip();
+    });
+    document.addEventListener('scroll', hideChipTip, { capture: true, passive: true });
     $('#step-content').addEventListener('click', e => {
       // Tap an enhanced (green) stat value to reveal its "+N from talents" note.
       const enh = e.target.closest('[data-enhance]');
