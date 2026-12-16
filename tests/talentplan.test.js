@@ -81,12 +81,12 @@ test('every skill a talent names for its check is a real skill', () => {
 test('the wording carries the character\'s own numbers', () => {
   const { s, d } = char();
   const sw = TP.withNumbers(talent('Second Wind', 2), d, s);
-  assert.match(sw, /ranks in Second Wind \(<b class="tu-n">2<\/b>\)/);
+  assert.match(sw, /per rank \(<b class="tu-n">2<\/b> for you\)/);
   const ed = TP.withNumbers(talent('Eye for Detail', 2), d, s);
   assert.match(ed, /ranks in Eye for Detail \(<b class="tu-n">2<\/b>\)/);
   assert.doesNotMatch(ed, /Eye \(/);
   const ip = TP.withNumbers(talent('Intense Presence'), d, s);
-  assert.match(ip, new RegExp(`Presence rating \\(<b class="tu-n">${d.characteristics.presence}</b>\\)`));
+  assert.match(ip, new RegExp(`your Presence \\(<b class="tu-n">${d.characteristics.presence}</b>\\)`));
   assert.doesNotMatch(TP.withNumbers(talent('A Step Ahead'), d, s), /\[their\]/);
 });
 

@@ -36,7 +36,7 @@ const Reference = (() => {
     THREAT:  ['t', '#e0952f'], TRIUMPH: ['x', '#ffd24a'], DESPAIR:   ['y', '#d6493a'],
     BOOST: ['b', '#90D5FF'], ABILITY: ['d', '#0BDA51'], PROFICIENCY: ['c', '#FBEC5D'],
     SETBACK: ['b', '#353839'], DIFFICULTY: ['d', '#51158C'], CHALLENGE: ['c', '#FA5053'],
-    FORCE: ['c', '#FAFAFA'], LIGHT: ['z', '#FAFAFA'], DARK: ['z', '#3a3a3a'],
+    FORCE: ['F', '#FAFAFA'], LIGHT: ['z', '#FAFAFA'], DARK: ['z', '#3a3a3a'],
     // A Force point is the pip you spend, as opposed to FORCE, the die you
     // commit. The books draw it as the white pip, the same as a light side
     // result, so the two deliberately render alike.
@@ -51,10 +51,19 @@ const Reference = (() => {
   // symbol tokens in EITHER notation into inline glyphs: the reference content
   // uses @BOOST@, while the weapon-quality data uses [BOOST]. Unknown tokens are
   // left untouched so a typo stays visible instead of vanishing.
+  // Each glyph is a role="img" with a spoken name, so a screen reader says
+  // "boost die" rather than the font's bare letter "b".
+  const SPOKEN = {
+    SUCCESS: 'success', FAILURE: 'failure', ADVANTAGE: 'advantage', THREAT: 'threat',
+    TRIUMPH: 'triumph', DESPAIR: 'despair', BOOST: 'boost die', ABILITY: 'ability die',
+    PROFICIENCY: 'proficiency die', SETBACK: 'setback die', DIFFICULTY: 'difficulty die',
+    CHALLENGE: 'challenge die', FORCE: 'Force die', LIGHT: 'light side point',
+    DARK: 'dark side point', FORCEPOINT: 'Force point',
+  };
   function symbols(text) {
     return String(text || '').replace(/@([A-Z]+)@|\[([A-Z]+)\]/g, (m, a, b) => {
       const k = a || b;
-      return TOKENS[k] ? `<span class="es es-inline" style="color:${TOKENS[k][1]}">${TOKENS[k][0]}</span>` : m;
+      return TOKENS[k] ? `<span class="es es-inline" role="img" aria-label="${SPOKEN[k]}" style="color:${TOKENS[k][1]}">${TOKENS[k][0]}</span>` : m;
     });
   }
 
@@ -71,7 +80,7 @@ const Reference = (() => {
     { name: 'Difficulty', letter: 'd', color: '#51158C', role: 'How hard the task itself is (see Difficulty).' },
     { name: 'Challenge',  letter: 'c', color: '#FA5053', role: 'Serious, skilled opposition. The only die that can roll a Despair.' },
   ];
-  const DIE_FORCE = { name: 'Force', letter: 'c', color: '#FAFAFA', role: 'Rolled for Force powers and the Destiny pool. Shows light and dark side pips.' };
+  const DIE_FORCE = { name: 'Force', letter: 'F', color: '#FAFAFA', role: 'Rolled for Force powers and the Destiny pool. Shows light and dark side pips.' };
 
   function dieItem(d) {
     return `<div class="ref-item">${es(d.letter, d.color)}

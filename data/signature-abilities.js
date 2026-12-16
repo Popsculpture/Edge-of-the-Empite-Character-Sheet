@@ -1,13 +1,19 @@
 window.SW = window.SW || {};
-// Signature abilities, read from the printed trees. Each is attached to the
-// bottom of one in-career specialization; the active nodes name the bottom-row
-// talents that tree must already have (Enter the Unknown p.34).
+// Signature abilities. Each is attached to the bottom of one in-career
+// specialization; the active nodes name the bottom-row talents that tree must
+// already have. baseText and each upgrade's text are short summaries in this
+// site's own words, with [BOOST]-style dice tokens; sources gives book and page.
 window.SW.signatureAbilities = [
   {
     "key": "sig_always_get_my_mark",
     "name": "Always Get My Mark",
     "careerKey": "BOUNT",
-    "source": "No Disintegrations 39",
+    "sources": [
+      {
+        "book": "No Disintegrations",
+        "page": 39
+      }
+    ],
     "page": 15,
     "nodes": [
       false,
@@ -16,65 +22,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may choose a known minion NPC on the same planet to be her mark, spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise check. If she succeeds, the character tracks down the chosen mark, and a new encounter begins as the character reaches the mark's location. The exact nature of the encounter, as well as the circumstances under which it takes place, must be approved by the GM (see Narrative Abilities, ND:40).",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May activate Always Get My Mark with Knowledge (Underworld) instead of Streetwise."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Always Get My Mark costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "Upgrade the difficulty of the check once to find a rival NPC instead of a minion."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May activate Always Get My Mark with Survival instead of Streetwise."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Always Get My Mark to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Takedown",
-        "xp": 15,
-        "text": "Upgrade the difficulty of the check once to begin with the mark in custody."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Range",
-        "xp": 15,
-        "text": "If the character has a starship or access to interstellar travel, she may choose a character on a different planet to be her mark. If she does so, she travels to that mark's world."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "Upgrade the difficulty of the check twice to find a nemesis NPC (or player character) instead of a minion."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -98,13 +45,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session: name a minion NPC you know of on your current planet as your mark and spend 2 Destiny Points. Streetwise check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: you find the mark, and a new encounter starts as you arrive. The GM approves where and how.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Can use Knowledge (Underworld) in place of Streetwise."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Your mark can be a rival: upgrade the check once."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Can use Survival in place of Streetwise."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Takedown",
+        "xp": 15,
+        "text": "Upgrade the check once: the encounter starts with the mark already in your custody."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Range",
+        "xp": 15,
+        "text": "With a starship or other interstellar travel, your mark can be on another planet, and you travel there."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Your mark can be a nemesis NPC or a player character: upgrade the check twice."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_devastation",
     "name": "Unmatched Devastation",
     "careerKey": "BOUNT",
-    "source": "No Disintegrations 41",
+    "sources": [
+      {
+        "book": "No Disintegrations",
+        "page": 41
+      }
+    ],
     "page": 16,
     "nodes": [
       true,
@@ -113,65 +124,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, after performing a combat check, the character may spend 2 Destiny Points to perform an additional combat check against the same target with the difficulty increased by 1 for each successful combat check the character has performed this turn. This combat check must be made using a non-starship/vehicle weapon that the character has not already used this turn.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Perform additional checks equal to ranks in Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Draw and Fire",
-        "xp": 10,
-        "text": "Before performing each combat check with Unmatched Devastation, the character may holster and draw a weapon."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Target Priority",
-        "xp": 10,
-        "text": "The character may choose a new legal target for each combat check made as part of Unmatched Devastation."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Remove Setback",
-        "xp": 10,
-        "text": "When making a combat check as part of Unmatched Devastation, remove [SETBACK] equal to ranks in Remove Setback upgrade."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Increase Number",
-        "xp": 15,
-        "text": "Perform additional checks equal to ranks in Increase Number upgrade."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Remove Setback",
-        "xp": 15,
-        "text": "When making a combat check as part of Unmatched Devastation, remove [SETBACK] equal to ranks in Remove Setback upgrade."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Improve Mobility",
-        "xp": 15,
-        "text": "Before performing a combat check as part of Unmatched Devastation, suffer 2 strain to perform the Move maneuver as an incidental."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Number",
-        "xp": 15,
-        "text": "Perform additional checks equal to ranks in Increase Number upgrade."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -195,13 +147,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, as an incidental right after a combat check: spend 2 Destiny Points and attack that same target again. Add [DIFFICULTY] for each combat check you have passed this turn. The extra attack must use a personal (not starship or vehicle) weapon you have not used yet this turn.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Make 1 more check per rank of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Draw and Fire",
+        "xp": 10,
+        "text": "Before each check, you can holster one weapon and draw another."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Target Priority",
+        "xp": 10,
+        "text": "Each check can go at a different legal target."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Remove Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] per rank of this upgrade from each check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Increase Number",
+        "xp": 15,
+        "text": "Make 1 more check per rank of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Remove Setback",
+        "xp": 15,
+        "text": "Remove [SETBACK] per rank of this upgrade from each check."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Improve Mobility",
+        "xp": 15,
+        "text": "Before each check, suffer 2 strain to take a Move maneuver as an incidental."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Number",
+        "xp": 15,
+        "text": "Make 1 more check per rank of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_teamwork",
     "name": "Unmatched Teamwork",
     "careerKey": "CLONE",
-    "source": "Collapse of the Republic 46",
+    "sources": [
+      {
+        "book": "Collapse of the Republic",
+        "page": 46
+      }
+    ],
     "page": 23,
     "nodes": [
       true,
@@ -210,65 +226,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Usable once a session: an incidental that costs 2 Destiny Points and runs to the end of the encounter. While it runs, the character can give another character assistance once each round as an incidental, without spending a maneuver on it.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "The character's assistance instead adds [SUCCESS][ADVANTAGE]."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "The character's assistance instead adds [SUCCESS]."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Remove Setback",
-        "xp": 10,
-        "text": "The character's assistance also removes [SETBACK]."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Increase Range",
-        "xp": 10,
-        "text": "Increase the range at which the character can provide assistance by one range band."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "The character's assistance instead adds [TRIUMPH]."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Teamwork costs 1 fewer Destiny Point to activate."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Range",
-        "xp": 15,
-        "text": "Increase the range at which the character can provide assistance by one range band."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Camaraderie",
-        "xp": 15,
-        "text": "When the character provides assistance, they heal 2 strain themself."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -292,13 +249,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: until the encounter ends, once per round you can assist another character as an incidental, with no maneuver needed.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Your assist adds [SUCCESS][ADVANTAGE] in its place."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Your assist adds [SUCCESS] in its place."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Remove Setback",
+        "xp": 10,
+        "text": "Your assist also removes [SETBACK]."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Increase Range",
+        "xp": 10,
+        "text": "You can assist from one range band farther."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Your assist adds [TRIUMPH] in its place."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Activation costs 1 less Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Range",
+        "xp": 15,
+        "text": "You can assist from one range band farther."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Camaraderie",
+        "xp": 15,
+        "text": "Each time you assist, heal 2 strain."
+      }
+    ]
   },
   {
     "key": "sig_insightful_revelation",
     "name": "Insightful Revelation",
     "careerKey": "COLO",
-    "source": "Far Horizons 36",
+    "sources": [
+      {
+        "book": "Far Horizons",
+        "page": 36
+      }
+    ],
     "page": 30,
     "nodes": [
       false,
@@ -307,65 +328,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may perform an Insightful Revelation action and spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check. If he succeeds, he learns some valuable information that he did not previously possess pertaining to his current situation. What he learns is up to the GM, but it must be valuable to the player overcoming his immediate encounter or situation, and the information cannot be obtainable by any other immediately available means.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Insightful Revelation."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Insightful Revelation costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Difficulty",
-        "xp": 10,
-        "text": "Reduce the difficulty of the skill check to activate Insightful Revelation to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Additional Skills",
-        "xp": 10,
-        "text": "When making the Insightful Revelation action, the character may replace Knowledge (Education) with any other Knowledge skill."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Add Boost",
-        "xp": 15,
-        "text": "Add [BOOST] to skill check to activate Insightful Revelation."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Setback",
-        "xp": 15,
-        "text": "Remove [SETBACK] from skill check to activate Insightful Revelation."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "If the check is successful, the character may spend [TRIUMPH] to gain one additional piece of equally useful information."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Duration",
-        "xp": 15,
-        "text": "The character may perform the Insightful Revelation action one additional time per game session."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -389,13 +351,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: Knowledge (Education) check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: you learn something new and useful about your situation. The GM picks it, but it must help get past the current problem and be something you could not find out any other way right now.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Difficulty",
+        "xp": 10,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Additional Skills",
+        "xp": 10,
+        "text": "Roll any Knowledge skill in place of Education."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Add Boost",
+        "xp": 15,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Setback",
+        "xp": 15,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "On a pass, spend [TRIUMPH] for one more equally useful piece of information."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Usable one more time each session."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_expertise",
     "name": "Unmatched Expertise",
     "careerKey": "COLO",
-    "source": "Far Horizons 37",
+    "sources": [
+      {
+        "book": "Far Horizons",
+        "page": 37
+      }
+    ],
     "page": 31,
     "nodes": [
       false,
@@ -404,65 +430,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an action, the character may spend two Destiny Points to reduce the difficulty of all career skill checks he makes by one to a minimum of Easy for the remainder of the encounter.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Unmatched Expertise."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Activation",
-        "xp": 10,
-        "text": "Unmatched Expertise becomes a maneuver, instead of an action."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Activation",
-        "xp": 10,
-        "text": "Unmatched Expertise becomes an incidental that may be triggered out of turn, instead of an action."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Unmatched Expertise."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 15,
-        "text": "Remove [SETBACK] from skill check to activate Unmatched Expertise."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Superior Reduction",
-        "xp": 15,
-        "text": "Once per session while Unmatched Expertise is activated, may reduce the difficulty of one non-career skill."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Expertise costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "The difficulty of all career skill checks is reduced to a minimum of Simple instead of Easy."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -486,13 +453,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: until the encounter ends, your career skill checks are 1 step easier, to Easy at best.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Activation",
+        "xp": 10,
+        "text": "Activate it as a maneuver, not an action."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Activation",
+        "xp": 10,
+        "text": "Activate it as an incidental, even out of turn, not an action."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 15,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Superior Reduction",
+        "xp": 15,
+        "text": "Once per session while it is active, also make one non-career skill check 1 step easier."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "Career skill checks can now drop as low as Simple, not just Easy."
+      }
+    ]
   },
   {
     "key": "sig_rousing_oratory",
     "name": "Rousing Oratory",
     "careerKey": "COMMANDER",
-    "source": "Lead by Example 39",
+    "sources": [
+      {
+        "book": "Lead by Example",
+        "page": 39
+      }
+    ],
     "page": 38,
     "nodes": [
       false,
@@ -501,65 +532,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may perform a Rousing Oratory action, spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Leadership check to inspire a group to take action in a military situation about which members were previously hesitant.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May make a Discipline check instead of a Leadership check to activate Rousing Oratory."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Rousing Oratory."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Recover Strain",
-        "xp": 10,
-        "text": "Friendly characters and NPCs targeted by Rousing Oratory recover a number of strain equal to the character's ranks in Leadership."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May make a Cool check instead of a Leadership check to activate Rousing Oratory."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Boost Allies",
-        "xp": 15,
-        "text": "After triggering Rousing Oratory, add [BOOST] per Boost Allies upgrade to all Discipline and Cool checks that other friendly characters and NPCs make until the end of the encounter."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Rousing Oratory to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Turning Point",
-        "xp": 15,
-        "text": "During a Mass Combat, may activate Rousing Oratory to create a turning point or boost allies already taking part in one."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Rousing Oratory costs 1 Destiny Point instead of 2."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -583,13 +555,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: Leadership check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) to stir a reluctant group into military action.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Discipline in place of Leadership."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Recover Strain",
+        "xp": 10,
+        "text": "Friendly characters and NPCs you rally recover strain equal to your ranks in Leadership."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Cool in place of Leadership."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Boost Allies",
+        "xp": 15,
+        "text": "Once it triggers, other friendly characters and NPCs add [BOOST] per copy of this upgrade to Cool and Discipline checks for the rest of the encounter."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Turning Point",
+        "xp": 15,
+        "text": "In Mass Combat, use it to set up a turning point, or to strengthen allies already in one."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_authority",
     "name": "Unmatched Authority",
     "careerKey": "COMMANDER",
-    "source": "Lead by Example 41",
+    "sources": [
+      {
+        "book": "Lead by Example",
+        "page": 41
+      }
+    ],
     "page": 39,
     "nodes": [
       true,
@@ -598,65 +634,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, as an action during an encounter in structured time, the character may spend 2 Destiny Points to gain the following ability for the remainder of the current round and two additional rounds. As an out of turn incidental, the character may suffer 2 strain to downgrade the difficulty of an ally's skill check once.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Authority lasts one additional turn."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Firm Resolve",
-        "xp": 10,
-        "text": "Increase strain threshold by 2 while Unmatched Authority is active."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Authority lasts one additional turn."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Mass Combat",
-        "xp": 10,
-        "text": "The character can spend strain to modify Mass Combat checks with Unmatched Authority as though it was an ally's skill check."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Authority costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Endurance",
-        "xp": 15,
-        "text": "Reduce the strain cost to modify an ally's skill check with Unmatched Authority by 1."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "May remove [SETBACK] from an ally's skill check instead of downgrading the difficulty."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "May reduce the difficulty of an ally's skill check instead of downgrading the difficulty."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -680,13 +657,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, in structured time, as an action, spend 2 Destiny Points: for this round and 2 more, you can suffer 2 strain out of turn to downgrade an ally's check once.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 turn longer."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Firm Resolve",
+        "xp": 10,
+        "text": "+2 strain threshold while it is active."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 turn longer."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Mass Combat",
+        "xp": 10,
+        "text": "You can also spend strain on Mass Combat checks, as if they were an ally's check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Endurance",
+        "xp": 15,
+        "text": "Helping an ally's check costs 1 less strain."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Option: remove [SETBACK] from the ally's check in place of the downgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Option: make the ally's check 1 step easier in place of the downgrade."
+      }
+    ]
   },
   {
     "key": "sig_much_to_learn",
     "name": "Much to Learn",
     "careerKey": "CONSULAR",
-    "source": "Disciples of Harmony 34",
+    "sources": [
+      {
+        "book": "Disciples of Harmony",
+        "page": 34
+      }
+    ],
     "page": 46,
     "nodes": [
       true,
@@ -695,65 +736,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Education) check, then choose one talent that the character possesses. For the remainder of the current encounter, one allied character within medium range counts as having that talent. If that talent is ranked, the allied character counts as having as many ranks in the talent as the character with this signature ability does.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Increase number of allies affected by 2 per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 10,
-        "text": "Reduce the difficulty of the skill check to activate Much to Learn to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Much to Learn costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Increase number of allies affected by 2 per Increase Number upgrade."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "May make a Leadership check instead of a Knowledge (Education) check to activate Much to Learn."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "May make any Knowledge skill check instead of Knowledge (Education) to activate Much to Learn."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Improve Talent",
-        "xp": 15,
-        "text": "If the character possesses the improved version of the chosen talent, allies affected count as possessing it too for the duration of the encounter."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Supreme Talent",
-        "xp": 15,
-        "text": "If the character possesses the supreme version of the chosen talent, allies affected count as possessing it too for the duration of the encounter."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -777,13 +759,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, spend 2 Destiny Points: Knowledge (Education) check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]), then pick a talent you own. Until the encounter ends, one ally in medium range has it too, with as many ranks as you.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "+2 more allies per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 10,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "+2 more allies per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Roll Leadership in place of Knowledge (Education)."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Roll any Knowledge skill in place of Education."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Improve Talent",
+        "xp": 15,
+        "text": "If you own the Improved version of the talent, allies get that too for the encounter."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Supreme Talent",
+        "xp": 15,
+        "text": "If you own the Supreme version of the talent, allies get that too for the encounter."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_negotiation",
     "name": "Unmatched Negotiation",
     "careerKey": "CONSULAR",
-    "source": "Disciples of Harmony 35",
+    "sources": [
+      {
+        "book": "Disciples of Harmony",
+        "page": 35
+      }
+    ],
     "page": 47,
     "nodes": [
       false,
@@ -792,65 +838,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points. For the rest of the round, whenever that character makes a Charm, Coercion, Deception, or Negotiation check, the character downgrades the difficulty of the check the number of times needed to remove all [CHALLENGE] from the pool.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Negotiation lasts for 1 additional round."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "Engaged allied characters making Charm, Coercion, Deception, or Negotiation checks while this power is active downgrade their difficulty once."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Negotiation lasts for 1 additional round."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Unmatched Negotiation costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Remove Setback",
-        "xp": 15,
-        "text": "Remove [SETBACK] from any checks affected by Unmatched Negotiation."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Negotiation lasts for 1 additional round."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Range",
-        "xp": 15,
-        "text": "Increase the range at which this ability affects allied PCs to medium range."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Add Triumph",
-        "xp": 15,
-        "text": "Whenever the character fails a Charm, Coercion, Deception, or Negotiation check, while this power is active, the character adds automatic [TRIUMPH] to the results."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -874,13 +861,77 @@ window.SW.signatureAbilities = [
         false,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, as an incidental, spend 2 Destiny Points: until the round ends, your Charm, Coercion, Deception and Negotiation checks are downgraded until no [CHALLENGE] remain.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Engaged allies' Charm, Coercion, Deception and Negotiation checks are downgraded once while it is active."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Remove Setback",
+        "xp": 15,
+        "text": "Remove [SETBACK] from every check it affects."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Range",
+        "xp": 15,
+        "text": "Reaches allied PCs out to medium range."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Add Triumph",
+        "xp": 15,
+        "text": "While active, each of those social checks you fail gains [TRIUMPH]."
+      }
+    ]
   },
   {
     "key": "sig_diplomatic_solution",
     "name": "Diplomatic Solution",
     "careerKey": "DIPLOMAT",
-    "source": "Desperate Allies 39",
+    "sources": [
+      {
+        "book": "Desperate Allies",
+        "page": 39
+      }
+    ],
     "page": 54,
     "nodes": [
       false,
@@ -889,65 +940,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, when a combat encounter against one or more sentient creatures is about to begin, the character may spend 2 Destiny Points and make a Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Charm check to turn the encounter into a social encounter instead.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May make a Coercion check instead of a Charm check to activate Diplomatic Solution."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Diplomatic Solution."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Boost Allies",
-        "xp": 10,
-        "text": "Other friendly characters gain [BOOST] on social checks until the end of the encounter per Boost Allies upgrade."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May make a Leadership check instead of a Charm check to activate Diplomatic Solution."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Activation",
-        "xp": 15,
-        "text": "May activate Diplomatic Solution at the start of any combat turn instead of only at the start of combat."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Diplomatic Solution to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Diplomatic Solution costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Boost Allies",
-        "xp": 15,
-        "text": "Other friendly characters gain [BOOST] on social checks until the end of the encounter per Boost Allies upgrade."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -971,13 +963,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, as a fight with one or more sentient beings is about to start, spend 2 Destiny Points: Charm check, Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: it becomes a social encounter instead.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Coercion in place of Charm."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Boost Allies",
+        "xp": 10,
+        "text": "Other friendly characters add [BOOST] per copy of this upgrade to social checks for the encounter."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Leadership in place of Charm."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Activation",
+        "xp": 15,
+        "text": "Usable when any combat turn begins, not only as combat starts."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Boost Allies",
+        "xp": 15,
+        "text": "Other friendly characters add [BOOST] per copy of this upgrade to social checks for the encounter."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_insight",
     "name": "Unmatched Insight",
     "careerKey": "DIPLOMAT",
-    "source": "Desperate Allies 41",
+    "sources": [
+      {
+        "book": "Desperate Allies",
+        "page": 41
+      }
+    ],
     "page": 55,
     "nodes": [
       true,
@@ -986,65 +1042,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, during an encounter or scene involving one or more other sentient creatures, the character may spend 2 Destiny Points. The character immediately becomes aware of the emotional states and basic histories of up to 3 chosen participants in the scene.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Discern Motives",
-        "xp": 10,
-        "text": "The character realizes the motivations of each other participant in the scene."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Increase the number of participants affected by 2 per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Increase the number of participants affected by 2 per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Frequency",
-        "xp": 10,
-        "text": "Unmatched Insight may be used twice per game session."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Leverage",
-        "xp": 15,
-        "text": "Choose 1 character. Upgrade the ability of all social checks against that character once per Leverage upgrade until the end of the encounter."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Insight costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Leverage",
-        "xp": 15,
-        "text": "Choose 1 character. Upgrade the ability of all social checks against that character once per Leverage upgrade until the end of the encounter."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Secret",
-        "xp": 15,
-        "text": "Notice one important detail that a chosen character would prefer to conceal."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1068,13 +1065,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, in a scene with other sentient beings, spend 2 Destiny Points: you instantly know the moods and basic backgrounds of up to 3 participants you pick.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Discern Motives",
+        "xp": 10,
+        "text": "You also learn what drives each other participant."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "+2 participants per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "+2 participants per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Frequency",
+        "xp": 10,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Leverage",
+        "xp": 15,
+        "text": "Pick one character: until the encounter ends, social checks against them are upgraded once per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Leverage",
+        "xp": 15,
+        "text": "Pick one character: until the encounter ends, social checks against them are upgraded once per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Secret",
+        "xp": 15,
+        "text": "Spot one important thing a chosen character wants hidden."
+      }
+    ]
   },
   {
     "key": "sig_the_harder_they_fall",
     "name": "The Harder They Fall",
     "careerKey": "ENGINEER",
-    "source": "Fully Operational 34",
+    "sources": [
+      {
+        "book": "Fully Operational",
+        "page": 34
+      }
+    ],
     "page": 62,
     "nodes": [
       true,
@@ -1083,65 +1144,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, for the remainder of the encounter, combat checks the character makes against vehicles, structures, or droids that inflict wounds or hull trauma automatically inflict a Critical Injury or Critical Hit (depending on the target). [ADVANTAGE] or [TRIUMPH] can be spent to trigger the attack's critical rating additional times, adding +10 to the critical roll as usual.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "The effects of The Harder They Fall extend to a number of allies within medium range equal to ranks in Increase Number."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "The skill check to activate The Harder They Fall can be made using Knowledge (Education) or Knowledge (Warfare) instead of Mechanics."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "The effects of The Harder They Fall extend to a number of allies within medium range equal to ranks in Increase Number."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Ignore Defenses",
-        "xp": 10,
-        "text": "While The Harder They Fall is active, combat checks that the character makes ignore one point of defense rating per Ignore Defenses."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Ignore Defenses",
-        "xp": 15,
-        "text": "While The Harder They Fall is active, combat checks that the character makes ignore one point of defense rating per Ignore Defenses."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "The Harder They Fall costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "The difficulty of the skill check to activate The Harder They Fall is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "The Harder They Fall can be used one additional time per game session."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -1165,13 +1167,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points and roll Mechanics, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: for the encounter, any of your attacks on droids, structures or vehicles that deals wounds or hull trauma also causes a Critical Hit (or Critical Injury, for droids). Spend [ADVANTAGE] or [TRIUMPH] to trigger the Crit again, +10 to the roll each time as normal.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Also covers allies in medium range, up to your ranks in this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Knowledge (Education) or Knowledge (Warfare) in place of Mechanics."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Also covers allies in medium range, up to your ranks in this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Ignore Defenses",
+        "xp": 10,
+        "text": "While active, your attacks ignore 1 defense per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Ignore Defenses",
+        "xp": 15,
+        "text": "While active, your attacks ignore 1 defense per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable one more time each session."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_ingenuity",
     "name": "Unmatched Ingenuity",
     "careerKey": "ENGINEER",
-    "source": "Fully Operational 35",
+    "sources": [
+      {
+        "book": "Fully Operational",
+        "page": 35
+      }
+    ],
     "page": 63,
     "nodes": [
       false,
@@ -1180,65 +1246,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an action, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If successful, he can add one item quality (except Breach or Concussive) to a weapon or item he is holding or operating. If applicable, the item quality has a rating of 1. The character may spend [TRIUMPH] to add one additional quality to the same item, and [ADVANTAGE] to increase an item's quality rating by 1. This alteration lasts for 2 rounds, or ten minutes of narrative time.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "When making the skill check to activate Unmatched Ingenuity, the character adds [BOOST] per Add Boost upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Duration",
-        "xp": 10,
-        "text": "The alteration from using Unmatched Ingenuity lasts for 1 additional round per Duration Upgrade."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "When making the skill check to activate Unmatched Ingenuity, the character adds [BOOST] per Add Boost upgrade."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Duration",
-        "xp": 10,
-        "text": "The alteration from using Unmatched Ingenuity lasts for 1 additional round per Duration Upgrade."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Quality",
-        "xp": 15,
-        "text": "The character may also apply the Breach item quality to the weapon or item."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Ingenuity costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "The difficulty of the skill check to activate Unmatched Ingenuity is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Quality",
-        "xp": 15,
-        "text": "The character may also apply the Concussive item quality to the weapon or item."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1262,13 +1269,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: Mechanics check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: a weapon or item you hold or operate gains one item quality (not Breach or Concussive), at rating 1 where it has one. [TRIUMPH] adds another quality to it; [ADVANTAGE] adds +1 to a quality's rating. Lasts 2 rounds, or 10 minutes outside combat.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] per copy of this upgrade to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Duration",
+        "xp": 10,
+        "text": "The change lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] per copy of this upgrade to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Duration",
+        "xp": 10,
+        "text": "The change lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Quality",
+        "xp": 15,
+        "text": "Breach is now allowed."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Quality",
+        "xp": 15,
+        "text": "Concussive is now allowed."
+      }
+    ]
   },
   {
     "key": "sig_sudden_discovery",
     "name": "Sudden Discovery",
     "careerKey": "EXPLORER",
-    "source": "Enter the Unknown 34",
+    "sources": [
+      {
+        "book": "Enter the Unknown",
+        "page": 34
+      }
+    ],
     "page": 70,
     "nodes": [
       true,
@@ -1277,65 +1348,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Outer Rim) or Knowledge (Core Worlds) check. If he succeeds, the character can pinpoint his exact location without a map or other guide, discover a lost or hidden item or location, or identify a safe and fast path through any terrain. The exact nature of what the character is trying to accomplish, as well as the end results, must be approved by the GM.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "Add [BOOST] to skill check to activate Sudden Discovery."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Sudden Discovery."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Sudden Discovery."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "Sudden Discovery can be activated with the Astrogation or Survival skills."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Add Boost",
-        "xp": 15,
-        "text": "Add [BOOST] to skill check to activate Sudden Discovery."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Sudden Discovery to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Sudden Discovery may be used twice per game session."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Sudden Discovery costs 1 Destiny Point instead of 2."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1359,13 +1371,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, spend 2 Destiny Points: Knowledge (Core Worlds) or Knowledge (Outer Rim) check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: pin down exactly where you are with no map, find a lost or hidden thing or place, or spot a fast, safe route through any terrain. The GM approves the goal and the outcome.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Can activate with Astrogation or Survival."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Add Boost",
+        "xp": 15,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_mobility",
     "name": "Unmatched Mobility",
     "careerKey": "EXPLORER",
-    "source": "Enter the Unknown 35",
+    "sources": [
+      {
+        "book": "Enter the Unknown",
+        "page": 35
+      }
+    ],
     "page": 71,
     "nodes": [
       true,
@@ -1374,65 +1450,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to increase the number of maneuvers he is allowed to perform in a turn to three for the next two rounds. This third maneuver may be gained through any of the means a second maneuver is normally gained.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Mobility lasts for one additional round."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Free Maneuver",
-        "xp": 10,
-        "text": "Gain one additional free maneuver while base ability is active. This does not increase per turn maneuvers."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Free Maneuver",
-        "xp": 10,
-        "text": "Gain one additional free maneuver while base ability is active. This does not increase per turn maneuvers."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Melee Defense",
-        "xp": 10,
-        "text": "Gain +1 melee defense while Unmatched Mobility is active."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Mobility lasts for one additional round."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Mobility lasts for one additional round."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Mobility costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Ranged Defense",
-        "xp": 15,
-        "text": "Gain +1 ranged defense while Unmatched Mobility is active."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1456,13 +1473,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: for the next 2 rounds you can take up to 3 maneuvers a turn. Gain the third the same ways you would gain a second.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Free Maneuver",
+        "xp": 10,
+        "text": "While active, gain 1 extra free maneuver (the per-turn limit does not rise)."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Free Maneuver",
+        "xp": 10,
+        "text": "While active, gain 1 extra free maneuver (the per-turn limit does not rise)."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Melee Defense",
+        "xp": 10,
+        "text": "+1 melee defense while active."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Ranged Defense",
+        "xp": 15,
+        "text": "+1 ranged defense while active."
+      }
+    ]
   },
   {
     "key": "sig_fated_duel",
     "name": "Fated Duel",
     "careerKey": "GUARD",
-    "source": "Keeping the Peace 35",
+    "sources": [
+      {
+        "book": "Keeping the Peace",
+        "page": 35
+      }
+    ],
     "page": 78,
     "nodes": [
       true,
@@ -1471,65 +1552,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Discipline check to challenge another character. If he succeeds, the two characters are locked in a duel for 3 rounds. For the duration of the duel, the two dueling characters can only make attacks targeting each other and no other characters can target the dueling characters with attacks (or otherwise intervene).",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Difficulty",
-        "xp": 10,
-        "text": "Reduce the difficulty of the skill check to activate Fated Duel to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Inspiration",
-        "xp": 10,
-        "text": "Add [BOOST] per Inspiration upgrade purchased to checks made by allies while Fated Duel is active."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Fated Duel lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Stand Firm",
-        "xp": 10,
-        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Stand Firm",
-        "xp": 15,
-        "text": "Increase wound threshold by +4 per Stand Firm upgrade purchased while Fated Duel is active."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Fated Duel lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Inspiration",
-        "xp": 15,
-        "text": "Add [BOOST] per Inspiration upgrade purchased to checks made by allies while Fated Duel is active."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Cosmic Balance",
-        "xp": 15,
-        "text": "Whenever the character suffers a Critical Injury while Fated Duel is active, flip one Dark Side Destiny Point to a Light Side Destiny Point."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -1553,13 +1575,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, in combat, spend 2 Destiny Points: Discipline check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) to call out one foe. Pass: you two duel for 3 rounds. You may attack only each other, and nobody else can attack or interfere with either of you.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Difficulty",
+        "xp": 10,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Inspiration",
+        "xp": 10,
+        "text": "During the duel, allies add [BOOST] per copy of this upgrade to their checks."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Duration",
+        "xp": 10,
+        "text": "The duel lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Stand Firm",
+        "xp": 10,
+        "text": "+4 wound threshold per copy of this upgrade during the duel."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Stand Firm",
+        "xp": 15,
+        "text": "+4 wound threshold per copy of this upgrade during the duel."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Duration",
+        "xp": 15,
+        "text": "The duel lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Inspiration",
+        "xp": 15,
+        "text": "During the duel, allies add [BOOST] per copy of this upgrade to their checks."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Cosmic Balance",
+        "xp": 15,
+        "text": "Each time you take a Critical Injury during the duel, flip one [DARK] Destiny Point to [LIGHT]."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_heroism",
     "name": "Unmatched Heroism",
     "careerKey": "GUARD",
-    "source": "Keeping the Peace 37",
+    "sources": [
+      {
+        "book": "Keeping the Peace",
+        "page": 37
+      }
+    ],
     "page": 79,
     "nodes": [
       true,
@@ -1568,65 +1654,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, as an out of turn incidental, the character may spend 2 Destiny Points. For the next 2 rounds, whenever an ally within short range is targeted by a successful combat check, the character may suffer 2 strain to move to engaged range of that ally and become the target of the combat check instead.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Heroism lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Endurance",
-        "xp": 10,
-        "text": "Reduce the strain cost to become the target of an attack with Unmatched Heroism by 1 per Endurance upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Unmatched Heroism costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Heroism lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Heroism may be used twice per game session."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Range",
-        "xp": 15,
-        "text": "Increase the range at which Unmatched Heroism can affect allies to medium range."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Heroism lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Endurance",
-        "xp": 15,
-        "text": "Reduce the strain cost to become the target of an attack with Unmatched Heroism by 1 per Endurance upgrade purchased."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1650,13 +1677,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, out of turn, spend 2 Destiny Points: for 2 rounds, when a combat check is about to hit an ally in short range, you can suffer 2 strain to move into engaged range with them and take the attack in their place.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Endurance",
+        "xp": 10,
+        "text": "Taking the attack costs 1 less strain per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Range",
+        "xp": 15,
+        "text": "Covers allies out to medium range."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Endurance",
+        "xp": 15,
+        "text": "Taking the attack costs 1 less strain per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_last_one_standing",
     "name": "Last One Standing",
     "careerKey": "HIREDGUN",
-    "source": "Dangerous Covenants 36",
+    "sources": [
+      {
+        "book": "Dangerous Covenants",
+        "page": 36
+      }
+    ],
     "page": 86,
     "nodes": [
       false,
@@ -1665,65 +1756,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, during a combat encounter, the character may spend 2 Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Resilience check. If he succeeds, he skips his next turn and eliminates all enemy minions in the encounter. (The minions are all eliminated immediately, so will not get to participate further in the combat, but for the sake of the narrative, the PC can spend the next round of combat incapacitating them). The narrative means by which he accomplishes this is up to the player, but must be approved by the GM.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Last One Standing."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "Add [BOOST] to skill check to activate Last One Standing."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Last One Standing."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "Add [BOOST] to skill check to activate Last One Standing."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Last One Standing to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "When triggering Last One Standing, also eliminate one rival per Increase Effect upgrade."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "When triggering Last One Standing, also eliminate one rival per Increase Effect upgrade."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Last One Standing costs 1 Destiny Point instead of 2."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -1747,13 +1779,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, in combat, spend 2 Destiny Points: Resilience check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: give up your next turn, and every enemy minion in the encounter is out at once (in the story you spend that round dealing with them). The player describes how; the GM approves.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Also takes out 1 rival per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Also takes out 1 rival per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_protection",
     "name": "Unmatched Protection",
     "careerKey": "HIREDGUN",
-    "source": "Dangerous Covenants 37",
+    "sources": [
+      {
+        "book": "Dangerous Covenants",
+        "page": 37
+      }
+    ],
     "page": 87,
     "nodes": [
       true,
@@ -1762,65 +1858,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to gain the following ability: once per round, after suffering a hit and determining damage, the character may halve the damage (rounded up) dealt before it is applied to his soak. This ability is active for the remainder of the current round and two additional rounds.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Protection lasts for one additional round."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Protection lasts for one additional round."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Soak",
-        "xp": 10,
-        "text": "Gain +1 soak while Unmatched Protection is active."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Protect Ally",
-        "xp": 10,
-        "text": "Once per session, while ability is active, may choose to be hit by an attack that would hit an engaged ally."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Protection lasts for one additional round."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Protection costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Additional Reduction",
-        "xp": 15,
-        "text": "May reduce the damage of 1 additional hit suffered each round."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Additional Reduction",
-        "xp": 15,
-        "text": "May reduce the damage of 1 additional hit suffered each round."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -1844,13 +1881,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: for this round and 2 more, once per round, after a hit's damage is worked out, halve it (round up) before soak.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Soak",
+        "xp": 10,
+        "text": "+1 soak while active."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Protect Ally",
+        "xp": 10,
+        "text": "Once per session while active, take a hit meant for an engaged ally."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Additional Reduction",
+        "xp": 15,
+        "text": "Halve 1 more hit each round."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Additional Reduction",
+        "xp": 15,
+        "text": "Halve 1 more hit each round."
+      }
+    ]
   },
   {
     "key": "sig_peerless_interception",
     "name": "Peerless Interception",
     "careerKey": "JEDI",
-    "source": "Collapse of the Republic 47",
+    "sources": [
+      {
+        "book": "Collapse of the Republic",
+        "page": 47
+      }
+    ],
     "page": 92,
     "nodes": [
       false,
@@ -1859,65 +1960,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "A defensive surge, usable once a session: an out-of-turn incidental that costs 2 Destiny Points. It lasts until the end of the character's second turn after it is switched on. While it lasts, every Parry or Reflect takes extra damage off the hit, equal to the character's current Force rating.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Peerless Interception costs 1 fewer Destiny Point to activate."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Duration",
-        "xp": 10,
-        "text": "Peerless Interception lasts one additional round."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Increase Duration",
-        "xp": 10,
-        "text": "Peerless Interception lasts one additional round."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Critical Counter",
-        "xp": 10,
-        "text": "While the ability is active, a hit the character lands on an attacker by spending [DESPAIR] with Improved Parry or Improved Reflect can also deal a Critical Injury, if the character wishes."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Strain",
-        "xp": 15,
-        "text": "The character only suffers strain the first time they use Parry or Reflect each round."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Activate Quality",
-        "xp": 15,
-        "text": "While the ability is active, a hit landed with Improved Parry or Improved Reflect can trigger one item quality: one of the attacker's weapon with Reflect, or of the character's own melee weapon with Parry. It works as though the least advantage needed had been spent on it."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Effortless Counter",
-        "xp": 15,
-        "text": "Once per round, the character may use Improved Parry or Improved Reflect to inflict a hit on their attacker without spending [THREAT] or [DESPAIR]."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Frequency",
-        "xp": 15,
-        "text": "The character may activate Peerless Interception one additional time per session."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -1941,13 +1983,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, out of turn, spend 2 Destiny Points: until the end of your second turn after this, each Parry or Reflect cuts extra damage equal to your current Force rating.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Activation costs 1 less Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Increase Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Critical Counter",
+        "xp": 10,
+        "text": "While active, a counter hit you land by spending [DESPAIR] with Improved Reflect or Improved Parry can also inflict a Critical Injury, if you want."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Strain",
+        "xp": 15,
+        "text": "Parry and Reflect cost strain only on your first use each round."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Activate Quality",
+        "xp": 15,
+        "text": "While active, a counter hit from Improved Reflect or Improved Parry can trigger one item quality as if its minimum [ADVANTAGE] cost were paid: from your own melee weapon with Parry, or from the weapon that shot you with Reflect."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Effortless Counter",
+        "xp": 15,
+        "text": "Once per round, Improved Reflect or Improved Parry can hit back with no [THREAT] or [DESPAIR] spent."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Frequency",
+        "xp": 15,
+        "text": "Usable one more time each session."
+      }
+    ]
   },
   {
     "key": "sig_prophecy",
     "name": "Prophecy",
     "careerKey": "MYSTIC",
-    "source": "Unlimited Power 35",
+    "sources": [
+      {
+        "book": "Unlimited Power",
+        "page": 35
+      }
+    ],
     "page": 99,
     "nodes": [
       true,
@@ -1956,65 +2062,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend 1 Destiny Point and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Vigilance check to utter a prophecy. If they succeed, they foretell a single event, the focus of which is centered around themself. At any time before the end of the game session, they may spend 1 Destiny Point, at which point the foretold event transpires. The GM should interpret the prophecy to fit the scene, possibly revealing truths the character did not foresee in the process.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from the check to activate Prophecy per Reduce Setback upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Flow of the Universe",
-        "xp": 10,
-        "text": "Add [BOOST] to the character's checks to bring the foretold event to fruition."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Shared Revelation",
-        "xp": 10,
-        "text": "The prophecy may pertain to any one other character who hears it."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from the check to activate Prophecy per Reduce Setback upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Recurrence",
-        "xp": 15,
-        "text": "One additional time before the end of the game session, the character may spend 1 Destiny Point to have the prophecy's foretold event recur, likely in a different form."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Prophecy to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Doom",
-        "xp": 15,
-        "text": "Add [SETBACK] to any character's checks to prevent the foretold event from occurring."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Prophecy costs 1 fewer Destiny Points to activate. It still requires a Destiny Point to trigger the occurrence of the prophesied event."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2038,13 +2085,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, spend 1 Destiny Point: Vigilance check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) to speak a prophecy. Pass: foretell one event centered on yourself. Any time before the session ends, spend 1 more Destiny Point and it comes to pass. The GM shapes it to the scene, and it may reveal truths you did not see coming.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] per copy of this upgrade from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Flow of the Universe",
+        "xp": 10,
+        "text": "Add [BOOST] to your checks to make the foretold event happen."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Shared Revelation",
+        "xp": 10,
+        "text": "The prophecy can center on another character who hears it."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] per copy of this upgrade from the activation check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Recurrence",
+        "xp": 15,
+        "text": "Once more before the session ends, pay 1 Destiny Point and the event happens again, likely in a new form."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Doom",
+        "xp": 15,
+        "text": "Anyone trying to stop the event adds [SETBACK] to those checks."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Activation costs 1 less Destiny Point. Making the event happen still costs 1."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_destiny",
     "name": "Unmatched Destiny",
     "careerKey": "MYSTIC",
-    "source": "Unlimited Power 37",
+    "sources": [
+      {
+        "book": "Unlimited Power",
+        "page": 37
+      }
+    ],
     "page": 100,
     "nodes": [
       false,
@@ -2053,65 +2164,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, after making a Force power check, the character may spend 2 Destiny Points to re-roll up to 2 Force dice. Conflict generated as part of this Force power check is doubled.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Re-roll up to 1 additional Force die per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "Unmatched Destiny costs 1 fewer Destiny Points to activate."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Re-roll up to 1 additional Force die per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Shared Destiny",
-        "xp": 10,
-        "text": "Unmatched Destiny can be used after another character at short range makes a Force power check."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Destiny can be used 1 additional time per session per Frequency upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Increase Number",
-        "xp": 15,
-        "text": "Re-roll up to 1 additional Force die per Increase Number upgrade."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Unleashed Power",
-        "xp": 15,
-        "text": "For each [LIGHT][LIGHT] result, add automatic [LIGHT] to the check. For each [DARK][DARK] result add automatic [DARK] to the check."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Destiny can be used 1 additional time per session per Frequency upgrade purchased."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2135,13 +2187,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, after a Force power check, spend 2 Destiny Points: reroll up to 2 [FORCE]. Any Conflict from that check is doubled.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Reroll 1 more [FORCE] per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Activation costs 1 less Destiny Point."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Reroll 1 more [FORCE] per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Shared Destiny",
+        "xp": 10,
+        "text": "Can also be used after another character within short range rolls a Force power check."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable 1 more time per session per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Increase Number",
+        "xp": 15,
+        "text": "Reroll 1 more [FORCE] per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Unleashed Power",
+        "xp": 15,
+        "text": "Each double-[LIGHT] face adds one more [LIGHT]; each double-[DARK] face adds one more [DARK]."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable 1 more time per session per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_unexpected_demise",
     "name": "Unexpected Demise",
     "careerKey": "SEEKER",
-    "source": "Unlimited Power 35",
+    "sources": [
+      {
+        "book": "Unlimited Power",
+        "page": 35
+      }
+    ],
     "page": 107,
     "nodes": [
       true,
@@ -2150,65 +2266,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an action, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Perception check. If successful, for the next 2 rounds the character may spend 1 maneuver to add 1 automatic [TRIUMPH] to his next combat check made in that turn. In addition, for the next 2 rounds when the character inflicts a Critical Injury on a rival NPC, the target is immediately incapacitated in the same way as a minion NPC (See page 400 of the Force and Destiny Core Rulebook).",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "When making a combat check while Unexpected Demise is active, the character removes [SETBACK] per Reduce Setback upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unexpected Demise lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "When making a combat check while Unexpected Demise is active, the character removes [SETBACK] per Reduce Setback upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Reduce Difficulty",
-        "xp": 10,
-        "text": "The skill check difficulty to activate Unexpected Demise is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unexpected Demise lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "To activate Unexpected Demise, the character only needs to spend 1 Destiny Point instead of the normal 2 Destiny Points."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unexpected Demise lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "To activate Unexpected Demise, the character can use Discipline."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -2232,13 +2289,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: Perception check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: for the next 2 rounds, spend a maneuver to add [TRIUMPH] to your next attack that turn, and any rival NPC you give a Critical Injury drops at once, like a minion.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "While active, remove [SETBACK] per copy of this upgrade from your combat checks."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "While active, remove [SETBACK] per copy of this upgrade from your combat checks."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Reduce Difficulty",
+        "xp": 10,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Can activate with Discipline."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_pursuit",
     "name": "Unmatched Pursuit",
     "careerKey": "SEEKER",
-    "source": "Unlimited Power 37",
+    "sources": [
+      {
+        "book": "Unlimited Power",
+        "page": 37
+      }
+    ],
     "page": 108,
     "nodes": [
       false,
@@ -2247,65 +2368,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, as an out of turn incidental, the character may spend 2 Destiny Points and designate one enemy character or vehicle within medium range (either personal or planetary scale) as the quarry. For the next 3 rounds, if the designated target would successfully elude pursuit, the character may voluntarily suffer 2 strain to keep pace, preventing the target from escaping.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Pursuit lasts for 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Range",
-        "xp": 10,
-        "text": "Increase the maximum range at which target can be selected to long range."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Endurance",
-        "xp": 10,
-        "text": "Reduce the strain cost to keep pace with the target by 1 (to a minimum of 0) per Endurance upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 10,
-        "text": "To activate Unmatched Pursuit, the character only needs to spend 1 Destiny Point instead of the normal 2 Destiny Points."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Maneuver",
-        "xp": 15,
-        "text": "Should the target of Unmatched Pursuit spend a maneuver to increase the distance from the character, the character may immediately perform a Move maneuver as an out of turn incidental to close the distance between them."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Endurance",
-        "xp": 15,
-        "text": "Reduce the strain cost to keep pace with the target by 1 (to a minimum of 0) per Endurance upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Pursuit can be used twice per game session instead of once."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Pursuit lasts for 1 additional round per Duration upgrade purchased."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -2329,13 +2391,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, out of turn, spend 2 Destiny Points: mark one enemy character or vehicle in medium range, at personal or planetary scale, as your quarry. For 3 rounds, whenever it would get away, you can suffer 2 strain to keep up and stop it escaping.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Range",
+        "xp": 10,
+        "text": "You can mark a quarry out to long range."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Endurance",
+        "xp": 10,
+        "text": "Keeping up costs 1 less strain per copy of this upgrade (minimum 0)."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 10,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Maneuver",
+        "xp": 15,
+        "text": "If the quarry spends a maneuver pulling away, take a Move maneuver right away, out of turn, to close the gap."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Endurance",
+        "xp": 15,
+        "text": "Keeping up costs 1 less strain per copy of this upgrade (minimum 0)."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_my_city",
     "name": "My City",
     "careerKey": "SENTINEL",
-    "source": "Endless Vigil 34",
+    "sources": [
+      {
+        "book": "Endless Vigil",
+        "page": 34
+      }
+    ],
     "page": 115,
     "nodes": [
       false,
@@ -2344,65 +2470,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session when in an urban setting, the character may spend 2 Destiny Points and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Core Worlds) or Knowledge (Outer Rim) check. If successful, for the remainder of the game session, the character may suffer 2 strain to recall or learn the location of any individual, group, or establishment within that city, and any relevant information.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Boost Skill",
-        "xp": 10,
-        "text": "When making a skill check while My City is active, the character adds [BOOST] to Streetwise and Survival checks."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Reduce Difficulty",
-        "xp": 10,
-        "text": "The skill check difficulty to activate My City is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Cover Upgrade",
-        "xp": 10,
-        "text": "While My City is active and the character is in the chosen city, whenever the character is in cover, he increases his ranged defense by 1."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Boost Skill",
-        "xp": 10,
-        "text": "When making a skill check while My City is active, the character adds [BOOST] to Skulduggery and Stealth checks."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "When activating My City, the character may make a Streetwise check instead of a Knowledge (Core Worlds / Outer Rim) check."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "To activate My City, the character only needs to spend 1 Destiny Point, instead of the normal 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Downgrade",
-        "xp": 15,
-        "text": "While My City is active and the character is in the chosen city, he may suffer 2 strain to downgrade the difficulty of any Stealth check once."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "When activating My City, the character may make a Knowledge (Underworld) check instead of a Knowledge (Core Worlds / Outer Rim) check."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2426,13 +2493,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, in a city, spend 2 Destiny Points: roll Knowledge (Outer Rim) or Knowledge (Core Worlds), Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: for the rest of the session, pay 2 strain any time to know or dig up where a person, group or business in that city can be found, plus anything useful about it.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Boost Skill",
+        "xp": 10,
+        "text": "While active, Survival and Streetwise checks add [BOOST]."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Reduce Difficulty",
+        "xp": 10,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Cover Upgrade",
+        "xp": 10,
+        "text": "While active in that city, +1 ranged defense whenever you are in cover."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Boost Skill",
+        "xp": 10,
+        "text": "While active, Stealth and Skulduggery checks add [BOOST]."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Roll Streetwise in place of the Knowledge check."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Downgrade",
+        "xp": 15,
+        "text": "While active in that city, suffer 2 strain to downgrade any Stealth check once."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Roll Knowledge (Underworld) in place of the other Knowledge checks."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_vigilance",
     "name": "Unmatched Vigilance",
     "careerKey": "SENTINEL",
-    "source": "Endless Vigil 35",
+    "sources": [
+      {
+        "book": "Endless Vigil",
+        "page": 35
+      }
+    ],
     "page": 116,
     "nodes": [
       true,
@@ -2441,65 +2572,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, at the beginning of a structured encounter, the character may spend 2 Destiny Points. If he does so, he determines the Initiative order of the first round of the encounter. Characters still make checks to determine Initiative, but these results will only apply after Unmatched Vigilance effects end.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Always Alert",
-        "xp": 10,
-        "text": "After activating Unmatched Vigilance, the character may choose to use either Cool or Vigilance for his initiative check."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Group Vigilance",
-        "xp": 10,
-        "text": "All PCs add [BOOST] to their combat checks targeting any NPC who has already taken a turn during the current round."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Group Preparation",
-        "xp": 10,
-        "text": "All NPCs add [SETBACK] to their combat checks targeting any PC who has not yet taken a turn in the current round."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Duration",
-        "xp": 10,
-        "text": "The initiative order the base ability establishes lasts 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Duration",
-        "xp": 15,
-        "text": "The initiative order the base ability establishes lasts 1 additional round per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Combat Preparation",
-        "xp": 15,
-        "text": "When the character activates Unmatched Vigilance, he may choose to introduce a \"fact\" or additional context directly into the narrative as if he had spent a Destiny Point."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Combat Readiness",
-        "xp": 15,
-        "text": "After activating Unmatched Vigilance, the character may immediately perform 1 free maneuver."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "To activate the Unmatched Vigilance base ability, the character only needs to spend 1 Destiny Point instead of the normal 2."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -2523,13 +2595,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, as a structured encounter begins, spend 2 Destiny Points: you set the Initiative order for round one. Everyone still rolls Initiative, and that order takes over once this ends.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Always Alert",
+        "xp": 10,
+        "text": "You pick Cool or Vigilance for your own Initiative check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Group Vigilance",
+        "xp": 10,
+        "text": "Every PC adds [BOOST] to attacks on NPCs who have already had their turn this round."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Group Preparation",
+        "xp": 10,
+        "text": "Every NPC adds [SETBACK] to attacks on PCs who have not had their turn yet this round."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Your order holds 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Your order holds 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Combat Preparation",
+        "xp": 15,
+        "text": "On activation, add a fact or detail to the story as if you spent a Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Combat Readiness",
+        "xp": 15,
+        "text": "On activation, take 1 free maneuver right away."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      }
+    ]
   },
   {
     "key": "sig_narrow_escape",
     "name": "Narrow Escape",
     "careerKey": "SMUG",
-    "source": "Fly Casual 37",
+    "sources": [
+      {
+        "book": "Fly Casual",
+        "page": 37
+      }
+    ],
     "page": 123,
     "nodes": [
       false,
@@ -2538,65 +2674,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend two Destiny Points to make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Streetwise check. If successful, the character is immediately able to flee from the current personal-scale combat encounter unscathed. The challenge is not overcome or defeated, but the character is able to evade the hazard or threat for the time being. The exact nature of what the character is trying to accomplish, as well as the end results, must be approved by the GM (see Narrative Abilities on page FC38), but should be suitably creative or daring.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from the skill check to activate Narrow Escape."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "Affect an additional number of allied characters equal to Cunning per Increase Effect upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "Add [BOOST] to the skill check to activate Narrow Escape."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Scale",
-        "xp": 10,
-        "text": "Narrow Escape can be activated in a vehicle with the Piloting (Planetary) or Piloting (Space) skill."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Narrow Escape to Average ([DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "Affect an additional number of allied characters equal to Cunning per Increase Effect upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Change Skill",
-        "xp": 15,
-        "text": "Narrow Escape can be activated during social encounters with the Deception skill."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Narrow Escape costs 1 Destiny Point instead of 2."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -2620,13 +2697,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, spend 2 Destiny Points: Streetwise check, Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: you slip out of the current personal-scale fight unharmed. The threat is dodged for now, not beaten. The GM approves how, and it should be bold or clever.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Brings along allies up to your Cunning per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Scale",
+        "xp": 10,
+        "text": "Usable in a vehicle with Piloting (Planetary) or Piloting (Space)."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Brings along allies up to your Cunning per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Change Skill",
+        "xp": 15,
+        "text": "Usable in social encounters with Deception."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_fortune",
     "name": "Unmatched Fortune",
     "careerKey": "SMUG",
-    "source": "Fly Casual 39",
+    "sources": [
+      {
+        "book": "Fly Casual",
+        "page": 39
+      }
+    ],
     "page": 124,
     "nodes": [
       true,
@@ -2635,65 +2776,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to change the face of one positive die in the character's dice pool to another face adjacent to it. An \"adjacent\" face is any die face sharing an edge (not a point) with the rolled face. Unmatched Fortune cannot be used on a [FORCE].",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Frequency",
-        "xp": 10,
-        "text": "Unmatched Fortune can be used one additional time each game session per Frequency upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Unmatched Fortune affects one additional die per Increase Number upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Shared Luck",
-        "xp": 10,
-        "text": "Unmatched Fortune can also be used on the dice pool of a willing ally within short range."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Unmatched Fortune affects one additional die per Increase Number upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Fortune costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "Unmatched Fortune can also be used on negative dice."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Increase Range",
-        "xp": 15,
-        "text": "Increases the maximum range at which Unmatched Fortune can affect willing allies by 1 per Increase Range upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Fortune can be used one additional time each game session per Frequency upgrade purchased."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2717,13 +2799,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: turn one positive die in your pool to a face that shares an edge (not just a corner) with the one rolled. Not [FORCE].",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Frequency",
+        "xp": 10,
+        "text": "Usable 1 more time per session per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Affects 1 more die per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Shared Luck",
+        "xp": 10,
+        "text": "Can also work on a willing ally's pool in short range."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Affects 1 more die per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Works on negative dice too."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Increase Range",
+        "xp": 15,
+        "text": "Reach for willing allies grows by 1 range band per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable 1 more time per session per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_the_bigger_they_are",
     "name": "The Bigger They Are...",
     "careerKey": "SOLDIER",
-    "source": "Forged in Battle 38",
+    "sources": [
+      {
+        "book": "Forged in Battle",
+        "page": 38
+      }
+    ],
     "page": 131,
     "nodes": [
       true,
@@ -2732,65 +2878,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an action, the character may spend 2 Destiny Points, nominate one vehicle, starship or living creature of silhouette 2 or smaller that he can see and make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Knowledge (Warfare) check. If he succeeds, for the next 3 rounds, he and each other friendly character within medium range of him ignore the target's armor (or soak) when inflicting damage on the target with non-vehicle/starship weapons.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Silhouette",
-        "xp": 10,
-        "text": "Increase the silhouette of targets that can be affected by The Bigger They Are... by 1."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May use Survival instead of Knowledge (Warfare) to activate The Bigger They Are..."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Duration",
-        "xp": 10,
-        "text": "The Bigger They Are... lasts for 2 additional rounds."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "May use Athletics instead of Knowledge (Warfare) to activate The Bigger They Are..."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Ongoing Salvo",
-        "xp": 15,
-        "text": "If the target is destroyed (or dies) while The Bigger They Are... is active, the character may spend 1 Destiny Point to select a new target for The Bigger They Are..."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "The Bigger They Are... costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "The difficulty of the skill check to activate The Bigger They Are... is Average ([DIFFICULTY][DIFFICULTY]) instead of Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Silhouette",
-        "xp": 15,
-        "text": "Increase the silhouette of targets that can be affected by The Bigger They Are... by 1."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2814,13 +2901,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points, name a vehicle, starship or creature you can see, silhouette 2 or smaller, then roll Knowledge (Warfare), Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: for 3 rounds, you and every friendly character in medium range of you ignore its soak or armor when hitting it with personal weapons.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Silhouette",
+        "xp": 10,
+        "text": "Targets can be 1 silhouette larger."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Survival in place of Knowledge (Warfare)."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 2 rounds longer."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Athletics in place of Knowledge (Warfare)."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Ongoing Salvo",
+        "xp": 15,
+        "text": "Should the target die or be destroyed while active, spend 1 Destiny Point to pick a new target."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Average ([DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Silhouette",
+        "xp": 15,
+        "text": "Targets can be 1 silhouette larger."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_courage",
     "name": "Unmatched Courage",
     "careerKey": "SOLDIER",
-    "source": "Forged in Battle 39",
+    "sources": [
+      {
+        "book": "Forged in Battle",
+        "page": 39
+      }
+    ],
     "page": 132,
     "nodes": [
       false,
@@ -2829,65 +2980,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, as an out of turn incidental, the character may spend 2 Destiny Points to ignore the effects of all Critical Injuries for 2 rounds. When this effect ends, he suffers the effects of these Critical Injuries as normal.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "While Unmatched Courage is active, whenever the character would suffer strain, he may suffer that many wounds instead."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Courage lasts for 2 additional rounds per Duration upgrade."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Survivor",
-        "xp": 10,
-        "text": "While Unmatched Courage is active, add [BOOST] to checks to remove Critical Injuries."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Unmatched Courage lasts for 2 additional rounds per Duration upgrade."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "See It Through",
-        "xp": 15,
-        "text": "While Unmatched Courage is active, the character does not become incapacitated when his wounds exceed his wound threshold."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Finish the Job",
-        "xp": 15,
-        "text": "While Unmatched Courage is active, the character adds +2 damage for each Critical Injury he is suffering to the first hit of each successful combat check he makes."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Survivor",
-        "xp": 15,
-        "text": "While Unmatched Courage is active, add [BOOST] to checks to remove Critical Injuries."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Too Tough to Die",
-        "xp": 15,
-        "text": "When Unmatched Courage ends, make a Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Resilience check to remove one Critical Injury."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -2911,13 +3003,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, out of turn, spend 2 Destiny Points: for 2 rounds, ignore all your Critical Injuries. When it ends, they apply as normal.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "While active, you can take wounds in place of any strain you would suffer."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 2 rounds longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Survivor",
+        "xp": 10,
+        "text": "While active, checks to remove Critical Injuries add [BOOST]."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 2 rounds longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "See It Through",
+        "xp": 15,
+        "text": "While active, going over your wound threshold does not knock you out."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Finish the Job",
+        "xp": 15,
+        "text": "While active, the first hit of each passed attack deals +2 damage per Critical Injury you have."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Survivor",
+        "xp": 15,
+        "text": "While active, checks to remove Critical Injuries add [BOOST]."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Too Tough to Die",
+        "xp": 15,
+        "text": "When it ends, roll Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY]) Resilience to remove one Critical Injury."
+      }
+    ]
   },
   {
     "key": "sig_counterespionage",
     "name": "Counterespionage",
     "careerKey": "SPY",
-    "source": "Cyphers and Masks 34",
+    "sources": [
+      {
+        "book": "Cyphers and Masks",
+        "page": 34
+      }
+    ],
     "page": 139,
     "nodes": [
       false,
@@ -2926,65 +3082,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, the character may spend 2 Destiny Points to make an opposed Knowledge (Warfare) vs. Deception check against an identified enemy agent or espionage leader. If successful, the character utterly foils one previously identified ploy or tactic associated with that enemy's act of espionage. The exact nature of how the character accomplishes this must be approved by the GM, but should be suitably cunning and clever. Note that the enemy character does not need to be physically present or near the character for this ability to be used, and that the GM has final say on which NPCs are valid targets.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Add Boost",
-        "xp": 10,
-        "text": "When making the skill check to activate Counterespionage, the character adds [BOOST] per Add Boost upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "The skill check the character makes as part of using Counterespionage can be made using Charm instead of Knowledge (Warfare)."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from the character's skill check as part of using Counterespionage."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "The skill check the character makes as part of using Counterespionage can be made using Negotiation instead of Knowledge (Warfare)."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Counterespionage costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Reduce Setback",
-        "xp": 15,
-        "text": "Remove [SETBACK] from the character's skill check as part of using Counterespionage."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Add Boost",
-        "xp": 15,
-        "text": "When making the skill check to activate Counterespionage, the character adds [BOOST] per Add Boost upgrade."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Turn Agent",
-        "xp": 15,
-        "text": "Spend [TRIUMPH] on a successful check to activate Counterespionage to turn one identified enemy agent into a double agent secretly working for the character."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -3008,13 +3105,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session, spend 2 Destiny Points: Knowledge (Warfare) check opposed by the Deception of a known enemy agent or spymaster. They need not be anywhere near you, and the GM decides who qualifies. Pass: you wreck one of their known schemes or tactics. The GM approves how, and it should be clever.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Add Boost",
+        "xp": 10,
+        "text": "Add [BOOST] per copy of this upgrade to the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Charm in place of Knowledge (Warfare)."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Roll Negotiation in place of Knowledge (Warfare)."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Reduce Setback",
+        "xp": 15,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Add Boost",
+        "xp": 15,
+        "text": "Add [BOOST] per copy of this upgrade to the activation check."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Turn Agent",
+        "xp": 15,
+        "text": "On a pass, spend [TRIUMPH] to turn one known enemy agent into your secret double agent."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_tradecraft",
     "name": "Unmatched Tradecraft",
     "careerKey": "SPY",
-    "source": "Cyphers and Masks 35",
+    "sources": [
+      {
+        "book": "Cyphers and Masks",
+        "page": 35
+      }
+    ],
     "page": 140,
     "nodes": [
       true,
@@ -3023,65 +3184,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an incidental, after the player rolls the dice for a Deception check, but before resolving the results, he may spend 2 Destiny Points to remove one of the rolled [DIFFICULTY] from the pool. The results from that [DIFFICULTY] are ignored, and the check is then resolved as normal.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 10,
-        "text": "Unmatched Tradecraft may also be used on [SETBACK]."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "The number of dice removed through Unmatched Tradecraft increases by one per Increase Number upgrade."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "Unmatched Tradecraft may also be used with the Stealth skill instead of Deception."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "Unmatched Tradecraft may also be used with the Skulduggery skill instead of Deception."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "Unmatched Tradecraft may also be used on [CHALLENGE]."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Tradecraft costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "Unmatched Tradecraft can be used twice per game session."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Increase Number",
-        "xp": 15,
-        "text": "The number of dice removed through Unmatched Tradecraft increases by one per Increase Number upgrade."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -3105,13 +3207,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): once your Deception dice are rolled, and before you read them, spend 2 Destiny Points to pull one rolled [DIFFICULTY] out of the pool and ignore its result.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 10,
+        "text": "Can pull a [SETBACK] too."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Pull 1 more die per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Works on Stealth checks too."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Works on Skulduggery checks too."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Can pull a [CHALLENGE] too."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Increase Number",
+        "xp": 15,
+        "text": "Pull 1 more die per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_inventive_creation",
     "name": "Inventive Creation",
     "careerKey": "TECHNICIAN",
-    "source": "Special Modifications 39",
+    "sources": [
+      {
+        "book": "Special Modifications",
+        "page": 39
+      }
+    ],
     "page": 147,
     "nodes": [
       false,
@@ -3120,65 +3286,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, as an action, the character may spend 2 Destiny Points and make a Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]) Mechanics check. If he succeeds, the character immediately uses available parts to build a device that functions as an item of his choice with a rarity of 5 or lower. The item functions until the end of the encounter, at which point it falls apart, shorts out, or otherwise ceases to function permanently. The exact nature of the device the character is trying to construct, as well as the end results, must be approved by the GM (see Narrative Abilities on SM38).",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Inventive Creation."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Rarity",
-        "xp": 10,
-        "text": "Increase the rarity of the device the character can build by 1."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "Remove [SETBACK] from skill check to activate Inventive Creation."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Increase Rarity",
-        "xp": 10,
-        "text": "Increase the rarity of the device the character can build by 1."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Reduce Difficulty",
-        "xp": 15,
-        "text": "Reduce the difficulty of the skill check to activate Inventive Creation to Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Increase Rarity",
-        "xp": 15,
-        "text": "Increase the rarity of the device the character can build by 1."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Inventive Creation costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Change Scale",
-        "xp": 15,
-        "text": "May create a vehicle of silhouette 2 or smaller using Inventive Creation."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -3202,13 +3309,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session (action): spend 2 Destiny Points: Mechanics check, Daunting ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]). Pass: build, from parts at hand, a device that works as any item you choose of rarity 5 or less. It lasts until the encounter ends, then breaks down for good. The GM approves the device and the outcome.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Rarity",
+        "xp": 10,
+        "text": "Rarity limit +1."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "Remove [SETBACK] from the activation check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Increase Rarity",
+        "xp": 10,
+        "text": "Rarity limit +1."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Reduce Difficulty",
+        "xp": 15,
+        "text": "The check becomes Hard ([DIFFICULTY][DIFFICULTY][DIFFICULTY])."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Increase Rarity",
+        "xp": 15,
+        "text": "Rarity limit +1."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Change Scale",
+        "xp": 15,
+        "text": "Can build a vehicle no bigger than silhouette 2."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_calibration",
     "name": "Unmatched Calibration",
     "careerKey": "TECHNICIAN",
-    "source": "Special Modifications 40",
+    "sources": [
+      {
+        "book": "Special Modifications",
+        "page": 40
+      }
+    ],
     "page": 148,
     "nodes": [
       true,
@@ -3217,65 +3388,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session as an incidental, the character may spend 2 Destiny Points to re-roll up to two dice in the character's dice pool. Unmatched Calibration cannot be used on a [FORCE].",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Setback",
-        "xp": 10,
-        "text": "May remove [SETBACK] instead of re-rolling it."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Unmatched Calibration affects one additional die per Increase Number upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Frequency",
-        "xp": 10,
-        "text": "Unmatched Calibration can be used one additional time each game session per Frequency upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Increase Number",
-        "xp": 10,
-        "text": "Unmatched Calibration affects one additional die per Increase Number upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Calibration costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Minimize Risk",
-        "xp": 15,
-        "text": "Downgrade one [CHALLENGE] to be re-rolled with Unmatched Calibration to [DIFFICULTY]."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Optimization",
-        "xp": 15,
-        "text": "Upgrade one [ABILITY] to be re-rolled with Unmatched Calibration to [PROFICIENCY]."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Shared Acumen",
-        "xp": 15,
-        "text": "Unmatched Calibration can also be used on the dice pool of a willing ally within short range."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -3299,13 +3411,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: reroll up to 2 dice in your pool. Not [FORCE].",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Setback",
+        "xp": 10,
+        "text": "You can remove a [SETBACK] in place of rerolling it."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Affects 1 more die per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Frequency",
+        "xp": 10,
+        "text": "Usable 1 more time per session per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Increase Number",
+        "xp": 10,
+        "text": "Affects 1 more die per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Minimize Risk",
+        "xp": 15,
+        "text": "Before rerolling, downgrade one [CHALLENGE] you picked to [DIFFICULTY]."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Optimization",
+        "xp": 15,
+        "text": "Before rerolling, upgrade one [ABILITY] you picked to [PROFICIENCY]."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Shared Acumen",
+        "xp": 15,
+        "text": "Can also work on a willing ally's pool in short range."
+      }
+    ]
   },
   {
     "key": "sig_this_one_is_mine",
     "name": "This One is Mine",
     "careerKey": "THEACE",
-    "source": "Stay on Target 36",
+    "sources": [
+      {
+        "book": "Stay on Target",
+        "page": 36
+      }
+    ],
     "page": 7,
     "nodes": [
       true,
@@ -3314,65 +3490,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, when piloting a starship or vehicle, the character may spend 2 Destiny Points to challenge another starship or vehicle in the battle with equal silhouette. For 2 rounds, the two ships are locked in a duel. For the duration of the duel, the two dueling ships can only make attacks targeting each other, and no other starships or characters can target the dueling ships with attacks.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Change Silhouette",
-        "xp": 10,
-        "text": "This One is Mine can target ships or vehicles with a silhouette 1 higher or lower per Change Silhouette upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Duration",
-        "xp": 10,
-        "text": "This One is Mine lasts for 1 additional round per Duration upgrade."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Duration",
-        "xp": 10,
-        "text": "This One is Mine lasts for 1 additional round per Duration upgrade."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Evasion",
-        "xp": 10,
-        "text": "Upgrade the difficulty of all incoming attacks once per Evasion upgrade while This One is Mine is active."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Change Silhouette",
-        "xp": 15,
-        "text": "This One is Mine can target ships or vehicles with a silhouette 1 higher or lower per Change Silhouette upgrade."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Frequency",
-        "xp": 15,
-        "text": "This One is Mine may be used twice per game session."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "This One is Mine costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Evasion",
-        "xp": 15,
-        "text": "Upgrade the difficulty of all incoming attacks once per Evasion upgrade while This One is Mine is active."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -3396,13 +3513,77 @@ window.SW.signatureAbilities = [
         true,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, piloting a vehicle or starship, spend 2 Destiny Points: call out one enemy craft of the same silhouette. For 2 rounds you duel. You may attack only each other, and nobody else can attack either craft.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Change Silhouette",
+        "xp": 10,
+        "text": "The target can be 1 silhouette larger or smaller per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 round longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Evasion",
+        "xp": 10,
+        "text": "While active, attacks on you are upgraded once per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Change Silhouette",
+        "xp": 15,
+        "text": "The target can be 1 silhouette larger or smaller per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Frequency",
+        "xp": 15,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Evasion",
+        "xp": 15,
+        "text": "While active, attacks on you are upgraded once per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_survivability",
     "name": "Unmatched Survivability",
     "careerKey": "THEACE",
-    "source": "Stay on Target 37",
+    "sources": [
+      {
+        "book": "Stay on Target",
+        "page": 37
+      }
+    ],
     "page": 8,
     "nodes": [
       true,
@@ -3411,65 +3592,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per game session, when piloting a starship or vehicle with a silhouette of 3 or less that is crippled (has hull trauma in excess of its hull trauma threshold), the character may spend 2 Destiny Points as an incidental. The starship or vehicle operates as if it is not crippled for the next 3 rounds, acting as if its hull trauma is equal to its hull trauma threshold.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Change Silhouette",
-        "xp": 10,
-        "text": "Unmatched Survivability affects ships or vehicles with 1 greater silhouette per Change Silhouette upgrade."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Frequency",
-        "xp": 10,
-        "text": "Unmatched Survivability may be used twice per game session."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Durability",
-        "xp": 10,
-        "text": "Reduce Critical Hits suffered by the ship or vehicle by 10 per Durability upgrade while Unmatched Survivability is active."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Durability",
-        "xp": 10,
-        "text": "Reduce Critical Hits suffered by the ship or vehicle by 10 per Durability upgrade while Unmatched Survivability is active."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Change Silhouette",
-        "xp": 15,
-        "text": "Unmatched Survivability affects ships or vehicles with 1 greater silhouette per Change Silhouette upgrade."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Survivability costs 1 Destiny Point instead of 2."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Unmatched Survivability lasts until the end of the encounter."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Reinforcement",
-        "xp": 15,
-        "text": "The Critical Rating of all weapons targeting the ship or vehicle counts as 1 higher while Unmatched Survivability is active."
-      }
-    ],
     "links": {
       "baseDown": [
         true,
@@ -3493,13 +3615,77 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, piloting a crippled vehicle or starship (hull trauma past its threshold) of silhouette 3 or less, as an incidental, spend 2 Destiny Points: for 3 rounds it runs as if not crippled, treating its hull trauma as equal to its threshold.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Change Silhouette",
+        "xp": 10,
+        "text": "Works on craft 1 silhouette larger per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Frequency",
+        "xp": 10,
+        "text": "Usable twice per session."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Durability",
+        "xp": 10,
+        "text": "While active, lower Critical Hit rolls against the craft by 10 per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Durability",
+        "xp": 10,
+        "text": "While active, lower Critical Hit rolls against the craft by 10 per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Change Silhouette",
+        "xp": 15,
+        "text": "Works on craft 1 silhouette larger per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Cost drops to 1 Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts until the encounter ends."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Reinforcement",
+        "xp": 15,
+        "text": "While active, weapons attacking the craft count their Crit rating as 1 higher."
+      }
+    ]
   },
   {
     "key": "sig_deadly",
     "name": "Deadly Reputation",
     "careerKey": "WAR",
-    "source": "BY REPUTATION Knights of Fate 34",
+    "sources": [
+      {
+        "book": "Knights of Fate",
+        "page": 34
+      }
+    ],
     "page": 155,
     "nodes": [
       false,
@@ -3508,65 +3694,6 @@ window.SW.signatureAbilities = [
       false
     ],
     "baseXp": 30,
-    "baseText": "Once per session as an incidental, the character may spend 2 Destiny Points to activate Deadly Reputation. Until the end of the character's next turn, increase the difficulty of all skill checks targeting the character by one.",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Deadly Reputation lasts for one additional turn per Duration upgrade purchased."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Deadly by Association",
-        "xp": 10,
-        "text": "Deadly Reputation also affects checks targeting the character's allies."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Add Setback",
-        "xp": 10,
-        "text": "Add [SETBACK] per Add Setback upgrade purchased to checks affected by Deadly Reputation."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Duration",
-        "xp": 10,
-        "text": "Deadly Reputation lasts for one additional turn per Duration upgrade purchased."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Increase Effect",
-        "xp": 15,
-        "text": "Upgrade the difficulty of checks affected by Deadly Reputation once."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Add Setback",
-        "xp": 15,
-        "text": "Add [SETBACK] per Add Setback upgrade purchased to checks affected by Deadly Reputation."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Deadly Reputation costs 1 fewer Destiny Point to activate."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Duration",
-        "xp": 15,
-        "text": "Deadly Reputation lasts for one additional turn per Duration upgrade purchased."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -3590,13 +3717,77 @@ window.SW.signatureAbilities = [
         true,
         false
       ]
-    }
+    },
+    "baseText": "Once per session (incidental): spend 2 Destiny Points: until your next turn ends, every check that targets you gets one more [DIFFICULTY].",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 turn longer per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Deadly by Association",
+        "xp": 10,
+        "text": "Also covers checks that target your allies."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Add Setback",
+        "xp": 10,
+        "text": "Affected checks add [SETBACK] per copy of this upgrade."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Duration",
+        "xp": 10,
+        "text": "Lasts 1 turn longer per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Increase Effect",
+        "xp": 15,
+        "text": "Affected checks are also upgraded once."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Add Setback",
+        "xp": 15,
+        "text": "Affected checks add [SETBACK] per copy of this upgrade."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Activation costs 1 less Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Duration",
+        "xp": 15,
+        "text": "Lasts 1 turn longer per copy of this upgrade."
+      }
+    ]
   },
   {
     "key": "sig_unmatched_ferocity",
     "name": "Unmatched Ferocity",
     "careerKey": "WAR",
-    "source": "Knights of Fate 35",
+    "sources": [
+      {
+        "book": "Knights of Fate",
+        "page": 35
+      }
+    ],
     "page": 156,
     "nodes": [
       false,
@@ -3605,65 +3796,6 @@ window.SW.signatureAbilities = [
       true
     ],
     "baseXp": 30,
-    "baseText": "Once per session after resolving a successful Melee combat check against a target engaged with the character, the character may spend 2 Destiny Points. The character then suffers 4 strain and 1 Conflict to immediately make a Melee attack as an incidental against the same target, increasing the difficulty of the check by one, to a maximum difficulty of Formidable ([DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY][DIFFICULTY]). If successful, the character may repeat the process (suffering further strain and Conflict).",
-    "upgrades": [
-      {
-        "row": 0,
-        "col": 0,
-        "name": "Reduce Strain",
-        "xp": 10,
-        "text": "Reduce the strain suffered to make additional attacks by 1."
-      },
-      {
-        "row": 0,
-        "col": 1,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "The character may activate Unmatched Ferocity after a successful Brawl check."
-      },
-      {
-        "row": 0,
-        "col": 2,
-        "name": "Change Skill",
-        "xp": 10,
-        "text": "The character may activate Unmatched Ferocity after a successful Lightsaber check."
-      },
-      {
-        "row": 0,
-        "col": 3,
-        "name": "Reduce Strain",
-        "xp": 10,
-        "text": "Reduce the strain suffered to make additional attacks by 1."
-      },
-      {
-        "row": 1,
-        "col": 0,
-        "name": "Destiny",
-        "xp": 15,
-        "text": "Unmatched Ferocity costs 1 fewer Destiny Point to activate."
-      },
-      {
-        "row": 1,
-        "col": 1,
-        "name": "Change Target",
-        "xp": 15,
-        "text": "The character may choose a different target for each attack made as a result of Unmatched Ferocity."
-      },
-      {
-        "row": 1,
-        "col": 2,
-        "name": "Reduce Conflict",
-        "xp": 15,
-        "text": "The character may choose to suffer an additional 2 strain instead of 1 Conflict to activate Unmatched Ferocity."
-      },
-      {
-        "row": 1,
-        "col": 3,
-        "name": "Reduce Strain",
-        "xp": 15,
-        "text": "Reduce the strain suffered to make additional attacks by 1."
-      }
-    ],
     "links": {
       "baseDown": [
         false,
@@ -3687,6 +3819,65 @@ window.SW.signatureAbilities = [
         false,
         true
       ]
-    }
+    },
+    "baseText": "Once per session, after you pass a Melee attack on an engaged target, spend 2 Destiny Points: at the price of 4 strain plus 1 Conflict, attack the same target again with Melee at once, as an incidental, with one more [DIFFICULTY] (Formidable at most). If it passes, you can do it again, paying the strain and Conflict each time.",
+    "upgrades": [
+      {
+        "row": 0,
+        "col": 0,
+        "name": "Reduce Strain",
+        "xp": 10,
+        "text": "Each extra attack costs 1 less strain."
+      },
+      {
+        "row": 0,
+        "col": 1,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Can also start from a passed Brawl check."
+      },
+      {
+        "row": 0,
+        "col": 2,
+        "name": "Change Skill",
+        "xp": 10,
+        "text": "Can also start from a passed Lightsaber check."
+      },
+      {
+        "row": 0,
+        "col": 3,
+        "name": "Reduce Strain",
+        "xp": 10,
+        "text": "Each extra attack costs 1 less strain."
+      },
+      {
+        "row": 1,
+        "col": 0,
+        "name": "Destiny",
+        "xp": 15,
+        "text": "Activation costs 1 less Destiny Point."
+      },
+      {
+        "row": 1,
+        "col": 1,
+        "name": "Change Target",
+        "xp": 15,
+        "text": "Each extra attack can go at a different target."
+      },
+      {
+        "row": 1,
+        "col": 2,
+        "name": "Reduce Conflict",
+        "xp": 15,
+        "text": "You may pay 2 more strain in place of the 1 Conflict."
+      },
+      {
+        "row": 1,
+        "col": 3,
+        "name": "Reduce Strain",
+        "xp": 15,
+        "text": "Each extra attack costs 1 less strain."
+      }
+    ]
   }
 ];
