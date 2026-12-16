@@ -1631,7 +1631,7 @@ const Sheet = (() => {
         <div class="talent-card talent-card-species${tg.cls}"${tg.attrs} data-kind="passive">
           <div class="talent-name"><span>${esc(name)}</span>${CHEVRON}</div>
           <div class="talent-chips"><span class="talent-type passive">Innate</span></div>
-          <div class="talent-desc">${esc(desc)}</div>
+          <div class="talent-desc">${symText(desc)}</div>
           <div class="talent-foot"><span class="talent-source">Species</span>${bookChip(id, sources, game)}</div>
         </div>`;
     }).join('');
